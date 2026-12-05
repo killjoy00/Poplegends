@@ -4,15 +4,15 @@ const E=(function engine(){
  const abilities=[
  {id:"fire",name:"Ember Burst",desc:"Matches strike two adjacent bubbles per rank."},
  {id:"storm",name:"Chain Spark",desc:"Matches strike additional same-color bubbles."},
- {id:"frost",name:"Frost Ward",desc:"Extra shots before every descent."},
+ {id:"frost",name:"Frost Ward",desc:"Extra shots before every descent.",max:4},
  {id:"bank",name:"Ricochet Rune",desc:"Bank-shot matches strike extra bubbles and score more."},
  {id:"treasure",name:"Golden Cascade",desc:"Dropped clusters earn extra points."},
  {id:"focus",name:"Match Mastery",desc:"Successful matches earn extra points."},
  {id:"void",name:"Void Pulse",desc:"Large matches strike nearby bubbles beyond the cluster."},
  {id:"combo",name:"Combo Bloom",desc:"Every third consecutive match strikes additional bubbles."},
- {id:"shell",name:"Shell Breaker",desc:"Matches break extra protective layers."},
+ {id:"shell",name:"Shell Breaker",desc:"Strikes break armor and ice immediately.",max:1},
  {id:"anchor",name:"Sky Lift",desc:"Dropping four or more bubbles lifts the board."},
- {id:"wild",name:"Prism Shot",desc:"Every few shots, your ammunition adapts to the contact color."},
+ {id:"wild",name:"Prism Shot",desc:"Every few shots, your ammunition adapts to the contact color.",max:4},
  {id:"familiar",name:"Familiar",desc:"Every third match strikes additional lowest bubbles."},
  {id:"inferno",name:"Inferno",desc:"Ember bursts spread outward through a second ring.",max:1,requires:{fire:3}},
  {id:"tempest",name:"Tempest",desc:"Lightning strikes additional colors.",max:1,requires:{storm:3}},
@@ -100,7 +100,7 @@ const E=(function engine(){
  function adjacentKeys(s,list){const out=new Set();for(const k of list){const b=s.board[k];if(b)for(const [a,c] of neighbors(b.r,b.c)){const j=key(a,c);if(s.board[j])out.add(j);}}return [...out];}
  function bossAttack(s){if(!s.boss)return "";s.boss.countdown--;if(s.boss.countdown>0)return "";s.boss.countdown=bossPeriod(s);s.boss.attacks++;
   const candidates=cells(s).filter(b=>!b.type||b.type==="normal").sort((a,b)=>b.r-a.r||a.c-b.c),kind=s.boss.kind;
-  const count=kind==="shift"?3:kind==="ice"||s.world===2?2:1;
+  const count=kind==="shift"?3:kind==="ice"||worldOf(s).id==="cinderforge"?2:1;
   for(let i=0;i<count&&candidates.length;i++){const b=candidates.splice(Math.floor(rand(s)*Math.min(8,candidates.length)),1)[0];if(kind==="shift"){const p=COLORS.slice(0,worldOf(s).colors);b.color=p[(p.indexOf(b.color)+1)%p.length];}else b.type=kind;}
   if(kind==="charge")s.offset+=12;
   return s.boss.attack;
@@ -148,10 +148,11 @@ const E=(function engine(){
   if(!cells(s).length){
    if(s.boss){s.bossWins++;s.score+=250;s.last.bossDefeated=true;}
    s.score+=100*s.wave;
+   const result=s.last;
    if(s.mode==="expedition"&&s.wave>=5)s.phase="won";else draft(s);
-   return s.last;
+   return result;
   }
-  if(s.shots>=limit(s)){s.shots=0;s.offset+=Math.min(64,18+Math.floor(s.wave/3)*2+s.world*2);}
+  if(s.shots>=limit(s)){s.shots=0;s.offset+=Math.min(64,18+Math.floor(s.wave/3)*2+worlds.indexOf(worldOf(s))*2);}
   s.last.attack=bossAttack(s);
   if(cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));s.current=available.has(s.next)?s.next:color(s);s.next=color(s);return s.last;
