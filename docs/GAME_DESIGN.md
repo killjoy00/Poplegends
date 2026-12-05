@@ -30,25 +30,9 @@ The central experience is an excellent roguelite built around excellent bubble s
 - Secondary: roguelite, incremental and action-puzzle fans who enjoy discovery and build optimization.
 - Aim for a portrait-first interface with approachable controls, an optional deeper layer of theorycrafting, and no requirement to play competitively.
 
-## 2. Competitive context
+## 2. Market positioning
 
-The following public storefronts and the initial competitive review inform the design. This is a directional comparison of advertised features, not a hands-on audit, independent revenue forecast or evidence of guaranteed demand.
-
-| Reference | What to study | Pop Legends opportunity |
-| --- | --- | --- |
-| [Orb Tower](https://store.steampowered.com/app/3496500/Orb_Tower/) | Direct bubble-shooter roguelike; items, magic schools, bosses | Deeper build evolution, a persistent RPG layer and mobile polish |
-| [RogueBubbles](https://gg-vibes-games.itch.io/roguebubbles) | Wave-based runs, perks, characters and competitive modes | A stronger solo adventure and character progression identity |
-| [Bubblebound](https://play.google.com/store/apps/details?id=com.offhoursapps.bubblebound) | Bubble shooting with a roguelite mode and permanent blessings | Make roguelite progression the core game rather than an optional diversion |
-| [Rogue's Cog](https://store.steampowered.com/app/4670000/) | Falling boards, upgrade paths, combos | More distinctive heroes and build combinations |
-| [Hubble Marble](https://store.steampowered.com/app/4825310/) | Emerging marble/bubble roguelite with customizable ammunition and synergies | Accessible mobile execution and encounter diversity |
-| [Bubble Busters PvP](https://play.google.com/store/apps/details?id=com.pixelpie.bubblemasters) | Character upgrades and competition in bubble shooting | Rich PvE progression without requiring multiplayer |
-| Panda Pop / Bubble Witch / Bubble Pop | Excellent accessibility, onboarding and broad casual appeal | Replace repetitive level-and-booster progression with meaningful runs |
-| [Peglin](https://store.steampowered.com/app/1296610/Peglin/) | A familiar aiming mechanic as the foundation of a full roguelite | Relics, encounter variety, shop choices and build identities |
-| Archero / Archero 2 | Simple controls, three-choice upgrades, persistent chapter progression | Translate the upgrade cadence to a tactical bubble board |
-| Ballionaire | Emergent interactions and spectacular scoring combinations | Make clever combinations feel wonderfully overpowered |
-| Roundguard | Whimsical action-puzzle dungeon crawling | Characterful enemies and approachable RPG presentation |
-
-The market hypothesis is that the combination of familiar bubble shooting, rich in-run builds and permanent progression is underserved relative to the traditional bubble-shooter category. Validate this through prototype playtests, retention and store discovery experiments rather than assuming that conventional bubble-shooter demand transfers directly.
+Pop Legends is an original bubble-shooter adventure with randomized builds, character mastery and permanent progression. The product hypothesis is that familiar color-matching controls can support deeper replayability, expressive builds and approachable mobile sessions. Validate the hypothesis through prototype playtests, retention and discovery experiments. Public project documentation describes only Pop Legends and its original design; third-party game comparisons belong in private research, not in the repository.
 
 ## 3. Core gameplay
 
