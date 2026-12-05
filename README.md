@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.9 prototype
+## Playable 0.10 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
 - Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 21 evolutions/fusions (including six apex combinations).
@@ -45,3 +45,7 @@ Six original approved full-body painted sprites replace generic portrait-head pu
 ### 0.9 gameplay cadence and animation
 
 Responsive interpolated shots follow the same engine path, including discontinuous portal jumps. Shot resolution is decoupled from decorative animation: ordinary matches unlock after 112 ms, cascades after 166 ms, attacks after 230 ms, and descents after 180 ms or a longer applicable event. Aim input can be buffered during the settling window only when the next board is playable. Clear and guardian rewards transition after 280/520 ms respectively. Hero anticipation, recoil, landing, staggered real-cell pops, immediate score feedback and phase-progress labels give the run a more continuous rhythm. The opening cinematic is skipped on completed tutorial replays. Reduced motion avoids timed presentation waits. Engine, board generation, daily seeds, rewards and save format are unchanged. Physical-device feel and frame-rate tuning remain outstanding.
+
+### 0.10 shooter fundamentals
+
+New Expedition and Popocalypse runs use exact contacts and bank shots, reachable-color ammunition, meaningful openings in anchored layouts and limited drought relief. Aim previews show the actual landing slot and matching cluster, the next bubble is tappable to swap, pressure is counted visibly, and collisions have distinct feedback. Daily challenges, the tutorial and previously saved runs preserve their existing simulation. See [shooter gameplay](docs/SHOOTER_GAMEPLAY.md) for the seeded comparison and boundaries.
