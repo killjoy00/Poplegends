@@ -127,3 +127,6 @@ button:disabled{filter:saturate(.63);opacity:.58}
 
 /* 0.9: compact, stable choice flow and responsive action state. */
 .phase-step{font-size:11px!important;line-height:1.2;color:#f9d99e!important;font-weight:700;margin:5px 0 4px;letter-spacing:.2px}.phase-step[hidden]{display:none}.phase-step:not([hidden]){border-bottom:1px solid #d3a66966;padding-bottom:6px}.modal .choice{transition:background .10s ease,transform .08s ease}.modal .choice:active:not(:disabled){transform:scale(.985)}#game[data-shot-state="flight"] .board,#game[data-shot-state="settling"] .board{border-color:#fff0bd}.boss.attack{animation-duration:.5s}.boss.attack img{animation-duration:.5s}.result-actor.winner{animation-duration:.7s}.result-actor.loser{animation-duration:.34s}
+
+/* 0.10: readable pressure and ammunition. */
+.pressure>.pressure-pips{display:flex;height:5px;gap:3px;background:transparent;border:0;margin-top:3px;border-radius:0}.pressure-pips i{flex:1;display:block;height:5px;width:auto;border-radius:2px;background:#65466c;border:1px solid #957455;box-sizing:border-box}.pressure-pips i.spent{background:linear-gradient(#ffdc91,#d98f46);border-color:#f4d092}#game[data-danger="true"] .pressure-pips i:not(.spent){background:#9f4c52;border-color:#ffb4a0}#game[data-danger="true"] #pressureText{color:#ffbba0;text-shadow:0 1px 3px #36112b}
