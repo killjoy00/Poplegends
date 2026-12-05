@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.8 prototype
+## Playable 0.9 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
 - Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 21 evolutions/fusions (including six apex combinations).
@@ -41,3 +41,7 @@ Earn a signature power by claiming the mastery-level-two hero quest. Each hero h
 ### 0.8 animation pass
 
 Six original approved full-body painted sprites replace generic portrait-head puppets. An event-driven animation director handles aiming, recoil, matches, casting, celebrations, defeat, guardian entrances, damage, attacks, and defeat. Ten guardian-specific attack effects, portal/ambient motion, chain-reaction cascades and overdrive celebrations are timed to actual simulation events. The intro has a staged character reveal and the results screen has a full-body celebration. The sprite renderer uses segmented deformation rather than separate hand-animated frames or skeletal bone rigs. The engine, progression, difficulty, probabilities, rewards and existing saves are unchanged. All animation assets work offline; reduced motion suppresses decorative effects. See docs/ANIMATION.md.
+
+### 0.9 gameplay cadence and animation
+
+Responsive interpolated shots follow the same engine path, including discontinuous portal jumps. Shot resolution is decoupled from decorative animation: ordinary matches unlock after 112 ms, cascades after 166 ms, attacks after 230 ms, and descents after 180 ms or a longer applicable event. Aim input can be buffered during the settling window only when the next board is playable. Clear and guardian rewards transition after 280/520 ms respectively. Hero anticipation, recoil, landing, staggered real-cell pops, immediate score feedback and phase-progress labels give the run a more continuous rhythm. The opening cinematic is skipped on completed tutorial replays. Reduced motion avoids timed presentation waits. Engine, board generation, daily seeds, rewards and save format are unchanged. Physical-device feel and frame-rate tuning remain outstanding.
