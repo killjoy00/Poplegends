@@ -22,15 +22,15 @@ export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=
  if(reduced)return {lock:0,visual:0,descent:0};
  const descent=offsetChanged?timing.descent:0;
  const special=!!(result?.signature||result?.special);
- let lock=phase==="lost"?timing.loss:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
+ let lock=result?.stageCleared?420:result?.formationShift?190:phase==="lost"?timing.loss:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
  lock=Math.max(lock,descent);
- const visual=Math.max(lock,result?.bossDefeated?700:result?.attack?510:overdrive?650:n>=8?520:n?350:result?.cracked?240:130,descent);
+ const visual=Math.max(lock,result?.stageCleared?620:result?.bossDefeated?700:result?.attack?510:overdrive?650:n>=8?520:n?350:result?.cracked?240:130,descent);
  return {lock,visual,descent};
 }
 export function popPlan(removed,impact,center,now,max=72){
  if(!removed?.length)return [];
  const source=impact||center(removed[0].r,removed[0].c,removed[0].offset);
- return removed.slice(0,max).map((b,i)=>{const p=center(b.r,b.c,b.offset),distance=Math.hypot(p.x-source.x,p.y-source.y),delay=Math.min(82,distance*.23)+(b.fall?30:0);return {...p,c:b.c,fall:!!b.fall,type:b.type||"normal",vx:b.fall?((b.c%3)-1)*15:((b.c%3)-1)*56,vy:b.fall?152:-38-(b.r%3)*8,r:b.fall?17:12,color:b.color,t:now+delay,duration:b.fall?390:260,seed:i};});
+ return removed.slice(0,max).map((b,i)=>{const p=center(b.r,b.c,b.offset),distance=Math.hypot(p.x-source.x,p.y-source.y),delay=Math.min(85,distance*.21)+Math.min(150,(b.depth||0)*42)+(b.fall?32:0);return {...p,rCell:b.r,c:b.c,depth:b.depth||0,fall:!!b.fall,type:b.type||"normal",vx:b.fall?((b.c%3)-1)*15:((b.c%3)-1)*56,vy:b.fall?152:-38-(b.r%3)*8,r:b.fall?17:12,color:b.color,t:now+delay,duration:b.fall?390:260,seed:i};});
 }
 export function entryScale(row,col,elapsed){
  const t=clamp((elapsed-Math.min(72,row*12+col*4))/135);return .86+.14*(1-Math.pow(1-t,3));
