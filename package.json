@@ -1,6 +1,6 @@
 {
   "name": "pop-legends",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,14 +11,18 @@
     "test": "node --test",
     "build:mobile": "node scripts/prepare-mobile.mjs",
     "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",
-    "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios"
+    "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios",
+    "test:ui": "node scripts/smoke-ui.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",
     "@capacitor/android": "8.6.3",
-    "@capacitor/ios": "8.6.3"
+    "@capacitor/ios": "8.6.3",
+    "@capacitor/haptics": "8.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.6.3"
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "0.25.12",
+    "playwright": "1.55.0"
   }
 }
