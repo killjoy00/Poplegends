@@ -1,4 +1,4 @@
-// Original compositions: eight distinct sixteen-bar phrases with bass, harmony and melody.
+// Original compositions: eight distinct eight-bar phrases with bass, harmony and melody.
 export const soundtrack=Object.freeze({
  camp:{bpm:92,root:60,chords:[[0,4,7],[5,9,12],[7,11,14],[0,4,7],[9,12,16],[5,9,12],[2,5,9],[7,11,14]],melody:[7,9,12,7,9,7,4,2,7,11,14,12,11,7,4,0,4,7,9,12,9,5,7,9,5,9,12,14,11,7,4,2]},
  bloomwood:{bpm:108,root:62,chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12],[0,4,7],[2,5,9],[5,9,12],[7,11,14]],melody:[4,7,9,14,12,11,7,4,0,4,7,12,9,7,5,4,2,5,9,12,14,12,9,5,7,9,14,12,11,9,7,2]},
