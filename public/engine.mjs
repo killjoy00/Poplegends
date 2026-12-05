@@ -282,13 +282,13 @@ const E=(function engine(){
     if(b.type==="charge")target(cells(s).filter(t=>t.color===b.color).map(t=>key(t.r,t.c)),rank(s,"legend_thunder")?cells(s).length:3);
     if(b.type==="magnet")target(cells(s).filter(t=>t.color===b.color&&Math.hypot(t.r-b.r,t.c-b.c)<=3).sort((a,z)=>Math.hypot(a.r-b.r,a.c-b.c)-Math.hypot(z.r-b.r,z.c-b.c)).map(t=>key(t.r,t.c)),6);
     if(b.type==="prism"&&rank(s,"legend_prism"))target(adjacentKeys(s,[j]),6);
-    if(b.type==="coin"){bonus+=35;s.gold+=2;}
+    if(b.type==="coin"||b.goal==="treasure"){bonus+=35;s.gold+=b.goal==="treasure"?5:2;}if(b.goal==="rescue")bonus+=25;
     if(b.type==="bomb"||b.type==="charge"){const ec={...cxt,event:b.type==="bomb"?"bomb":"charged",r:b.r,c:b.c,color:b.color};for(const e of mods)if(e.op==="strike"&&active(e,ec))target(selection(s,e,ec,[j],adjacentKeys(s,[j])),e.n);}
    }
    extra=gone.size-matched;
    for(const j of gone){removed.push({...s.board[j],offset:s.offset,fall:false,depth:depths.get(j)||0});delete s.board[j];}
    const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);
-   for(const j of Object.keys(s.board))if(!anchored.has(j)){removed.push({...s.board[j],offset:s.offset,fall:true,depth:Math.max(1,...depths.values())+1});if(s.board[j].type==="coin"){bonus+=35;s.gold+=2;}delete s.board[j];dropped++;}
+   for(const j of Object.keys(s.board))if(!anchored.has(j)){removed.push({...s.board[j],offset:s.offset,fall:true,depth:Math.max(1,...depths.values())+1});if(s.board[j].type==="coin"||s.board[j].goal==="treasure"){bonus+=35;s.gold+=s.board[j].goal==="treasure"?5:2;}if(s.board[j].goal==="rescue")bonus+=25;delete s.board[j];dropped++;}
    if(heroInnate(s)==="lumi"&&s.streak%3===0)s.shots=Math.max(0,s.shots-1);if(heroInnate(s)==="moss"&&dropped>=3)addAmmo(s,"homing");if(rank(s,"legend_time")&&cluster.size>=5)s.shots=Math.max(0,s.shots-2);if(rank(s,"legend_familiar")&&dropped>=4){addAmmo(s,"homing");addAmmo(s,"rainbow");}
    if(dropped>=4)s.offset=Math.max(0,s.offset-rank(s,"anchor")*8);
    if(rank(s,"glacier")&&cluster.size>=5)s.offset=Math.max(0,s.offset-18);
@@ -307,7 +307,7 @@ const E=(function engine(){
   if(s.shots>=limit(s)){s.shots=0;s.offset+=Math.max(7,Math.min(64,18+Math.floor(s.wave/3)*2+worlds.indexOf(worldOf(s))*2)-totalMod(s,"descent")-perk(s,"resolve")*2);}
   s.last.formationShift=rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);s.last.attack=bossAttack(s);
   if(cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
-  const available=new Set(cells(s).map(b=>b.color));
+  const available=new Set(cells(s).map(b=>b.color));if(cells(s).some(b=>b.type==="prism"))for(const c of COLORS.slice(0,worldOf(s).colors))available.add(c);
   s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);return s.last;
  }
  function reward(s){return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2);}
