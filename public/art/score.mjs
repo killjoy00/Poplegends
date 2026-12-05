@@ -1,0 +1,17 @@
+// Original compositions: eight distinct sixteen-bar phrases with bass, harmony and melody.
+export const soundtrack=Object.freeze({
+ camp:{bpm:92,root:60,chords:[[0,4,7],[5,9,12],[7,11,14],[0,4,7],[9,12,16],[5,9,12],[2,5,9],[7,11,14]],melody:[7,9,12,7,9,7,4,2,7,11,14,12,11,7,4,0,4,7,9,12,9,5,7,9,5,9,12,14,11,7,4,2]},
+ bloomwood:{bpm:108,root:62,chords:[[0,4,7],[7,11,14],[9,12,16],[5,9,12],[0,4,7],[2,5,9],[5,9,12],[7,11,14]],melody:[4,7,9,14,12,11,7,4,0,4,7,12,9,7,5,4,2,5,9,12,14,12,9,5,7,9,14,12,11,9,7,2]},
+ frostpeak:{bpm:84,root:69,chords:[[0,3,7],[8,12,15],[5,8,12],[7,10,14],[0,3,7],[3,7,10],[8,12,15],[7,10,14]],melody:[12,7,3,7,15,12,8,7,12,8,5,8,14,10,7,2,3,7,12,15,10,7,3,0,8,12,17,15,14,10,7,2]},
+ cinderforge:{bpm:116,root:53,chords:[[0,3,7],[5,8,12],[0,3,7],[7,11,14],[8,12,15],[5,8,12],[7,11,14],[0,3,7]],melody:[0,3,7,3,5,8,12,8,3,7,10,7,11,7,14,11,8,12,15,12,5,8,12,5,7,11,14,17,12,7,3,0]},
+ "storm-isles":{bpm:124,root:62,chords:[[0,4,7],[2,5,9],[5,9,12],[7,11,14],[9,12,16],[5,9,12],[2,5,9],[7,11,14]],melody:[7,12,14,16,9,14,17,14,12,9,5,9,11,14,19,16,16,14,12,9,12,17,16,12,9,12,14,17,19,14,11,7]},
+ "void-citadel":{bpm:88,root:57,chords:[[0,3,7],[1,5,8],[8,12,15],[7,11,14],[0,3,7],[5,8,12],[1,5,8],[7,11,14]],melody:[0,7,10,12,13,8,5,1,8,12,15,19,14,11,7,2,3,7,12,15,12,8,5,8,13,17,13,8,11,14,10,7]},
+ boss:{bpm:132,root:48,chords:[[0,3,7],[1,5,8],[0,3,7],[6,10,13],[5,8,12],[1,5,8],[7,11,14],[0,3,7]],melody:[0,7,3,7,1,8,5,8,0,7,10,12,6,13,10,13,5,12,8,12,1,8,13,17,7,11,14,19,12,7,3,0]},
+ popocalypse:{bpm:138,root:60,chords:[[0,4,7],[9,12,16],[5,9,12],[7,11,14],[0,4,7],[2,5,9],[5,9,12],[7,11,14]],melody:[7,12,16,19,16,12,9,16,12,17,21,17,14,19,23,19,12,16,19,24,17,14,9,14,12,17,21,24,23,19,14,11]}
+});
+const hz=n=>440*2**((n-69)/12);
+export function phrase(scene,step){const s=soundtrack[scene]||soundtrack.camp,i=((step%64)+64)%64,bar=Math.floor(i/8),beat=i%8,theme=s.melody[(bar*4+Math.floor(beat/2))%s.melody.length],chord=s.chords[bar];return {seconds:30/s.bpm,lead:hz(s.root+theme+(beat%2?0:0)),bass:hz(s.root-12+chord[beat<4?0:2]),harmony:chord.map(n=>hz(s.root+n)),bar,beat};}
+// Designed samples rendered once per context, not oscillator spam per pop.
+const recipes={launch:[.16,420,145,.25,.06],bank:[.11,940,350,.22,.035],land:[.095,180,83,.34,.035],swap:[.12,380,670,.16,.015],crack:[.23,440,160,.18,.28],pop:[.15,760,215,.4,.10],drop:[.28,520,110,.30,.065],bomb:[.40,115,33,.50,.32],charge:[.24,1300,380,.23,.17],magnet:[.32,180,730,.25,.06],prism:[.36,660,1320,.22,.035],click:[.08,500,320,.19,.02],guardian:[.45,110,48,.55,.19],reward:[.48,523,784,.30,.02],loss:[.40,370,130,.28,.03],win:[.60,523,1046,.28,.02]};
+export const effectNames=Object.freeze(Object.keys(recipes));
+export function synthSample(id,sampleRate=22050){const r=recipes[id]||recipes.click,[duration,start,end,body,noise]=r,n=Math.ceil(duration*sampleRate),data=new Float32Array(n);let seed=1931,phase=0,filtered=0;for(let i=0;i<n;i++){const t=i/sampleRate,u=t/duration,env=Math.min(1,t/.005)*Math.pow(1-u,2.2);const freq=start*Math.pow(end/start,u);phase+=2*Math.PI*freq/sampleRate;seed=(Math.imul(seed,1664525)+1013904223)>>>0;filtered=filtered*.66+(seed/2147483648-1)*.34;const harmonic=Math.sin(phase)+.24*Math.sin(phase*2.01)+.12*Math.sin(phase*3.03);let value=body*harmonic+noise*filtered;if(["reward","prism","win"].includes(id))value+=body*.45*Math.sin(phase*1.5)+body*.25*Math.sin(phase*2);if(id==="charge")value*=.55+.45*Math.sin(t*160)**2;data[i]=Math.max(-.95,Math.min(.95,value*env));}return data;}
