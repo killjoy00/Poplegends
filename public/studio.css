@@ -61,3 +61,5 @@
 }
 @media(prefers-reduced-motion:reduce){.modal .choice,.chapter-actor,.story-scene .modal-art{animation:none!important}}
 .reduced-fx .modal .choice,.reduced-fx .chapter-actor,.reduced-fx .story-scene .modal-art{animation:none!important}
+
+#campBanner img[data-studio]{filter:none;object-position:center}#campBanner:after{background:linear-gradient(transparent 78%,#19162585)}#campBanner .banner-caption{font-size:10px}
