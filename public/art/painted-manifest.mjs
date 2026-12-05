@@ -1,0 +1,28 @@
+export const painted = Object.freeze({
+  "boss-dragon": "./art/painted/boss-dragon.webp",
+  "boss-forge": "./art/painted/boss-forge.webp",
+  "boss-golem": "./art/painted/boss-golem.webp",
+  "boss-manta": "./art/painted/boss-manta.webp",
+  "boss-mirror": "./art/painted/boss-mirror.webp",
+  "boss-roc": "./art/painted/boss-roc.webp",
+  "boss-slime": "./art/painted/boss-slime.webp",
+  "boss-snow": "./art/painted/boss-snow.webp",
+  "boss-sorcerer": "./art/painted/boss-sorcerer.webp",
+  "boss-thorn": "./art/painted/boss-thorn.webp",
+  "ember": "./art/painted/ember.webp",
+  "launcher-detail": "./art/painted/launcher-detail.webp",
+  "lumi": "./art/painted/lumi.webp",
+  "moss": "./art/painted/moss.webp",
+  "nyx": "./art/painted/nyx.webp",
+  "pip": "./art/painted/pip.webp",
+  "popocalypse": "./art/painted/popocalypse.webp",
+  "volt": "./art/painted/volt.webp",
+  "world-bloomwood": "./art/painted/world-bloomwood.webp",
+  "world-cinderforge": "./art/painted/world-cinderforge.webp",
+  "world-frostpeak": "./art/painted/world-frostpeak.webp",
+  "world-storm-isles": "./art/painted/world-storm-isles.webp",
+  "world-void-citadel": "./art/painted/world-void-citadel.webp",
+  "hero-party": "./art/painted/hero-party.webp",
+  "key-art": "./art/painted/key-art.webp"
+});
+export const artPath = id => painted[id] || './art/'+id+'.svg';
