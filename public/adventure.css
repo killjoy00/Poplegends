@@ -1,0 +1,58 @@
+/* Expedition trail, spell slots, magical environment and companion sanctuary. */
+.companion-shelter{background:radial-gradient(ellipse at 10% 0%,#6d826a55,transparent 75%),linear-gradient(#49465d,#322e43);border-color:#bca986}
+.companion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.companion-card{min-width:0;background:linear-gradient(145deg,#61596e,#383246);border-color:#af9e80;padding:7px;text-align:center}
+.companion-card img{display:block;width:min(86px,100%);height:auto;margin:0 auto 5px;border-radius:12px}
+.companion-card strong{font-size:13px;line-height:1.2;color:#f6e7c4}
+.companion-card small{font-size:10px;letter-spacing:0;line-height:1.25}
+.companion-card.selected{border-color:#f1d297;box-shadow:0 0 0 1px #e2c58d55}
+.companion-card:disabled{opacity:.58}
+.journey-strip{display:flex;align-items:center;gap:5px;padding:4px 6px;margin:2px 0 4px;border:1px solid #bda17c88;border-radius:9px;background:#342b41}
+.journey-map{display:flex;align-items:flex-start;justify-content:space-between;width:100%;position:relative;gap:3px;padding:8px 0}
+.journey-map:before{position:absolute;content:"";left:9%;right:9%;top:25px;height:2px;background:repeating-linear-gradient(90deg,#c9ad7c 0 4px,transparent 4px 8px);opacity:.7}
+.journey-node{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;flex:1;min-width:0;gap:3px;text-align:center}
+.journey-gem{display:grid;place-items:center;width:33px;height:33px;font:700 16px Georgia,serif;color:#e9cf9b;background:#42374f;border:1px solid #aa956e;border-radius:50%;box-shadow:0 0 0 3px #332b40}
+.journey-node.complete .journey-gem{background:#657a65;border-color:#c2e1a8;color:#fff2c7}
+.journey-node.current .journey-gem{background:#80614e;border:2px solid #f4d99d;color:#fff0c6;box-shadow:0 0 0 3px #59475c}
+.journey-node.future .journey-gem{opacity:.65}
+.journey-node small{font:10px/1.1 system-ui,sans-serif;letter-spacing:0;min-width:0;color:#e5d7c3;overflow-wrap:anywhere}
+.journey-strip .journey-map{padding:0}
+.journey-strip .journey-map:before{top:11px}
+.journey-strip .journey-node{gap:0}
+.journey-strip .journey-gem{width:24px;height:24px;font-size:12px;box-shadow:0 0 0 2px #332b40}
+.journey-strip .journey-node small{display:none}
+.map-button{min-height:26px;font-size:10px;padding:4px 9px;white-space:nowrap;background:#51465b}
+.mechanism-info{color:#edd8b0;text-align:center;font-size:10px;line-height:1.25;background:#3c3047;border:1px solid #cbb18b55;border-radius:6px;padding:4px 7px;margin:4px 0}
+.spell-slots{display:flex;gap:5px;margin:4px 0;align-items:stretch}
+.spell-slots button{font-size:11px;line-height:1.12;padding:5px 6px;min-height:34px;background:#5e4a68;border-color:#d4b780;flex:1;min-width:0}
+.spell-slots button small{font-size:9px;margin-top:1px;letter-spacing:0}
+.spell-slots .jewel-icon{width:22px;height:22px}
+.spell-slots .spell-book{flex:.65}
+.spell-equip{display:flex;gap:5px;margin-top:8px}
+.spell-equip button{flex:1;min-height:34px;font-size:12px}
+.merchant-picture{width:min(240px,100%);height:auto;display:block;margin:0 auto 8px;border:1px solid #d1b27b;border-radius:12px}
+.route-fork{padding-top:8px;border-top:1px dashed #cbb28b80}
+.route-fork .choice{border-left-width:4px}
+.route-mystery{border-left-color:#d3b1e3!important}
+.route-elite{border-left-color:#e8a292!important}
+.route-cache{border-left-color:#e8ce83!important}
+.route-shop{border-left-color:#a8d4bf!important}
+.run-history{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.run-history>img{width:40px;height:40px;border-radius:8px;flex-shrink:0}
+.run-history strong{flex:1}
+.run-history small{width:100%;padding-left:47px;margin-top:-5px}
+.evolution-path{margin:5px 0;min-height:45px;text-align:left}
+#game{--journey-extra:0px;--gate-extra:0px;--spell-extra:0px}
+#game:has(#journeyStrip:not([hidden])){--journey-extra:37px}
+#game:has(#mechanismInfo:not([hidden])){--gate-extra:30px}
+#game:has(#spellSlots:not([hidden])){--spell-extra:42px}
+#game .board{width:min(100%,calc(max(220px,100dvh - 343px - var(--journey-extra) - var(--gate-extra) - var(--spell-extra) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * 360 / 620))}
+#game.has-boss .board{width:min(100%,calc(max(220px,100dvh - 408px - var(--journey-extra) - var(--gate-extra) - var(--spell-extra) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * 360 / 620))}
+@media(min-width:680px){
+ .companion-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #game{grid-template-areas:"header header" "board encounter" "board journey" "board boss" "board goal" "board pressure" "board gate" "board aim" "board chaos" "board powers" "board spells" "board controls" "board archetypes" "board build" "board hint";grid-template-rows:auto repeat(14,min-content)}
+ #journeyStrip{grid-area:journey}#mechanismInfo{grid-area:gate;text-align:left;font-size:12px}#spellSlots{grid-area:spells}
+ #game .board,#game.has-boss .board{width:min(100%,calc(max(350px,100dvh - 98px) * 360 / 620))}
+ .journey-strip .journey-node small{display:block;font-size:8px}
+ .spell-slots button{min-height:43px;font-size:12px}
+}
