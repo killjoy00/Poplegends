@@ -37,4 +37,4 @@ export function entryScale(row,col,elapsed){
 }
 export function landingProgress(event,now){return event?clamp((now-event.at)/timing.landing):1;}
 export function canBuffer({playing,phase,settling,busy,overlayOpen}){return !!(playing&&phase==="play"&&settling&&busy&&!overlayOpen);}
-export function phaseLabel(s){if(!s)return "";const name=s.mode==="popocalypse"?"Wave "+s.wave:s.mode==="intro"?"Lesson "+s.wave+" of 3":"Encounter "+s.wave+" of 5";const action=({draft:s.draftRemaining>1?s.draftRemaining+" powers left":"Power reward",relic:"Relic reward",route:"Choose a path",shop:"Merchant",won:"Complete",lost:"Run ended"})[s.phase];return action?name+" · "+action:name;}
+export function phaseLabel(s){if(!s)return "";const name=s.mode==="popocalypse"?"Wave "+s.wave:s.mode==="intro"?"Lesson "+s.wave+" of 5":"Encounter "+s.wave+" of "+(s.campaign?3:5);const action=({draft:s.draftRemaining>1?s.draftRemaining+" powers left":"Power reward",relic:"Relic reward",route:"Choose a path",shop:"Merchant",won:"Complete",lost:"Run ended"})[s.phase];return action?name+" · "+action:name;}
