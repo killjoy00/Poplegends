@@ -124,3 +124,6 @@ button:disabled{filter:saturate(.63);opacity:.58}
 @keyframes defeat-hero{from{opacity:.2;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.hero-stage-actor,.story-cast .story-actor,.story-scene .modal-art,.motion-result .result-actor{animation:none!important;transform:none!important;opacity:1!important}}
 .reduced-fx .hero-stage-actor,.reduced-fx .story-cast .story-actor,.reduced-fx .story-scene .modal-art,.reduced-fx .motion-result .result-actor{animation:none!important;transform:none!important;opacity:1!important}
+
+/* 0.9: compact, stable choice flow and responsive action state. */
+.phase-step{font-size:11px!important;line-height:1.2;color:#f9d99e!important;font-weight:700;margin:5px 0 4px;letter-spacing:.2px}.phase-step[hidden]{display:none}.phase-step:not([hidden]){border-bottom:1px solid #d3a66966;padding-bottom:6px}.modal .choice{transition:background .10s ease,transform .08s ease}.modal .choice:active:not(:disabled){transform:scale(.985)}#game[data-shot-state="flight"] .board,#game[data-shot-state="settling"] .board{border-color:#fff0bd}.boss.attack{animation-duration:.5s}.boss.attack img{animation-duration:.5s}.result-actor.winner{animation-duration:.7s}.result-actor.loser{animation-duration:.34s}
