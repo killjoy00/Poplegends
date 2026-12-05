@@ -39,4 +39,4 @@ test("only playable settling phases accept buffered input",()=>{
  assert.equal(T.landingProgress({at:0},10000),1);assert.equal(T.landingProgress({at:100},0),0);
  assert.ok(T.entryScale(3,2,0)<1);assert.equal(T.entryScale(3,2,999),1);
 });
-test("phase label reflects real rewards and encounter progress",()=>{assert.equal(T.phaseLabel({mode:"popocalypse",wave:8,phase:"draft",draftRemaining:2}),"Wave 8 · 2 powers left");assert.equal(T.phaseLabel({mode:"intro",wave:2,phase:"play"}),"Lesson 2 of 3");assert.equal(T.phaseLabel({mode:"expedition",wave:3,phase:"route"}),"Encounter 3 of 5 · Choose a path");});
+test("phase label reflects real rewards and encounter progress",()=>{assert.equal(T.phaseLabel({mode:"popocalypse",wave:8,phase:"draft",draftRemaining:2}),"Wave 8 · 2 powers left");assert.equal(T.phaseLabel({mode:"intro",wave:2,phase:"play"}),"Lesson 2 of 5");assert.equal(T.phaseLabel({mode:"expedition",wave:3,phase:"route"}),"Encounter 3 of 5 · Choose a path");});
