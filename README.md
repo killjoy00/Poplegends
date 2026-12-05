@@ -2,10 +2,10 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.10 prototype
+## Playable 0.11 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
-- Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 21 evolutions/fusions (including six apex combinations).
+- Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
 - Five unlockable launchers, nine permanent upgrade tracks, hero mastery, a discovery journal and eight milestones.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
@@ -48,4 +48,8 @@ Responsive interpolated shots follow the same engine path, including discontinuo
 
 ### 0.10 shooter fundamentals
 
-New Expedition and Popocalypse runs use exact contacts and bank shots, reachable-color ammunition, meaningful openings in anchored layouts and limited drought relief. Aim previews show the actual landing slot and matching cluster, the next bubble is tappable to swap, pressure is counted visibly, and collisions have distinct feedback. Daily challenges, the tutorial and previously saved runs preserve their existing simulation. See [shooter gameplay](docs/SHOOTER_GAMEPLAY.md) for the seeded comparison and boundaries.
+New Expedition and Popocalypse runs use exact contacts and bank shots, reachable-color ammunition, meaningful openings in anchored layouts and limited drought relief. Aim previews show the actual landing slot and matching cluster, the next bubble is tappable to swap, pressure is counted visibly, and collisions have distinct feedback. All modes now use the current shooter simulation; the tutorial retains its three scripted lessons. See [shooter gameplay](docs/SHOOTER_GAMEPLAY.md) for the seeded comparison and boundaries.
+
+### 0.11 combat and audiovisual expansion
+
+Thirteen special-bubble types, ten board formations, four objective classes, eight legendary powers, six innate hero talents and three actual stages for each expedition guardian. Chain reactions carry propagation depth and actual cell identities; dynamic formations move anchored cells, rotate rows and columns, grow and shift colors. Attachments use spring motion and local compression, connected drops fall together, and elemental destruction follows the real reaction events. Each world has additional animated scenery; heroes use revised differentiated full-body pose curves and guardian transitions. Layered synthesized audio and intensity-driven music are connected to live streaks, pressure, stages and overdrive. The HUD, reward choices, ammo cards and journal expose all new mechanics. All current modes share the precision engine; no separate legacy daily engine. The tutorial remains three scripted lessons. See [combat expansion](docs/COMBAT_EXPANSION.md).
