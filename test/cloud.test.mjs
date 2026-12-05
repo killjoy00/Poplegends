@@ -1,0 +1,3 @@
+import test from "node:test";import assert from "node:assert/strict";import {newCode,encryptSave,decryptSave} from "../public/cloud-save.mjs";import * as Shop from "../public/commerce.mjs";
+test("encrypted saves round-trip and reject wrong keys",async()=>{const code=newCode(),save={profile:{coins:19},run:null};const env=await encryptSave(save,code);assert.ok(!JSON.stringify(env).includes("coins"));assert.deepEqual(await decryptSave(env,code),save);await assert.rejects(()=>decryptSave(env,newCode()));});
+test("default commerce is fail closed",async()=>{assert.equal(Shop.configured,false);assert.equal(Shop.adsConfigured,false);assert.deepEqual(await Shop.offerings(),[]);await assert.rejects(()=>Shop.purchase("royal"));await assert.rejects(()=>Shop.rewardAd());});

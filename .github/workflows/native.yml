@@ -7,6 +7,7 @@ on:
       - "public/**"
       - "test/**"
       - "scripts/**"
+      - "server/**"
       - "capacitor.config.json"
       - "package.json"
       - ".github/workflows/native.yml"
