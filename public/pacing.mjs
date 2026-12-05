@@ -22,8 +22,8 @@ export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=
  if(reduced)return {lock:0,visual:0,descent:0};
  const descent=offsetChanged?timing.descent:0;
  const special=!!(result?.signature||result?.special);
- let lock=result?.stageCleared?420:result?.formationShift?190:phase==="lost"?timing.loss:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
- lock=Math.max(lock,descent);
+ let lock=phase==="lost"?timing.loss:result?.stageCleared?420:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
+ lock=Math.max(lock,descent,result?.formationShift?190:0);
  const visual=Math.max(lock,result?.stageCleared?620:result?.bossDefeated?700:result?.attack?510:overdrive?650:n>=8?520:n?350:result?.cracked?240:130,descent);
  return {lock,visual,descent};
 }
