@@ -76,7 +76,7 @@ const motifs={
  play:["#d1ffa5","#4e9c59","M19 9L52 32L19 55Z"],
  launcher:["#ffdf96","#ad693c","M14 40L40 16L52 25L29 48L43 48V55H12V48H19ZM35 14L42 6L57 18L50 26Z"]
 };
-export function iconFor(item){const id=item?.id||"";if(item?.requires)return "prism";
+export function iconFor(item){const id=item?.id||"";if(item?.legendary)return ({legend_phoenix:"fire",legend_prism:"prism",legend_thunder:"storm",legend_time:"frost",legend_gravity:"void",legend_mirror:"bank",legend_familiar:"leaf",legend_nova:"star"})[id]||"star";if(item?.requires)return "prism";
  if(/fire|ember|flare|magma|bonfire|cinder|sunbrand|blastsmith|sunforge/.test(id))return "fire";
  if(/frost|snow|freeze|ice|glacier|coolhead|lullaby|ward/.test(id))return "frost";
  if(/storm|lightning|thunder|volt|static|forked|charge|chain/.test(id))return "storm";
