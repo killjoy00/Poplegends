@@ -120,7 +120,7 @@ const E=(function engine(){
   if(s.mode==="intro"){introFill(s);s.goal={kind:"clear",target:0,done:0};s.motionChanges=[];return;}
   s.board={};s.offset=0;s.shots=0;s.streak=0;s.encounterShots=0;s.last=null;s.phase="play";s.offers=[];s.route=null;s.routeOffers=[];s.draftRemaining=0;
   const world=worldOf(s),boss=s.campaign?s.wave===3:s.wave%5===0||s.wave%5===3,idx=worlds.indexOf(world),rows=Math.min(10,4+Math.floor((s.wave-1)/3)+Math.floor(idx/2)+(boss?1:0)),palette=COLORS.slice(0,world.colors);
-  changeLayout(s,idx);
+  changeLayout(s,idx);if(s.campaign){const layouts={ember:["arch","pendant","fortress"],lumi:["honeycomb","arch","fortress"],volt:["pinwheel","portal","spiral"],pip:["arch","tunnels","twin-towers"],moss:["pendant","honeycomb","arch"],nyx:["spiral","portal","twin-towers"],tansy:["honeycomb","pinwheel","portal"],rook:["fortress","tunnels","twin-towers"]};s.layout=layouts[s.campaign][s.wave-1]||s.layout;s.portals=s.layout==="portal"?[{x:65,y:410,to:1},{x:295,y:340,to:0}]:[];}
   s.boss=boss?{...guardians[idx][s.wave%5===3?0:1],countdown:bossPeriod(s)+perk(s,"ward")+totalMod(s,"bossStart"),attacks:0,initial:0,phase:1,stage:1,stages:3}:null;
   if(s.boss&&s.modifier==="rush")s.boss.countdown=Math.max(2,s.boss.countdown-2);
   for(let r=0;r<rows;r++)for(let c=0;c<9-r%2;c++){
@@ -135,7 +135,7 @@ const E=(function engine(){
   {const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){s.layout=story.id==="pip"?"arch":story.id==="rook"?"fortress":s.layout;const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}configureGoal(s,story?story.chapters[s.wave-1]?.goal||"clear":s.boss||s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
+  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}configureGoal(s,story?story.chapters[s.wave-1]?.goal||"clear":s.boss||s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
@@ -252,7 +252,7 @@ const E=(function engine(){
  }
  function shoot(s,x,y){
   if(s.phase!=="play"||!Number.isFinite(x)||!Number.isFinite(y))return null;
-  const volley=volleyPaths(s,x,y),path=volley[0],special=s.armed,sig=s.signatureActive;s.armed=null;s.signatureActive=false;s.totalShots++;s.encounterShots++;s.shots++;s.totalBanks+=path.banks;if(special)s.specialShots++;
+  const volley=volleyPaths(s,x,y),path=volley[0],special=s.armed,sig=s.signatureActive;s.armed=null;s.signatureActive=false;s.totalShots++;s.encounterShots++;s.shots++;s.totalBanks+=volley.reduce((n,t)=>n+t.banks,0);if(special)s.specialShots++;
   if(!path.slot){s.phase="lost";s.last={matched:0,dropped:0,points:0,banks:path.banks,removed:[],cracked:0};return s.last;}
   const [r,c]=path.slot,k=key(r,c),v=path.color;s.board[k]={r,c,color:v,type:"normal"};for(const t of volley.slice(1)){const [a,b]=t.slot;s.board[key(a,b)]={r:a,c:b,color:t.color,type:"normal"};}
   const cluster=new Set();for(const t of volley){const id=key(...t.slot),g=component(s,[id],b=>matching(b,t.color));if(g.size>=threshold(s,t))for(const j of g)cluster.add(j);}const primaryGroup=component(s,[k],b=>matching(b,v));if(!cluster.size)for(const j of primaryGroup)cluster.add(j);const mods=modifiers(s),cxt=context(s,path,r,c,v,cluster.size),need=threshold(s,path);let matched=0,dropped=0,extra=0,points=0,cracked=0,bonus=0;const removed=[],gone=new Set(),struck=new Set(),queue=[],depths=new Map(),reactionEvents=[];let depth=0;
