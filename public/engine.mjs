@@ -39,7 +39,7 @@ const E=(function engine(){
  {id:"storm-isles",name:"Storm Isles",boss:"Thunder Roc",attack:"Charges a bubble and advances the board",kind:"charge",colors:5},
  {id:"void-citadel",name:"Void Citadel",boss:"Void Sorcerer",attack:"Changes the colors of three bubbles",kind:"shift",colors:5}
  ];
- const specials={armor:"Armor absorbs one strike",ice:"Ice absorbs one strike",bomb:"Blast clears nearby bubbles",charge:"Lightning strikes matching colors",coin:"Gold bonus on removal",prism:"Wild rainbow bubble joins any color group",magnet:"Pulls nearby matching bubbles into a chain",stone:"Break it with a nearby match or special shot",chain:"Two layers of chains protect the bubble",shift:"Changes color when the formation shifts",captive:"Rescue a trapped sprite by clearing or dropping it",treasure:"Recover treasure by clearing or dropping it",seal:"Break the guardian's protective seal"};
+ const specials={armor:"Armor absorbs one strike",ice:"Ice absorbs one strike",bomb:"Blast clears nearby bubbles",charge:"Lightning strikes matching colors",coin:"Gold bonus on removal",prism:"Wild rainbow bubble joins any color group",magnet:"Pulls nearby matching bubbles into a chain",stone:"Chip it with a direct hit or break it with a nearby match",chain:"Two layers of chains protect the bubble",shift:"Changes color when the formation shifts",captive:"Rescue a trapped sprite by clearing or dropping it",treasure:"Recover treasure by clearing or dropping it",seal:"Break the guardian's protective seal"};
  const objectives={clear:{name:"Clear the board",desc:"Remove every bubble."},rescue:{name:"Rescue the sprites",desc:"Clear or drop the captive bubbles."},treasure:{name:"Recover the treasure",desc:"Clear or drop the treasure bubbles."},seals:{name:"Break the seals",desc:"Crack and clear the guardian's seal bubbles."}};
  const formations=["classic","arch","pinwheel","portal","fortress","honeycomb","spiral","pendant","tunnels","twin-towers"];
  const heroInnate=s=>s.mode!=="intro"?s.hero:null;
@@ -193,7 +193,7 @@ const E=(function engine(){
   const cluster=[...seen].map(k=>s.board[k]),need=threshold(s,path),match=cluster.length+1>=need;
   const mods=modifiers(s),protectedCount=cluster.filter(v=>protection(s,v,mods)).length;
   const special=!!path.ammo&&path.ammo!=="rainbow";
-  return {kind:special?"special":match?"match":"setup",cluster:match?cluster.map(b=>({r:b.r,c:b.c})):[],protected:match?protectedCount:0,match:match?cluster.length+1:0,banks:path.banks||0};
+  return {kind:special?"special":match?"match":path.contact&&s.board[key(path.contact.r,path.contact.c)]?.type==="stone"?"chip":"setup",cluster:match?cluster.map(b=>({r:b.r,c:b.c})):[],protected:match?protectedCount:0,match:match?cluster.length+1:0,banks:path.banks||0};
  }
  function shotSurface(s){
   const slots=new Map();
