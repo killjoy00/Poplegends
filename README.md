@@ -5,8 +5,9 @@ An original, portrait-first bubble-shooter roguelite for iOS and Android. See [t
 ## First playable prototype
 
 - A deterministic hex-grid board with wall bounces, match-three clears, disconnected drops, next-bubble preview, swaps, score and descending pressure.
-- Five-board Expeditions and endless Popocalypse with randomized three-choice ability drafts.
-- Three starter heroes, six rankable abilities, local moonstones and permanent match mastery.
+- Five campaign worlds with five-encounter expeditions, guardian battles, world unlocks and endless Popocalypse with a guardian every fifth wave.
+- Armored, icy, explosive, charged and coin bubbles; ability-driven chain reactions, previews and telegraphed guardian attacks.
+- Six heroes (three available immediately and three earnable), twelve rankable abilities, six evolutions/fusions, moonstones and permanent match mastery.
 - Local save/resume, personal Popocalypse record, patterned bubbles, and simple original synthesized sound effects.
 
 ## Run locally
@@ -34,4 +35,4 @@ These scripts create fresh native project folders; for existing generated projec
 
 ## Prototype boundaries
 
-This is a gameplay foundation, not the full design. Boss-specific mechanics, special bubble types, branching encounters, hero art/animation, fusions, equipment, daily challenges, verified leaderboards, mature difficulty balancing, accessibility testing and production distribution are outstanding. Current endless mode escalates through board size and descent pressure; it has no dedicated boss encounters yet. Current visuals and sound are provisional. Progress is device-local, not cross-device or tamper-resistant.
+This is a gameplay foundation, not the full design. Five guardians have distinct attack patterns; they are board-based prototype encounters, not yet fully animated bosses. Current art is original vector portraits and procedural scenery. Branching encounters, expanded animations, equipment, daily challenges, verified leaderboards, mature difficulty balancing, accessibility testing and production distribution remain outstanding. Popocalypse cycles the five worlds and escalates board size, descent and guardian cadence. Current visuals and sound are provisional. Progress is device-local, not cross-device or tamper-resistant.

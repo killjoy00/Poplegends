@@ -1,19 +1,19 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#182539"><title>Pop Legends</title><link rel="stylesheet" href="./style.css"></head><body>
 <main id="app">
 <section id="home" class="screen">
-<div class="crest" aria-hidden="true">✦</div><p class="eyebrow">A BUBBLE ADVENTURE</p><h1>POP<br><span>LEGENDS</span></h1><p class="subtitle">Aim. Chain. Ascend.</p>
+<div class="crest" aria-hidden="true"><span>✦</span></div><p class="eyebrow">A BUBBLE ADVENTURE</p><h1>POP<br><span>LEGENDS</span></h1><p class="subtitle">Aim. Chain. Ascend.</p>
 <div class="stats"><div><small>MOONSTONES</small><strong id="coins">0</strong></div><div><small>BEST WAVE</small><strong id="best">0</strong></div></div>
 <h2>Choose your hero</h2><div id="heroes" class="heroes"></div>
-<button class="primary" id="expedition">Expedition <small>Five boards · Build your legend</small></button>
+<h2>Choose your world</h2><div id="worlds" class="worlds"></div><button class="primary" id="expedition">Expedition <small>Five encounters · Defeat the guardian</small></button>
 <button class="danger" id="popocalypse">Popocalypse <small>Endless waves · Chase your record</small></button>
 <button id="resume" class="secondary" hidden>Resume expedition</button>
 <button id="mastery" class="secondary"></button><p class="note">Offline prototype · No purchases</p>
 </section>
 <section id="game" class="screen" hidden>
 <header><button id="back" class="compact" aria-label="Return to camp">‹ Camp</button><div><small id="mode"></small><strong id="wave"></strong></div><div><small>SCORE</small><strong id="score"></strong></div></header>
-<div class="pressure"><span id="pressureText"></span><div><i id="pressureBar"></i></div></div>
+<div id="encounter" class="encounter"></div><div id="boss" class="boss" hidden><strong id="bossName"></strong><span id="bossAttack"></span></div><div class="pressure"><span id="pressureText"></span><div><i id="pressureBar"></i></div></div>
 <div class="board"><canvas id="canvas" width="360" height="620" aria-label="Bubble shooter board; drag or tap to aim and release"></canvas></div>
-<div class="controls"><button id="swap" class="secondary">Swap bubbles</button><button id="audio" class="secondary" aria-label="Toggle sound">Sound on</button></div><p id="build" class="note"></p><p id="hint" class="hint" aria-live="polite">Aim, release and match three.</p>
+<div class="controls"><button id="swap" class="secondary">Swap bubbles</button><button id="audio" class="secondary" aria-label="Toggle sound">Sound on</button></div><div id="build" class="build"></div><p id="hint" class="hint" aria-live="polite">Aim, release and match three.</p>
 </section>
-<div id="overlay" class="overlay" hidden><section class="modal"><p class="eyebrow" id="modalTag"></p><h2 id="modalTitle"></h2><p id="modalDesc"></p><div id="choices"></div><button id="returnHome" class="secondary" hidden>Return to camp</button></section></div>
+<div id="overlay" class="overlay" hidden><section class="modal"><p class="eyebrow" id="modalTag"></p><h2 id="modalTitle"></h2><p id="modalDesc"></p><div id="choices"></div><button id="returnHome" class="secondary" hidden>Return to camp</button><button id="pauseDraft" class="secondary" hidden>Save and return to camp</button></section></div>
 </main><script type="module" src="./app.mjs"></script></body></html>
