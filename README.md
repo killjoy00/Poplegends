@@ -2,10 +2,10 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.11 prototype
+## Playable 0.12 prototype
 
-- Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
-- Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
+- Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
+- Five worlds, ten board-based guardians (at encounters three and five), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
 - Five unlockable launchers, nine permanent upgrade tracks, hero mastery, a discovery journal and eight milestones.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
@@ -53,3 +53,7 @@ New Expedition and Popocalypse runs use exact contacts and bank shots, reachable
 ### 0.11 combat and audiovisual expansion
 
 Thirteen special-bubble types, ten board formations, four objective classes, eight legendary powers, six innate hero talents and three actual stages for each expedition guardian. Chain reactions carry propagation depth and actual cell identities; dynamic formations move anchored cells, rotate rows and columns, grow and shift colors. Attachments use spring motion and local compression, connected drops fall together, and elemental destruction follows the real reaction events. Each world has additional animated scenery; heroes use revised differentiated full-body pose curves and guardian transitions. Layered synthesized audio and intensity-driven music are connected to live streaks, pressure, stages and overdrive. The HUD, reward choices, ammo cards and journal expose all new mechanics. All current modes share the precision engine; no separate legacy daily engine. The tutorial remains three scripted lessons. See [combat expansion](docs/COMBAT_EXPANSION.md).
+
+### 0.12 studio expansion
+
+Eight hero stories, two additional heroes, eight transformative build archetypes, real spread and delayed echo projectiles, alternative touch controls, independently animated vector character parts, matching camp artwork, five arena frames, 119 named power/relic icon compositions, sixteen original synthesized sound samples, eight original musical loops, an expanded tutorial, a dedicated tablet layout and cached rendering with a battery-saver mode. See [Studio expansion](docs/STUDIO_EXPANSION.md) for all 18 selected upgrades and implementation boundaries.
