@@ -243,16 +243,16 @@ const E=(function engine(){
   const path=trace(s,x,y),special=s.armed,sig=s.signatureActive;s.armed=null;s.signatureActive=false;s.totalShots++;s.encounterShots++;s.shots++;s.totalBanks+=path.banks;if(special)s.specialShots++;
   if(!path.slot){s.phase="lost";s.last={matched:0,dropped:0,points:0,banks:path.banks,removed:[],cracked:0};return s.last;}
   const [r,c]=path.slot,k=key(r,c),v=path.color;s.board[k]={r,c,color:v,type:"normal"};
-  const cluster=component(s,[k],b=>b.color===v),mods=modifiers(s),cxt=context(s,path,r,c,v,cluster.size);let matched=0,dropped=0,extra=0,points=0,cracked=0,bonus=0;const removed=[],gone=new Set(),struck=new Set(),queue=[];
-  if(cluster.size>=3||special&&special!=="rainbow"||special==="rainbow"&&cluster.size>=2){
+  const cluster=component(s,[k],b=>matching(b,v)),mods=modifiers(s),cxt=context(s,path,r,c,v,cluster.size),need=threshold(s,path);let matched=0,dropped=0,extra=0,points=0,cracked=0,bonus=0;const removed=[],gone=new Set(),struck=new Set(),queue=[],depths=new Map(),reactionEvents=[];let depth=0;
+  if(cluster.size>=need||special&&special!=="rainbow"){
    s.streak++;s.totalMatches++;if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),s.energy+1);cxt.streak=s.streak;s.bestCombo=Math.max(s.bestCombo,s.streak);
    function strike(j){const b=s.board[j];if(!b||gone.has(j)||struck.has(j))return;struck.add(j);
-    if((b.type==="armor"||b.type==="ice")&&!rank(s,"shell")&&!mods.some(e=>e.op===(b.type==="ice"?"pierceIce":"pierceArmor"))){b.type="normal";cracked++;return;}
-    gone.add(j);queue.push(j);
+    if(protection(s,b,mods)){b.type=b.type==="chain"?"armor":"normal";cracked++;reactionEvents.push({kind:"crack",r:b.r,c:b.c,depth});return;}
+    gone.add(j);depths.set(j,depth);queue.push(j);
    }
    function target(list,n){for(const j of list.filter(j=>!struck.has(j)).slice(0,n))strike(j);}
-   if(cluster.size>=3||special==="rainbow"&&cluster.size>=2)for(const j of cluster)strike(j);else strike(k);matched=gone.size;
-   const around=adjacentKeys(s,cluster);target(around,rank(s,"fire")*2);if(special==="bomb"){target(around,6);target(adjacentKeys(s,around),sig?14:8);}if(special==="pierce")target(cells(s).filter(b=>b.c===c||sig&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),sig?18:10);if(special==="split")target(cells(s).filter(b=>Math.abs(b.r-r)<=1).sort((a,b)=>Math.abs(a.c-c)-Math.abs(b.c-c)).map(b=>key(b.r,b.c)),sig?12:6);if(special==="homing")target(cells(s).filter(b=>b.color===v).map(b=>key(b.r,b.c)),sig?8:3);if(sig&&s.hero==="nyx")target(cells(s).sort((a,b)=>Math.hypot(b.r-r,b.c-c)-Math.hypot(a.r-r,a.c-c)).map(b=>key(b.r,b.c)),10);
+   if(cluster.size>=need)for(const j of cluster)strike(j);else strike(k);matched=gone.size;depth=1;
+   const around=adjacentKeys(s,cluster);target(around.filter(j=>s.board[j]?.type==="stone"),around.length);target(around,rank(s,"fire")*2);if(special==="bomb"){target(around,6);target(adjacentKeys(s,around),sig?14:8);}if(special==="pierce")target(cells(s).filter(b=>b.c===c||sig&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),sig?18:10);if(special==="split")target(cells(s).filter(b=>Math.abs(b.r-r)<=1).sort((a,b)=>Math.abs(a.c-c)-Math.abs(b.c-c)).map(b=>key(b.r,b.c)),sig?12:6);if(special==="homing")target(cells(s).filter(b=>b.color===v).map(b=>key(b.r,b.c)),sig?8:3);if(sig&&s.hero==="nyx")target(cells(s).sort((a,b)=>Math.hypot(b.r-r,b.c-c)-Math.hypot(a.r-r,a.c-c)).map(b=>key(b.r,b.c)),10);
    const same=cells(s).filter(b=>b.color===v).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(same,rank(s,"storm"));
    const low=cells(s).sort((a,b)=>b.r-a.r||a.c-b.c).map(b=>key(b.r,b.c));
    if(path.banks)target(around,rank(s,"bank"));
@@ -263,24 +263,36 @@ const E=(function engine(){
    if(rank(s,"firestorm"))target(adjacentKeys(s,[...gone]),7);
    if(rank(s,"starfall")&&path.banks)target(low,5);
    for(const e of mods)if(e.op==="strike"&&active(e,cxt))target(selection(s,e,cxt,cluster,around),e.n);
-   // A board cell is struck at most once per shot; special reactions are bounded by board size.
-   for(let i=0;i<queue.length;i++){const j=queue[i],b=s.board[j];
+   if(heroInnate(s)==="ember"&&s.streak%3===0)target(adjacentKeys(s,around),5);
+   if(heroInnate(s)==="volt"&&path.banks)target(same,2);
+   if(heroInnate(s)==="nyx"&&cluster.size>=5)target(low,3);
+   if(rank(s,"legend_phoenix")&&s.streak%3===0)target(adjacentKeys(s,around),18);
+   if(rank(s,"legend_thunder"))target(same,cluster.size+3);
+   if(rank(s,"legend_gravity")&&path.banks)target(cells(s).filter(b=>b.r<=r&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),8);
+   if(rank(s,"legend_mirror")&&path.banks)target(cells(s).filter(b=>Math.abs(b.c-(8-b.r%2-c))<=1&&Math.abs(b.r-r)<=2).map(b=>key(b.r,b.c)),9);
+   if(rank(s,"legend_nova")&&s.streak%6===0)target(cells(s).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c)),24);
+   // A board cell is struck at most once per shot; each queued reaction has an explicit propagation depth.
+   for(let i=0;i<queue.length;i++){const j=queue[i],b=s.board[j];depth=(depths.get(j)||0)+1;if(["bomb","charge","magnet","prism","stone"].includes(b.type))reactionEvents.push({kind:b.type,r:b.r,c:b.c,depth});
     if(b.type==="bomb")target(adjacentKeys(s,[j]),6);if(s.event==="fireworks"||s.overdrive>=5&&b.type==="charge")target(adjacentKeys(s,adjacentKeys(s,[j])),Math.min(8,2+s.chaosLevel));
-    if(b.type==="charge")target(cells(s).filter(t=>t.color===b.color).map(t=>key(t.r,t.c)),3);
+    if(b.type==="charge")target(cells(s).filter(t=>t.color===b.color).map(t=>key(t.r,t.c)),rank(s,"legend_thunder")?cells(s).length:3);
+    if(b.type==="magnet")target(cells(s).filter(t=>t.color===b.color&&Math.hypot(t.r-b.r,t.c-b.c)<=3).sort((a,z)=>Math.hypot(a.r-b.r,a.c-b.c)-Math.hypot(z.r-b.r,z.c-b.c)).map(t=>key(t.r,t.c)),6);
+    if(b.type==="prism"&&rank(s,"legend_prism"))target(adjacentKeys(s,[j]),6);
     if(b.type==="coin"){bonus+=35;s.gold+=2;}
     if(b.type==="bomb"||b.type==="charge"){const ec={...cxt,event:b.type==="bomb"?"bomb":"charged",r:b.r,c:b.c,color:b.color};for(const e of mods)if(e.op==="strike"&&active(e,ec))target(selection(s,e,ec,[j],adjacentKeys(s,[j])),e.n);}
    }
    extra=gone.size-matched;
-   for(const j of gone){removed.push({...s.board[j],offset:s.offset,fall:false});delete s.board[j];}
+   for(const j of gone){removed.push({...s.board[j],offset:s.offset,fall:false,depth:depths.get(j)||0});delete s.board[j];}
    const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);
-   for(const j of Object.keys(s.board))if(!anchored.has(j)){removed.push({...s.board[j],offset:s.offset,fall:true});if(s.board[j].type==="coin"){bonus+=35;s.gold+=2;}delete s.board[j];dropped++;}
+   for(const j of Object.keys(s.board))if(!anchored.has(j)){removed.push({...s.board[j],offset:s.offset,fall:true,depth:Math.max(1,...depths.values())+1});if(s.board[j].type==="coin"){bonus+=35;s.gold+=2;}delete s.board[j];dropped++;}
+   if(heroInnate(s)==="lumi"&&s.streak%3===0)s.shots=Math.max(0,s.shots-1);if(heroInnate(s)==="moss"&&dropped>=3)addAmmo(s,"homing");if(rank(s,"legend_time")&&cluster.size>=5)s.shots=Math.max(0,s.shots-2);if(rank(s,"legend_familiar")&&dropped>=4){addAmmo(s,"homing");addAmmo(s,"rainbow");}
    if(dropped>=4)s.offset=Math.max(0,s.offset-rank(s,"anchor")*8);
    if(rank(s,"glacier")&&cluster.size>=5)s.offset=Math.max(0,s.offset-18);
    points=(matched+extra)*10+dropped*(20+rank(s,"treasure")*5)+s.streak*5+matched*rank(s,"focus")*3+(path.banks?rank(s,"bank")*25:0)+bonus+cracked*3;
    cxt.dropped=dropped;cxt.points=points+(s.encounterShots<=3?perk(s,"opening")*8:0);s.gold+=Math.floor((matched+extra+dropped)/6);for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);points=cxt.points;const total=matched+extra+dropped;s.maxCascade=Math.max(s.maxCascade,total);if(s.mode==="popocalypse"&&s.wave>=2){s.overdrive=Math.min(12,s.overdrive+Math.floor(total/5));points=Math.floor(points*(1+s.chaosLevel*.20+s.overdrive*.12+(s.event==="gold"?.75:0)));if(total>=5)addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.overdrive>=10){addAmmo(s,"bomb",2);s.offset=Math.max(0,s.offset-20);s.overdrive=3;}}else if(!standardMode(s.mode)&&total>=7)addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.modifier==="bank"&&path.banks)addAmmo(s,"split");s.score+=points;s.clears+=total;
-  }else{s.streak=0;for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);}
-  s.last={matched,dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig};
-  if(!cells(s).length){
+  }else{s.streak=0;const hit=path.contact&&s.board[key(path.contact.r,path.contact.c)];if(hit?.type==="stone"){hit.type="normal";cracked++;points=3;s.score+=3;reactionEvents.push({kind:"crack",r:hit.r,c:hit.c,depth:0});}for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);}
+  goalProgress(s,removed);s.last={matched,dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig,reactions:reactionEvents,chainDepth:Math.max(0,...depths.values())};
+  if(goalComplete(s)){
+   if(s.boss?.stages&&s.boss.stage<s.boss.stages){s.score+=75*s.boss.stage;s.gold+=3;s.last.stageCleared=s.boss.stage;const result=s.last;stageGuardian(s);s.last=result;return result;}
    if(s.boss){s.bossWins++;s.score+=250;s.last.bossDefeated=true;}
    s.score+=100*s.wave;s.gold+=8+(s.boss?10:0);const clearCtx={...cxt,points:0,event:s.boss?"bossClear":"clear"};for(const e of mods)if(e.op!=="strike"&&active(e,clearCtx))applyValue(s,e,clearCtx);s.score+=clearCtx.points;
    const result=s.last;
@@ -288,11 +300,10 @@ const E=(function engine(){
    return result;
   }
   if(s.shots>=limit(s)){s.shots=0;s.offset+=Math.max(7,Math.min(64,18+Math.floor(s.wave/3)*2+worlds.indexOf(worldOf(s))*2)-totalMod(s,"descent")-perk(s,"resolve")*2);}
-  rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);s.last.attack=bossAttack(s);
+  s.last.formationShift=rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);s.last.attack=bossAttack(s);
   if(cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));
-  if(s.shooterRules===2){s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);}
-  else{s.current=available.has(s.next)?s.next:color(s);s.next=color(s);}return s.last;
+  s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);return s.last;
  }
  function reward(s){return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2);}
  return {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents};
