@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.7 prototype
+## Playable 0.8 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
 - Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 21 evolutions/fusions (including six apex combinations).
@@ -37,3 +37,7 @@ This is a substantial playable prototype, not a fully device-validated or balanc
 ### 0.7 expansion
 
 Earn a signature power by claiming the mastery-level-two hero quest. Each hero has three purchasable skill tracks, a second quest, and earnable costume variants. Special ammunition, portals, shifting rows, fortress layouts, three guardian phases, six rotating Popocalypse events, escalating score multipliers, overdrive, additional upgrade selections, and a separate UTC Daily Event are playable. Character presentation uses lightweight articulated bodies with approved portrait faces, not production skeletal rigs. Music varies by world. Costumes are earned or bought with gameplay currency only. A disabled-by-default native purchase/restore and rewarded-video adapter is provided for configured builds; live billing/ads are not active. The encrypted backup and optional cloud client use the included Node service (`npm run cloud:serve`); no remote service is deployed. See docs/NEXT_BUILD.md for implementation boundaries.
+
+### 0.8 animation pass
+
+Six original approved full-body painted sprites replace generic portrait-head puppets. An event-driven animation director handles aiming, recoil, matches, casting, celebrations, defeat, guardian entrances, damage, attacks, and defeat. Ten guardian-specific attack effects, portal/ambient motion, chain-reaction cascades and overdrive celebrations are timed to actual simulation events. The intro has a staged character reveal and the results screen has a full-body celebration. The sprite renderer uses segmented deformation rather than separate hand-animated frames or skeletal bone rigs. The engine, progression, difficulty, probabilities, rewards and existing saves are unchanged. All animation assets work offline; reduced motion suppresses decorative effects. See docs/ANIMATION.md.
