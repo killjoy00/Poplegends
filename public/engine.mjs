@@ -65,6 +65,7 @@ const E=(function engine(){
 
  function worldOf(s){return worlds[s.mode==="popocalypse"?Math.floor((s.wave-1)/5)%worlds.length:s.world]||worlds[0];}
  function color(s){
+  if(s.shooterRules===2)return drawSurfaceColor(s,shotSurface(s));
   const counts={};for(const b of cells(s)){const edge=neighbors(b.r,b.c).some(([a,c])=>!s.board[key(a,c)]&&a>=b.r);counts[b.color]=(counts[b.color]||0)+(edge?3:1);}
   const entries=Object.entries(counts);if(!entries.length)return COLORS[0];
   let n=rand(s)*entries.reduce((t,[,v])=>t+v,0);for(const [c,v] of entries){n-=v;if(n<0)return c;}return entries.at(-1)[0];
@@ -87,6 +88,7 @@ const E=(function engine(){
   s.boss=boss?{...guardians[idx][s.wave%5===3?0:1],countdown:bossPeriod(s)+perk(s,"ward")+totalMod(s,"bossStart"),attacks:0,initial:0,phase:1}:null;
   if(s.boss&&s.modifier==="rush")s.boss.countdown=Math.max(2,s.boss.countdown-2);
   for(let r=0;r<rows;r++)for(let c=0;c<9-r%2;c++){
+   if(s.shooterRules===2&&layoutGap(s.layout,r,c,rows,idx))continue;
    if(r===rows-1&&(rand(s)<.18||s.layout==="arch"&&(c>=3&&c<=5)||s.layout==="fortress"&&c%3===1))continue;
    const adj=neighbors(r,c).map(([a,b])=>s.board[key(a,b)]).filter(Boolean);
    const v=adj.length&&rand(s)<.57?adj[Math.floor(rand(s)*adj.length)].color:palette[Math.floor(rand(s)*palette.length)];
@@ -94,19 +96,20 @@ const E=(function engine(){
    if(s.wave>1||idx>0){if(roll<.04)type="bomb";else if(roll<.075)type="coin";else if(roll<.105)type="charge";else if(roll<(boss?.25:.15))type=world.kind==="ice"?"ice":"armor";}
    if(r>0&&s.layout==="fortress"&&c%3===0&&r%2===0)type="armor";if(s.event==="fireworks"&&roll<.46)type=roll<.24?"bomb":"charge";if(s.event==="gold"||s.modifier==="gold"){if(roll<.32)type="coin";}if(s.modifier==="frost"&&roll<.28)type="ice";s.board[key(r,c)]={r,c,color:v,type};
   }
+  if(s.shooterRules===2){const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  s.current=color(s);s.next=color(s);
+  if(s.shooterRules===2){const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);}else{s.current=color(s);s.next=color(s);}
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
   const h=heroes.find(x=>x.id===hero)||heroes[0],w=Math.max(0,Math.min(4,Math.floor(world)||0));
   const s={version:3,rng:Number(seed)>>>0,mode,hero:h.id,world:w,wave:1,score:0,shots:0,totalShots:0,clears:0,streak:0,bestCombo:0,bossWins:0,build:{[h.ability]:1},phase:"play",offers:[],mastery:Math.max(0,Math.min(3,Math.floor(mastery)||0)),last:null};
-  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);fill(s);return s;
+  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);if(!standard&&opts.shooterRules!==1)s.shooterRules=2;fill(s);return s;
  }
  function migrate(s){if(!s||![1,2,3].includes(s.version)||!s.board||!s.build)return null;if(s.version===1){s.world=0;s.boss=null;s.bossWins=0;s.encounterShots=0;for(const b of cells(s))b.type="normal";}if(s.version<3){s.version=3;s.perks={};s.launcher="sprig";s.routes=false;s.relics=[];s.gold=0;s.rerolls=0;s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;if(s.boss){s.boss.initial=cells(s).length;s.boss.phase=1;}}if(!s.ammo)initAdvanced(s);return s;}
  function direction(x,y){const dx=x-OX,dy=Math.min(-70,y-OY),len=Math.hypot(dx,dy);return {dx:dx/len,dy:dy/len};}
- function trace(s,x,y){
+ function traceLegacy(s,x,y){
   if(s.armed==="homing"){const candidates=cells(s).filter(b=>b.color===s.current&&neighbors(b.r,b.c).some(([r,c])=>r>b.r&&!s.board[key(r,c)]));if(candidates.length){const b=candidates.sort((a,b)=>b.r-a.r||Math.abs(center(a.r,a.c).x-x)-Math.abs(center(b.r,b.c).x-x))[0],t=center(b.r,b.c,s.offset);x=t.x;y=t.y;}}const v=direction(x,y);let px=OX,py=OY,dx=v.dx,dy=v.dy,banks=0,warped=false;const points=[{x:px,y:py}],all=cells(s).map(b=>({...b,...center(b.r,b.c,s.offset)}));let contact=null,ceiling=false;
   for(let i=0;i<1600;i++){
    px+=dx*2.5;py+=dy*2.5;if(px<R){px=2*R-px;dx=Math.abs(dx);banks++;}if(px>W-R){px=2*(W-R)-px;dx=-Math.abs(dx);banks++;}
@@ -118,6 +121,79 @@ const E=(function engine(){
   const open=candidates.filter(([r,c])=>!s.board[key(r,c)]).sort(([r,c],[a,b])=>{const p=center(r,c,s.offset),q=center(a,b,s.offset);return Math.hypot(p.x-px,p.y-py)-Math.hypot(q.x-px,q.y-py);});
   const wild=(rank(s,"wild")>0&&(s.totalShots+1)%Math.max(2,6-rank(s,"wild"))===0)||modifiers(s).some(e=>e.op==="adapt"&&(s.totalShots+1)%Math.max(2,e.n)===0);
   return {points,banks,slot:open[0]||null,color:(wild||s.armed==="rainbow")&&contact?contact.color:s.current,wild,warped,ammo:s.armed||null};
+ }
+
+ // V2: continuous ray contacts; discrete points are only for drawing. Old saves and daily challenges retain V1.
+ function layoutGap(layout,r,c,rows,idx){
+  if(r<2)return false;const depth=rows-1-r,mid=(8-r%2)/2;
+  if(layout==="arch")return depth<=1&&Math.abs(c-mid)<(depth===0?2.1:1.2);
+  if(layout==="fortress")return depth<=1&&(c+(r%2))%4===2;
+  if(layout==="pinwheel")return depth<=1&&((c+r+idx)%7===0||(depth===0&&(c+r+idx)%7===1));
+  if(layout==="portal")return depth<=1&&(c===1+(idx%2)||c===6-(idx%2));
+  return false;
+ }
+ const distance2=(x,y,xx,yy)=>(x-xx)**2+(y-yy)**2;
+ function rayCircle(px,py,dx,dy,x,y,r){
+  const ax=x-px,ay=y-py,along=ax*dx+ay*dy,disc=r*r-(ax*ax+ay*ay-along*along);
+  if(disc<-1e-7||along<0)return Infinity;
+  const hit=along-Math.sqrt(Math.max(0,disc));
+  return hit>=-1e-6?Math.max(0,hit):Infinity;
+ }
+ function tracePrecise(s,x,y,geometryOnly=false){
+  if(!geometryOnly&&s.armed==="homing"){const candidates=cells(s).filter(b=>b.color===s.current&&neighbors(b.r,b.c).some(([r,c])=>r>b.r&&!s.board[key(r,c)]));if(candidates.length){const b=candidates.sort((a,b)=>b.r-a.r||Math.abs(center(a.r,a.c).x-x)-Math.abs(center(b.r,b.c).x-x))[0],t=center(b.r,b.c,s.offset);x=t.x;y=t.y;}}
+  const v=direction(x,y);let px=OX,py=OY,dx=v.dx,dy=v.dy,banks=0,warped=false,contact=null,ceiling=false;
+  const points=[{x:px,y:py}],bankPoints=[],all=cells(s).map(b=>({...b,...center(b.r,b.c,s.offset)}));
+  const portals=(s.portals||[]).filter(t=>s.portals[t.to]&&!all.some(b=>distance2(b.x,b.y,t.x,t.y)<(R+14)**2)&&!all.some(b=>distance2(b.x,b.y,s.portals[t.to].x,s.portals[t.to].y-16)<(R*2)**2));
+  for(let segment=0;segment<24;segment++){
+   const wall=dx>1e-9?(W-R-px)/dx:dx< -1e-9?(R-px)/dx:Infinity,roof=Math.max(0,(32+s.offset-py)/dy);
+   let len=roof,event="ceiling",hit=null;
+   if(wall>=0&&wall<len){len=wall;event="wall";}
+   for(const b of all){const d=rayCircle(px,py,dx,dy,b.x,b.y,R*2);if(d<=len+1e-7&&(event!=="bubble"||d<len-1e-7||b.r<hit.r||b.r===hit.r&&b.c<hit.c)){len=d;event="bubble";hit=b;}}
+   if(!warped)for(const portal of portals){const d=rayCircle(px,py,dx,dy,portal.x,portal.y,13);if(d<len-1e-6){len=d;event="portal";hit=portal;}}
+   if(!Number.isFinite(len))break;
+   if(!geometryOnly)for(let d=2.5;d<len-1e-6;d+=2.5)points.push({x:px+dx*d,y:py+dy*d});
+   px=Math.max(R,Math.min(W-R,px+dx*len));py+=dy*len;
+   if(!geometryOnly)points.push({x:px,y:py});
+   if(event==="bubble"){contact=hit;break;}
+   if(event==="ceiling"){ceiling=true;break;}
+   if(event==="wall"){banks++;bankPoints.push({x:px,y:py,index:points.length-1});dx=-dx;continue;}
+   if(event==="portal"){const to=s.portals[hit.to];px=to.x;py=to.y-16;warped=true;if(!geometryOnly)points.push({x:px,y:py});continue;}
+  }
+  const candidates=new Map(),add=(r,c)=>{if(valid(r,c)&&!s.board[key(r,c)])candidates.set(key(r,c),[r,c]);};
+  if(contact){
+   const touching=all.filter(b=>distance2(b.x,b.y,px,py)<=(2*R+.02)**2);
+   for(const b of touching.length?touching:[contact])for(const [r,c] of neighbors(b.r,b.c))add(r,c);
+  }else if(ceiling)for(let c=0;c<9;c++)add(0,c);
+  const open=[...candidates.values()].map(slot=>{const p=center(...slot,s.offset);return {slot,d:distance2(p.x,p.y,px,py)};}).filter(v=>v.d<=(R*2.2)**2).sort((a,b)=>a.d-b.d||a.slot[0]-b.slot[0]||a.slot[1]-b.slot[1]);
+  const wild=(rank(s,"wild")>0&&(s.totalShots+1)%Math.max(2,6-rank(s,"wild"))===0)||modifiers(s).some(e=>e.op==="adapt"&&(s.totalShots+1)%Math.max(2,e.n)===0);
+  return {points,banks,bankPoints,slot:open[0]?.slot||null,color:(wild||s.armed==="rainbow")&&contact?contact.color:s.current,wild,warped,ammo:s.armed||null,contact:contact?{r:contact.r,c:contact.c}:null};
+ }
+ function trace(s,x,y){return s.shooterRules===2?tracePrecise(s,x,y):traceLegacy(s,x,y);}
+ function inspectShot(s,path){
+  if(!path?.slot)return {kind:"blocked",cluster:[],protected:0,match:0,banks:path?.banks||0};
+  const [r,c]=path.slot,seen=new Set(),queue=neighbors(r,c).filter(([a,b])=>s.board[key(a,b)]?.color===path.color);
+  while(queue.length){const [a,b]=queue.pop(),k=key(a,b),v=s.board[k];if(seen.has(k)||!v||v.color!==path.color)continue;seen.add(k);for(const n of neighbors(a,b))queue.push(n);}
+  const cluster=[...seen].map(k=>s.board[k]),threshold=path.ammo==="rainbow"?2:3,match=cluster.length+1>=threshold;
+  const mods=modifiers(s),protectedCount=cluster.filter(v=>(v.type==="armor"||v.type==="ice")&&!rank(s,"shell")&&!mods.some(e=>e.op===(v.type==="ice"?"pierceIce":"pierceArmor"))).length;
+  const special=!!path.ammo&&path.ammo!=="rainbow";
+  return {kind:special?"special":match?"match":"setup",cluster:match?cluster.map(b=>({r:b.r,c:b.c})):[],protected:match?protectedCount:0,match:match?cluster.length+1:0,banks:path.banks||0};
+ }
+ function shotSurface(s){
+  const slots=new Map();
+  function take(x,y){const p=tracePrecise(s,x,y,true);if(p.slot)slots.set(key(...p.slot),p.slot);}
+  for(let i=0;i<=32;i++){const a=-1.19+i*2.38/32;take(OX+Math.tan(a)*70,OY-70);}
+  const exposed=new Map();for(const b of cells(s))for(const n of neighbors(b.r,b.c)){const k=key(...n);if(!s.board[k])exposed.set(k,n);}
+  for(const [r,c] of exposed.values()){const p=center(r,c,s.offset);if(p.y<OY-70)take(p.x,p.y);}
+  const counts={},matches={};for(const [r,c] of slots.values()){
+   const by=new Map();for(const [a,b] of neighbors(r,c)){const v=s.board[key(a,b)];if(v){if(!by.has(v.color))by.set(v.color,[]);by.get(v.color).push(key(a,b));}}
+   for(const [color,starts] of by){counts[color]=(counts[color]||0)+1;const group=component(s,starts,b=>b.color===color);if(group.size>=2)matches[color]=(matches[color]||0)+1;}
+  }
+  return {counts,matches,slots:slots.size};
+ }
+ function drawSurfaceColor(s,surface,avoid=null){
+  const entries=Object.entries(surface.counts);if(!entries.length){const all=[...new Set(cells(s).map(b=>b.color))];return all.length?all[Math.floor(rand(s)*all.length)]:COLORS[0];}
+  const weighted=entries.map(([c,n])=>[c,(n+2*(surface.matches[c]||0))*(c===avoid&&entries.length>1?.42:1)]);
+  let n=rand(s)*weighted.reduce((a,b)=>a+b[1],0);for(const [c,w] of weighted){n-=w;if(n<0)return c;}return weighted.at(-1)[0];
  }
  function component(s,starts,predicate){const seen=new Set(),q=[...starts];while(q.length){const k=q.pop();if(seen.has(k)||!s.board[k]||!predicate(s.board[k]))continue;seen.add(k);const b=s.board[k];for(const [r,c] of neighbors(b.r,b.c))q.push(key(r,c));}return seen;}
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
@@ -197,9 +273,11 @@ const E=(function engine(){
   if(s.shots>=limit(s)){s.shots=0;s.offset+=Math.max(7,Math.min(64,18+Math.floor(s.wave/3)*2+worlds.indexOf(worldOf(s))*2)-totalMod(s,"descent")-perk(s,"resolve")*2);}
   rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);s.last.attack=bossAttack(s);
   if(cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
-  const available=new Set(cells(s).map(b=>b.color));s.current=available.has(s.next)?s.next:color(s);s.next=color(s);return s.last;
+  const available=new Set(cells(s).map(b=>b.color));
+  if(s.shooterRules===2){const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);}
+  else{s.current=available.has(s.next)?s.next:color(s);s.next=color(s);}return s.last;
  }
  function reward(s){return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2);}
- return {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,worlds,specials,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents};
+ return {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,worlds,specials,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents};
 })();
-export const {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,worlds,specials,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents}=E;
+export const {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,worlds,specials,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents}=E;
