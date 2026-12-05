@@ -5,8 +5,8 @@
 <div id="campPanel"></div></section>
 <section id="game" hidden><header class="game-header"><button id="back" class="compact" aria-label="Save and return to camp">‹ Camp</button><div><small id="mode"></small><strong id="wave"></strong></div><div><small>SCORE</small><strong id="score"></strong></div><div><small>GOLD</small><strong id="gold"></strong></div></header>
 <div id="encounter" class="encounter"></div><div id="boss" class="boss" hidden><img id="bossArt" alt=""><div><strong id="bossName"></strong><span id="bossAttack"></span><div class="bossbar"><i id="bossBar"></i></div></div></div>
-<div class="pressure"><span id="pressureText"></span><div><i id="pressureBar"></i></div></div>
-<div class="board"><canvas id="canvas" width="360" height="620" aria-label="Bubble board. Drag or tap to aim, then release to shoot."></canvas></div>
+<div class="pressure"><span id="pressureText"></span><div><i id="pressureBar"></i></div><div class="pressure-pips" id="pressurePips" aria-hidden="true"></div></div>
+<div class="board"><canvas id="canvas" width="360" height="620" aria-label="Bubble board. Drag to aim, release to shoot. Tap the next bubble to swap."></canvas></div>
 <div id="chaosMeter" class="chaos-meter" hidden></div><div class="power-controls"><button id="signature" hidden>Signature</button><button id="ammo">Ammo</button></div><div class="controls"><button id="swap">Swap bubbles</button><button id="inspect">Build & relics</button><button id="gameSettings" aria-label="Settings">⚙</button></div><div id="build" class="build"></div><p id="hint" class="hint" aria-live="polite"></p></section>
 <div id="overlay" class="overlay" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><p class="kicker" id="modalTag"></p><p id="phaseStep" class="phase-step" hidden></p><img id="modalArt" class="modal-art" alt="" hidden><h2 id="modalTitle"></h2><p id="modalDesc"></p><div id="storyCast" class="story-cast" hidden></div><div id="choices"></div><div id="modalActions" class="modal-actions"></div></section></div>
 </main><script type="module" src="./app.mjs"></script></body></html>
