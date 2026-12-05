@@ -1,0 +1,10 @@
+{
+  "appId": "com.rsm.poplegends",
+  "appName": "Pop Legends",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  }
+}
