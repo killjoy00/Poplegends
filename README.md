@@ -2,10 +2,10 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.6 prototype
+## Playable 0.7 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
-- Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 15 evolutions/fusions.
+- Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 21 evolutions/fusions (including six apex combinations).
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
 - Five unlockable launchers, nine permanent upgrade tracks, hero mastery, a discovery journal and eight milestones.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
@@ -33,3 +33,7 @@ The native build bundles the web assets locally using Capacitor 8.6.3 and the Ca
 ## Boundaries
 
 This is a substantial playable prototype, not a fully device-validated or balanced release. The 60 powers share a tested effect vocabulary and need tuning for meaningful diversity; the 10 guardians are board-based encounters with two phases, not full animated character battles. Launcher equipment is limited to five passive launchers. The daily challenge stores local results; online leaderboards, remote attestation, cross-device saves, store signing, privacy review, accessibility evaluation, physical-device audio/haptics testing and production distribution are outstanding. Painted illustrations are static crops from the original approved visual references; launcher and orb effects are rendered in code. Portraits use lightweight presentation animation; full skeletal character rigs and device visual/audio evaluation remain outstanding. The public docs describe only original game content.
+
+### 0.7 expansion
+
+Earn a signature power by claiming the mastery-level-two hero quest. Each hero has three purchasable skill tracks, a second quest, and earnable costume variants. Special ammunition, portals, shifting rows, fortress layouts, three guardian phases, six rotating Popocalypse events, escalating score multipliers, overdrive, additional upgrade selections, and a separate UTC Daily Event are playable. Character presentation uses lightweight articulated bodies with approved portrait faces, not production skeletal rigs. Music varies by world. Costumes are earned or bought with gameplay currency only. Paid purchases and rewarded ads require platform/provider setup and are not enabled. The encrypted backup and optional cloud client use the included Node service (`npm run cloud:serve`); no remote service is deployed. See docs/NEXT_BUILD.md for implementation boundaries.
