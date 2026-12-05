@@ -99,7 +99,7 @@ const E=(function engine(){
   if(s.shooterRules===2){const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  if(s.shooterRules===2){const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);}else{s.current=color(s);s.next=color(s);}
+  if(s.shooterRules===2){s.dryShots=0;const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);}else{s.current=color(s);s.next=color(s);}
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
@@ -165,6 +165,7 @@ const E=(function engine(){
    for(const b of touching.length?touching:[contact])for(const [r,c] of neighbors(b.r,b.c))add(r,c);
   }else if(ceiling)for(let c=0;c<9;c++)add(0,c);
   const open=[...candidates.values()].map(slot=>{const p=center(...slot,s.offset);return {slot,d:distance2(p.x,p.y,px,py)};}).filter(v=>v.d<=(R*2.2)**2).sort((a,b)=>a.d-b.d||a.slot[0]-b.slot[0]||a.slot[1]-b.slot[1]);
+  if(geometryOnly)return {slot:open[0]?.slot||null};
   const wild=(rank(s,"wild")>0&&(s.totalShots+1)%Math.max(2,6-rank(s,"wild"))===0)||modifiers(s).some(e=>e.op==="adapt"&&(s.totalShots+1)%Math.max(2,e.n)===0);
   return {points,banks,bankPoints,slot:open[0]?.slot||null,color:(wild||s.armed==="rainbow")&&contact?contact.color:s.current,wild,warped,ammo:s.armed||null,contact:contact?{r:contact.r,c:contact.c}:null};
  }
@@ -190,8 +191,8 @@ const E=(function engine(){
   }
   return {counts,matches,slots:slots.size};
  }
- function drawSurfaceColor(s,surface,avoid=null){
-  const entries=Object.entries(surface.counts);if(!entries.length){const all=[...new Set(cells(s).map(b=>b.color))];return all.length?all[Math.floor(rand(s)*all.length)]:COLORS[0];}
+ function drawSurfaceColor(s,surface,avoid=null,preferMatch=false){
+  const reachable=Object.entries(surface.counts),matching=reachable.filter(([c])=>surface.matches[c]>0),entries=preferMatch&&matching.length?matching:reachable;if(!entries.length){const all=[...new Set(cells(s).map(b=>b.color))];return all.length?all[Math.floor(rand(s)*all.length)]:COLORS[0];}
   const weighted=entries.map(([c,n])=>[c,(n+2*(surface.matches[c]||0))*(c===avoid&&entries.length>1?.42:1)]);
   let n=rand(s)*weighted.reduce((a,b)=>a+b[1],0);for(const [c,w] of weighted){n-=w;if(n<0)return c;}return weighted.at(-1)[0];
  }
@@ -274,7 +275,7 @@ const E=(function engine(){
   rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);s.last.attack=bossAttack(s);
   if(cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));
-  if(s.shooterRules===2){const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);}
+  if(s.shooterRules===2){s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);s.current=available.has(s.next)?s.next:drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);}
   else{s.current=available.has(s.next)?s.next:color(s);s.next=color(s);}return s.last;
  }
  function reward(s){return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2);}
