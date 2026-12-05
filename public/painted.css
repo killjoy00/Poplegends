@@ -2,7 +2,7 @@
 :root{--gold:#edbd64;--gold-light:#ffe8aa;--panel:#2d1b4b;--purple:#442664;--ink:#170e2c;--cream:#fff4db;color:var(--cream);background:#160e2c}
 body{background:radial-gradient(ellipse at 50% 0,#69528f 0,#30204e 38%,#17102c 84%);background-attachment:fixed}
 #app{max-width:520px;position:relative;isolation:isolate;padding-inline:12px}
-#app:before{content:"";position:fixed;z-index:-1;inset:0;background:linear-gradient(180deg,#2f1949d9,#1b102fef 55%,#171029f5),url("./art/painted/key-art.webp") center top/cover no-repeat;pointer-events:none}
+#app:before{content:"";position:fixed;z-index:-1;inset:0;background:linear-gradient(180deg,#2f1949d9,#1b102fef 55%,#171029f5),url("./art/painted/world-bloomwood.webp") center top/cover no-repeat;pointer-events:none}
 .sr-only{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
 button{border:1px solid #ca995c;background:linear-gradient(180deg,#6f478c 0%,#42265e 52%,#2b1846 100%);color:#fff2d2;box-shadow:inset 0 1px 0 #ffe2a34d,0 3px 0 #170e2b,0 4px 9px #0c081f66;text-shadow:0 1px 2px #1b102d}
 button:disabled{opacity:.52}button:focus-visible{outline-color:#fff2ad}
@@ -14,7 +14,7 @@ button:disabled{opacity:.52}button:focus-visible{outline-color:#fff2ad}
 .currency{display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid #c48e50;background:linear-gradient(#3b265b,#211438);border-radius:13px}
 .currency small{display:block;font-size:8px;letter-spacing:.6px;color:#f0d5ae}.currency strong{display:block;font-size:17px;line-height:1.05;text-align:right}
 .gem{font-size:24px;color:#e7afff;text-shadow:0 0 8px #b54ff2,0 1px 2px #eec2ff}.icon{border:1px solid var(--gold);border-radius:12px}
-.banner{height:auto;aspect-ratio:4/3;margin:0 0 10px;border:2px solid var(--gold);border-radius:20px;box-shadow:0 0 0 2px #3c235d,0 7px 18px #08061388}
+.banner{height:auto;aspect-ratio:20/9;margin:0 0 10px;border:2px solid var(--gold);border-radius:20px;box-shadow:0 0 0 2px #3c235d,0 7px 18px #08061388}
 .banner img{object-fit:cover;object-position:center;filter:none}
 .banner:after{background:linear-gradient(180deg,transparent 76%,#21112baf 100%)}
 .banner-caption{position:absolute;z-index:1;bottom:6px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:.45px;font-weight:800;color:#fff1cd;text-shadow:0 1px 4px #180b2c;margin:0}
@@ -76,5 +76,5 @@ small,.kicker{color:#e9cda5}.note,.hint{color:#e3d5ee}.section-card{background:l
 .modal-art{width:116px;height:116px;object-fit:cover;border:2px solid #e7b96e;border-radius:15px;box-shadow:0 3px 12px #170e2d}
 .modal h2{font-size:28px}.modal p{color:#f3e5f0}.choice{background:linear-gradient(120deg,#78519a,#3a2558);border-color:#cda978}.choice.evolved{border:2px solid #f5d590;background:linear-gradient(110deg,#8b693e,#5d376f)}.choice strong{color:#fff3cc}
 .toggle{background:linear-gradient(#5d3b7c,#39234f)}
-@media(max-width:360px){#app{padding-inline:9px}#tabs button{font-size:8.5px}#tabs button span{font-size:17px}.player-medallion img{width:39px;height:39px}.currency{padding-inline:7px}.banner{aspect-ratio:4/3;height:auto}.guardian-grid{gap:5px}.guardian strong{font-size:10px}.world-gallery{gap:5px}.world span{font-size:10px}.game-header strong{font-size:15px}}
+@media(max-width:360px){#app{padding-inline:9px}#tabs button{font-size:8.5px}#tabs button span{font-size:17px}.player-medallion img{width:39px;height:39px}.currency{padding-inline:7px}.banner{aspect-ratio:20/9;height:auto}.guardian-grid{gap:5px}.guardian strong{font-size:10px}.world-gallery{gap:5px}.world span{font-size:10px}.game-header strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){button:active{transform:none}}

@@ -1,7 +1,7 @@
 /* v0.5: illustrated jewel controls and motion; layered over the original painted art. */
 :root{--gild-top:#fff2b6;--gild-mid:#d8a051;--gild-low:#805023;--royal:#502b78;--deep:#27143e;--world-tint:#bdebad}
 #app{padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom))}
-#app:before{background:linear-gradient(180deg,#291942af,#25163fdf 42%,#170e2cf7 100%),url("./art/painted/key-art.webp") center top/cover no-repeat}
+#app:before{background:linear-gradient(180deg,#291942af,#25163fdf 42%,#170e2cf7 100%),url("./art/painted/world-bloomwood.webp") center top/cover no-repeat}
 .camp-header{gap:9px}.player-medallion img{border:2px solid #ffe0a0;outline:1px solid #ab763d;box-shadow:0 2px 0 #634128,0 0 11px #e5a95155}
 .player-medallion strong{font-family:Georgia,"Times New Roman",serif;font-size:17px}.currency{box-shadow:inset 0 1px 0 #f5d29838,0 3px 9px #130b27aa}
 .gem{filter:drop-shadow(0 0 6px #d69aff);color:#f7c4ff}
@@ -92,3 +92,9 @@ button:disabled{filter:saturate(.63);opacity:.58}
 @media(max-width:360px){#tabs button{font-size:9px;min-height:53px}#tabs button .jewel-icon{width:25px;height:25px}.banner-caption{font-size:11px}.game-header strong{font-size:16px}.game-header small{font-size:8px}.world-gallery .world>img.world-crest{width:28px;height:28px}.world-gallery .world>span{font-size:11px}.guardian strong{font-size:11px}.choice.with-icon{grid-template-columns:43px minmax(0,1fr)}.choice.with-icon>.jewel-icon{width:43px;height:43px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}}
 .reduced-fx *, .reduced-fx *::before,.reduced-fx *::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+
+/* v0.6: retain the approved complete party composition on narrow and wide phones. */
+#campBanner{aspect-ratio:20/9;height:auto}
+#campBanner>img{object-fit:contain;object-position:center}
+#campBanner .banner-caption{bottom:4px;font-size:clamp(10px,2.5vw,12px)}
+#campBanner:after{background:linear-gradient(0deg,#281238cc 0%,transparent 17%)}

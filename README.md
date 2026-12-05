@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.5 prototype
+## Playable 0.6 prototype
 
 - Three-encounter guided tutorial with real shots, drafts, falling clusters and bank-shot guidance.
 - Five worlds, ten board-based guardians (at encounters three and five), six heroes, 60 base abilities and 15 evolutions/fusions.
@@ -12,6 +12,7 @@ An original portrait-first bubble-shooter roguelite for iOS and Android. See [th
 - UTC-seeded Daily Challenge has standardized starting equipment, hero, world and progression; personal records only.
 - Twenty-five original painted WebP illustrations bundled offline, including six heroes, ten guardians, five worlds, key art and mode/equipment artwork. Restyled camp, illustrated world selector, guardian compendium, glass bubble sprites and gold-trimmed rotating launchers, plus cascade effects, aiming preview, music, sound, haptics and reduced-motion settings.
 - Version 0.5 presentation: cached high-density arena rendering, animated biome motes and pressure cues, distinct launcher silhouettes and recoil, glass highlights, shot trails, pop rings and falling sparks, animated guardian attack cues, hero medallions, clear/cascade callouts, shaded power and relic icons, illustrated progression controls and motion-aware styling.
+- Version 0.6 character refresh: six revised expressive hero portraits and an updated party illustration, shared across the existing hero selection, camp and active-run portrait surfaces. Hero mechanics and saved progression are unchanged.
 - Offline play, versioned local save/resume, and idempotent rewards. No server, purchases, tracking or accounts required.
 
 ## Development
