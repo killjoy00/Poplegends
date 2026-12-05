@@ -245,7 +245,7 @@ const E=(function engine(){
  }
  function component(s,starts,predicate){const seen=new Set(),q=[...starts];while(q.length){const k=q.pop();if(seen.has(k)||!s.board[k]||!predicate(s.board[k]))continue;seen.add(k);const b=s.board[k];for(const [r,c] of neighbors(b.r,b.c))q.push(key(r,c));}return seen;}
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
- function advance(s){s.wave++;fill(s);refreshPowers(s);if(s.routes&&!s.boss&&s.wave>1){s.phase="route";s.routeOffers=["trail","mystery"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);}else recordRoute(s,s.boss?"guardian":"trail");}
+ function advance(s){s.wave++;fill(s);refreshPowers(s);if(s.routes&&!s.boss&&s.wave>1){s.phase="route";s.routeOffers=["trail"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);s.routeOffers.push("mystery");}else recordRoute(s,s.boss?"guardian":"trail");}
  function randomRelics(s,count=3){const pool=relics.filter(a=>!s.relics.includes(a.id)).map(a=>a.id),out=[];while(pool.length&&out.length<count)out.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);return out;}
  function offerRelic(s,after){s.relicOffers=randomRelics(s);s.afterRelic=after;if(s.relicOffers.length)s.phase="relic";else if(after==="draft")draft(s);else s.phase="play";}
  function chooseRelic(s,id){if(s.phase!=="relic"||!s.relicOffers.includes(id)||s.relics.includes(id))return false;s.relics.push(id);s.relicOffers=[];if(s.afterRelic==="draft")draft(s);else s.phase="play";return true;}
