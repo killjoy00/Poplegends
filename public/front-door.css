@@ -87,3 +87,6 @@
 .reduced-fx .opening-content,.reduced-fx .opening-magic{animation:none}
 
 #game .game-hud .pressure-pips{display:none!important}#game .game-hud #goalStrip{grid-row:2}#game .game-hud .pressure{grid-row:3}#game .game-hud .context-line{grid-row:1}#game .board canvas{object-fit:contain}#home .camp-header .currency small{font-size:8px;letter-spacing:.4px}
+
+/* Isolate the compact mode cards from legacy full-bleed banner decoration. */
+.front-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.front-modes .front-mode{position:relative;min-width:0;width:100%;overflow:hidden;isolation:isolate;display:flex;align-items:center;text-align:center}.front-modes .front-mode.apocalypse::before,.front-modes .front-mode.apocalypse::after{content:none}.front-modes .front-mode>.jewel-icon{position:static;inset:auto;z-index:auto;object-fit:contain;width:31px;height:31px;flex-shrink:0}.front-modes .front-mode strong,.front-modes .front-mode small{align-self:center;max-width:100%;min-width:0;text-align:center}.front-modes .front-mode small{white-space:normal}.front-modes .front-mode.apocalypse strong{font-size:14px}
