@@ -1,6 +1,6 @@
 // Presentation timing only. Engine traces, scoring and save data are never changed.
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
-export const timing=Object.freeze({flightMin:145,flightMax:760,msPerPoint:1.85,landing:155,descent:390,miss:110,match:265,cascade:420,guardianAttack:490,clear:780,guardianClear:1080,loss:620,entry:420});
+export const timing=Object.freeze({flightMin:145,flightMax:760,msPerPoint:1.85,landing:155,descent:390,miss:110,match:380,cascade:680,guardianAttack:490,clear:1050,guardianClear:1350,loss:620,entry:420});
 export const motionScale=speed=>100/clamp(Number.isFinite(speed)?speed:100,65,140);
 export function makeFlight(trace,landing=null,reduced=false,speed=100){
  const points=trace.points,segments=Math.max(1,points.length-1);
@@ -23,9 +23,9 @@ export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=
  if(reduced)return {lock:0,visual:0,descent:0};
  const descent=offsetChanged?timing.descent:0;
  const special=!!(result?.signature||result?.special);
- let lock=phase==="lost"?timing.loss:result?.stageCleared?850:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
+ let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
  lock=Math.max(lock,descent,result?.formationShift?420:0);
- const visual=Math.max(lock,result?.stageCleared?950:result?.bossDefeated?1200:result?.attack?750:overdrive?850:n>=8?740:n?450:result?.cracked?380:200,descent);
+ const visual=Math.max(lock,result?.stageCleared?1350:result?.bossDefeated?1450:result?.attack?750:overdrive?850:n>=8?1000:n?550:result?.cracked?380:200,descent);
  const k=motionScale(speed);return {lock:lock*k,visual:visual*k,descent:descent*k};
 }
 export function popPlan(removed,impact,center,now,max=72,speed=100){
