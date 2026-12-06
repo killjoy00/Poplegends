@@ -1,6 +1,6 @@
 {
   "name": "pop-legends",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,10 @@
     "test": "node --test",
     "build:mobile": "node scripts/prepare-mobile.mjs",
     "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",
-    "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios",
+    "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios && node scripts/lock-ios.mjs",
     "test:ui": "node scripts/smoke-ui.mjs",
-    "cloud:serve": "node server/cloud-save.mjs"
+    "cloud:serve": "node server/cloud-save.mjs",
+    "render:icon": "node scripts/render-icon.mjs"
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",
