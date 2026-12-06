@@ -190,7 +190,7 @@ const E=(function engine(){
  function fill(s){
   s.mechanisms=[];if(s.mode==="intro"){introFill(s);s.goal={kind:"clear",target:0,done:0};s.sectionInitial=cells(s).length;s.motionChanges=[];return;}
   s.board={};s.offset=0;s.shots=0;s.streak=0;s.encounterShots=0;s.last=null;s.phase="play";s.offers=[];s.route=null;s.routeOffers=[];s.draftRemaining=0;s.checkpointRelics=[];
-  const world=worldOf(s),boss=s.campaign?s.wave===3:s.wave%5===0||s.wave%5===3,idx=worlds.indexOf(world),rows=Math.min(10,4+Math.floor((s.wave-1)/3)+Math.floor(idx/2)+(boss?1:0)),palette=COLORS.slice(0,world.colors);
+  const world=worldOf(s),boss=s.campaign?s.wave===3:s.wave%5===0||s.wave%5===3,idx=worlds.indexOf(world),rows=Math.min(10,(s.mode==="popocalypse"?6:4)+Math.floor((s.wave-1)/3)+Math.floor(idx/2)+(boss?1:0)),palette=COLORS.slice(0,world.colors);
   changeLayout(s,idx);if(s.campaign){const layouts={ember:["arch","pendant","fortress"],lumi:["honeycomb","arch","fortress"],volt:["pinwheel","portal","spiral"],pip:["arch","tunnels","twin-towers"],moss:["pendant","honeycomb","arch"],nyx:["spiral","portal","twin-towers"],tansy:["honeycomb","pinwheel","portal"],rook:["fortress","tunnels","twin-towers"]};s.layout=layouts[s.campaign][s.wave-1]||s.layout;s.portals=s.layout==="portal"?[{x:65,y:410,to:1},{x:295,y:340,to:0}]:[];}
   s.boss=boss?{...guardians[idx][s.wave%5===3?0:1],countdown:bossPeriod(s)+perk(s,"ward")+totalMod(s,"bossStart"),attacks:0,initial:0,phase:1,stage:1,stages:3}:null;
   if(s.boss&&s.modifier==="rush")s.boss.countdown=Math.max(2,s.boss.countdown-2);
@@ -391,7 +391,7 @@ const E=(function engine(){
    const result=s.last;
    if(s.mode==="intro"&&s.wave<5){if(s.wave===3)draft(s);else s.phase="intro-next";return result;}
    if(s.mode==="expedition"&&(s.section||1)<sectionCount(s)){s.last.sectionCleared=s.section||1;s.phase="board-next";return result;}
-   if(s.mode==="expedition"&&s.wave<(s.campaign?3:5)){if(s.boss||s.wave===2||s.wave===4){s.checkpointRelics=s.boss?randomRelics(s,2):[];draft(s);}else s.phase="board-next";return result;}
+   if(s.mode==="expedition"&&s.wave<(s.campaign?3:5)){if(s.boss||s.wave===2||s.wave===4){s.checkpointRelics=s.boss||s.route==="elite"?randomRelics(s,2):[];draft(s);}else s.phase="board-next";return result;}
    if(s.mode==="popocalypse"){if(s.wave%3===0)mutationReward(s);else{if(s.boss)s.checkpointRelics=randomRelics(s,2);draft(s);}return result;}
    if((s.mode==="expedition"||s.mode==="daily"||s.mode==="daily-modifier")&&s.wave>=(s.campaign?3:5)||s.mode==="intro"&&s.wave>=5)s.phase="won";else if((s.routes||s.mode==="daily"||s.mode==="daily-modifier")&&(s.boss||s.route==="elite")||s.mode==="popocalypse"&&(s.boss||s.wave>=4&&s.wave%2===0))offerRelic(s,"draft");else if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);
    return result;
