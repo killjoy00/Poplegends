@@ -85,3 +85,5 @@
 @media(max-height:650px) and (max-width:679px){#game:not([hidden]){grid-template-rows:40px 61px minmax(0,1fr) 92px;gap:2px}.game-dock{grid-template-rows:23px 34px 29px}#game .controls,#game .controls button{height:34px}#game .special-dock button{height:29px}.opening-emblem{width:130px}.opening-content h1{font-size:48px}.opening-line{margin:4px 0 12px}#campBanner{height:150px}}
 @media(prefers-reduced-motion:reduce){.opening-content,.opening-magic{animation:none}}
 .reduced-fx .opening-content,.reduced-fx .opening-magic{animation:none}
+
+#game .game-hud .pressure-pips{display:none!important}#game .game-hud #goalStrip{grid-row:2}#game .game-hud .pressure{grid-row:3}#game .game-hud .context-line{grid-row:1}#game .board canvas{object-fit:contain}#home .camp-header .currency small{font-size:8px;letter-spacing:.4px}
