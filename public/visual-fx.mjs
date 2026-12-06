@@ -16,8 +16,8 @@ export function displayedOffset(previous,current,elapsed,duration=210){return pr
 export function feedback(result,streak=0){if(!result)return null;const matched=result.matched||0,dropped=result.dropped||0,extra=result.extra||0,cracked=result.cracked||0,total=matched+dropped+extra;
  if(result.bossDefeated)return {title:"GUARDIAN DEFEATED",subtitle:total?total+" bubbles cleared":"Victory",kind:"victory"};
  if(result.attack)return {title:"GUARDIAN ATTACK",subtitle:result.attack,kind:"danger"};
- if(total>=12)return {title:"LEGENDARY CASCADE",subtitle:"+"+(result.points||0)+" points · "+total+" bubbles",kind:"epic"};
- if(dropped>=4)return {title:"SKYFALL",subtitle:"+"+(result.points||0)+" points · "+dropped+" dropped",kind:"gold"};
+ if(total>=12)return {title:"Big cascade",subtitle:"+"+(result.points||0)+" points · "+total+" bubbles",kind:"epic"};
+ if(dropped>=4)return {title:""+dropped+" dropped",subtitle:"+"+(result.points||0)+" points · "+dropped+" dropped",kind:"gold"};
  if(streak>=3&&matched)return {title:"COMBO ×"+streak,subtitle:"+"+(result.points||0)+" points",kind:"gold"};
  if(matched>=3)return {title:"+"+(result.points||0),subtitle:result.banks?"Bank-shot match":matched+" matched",kind:"normal"};
  if(cracked)return {title:"ARMOR BROKEN",subtitle:cracked+" protective layers cracked",kind:"normal"};return null;
@@ -32,7 +32,7 @@ function arenaCanvas(art,world,w,h,danger){const ready=!!(art?.complete&&art.nat
  c.fillStyle=t.dark;c.fillRect(0,0,w,h);
  if(ready){const k=Math.max(w/art.naturalWidth,h/art.naturalHeight),aw=art.naturalWidth*k,ah=art.naturalHeight*k;c.drawImage(art,(w-aw)/2,(h-ah)/2,aw,ah);}
  // Keep the illustration visible at the edges and in empty board space, but never obscure a shot.
- const veil=c.createLinearGradient(0,0,0,h);veil.addColorStop(0,"#100a24a8");veil.addColorStop(.24,"#160e3069");veil.addColorStop(.62,"#140e292e");veil.addColorStop(.84,"#18112d7d");veil.addColorStop(1,"#140d27e8");c.fillStyle=veil;c.fillRect(0,0,w,h);
+ const veil=c.createLinearGradient(0,0,0,h);veil.addColorStop(0,"#100a24a8");veil.addColorStop(.24,"#160e309c");veil.addColorStop(.62,"#140e2985");veil.addColorStop(.84,"#18112d7d");veil.addColorStop(1,"#140d27e8");c.fillStyle=veil;c.fillRect(0,0,w,h);
  const vignette=c.createRadialGradient(w/2,h*.48,Math.max(20,w*.15),w/2,h*.48,h*.64);vignette.addColorStop(0,"#110d2100");vignette.addColorStop(1,"#100a246b");c.fillStyle=vignette;c.fillRect(0,0,w,h);
  // Architectural floor and filigree sit outside the matching grid.
  const floor=c.createLinearGradient(0,danger-8,0,h);floor.addColorStop(0,"#2b184316");floor.addColorStop(.34,"#271a47b0");floor.addColorStop(1,"#140e29");c.fillStyle=floor;c.fillRect(0,danger-8,w,h-danger+8);
