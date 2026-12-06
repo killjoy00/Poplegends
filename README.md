@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.18 prototype
+## Playable 0.19 prototype
 
 - Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
 - Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
@@ -78,3 +78,7 @@ See [arcade gameplay changes](docs/ARCADE_GAMEPLAY.md) for real incoming rows, m
 ### 0.18 — sustained arcade Expeditions
 
 Four continuous bubble stages, one upgrade after each, and a two-phase guardian finale. See [core loop](docs/CORE_LOOP.md) and [gameplay validation](docs/GAMEPLAY_VALIDATION.md). Release-candidate [run 47705723160](https://github.com/killjoy00/Poplegends/actions/runs/47705723160) passed 108 tests, both browser suites, the balance benchmark, Android debug and unsigned iOS simulator builds. Not a signed store release or human playtest.
+
+### 0.19 — Arcade quality
+
+See [Arcade Quality Update](docs/ARCADE_QUALITY.md) for world-specific formations, staged pressure, guardian variation, coherent cascades and input/presentation refinements.

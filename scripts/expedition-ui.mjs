@@ -19,8 +19,9 @@ async function open(page,fixture){
  const value=await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
-  const s=E.start(fixture.seed,"expedition","ember",0,0,{routes:true});
-  if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}
+  const s=E.start(fixture.seed,"expedition","ember",0,fixture.world??0,{routes:true});
+  if(fixture.wave&&fixture.wave>1){s.wave=fixture.wave-1;s.phase="draft";s.offers=["focus"];E.choose(s,"focus");}
+  if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.countdown&&s.boss)s.boss.countdown=fixture.countdown;
   return JSON.stringify({...old,profile,run:s});
  },fixture);
  await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
@@ -77,6 +78,12 @@ try{
   const p=await browser.newPage({viewport:{width:1280,height:800}});p.on("pageerror",e=>errors.push(e.message));await open(p,{saved:state});await p.locator(name.endsWith("draft")?".expedition-upgrade":"#boss").first().waitFor({state:"visible"});await capture(p,name);await p.close();
  }
  const compact=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});compact.on("pageerror",e=>errors.push(e.message));await open(compact,{saved:win.draftSave});await assertReachable(compact,compact.locator(".expedition-confirm"));await compact.locator(".expedition-upgrade").last().scrollIntoViewIfNeeded();await assertReachable(compact,compact.locator(".expedition-upgrade").last());await assertReachable(compact,compact.locator(".expedition-confirm"));await capture(compact,"expedition-compact-draft");await compact.close();
+ // Genuine motion-enabled shots across a new world. The seeded stage start is a visual fixture, not a completed run.
+ const motion=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});motion.on("pageerror",e=>errors.push(e.message));await open(motion,{seed:2049,world:3,wave:3,motion:true});assert.equal(await motion.locator("#game").getAttribute("data-arcade"),"true");assert.match(await motion.locator("#contextLine").textContent(),/Hanging ribbons/);assert.equal(await motion.locator("#incomingRows i[data-special=charge]").count(),1);await motion.waitForTimeout(850);await capture(motion,"arcade-storm-stage3");
+ const initial=(await saved(motion)).run,box=await motion.locator("#canvas").boundingBox();const cdp=await motion.context().newCDPSession(motion);const screen=(x,y)=>({x:box.x+x*box.width/360,y:box.y+y*box.height/620});const start=screen(180,568),end=screen(218,528);
+ await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[start]});await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[end]});await motion.waitForTimeout(250);await capture(motion,"arcade-motion-aim");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await motion.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,initial.totalShots+1);await motion.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");const landed=(await saved(motion)).run;assert.equal(landed.last.projectiles.length>=1,true);await capture(motion,"arcade-motion-shot");await motion.close();
+ // Compare actual world-specific starting layouts on phone and confirm each HUD identity.
+ for(const [world,name] of [[0,"Lantern terraces"],[1,"Crystal stairs"],[2,"Foundry rails"],[4,"Star lattice"]]){const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{seed:2049,world});assert.match(await page.locator("#contextLine").textContent(),new RegExp(name));await capture(page,"arcade-world-"+world);await page.close();}
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.close();
- assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true}));
+ assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true,motionTouch:true,worldLayouts:5}));
 }finally{await browser?.close();server.kill();}
