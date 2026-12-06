@@ -90,3 +90,6 @@
 
 /* Isolate the compact mode cards from legacy full-bleed banner decoration. */
 .front-modes{grid-template-columns:repeat(2,minmax(0,1fr))}.front-modes .front-mode{position:relative;min-width:0;width:100%;overflow:hidden;isolation:isolate;display:flex;align-items:center;text-align:center}.front-modes .front-mode.apocalypse::before,.front-modes .front-mode.apocalypse::after{content:none}.front-modes .front-mode>.jewel-icon{position:static;inset:auto;z-index:auto;object-fit:contain;width:31px;height:31px;flex-shrink:0}.front-modes .front-mode strong,.front-modes .front-mode small{align-self:center;max-width:100%;min-width:0;text-align:center}.front-modes .front-mode small{white-space:normal}.front-modes .front-mode.apocalypse strong{font-size:14px}
+
+/* Adjustable control settings */
+.setting-range{padding:12px 10px 10px;border:1px solid #ae977c99;border-radius:10px;background:#382c48;margin:8px 0;text-align:left}.range-heading{display:flex;justify-content:space-between;align-items:center;color:#f8e6bd;font-size:14px;font-weight:700}.setting-range input[type=range]{width:100%;height:34px;accent-color:#e9bf7e;touch-action:pan-x}.setting-range small{display:block;font-size:11px;line-height:1.3;color:#e3d4c4}
