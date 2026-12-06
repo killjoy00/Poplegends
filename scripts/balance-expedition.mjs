@@ -28,12 +28,12 @@ export function chooseUpgrade(s,policy,random){
  const ids=["fire","storm","void","familiar","gravity","combo","shell","frost","lullaby","chainlink","rebound"];
  return policy==="novice"?s.offers[Math.floor(random()*s.offers.length)]:[...s.offers].sort((a,b)=>(ids.includes(a)?ids.indexOf(a):99)-(ids.includes(b)?ids.indexOf(b):99))[0];
 }
-export function simulate(E,n,policy,noDraft=false){
+export function simulate(E,n,policy,noDraft=false,{seedBase=1009,independentHeroes=false}={}){
  let wins=0,losses=0,capped=0;
  const stages=Array.from({length:5},()=>({reached:0,cleared:0,shots:[],losses:0,danger:0,feeds:0,pressureShots:0,shotCount:0})),runs=[];
  for(let i=0;i<n;i++){
-  let rand=(1009+i*7919)>>>0;const random=()=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand/4294967296;};
-  const s=E.start(rand,"expedition",["ember","lumi","volt","pip","moss"][i%5],0,i%5);let guard=0,lastWave=0;
+  let rand=(seedBase+i*7919)>>>0;const random=()=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand/4294967296;};
+  const s=E.start(rand,"expedition",["ember","lumi","volt","pip","moss"][independentHeroes?Math.floor(i/5)%5:i%5],0,i%5);let guard=0,lastWave=0;
   while(guard++<450){
    if(s.wave!==lastWave){stages[s.wave-1].reached++;lastWave=s.wave;}
    if(s.phase==="play"){
@@ -47,7 +47,7 @@ export function simulate(E,n,policy,noDraft=false){
   }
   if(guard>450)capped++;
   for(const x of s.stageResults||[]){const z=stages[x.stage-1];z.cleared++;z.shots.push(x.shots);z.feeds+=x.rows;}
-  runs.push({seed:1009+i*7919,world:i%5,hero:s.hero,result:s.phase,shots:s.totalShots,upgrades:s.upgradeHistory||[],bossPhase:s.boss?.stage||0,largest:s.maxCascade||0});
+  runs.push({seed:seedBase+i*7919,world:i%5,hero:s.hero,result:s.phase,shots:s.totalShots,upgrades:s.upgradeHistory||[],bossPhase:s.boss?.stage||0,largest:s.maxCascade||0});
  }
  return {n,policy,noDraft,wins,losses,capped,stages:stages.map(z=>({reached:z.reached,cleared:z.cleared,losses:z.losses,meanShots:z.cleared?+(z.shots.reduce((a,b)=>a+b,0)/z.cleared).toFixed(1):null,median:z.cleared?z.shots.sort((a,b)=>a-b)[Math.floor(z.cleared/2)]:null,maxShots:Math.max(0,...z.shots),maxDanger:+z.danger.toFixed(2),feeds:z.feeds,pressurePct:z.shotCount?+(100*z.pressureShots/z.shotCount).toFixed(1):0})),runs};
 }
@@ -55,6 +55,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const n=Math.max(1,Number(process.argv[2])||40),baseline=process.argv[3]?await import(pathToFileURL(process.argv[3]).href):null,results=[];
  for(const [name,E] of [...(baseline?[["baseline",baseline]]:[]),["revised",current]])for(const policy of ["novice","greedy","tactical"])results.push({name,...simulate(E,n,policy)});
  results.push({name:"revised",...simulate(current,n,"tactical",true)});
+ for(const [name,E] of [...(baseline?[["holdout-baseline",baseline]]:[]),["holdout-revised",current]])for(const policy of ["novice","tactical"])results.push({name,...simulate(E,n,policy,false,{seedBase:450109,independentHeroes:true})});
  console.log(JSON.stringify(results,null,2));
  if(results.some(r=>r.capped))process.exitCode=1;
 }

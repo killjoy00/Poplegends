@@ -228,8 +228,8 @@ const E=(function engine(){
   for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length&&c<9-r%2;c++){const ch=rows[r][c];if(ch===".")continue;const ward=!boss.arcade&&(r===0&&[1,4,7].includes(c)||r===2&&[1,4,7].includes(c));s.board[key(r,c)]={r,c,color:palette[(Number(ch)+idx)%palette.length],type:ward?"seal":r===3&&c%3===0?["normal","ice","armor","charge","prism"][idx]:"normal",...(ward?{goal:"seals"}:{})};}
   if(boss.arcade){
    const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];
-   // Two wards in each third of the core, at separated depths, always anchored.
-   for(let i=0;i<3;i++){const band=cells(s).filter(b=>Math.min(2,Math.floor(b.c/3))===i).sort((a,b)=>a.r-b.r||a.c-b.c);for(const b of [band[Math.floor(band.length*.15)],band[Math.floor(band.length*.65)]])if(b){b.goal="seals";b.type="seal";}}
+   // Three wards in each third of the core, at separated depths, always anchored.
+   for(let i=0;i<3;i++){const band=cells(s).filter(b=>Math.min(2,Math.floor(b.c/3))===i).sort((a,b)=>a.r-b.r||a.c-b.c);for(const b of [band[Math.floor(band.length*.12)],band[Math.floor(band.length*.42)],band[Math.floor(band.length*.78)]])if(b){b.goal="seals";b.type="seal";}}
   }
   boss.initial=cells(s).length;s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};boss.attack=guardianAttackLabel(boss);s.last.coreExposed=true;
   const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);
@@ -479,7 +479,7 @@ const E=(function engine(){
  function reroll(s){if(s.phase!=="draft"||s.mode==="intro"||s.rerolls<=0)return false;s.rerolls--;draft(s);return true;}
  function swap(s){if(s.phase!=="play")return false;[s.current,s.next]=[s.next,s.current];return true;}
  function adjacentKeys(s,list){const out=new Set();for(const k of list){const b=s.board[k];if(b)for(const [a,c] of neighbors(b.r,b.c)){const j=key(a,c);if(s.board[j])out.add(j);}}return [...out];}
- function grow(s,n){const choices=[];for(const b of cells(s))for(const [r,c] of neighbors(b.r,b.c))if(r>b.r&&!s.board[key(r,c)]&&center(r,c,s.offset).y+R<DANGER){if(s.boss?.arcade&&s.boss.stage===1&&b.chunk&&(c<(b.chunk-1)*3||c>(b.chunk-1)*3+1))continue;choices.push([r,c,b.color,b.chunk]);}let added=0;while(choices.length&&added<n){const [r,c,v,chunk]=choices.splice(Math.floor(rand(s)*choices.length),1)[0];if(s.board[key(r,c)])continue;s.board[key(r,c)]={r,c,color:v,type:"normal",...(s.boss?.arcade&&s.boss.stage===1&&chunk?{chunk}:{})};added++;}}
+ function grow(s,n){const choices=[];for(const b of cells(s))for(const [r,c] of neighbors(b.r,b.c))if(r>b.r&&!s.board[key(r,c)]&&center(r,c,s.offset).y+R<DANGER){if(s.boss?.arcade&&s.boss.stage===1&&(!b.chunk||c<(b.chunk-1)*3||c>(b.chunk-1)*3+1))continue;choices.push([r,c,b.color,b.chunk]);}let added=0;while(choices.length&&added<n){const [r,c,v,chunk]=choices.splice(Math.floor(rand(s)*choices.length),1)[0];if(s.board[key(r,c)])continue;s.board[key(r,c)]={r,c,color:v,type:"normal",...(s.boss?.arcade&&s.boss.stage===1&&chunk?{chunk}:{})};added++;}}
  function guardianAttackLabel(boss){const stage=boss.stage||1,n=stage-1;const label=({
   thorn:"Grow "+(2+n)+" vine bubbles",slime:"Coat "+(1+n)+" bubbles in armor",snow:"Freeze "+(3+n)+" bubbles",dragon:"Freeze "+(2+n)+" bubbles"+(n?" and grow ice":""),forge:"Armor "+(1+n)+" and push board",golem:"Reinforce "+(2+n)+" bubbles",manta:"Swap colors and push board",roc:"Charge "+(1+n)+" and push board",mirror:"Recolor bubbles and swap ammo",sorcerer:"Recolor "+(3+n)+" bubbles"
  })[boss.id]||boss.attack;return boss.chunked&&!label.includes("push")?label+" + push":label;}
@@ -489,7 +489,7 @@ const E=(function engine(){
  function bossAttack(s){if(!s.boss)return "";s.boss.phase=s.boss.stage||Math.min(3,cells(s).length<=Math.max(2,(s.boss.initial||40)*.24)?3:cells(s).length<=(s.boss.initial||40)*.60?2:1);s.boss.countdown--;if(s.boss.countdown>0){if(s.boss.arcade&&s.boss.countdown===1)s.boss.warningTargets=guardianTargets(s);return "";}s.boss.countdown=s.boss.arcade?arcadeGuardians[s.boss.id].period[s.boss.phase-1]:Math.max(2,bossPeriod(s)-(s.boss.phase-1)-(s.event==="frenzy"?1:0));s.boss.attacks++;
   const id=s.boss.id,n=(s.boss.stage||1)-1;
   if(s.mode!=="intro"&&["thorn","slime","snow","dragon","forge","golem","manta","roc","mirror","sorcerer"].includes(id)){
-   const targets=guardianTargets(s).map(v=>s.board[key(v.r,v.c)]).filter(Boolean);s.boss.warningTargets=null;const palette=COLORS.slice(0,worldOf(s).colors);
+   const targets=guardianTargets(s).map(v=>s.board[key(v.r,v.c)]).filter(Boolean);if(s.boss.arcade)s.boss.warningTargets=null;const palette=COLORS.slice(0,worldOf(s).colors);
    if(id==="thorn")grow(s,2+n);
    else if(id==="slime"||id==="forge"||id==="golem"){for(const b of targets)b.type=id==="golem"&&n?"chain":"armor";if(id==="forge")s.offset+=10+n*5;}
    else if(id==="snow"||id==="dragon"){for(const b of targets)b.type="ice";if(id==="dragon"&&n)grow(s,n);}
