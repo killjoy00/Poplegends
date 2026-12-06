@@ -209,3 +209,6 @@
 @media(min-width:680px){#game .game-hud #boss:not([hidden]){grid-template-columns:80px minmax(0,1fr);padding:9px;min-height:94px}#game #boss img{width:80px;height:80px}#game #bossName{font-size:16px;line-height:20px}#game #bossAttack,#game #bossObjective{font-size:12px;line-height:16px;white-space:normal}#game #boss .bossbar{height:7px}#game .pressure #incomingRows{transform:scale(1.25);transform-origin:right center}#campPanel .hero-stage-actor{height:185px}}
 @media(prefers-reduced-motion:reduce){#game #boss.attack{animation:none}#game #boss .bossbar i{transition:none}}
 .reduced-fx #game #boss.attack{animation:none}.reduced-fx #game #boss .bossbar i{transition:none}
+
+/* Ward damage is shown in the persistent guardian health panel. */
+#boss.ward-hit { box-shadow:inset 0 0 0 2px #f5ce80,0 0 12px #f5ce8040; background-color:#3b3024; }
