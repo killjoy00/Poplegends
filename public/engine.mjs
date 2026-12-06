@@ -169,7 +169,7 @@ const E=(function engine(){
  function expeditionProgress(s){
   if(!coreExpedition(s))return null;
   const supply=expeditionSupply(s),remaining=cells(s).length+17*supply;
-  return {supply,remaining,shotsUntilFeed:supply?Math.max(0,6-s.encounterShots%6):null,
+  return {supply,remaining,shotsUntilFeed:supply?Math.max(0,(s.feedAt||6)-s.encounterShots):null,
    progress:s.boss?1-guardianStatus(s).health:Math.max(0,Math.min(1,1-remaining/Math.max(1,(s.sectionInitial||cells(s).length)+17*supply)))};
  }
  function expeditionSummary(s){
@@ -200,7 +200,7 @@ const E=(function engine(){
   if(!incoming.length)return null;const old=cells(s),board={};let overflow=false;
   for(const b of old){const r=b.r+2;if(!valid(r,b.c)){overflow=true;continue;}board[key(r,b.c)]={...b,r};}
   for(const b of incoming)board[key(b.r,b.c)]={...b};
-  s.board=board;if(expeditionSupply(s))s.feedRemaining--;s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
+  s.board=board;if(expeditionSupply(s)){s.feedRemaining--;s.feedAt=s.encounterShots+6;}s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
   s.sectionInitial=(s.sectionInitial||old.length)+incoming.length;
   if(s.boss&&s.goal?.kind==="clear")s.boss.initial=(s.boss.initial||old.length)+incoming.length;
   return {rows:2,count:incoming.length,cells:incoming,overflow};
@@ -297,7 +297,7 @@ const E=(function engine(){
   {const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss&&!coreExpedition(s)){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:4+(s.wave>=3?1:0);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
+  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:4+(s.wave>=3?1:0);s.feedAt=6;s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
@@ -500,13 +500,13 @@ const E=(function engine(){
    recordExpeditionStage(s);const result=s.last;
    if(s.mode==="intro"&&s.wave<5){if(s.wave===3)draft(s);else s.phase="intro-next";return result;}
    if(s.mode==="expedition"&&(s.section||1)<sectionCount(s)){s.last.sectionCleared=s.section||1;s.phase="board-next";return result;}
-   if(coreExpedition(s)&&s.wave<5){draft(s);return result;}
+   if(coreExpedition(s)&&s.wave<5){if(s.route==="elite"){const id=randomRelics(s,1)[0];if(id){s.relics.push(id);s.last.eliteRelic=id;}}draft(s);return result;}
    if(s.mode==="expedition"&&s.wave<(s.campaign?3:5)){if(s.boss||s.wave===2||s.wave===4){s.checkpointRelics=s.boss||s.route==="elite"?randomRelics(s,2):[];draft(s);}else s.phase="board-next";return result;}
    if(s.mode==="popocalypse"){if(s.wave%3===0)mutationReward(s);else{if(s.boss)s.checkpointRelics=randomRelics(s,2);draft(s);}return result;}
    if((s.mode==="expedition"||s.mode==="daily"||s.mode==="daily-modifier")&&s.wave>=(s.campaign?3:5)||s.mode==="intro"&&s.wave>=5)s.phase="won";else if((s.routes||s.mode==="daily"||s.mode==="daily-modifier")&&(s.boss||s.route==="elite")||s.mode==="popocalypse"&&(s.boss||s.wave>=4&&s.wave%2===0))offerRelic(s,"draft");else if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);
    return result;
   }
-  if(!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots%6===0)){s.shots=0;s.last.rowArrival=insertRows(s,incoming);}
+  if(!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||6))){s.shots=0;s.last.rowArrival=insertRows(s,incoming);}
   s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s);if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));if(cells(s).some(b=>b.type==="prism"))for(const c of COLORS.slice(0,worldOf(s).colors))available.add(c);
