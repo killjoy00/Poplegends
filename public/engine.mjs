@@ -165,7 +165,7 @@ const E=(function engine(){
     s.board[key(r,c)]={r,c,color,type:ward?"seal":r===4&&dc===1?phaseTypes[idx]:"normal",chunk:chunk+1,...(r<3?{tether:true}:{}),...(ward?{goal:"seals"}:{})};
    }
   }
-  s.boss.chunked=true;s.boss.stages=2;s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};
+  s.boss.chunked=true;s.boss.stages=2;s.boss.attack=guardianAttackLabel(s.boss);s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};
  }
  function exposeGuardianCore(s){
   const boss=s.boss,palette=COLORS.slice(0,worldOf(s).colors),idx=worlds.indexOf(worldOf(s));
@@ -212,10 +212,10 @@ const E=(function engine(){
   if(!incoming.length)return null;const old=cells(s),board={};let overflow=false;
   for(const b of old){const r=b.r+2;if(!valid(r,b.c)){overflow=true;continue;}board[key(r,b.c)]={...b,r};}
   for(const b of incoming)board[key(b.r,b.c)]={...b};
-  s.board=board;if(expeditionSupply(s)){s.feedRemaining--;s.feedAt=s.encounterShots+feedInterval(s);}s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
+  s.board=board;let ceilingAdvance=0;if(expeditionSupply(s)){s.feedRemaining--;s.feedAt=s.encounterShots+feedInterval(s);ceilingAdvance=30+s.world*3;s.offset+=ceilingAdvance;}s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
   s.sectionInitial=(s.sectionInitial||old.length)+incoming.length;
   if(s.boss&&s.goal?.kind==="clear")s.boss.initial=(s.boss.initial||old.length)+incoming.length;
-  return {rows:2,count:incoming.length,cells:incoming,overflow};
+  return {rows:2,count:incoming.length,cells:incoming,overflow,ceilingAdvance};
  }
  function guardianStatus(s){
   if(!s.boss)return null;const stages=s.boss.stages||1,stage=s.boss.stage||1,goal=s.goal;
@@ -421,9 +421,9 @@ const E=(function engine(){
  function swap(s){if(s.phase!=="play")return false;[s.current,s.next]=[s.next,s.current];return true;}
  function adjacentKeys(s,list){const out=new Set();for(const k of list){const b=s.board[k];if(b)for(const [a,c] of neighbors(b.r,b.c)){const j=key(a,c);if(s.board[j])out.add(j);}}return [...out];}
  function grow(s,n){const choices=[];for(const b of cells(s))for(const [r,c] of neighbors(b.r,b.c))if(r>b.r&&!s.board[key(r,c)]&&center(r,c,s.offset).y+R<DANGER)choices.push([r,c,b.color]);let added=0;while(choices.length&&added<n){const [r,c,v]=choices.splice(Math.floor(rand(s)*choices.length),1)[0];if(s.board[key(r,c)])continue;s.board[key(r,c)]={r,c,color:v,type:"normal"};added++;}}
- function guardianAttackLabel(boss){const stage=boss.stage||1,n=stage-1;return ({
+ function guardianAttackLabel(boss){const stage=boss.stage||1,n=stage-1;const label=({
   thorn:"Grow "+(2+n)+" vine bubbles",slime:"Coat "+(1+n)+" bubbles in armor",snow:"Freeze "+(3+n)+" bubbles",dragon:"Freeze "+(2+n)+" bubbles"+(n?" and grow ice":""),forge:"Armor "+(1+n)+" and push board",golem:"Reinforce "+(2+n)+" bubbles",manta:"Swap colors and push board",roc:"Charge "+(1+n)+" and push board",mirror:"Recolor bubbles and swap ammo",sorcerer:"Recolor "+(3+n)+" bubbles"
- })[boss.id]||boss.attack;}
+ })[boss.id]||boss.attack;return boss.chunked&&!label.includes("push")?label+" + push":label;}
  function guardianTargets(s){if(!s.boss)return [];const b=s.boss,n=(b.stage||1)-1,counts={thorn:0,slime:1+n,snow:3+n,dragon:2+n,forge:1+n,golem:2+n,manta:2+n,roc:1+n,mirror:2+n,sorcerer:3+n};const count=counts[b.id]||0;
   const pool=cells(s).filter(v=>!v.goal&&v.type==="normal").sort((a,z)=>z.r-a.r||a.c-z.c),out=[];while(pool.length&&out.length<count){const index=out.length%2?pool.length-1:0;out.push(pool.splice(index,1)[0]);}return out.map(v=>({r:v.r,c:v.c}));
  }
@@ -498,7 +498,7 @@ const E=(function engine(){
    const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);
    for(const j of Object.keys(s.board))if(!anchored.has(j)){removed.push({...s.board[j],offset:s.offset,fall:true,depth:Math.max(1,...depths.values())+1});if(s.board[j].type==="coin"||s.board[j].goal==="treasure"){bonus+=35;s.gold+=s.board[j].goal==="treasure"?5:2;}if(s.board[j].goal==="rescue")bonus+=25;delete s.board[j];dropped++;}
    if(heroInnate(s)==="lumi"&&s.streak%3===0)s.shots=Math.max(0,s.shots-1);if(heroInnate(s)==="moss"&&dropped>=3)addAmmo(s,"homing");if(s.companion==="wisp"&&dropped>=3){addAmmo(s,"rainbow");companionAction="Spriglet finds rainbow ammo";}if(rank(s,"legend_time")&&cluster.size>=5)s.shots=Math.max(0,s.shots-2);if(rank(s,"legend_familiar")&&dropped>=4){addAmmo(s,"homing");addAmmo(s,"rainbow");}
-   if(dropped>=4)s.offset=Math.max(0,s.offset-rank(s,"anchor")*8);if(coreExpedition(s)&&dropped>=5)s.shots=Math.max(0,s.shots-1);
+   if(dropped>=4)s.offset=Math.max(0,s.offset-rank(s,"anchor")*8);if(coreExpedition(s)&&dropped>=5){s.shots=Math.max(0,s.shots-1);if(!s.boss)s.offset=Math.max(0,s.offset-8);}
    if(rank(s,"glacier")&&cluster.size>=5)s.offset=Math.max(0,s.offset-18);
    points=(matched+extra)*10+dropped*(20+rank(s,"treasure")*5)+s.streak*5+matched*rank(s,"focus")*3+(path.banks?rank(s,"bank")*25:0)+bonus+cracked*3;
    cxt.dropped=dropped;cxt.points=points+(s.encounterShots<=3?perk(s,"opening")*8:0);s.gold+=Math.floor((matched+extra+dropped)/6);for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);points=cxt.points;const total=matched+extra+dropped;s.maxCascade=Math.max(s.maxCascade,total);if(cat){cat.chainRecord=Math.max(cat.chainRecord,total);cat.energy=Math.min(12,cat.energy+Math.max(1,Math.floor(total/3)));cat.eruptionReady=cat.energy>=12;}if(s.mode==="popocalypse"&&s.wave>=2){s.overdrive=Math.min(12,s.overdrive+Math.floor(total/5));points=Math.floor(points*(1+s.chaosLevel*.20+s.overdrive*.12+(s.event==="gold"?.75:0)));if(total>=5)addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.overdrive>=10){addAmmo(s,"bomb",2);s.offset=Math.max(0,s.offset-20);s.overdrive=3;}}else if(!standardMode(s.mode)&&total>=7)addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.modifier==="bank"&&path.banks)addAmmo(s,"split");s.score+=points;s.clears+=total;
@@ -519,7 +519,7 @@ const E=(function engine(){
    return result;
   }
   if(!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked){s.offset+=ROW;s.last.ceilingDrop=true;}else s.last.rowArrival=insertRows(s,incoming);}
-  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s);if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
+  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s);if(s.last.attack&&s.boss?.chunked)s.offset+=12+s.world*2;if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));if(cells(s).some(b=>b.type==="prism"))for(const c of COLORS.slice(0,worldOf(s).colors))available.add(c);
   s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);if(s.mode==="intro"){s.current=surface.matches[s.next]>0?s.next:drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);}else{s.current=surface.counts[s.next]||available.has(s.next)&&!Object.keys(surface.counts).length?s.next:drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);}return s.last;
