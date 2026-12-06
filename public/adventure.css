@@ -56,3 +56,5 @@
  .journey-strip .journey-node small{display:block;font-size:8px}
  .spell-slots button{min-height:43px;font-size:12px}
 }
+
+#game[data-mode="popocalypse"] .chaos-meter{background:linear-gradient(110deg,#58375e,#402749,#77503e);border:1px solid #e1a5e0;color:#fff0cb;letter-spacing:.04em;padding:8px;font-weight:800}#game[data-mode="popocalypse"] .chaos-meter.eruption-ready{border:2px solid #fff1ae;box-shadow:0 0 14px #e9ba7966;background:#825057;color:#fff6c8}#game[data-mode="popocalypse"] .board{border-color:#d8a9ec;box-shadow:0 0 18px #9f66c750}
