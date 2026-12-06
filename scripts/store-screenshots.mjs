@@ -18,7 +18,7 @@ try{
   await page.getByRole("button",{name:"Skip story",exact:true}).click();
   await page.locator("#canvas").waitFor({state:"visible"});
   await capture("03-shooting");
-  for(let i=0;i<9;i++){const g=await page.evaluate(async()=>{const E=await import("/engine.mjs");return E.guide(JSON.parse(localStorage.getItem("pop-save-v3")).run);});assert.ok(g);const box=await page.locator("#canvas").boundingBox();await page.touchscreen.tap(box.x+g.x*box.width/360,box.y+g.y*box.height/620);await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,i+1);await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");}
+  for(let i=0;i<40;i++){const state=await page.evaluate(async()=>{const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return {phase:s.phase,point:E.guide(s)};});if(state.phase==="draft")break;const g=state.point;assert.ok(g);const box=await page.locator("#canvas").boundingBox();await page.touchscreen.tap(box.x+g.x*box.width/360,box.y+g.y*box.height/620);await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,i+1);await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");}
   await page.locator("#overlay").waitFor({state:"visible"});await capture("04-powers");
   await page.locator("#modalActions").getByRole("button",{name:"Save and return to camp",exact:true}).click();await page.locator("#overlay").waitFor({state:"hidden"});
   await page.getByRole("button",{name:"Heroes",exact:true}).click();await capture("05-heroes");
