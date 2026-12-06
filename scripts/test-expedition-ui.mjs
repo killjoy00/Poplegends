@@ -19,7 +19,7 @@ async function open(page,fixture){
  await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
   if(fixture.saved){localStorage.setItem("pop-save-v3",JSON.stringify(fixture.saved));return;}
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
-  const s=E.start(fixture.seed,"expedition","ember",0,0);
+  const s=E.start(fixture.seed,"expedition","ember",0,0,{routes:true});
   if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}
   localStorage.setItem("pop-save-v3",JSON.stringify({...old,profile,run:s}));
  },fixture);
@@ -31,7 +31,7 @@ async function input(page,p,mobile){
  if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
 }
 async function journey(page,policy,mobile){
- let drafts=0,phase2=false,shotCount=0,draftSave=null,resultSave=null;
+ let drafts=0,phase2=false,shotCount=0,draftSave=null,coreSave=null,resultSave=null;
  for(let i=0;i<400;i++){
   const state=(await saved(page)).run;
   if(state.phase==="won"||state.phase==="lost"){resultSave=await saved(page);await page.locator(".expedition-recap").waitFor({state:"visible"});assert.equal(await page.locator(".expedition-recap-row").count(),5);break;}
@@ -43,7 +43,7 @@ async function journey(page,policy,mobile){
    await page.locator(".expedition-upgrade").nth(at).click();drafts++;continue;
   }
   assert.equal(state.phase,"play");await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
-  if(state.boss?.stage===2&&!phase2){phase2=true;if(mobile)await capture(page,"expedition-mobile-core");}
+  if(state.boss?.stage===2&&!phase2){phase2=true;if(mobile){coreSave=await saved(page);await capture(page,"expedition-mobile-core");}}
   const p=await page.evaluate(async ({src,policy})=>{const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return Function("return ("+src+")")()(E,s,policy,()=>.5)||{x:180,y:100};},{src:chooseShot.toString(),policy});
   if(p.swap)await input(page,{x:247,y:575},mobile);
   await input(page,p,mobile);
@@ -51,7 +51,7 @@ async function journey(page,policy,mobile){
   shotCount++;
  }
  assert.ok(resultSave,"Journey did not finish");
- return {drafts,phase2,shotCount,draftSave,resultSave};
+ return {drafts,phase2,shotCount,draftSave,coreSave,resultSave};
 }
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
@@ -65,8 +65,8 @@ try{
  await mobile.close();
  const desktop=await browser.newPage({viewport:{width:1280,height:800}});desktop.on("pageerror",e=>errors.push(e.message));await open(desktop,{seed:1009});const defeat=await journey(desktop,"reckless",false);
  assert.equal(defeat.resultSave.run.phase,"lost");await capture(desktop,"expedition-desktop-defeat");await desktop.getByRole("button",{name:"Try again",exact:true}).click();assert.equal((await saved(desktop)).run.wave,1);assert.equal((await saved(desktop)).run.world,0);await desktop.close();
- for(const [name,state] of [["expedition-desktop-draft",win.draftSave],["expedition-desktop-victory",win.resultSave]]){
-  const p=await browser.newPage({viewport:{width:1280,height:800}});p.on("pageerror",e=>errors.push(e.message));await open(p,{saved:state});await p.locator(name.endsWith("draft")?".expedition-upgrade":".expedition-recap").first().waitFor({state:"visible"});await capture(p,name);await p.close();
+ for(const [name,state] of [["expedition-desktop-draft",win.draftSave],["expedition-desktop-core",win.coreSave]]){
+  const p=await browser.newPage({viewport:{width:1280,height:800}});p.on("pageerror",e=>errors.push(e.message));await open(p,{saved:state});await p.locator(name.endsWith("draft")?".expedition-upgrade":"#boss").first().waitFor({state:"visible"});await capture(p,name);await p.close();
  }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.close();
  assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true}));
