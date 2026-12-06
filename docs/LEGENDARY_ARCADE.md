@@ -21,3 +21,6 @@ Eight requested design areas, implemented as a single versioned playable iterati
 
 ## Verification
 Use existing CI and 440-run paired/holdout benchmark against 0.19. Full browser journey, world-stage visuals, actual motion-on tutorial bank shot and guardian presence screenshots, plus regression tests for old saves and forecast/relief geometry.
+
+## Follow-up from real browser review
+The first accepted browser journey had a largest actual drop of only three bubbles, despite the tutorial's 22-drop moment. That was not adequate for the core creative goal. The next revision gives each fresh expedition exactly two authored bank-accessible hanging formations, with the matching anchor color loaded at stage start and an open approach. The twenty other templates retain varied silhouettes. Full effective masks are unique even after clipping and reflection; all twenty bank pockets are checked for a reachable 15+ drop. No scripted auto-removal; the real collision and connectivity solver determines the cascade. The benchmark records maximum actual drops and mega-cascade frequency. Old rules and tutorial retain exact engine state compatibility across 2,514 shots and 553 transitions in a paired readback.
