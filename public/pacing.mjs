@@ -18,13 +18,13 @@ export function sampleFlight(plan,elapsed){
  const trail=points.slice(start,i).filter((_,j)=>j%3===0);
  return {x,y,index:i,done:progress>=1,trail};
 }
-export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=false,reduced=false,speed=100}={}){
+export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=false,reduced=false,speed=100,shooterFirst=false}={}){
  const n=(result?.matched||0)+(result?.extra||0)+(result?.dropped||0);
  if(reduced)return {lock:0,visual:0,descent:0};
  const descent=offsetChanged?timing.descent:0;
  const special=!!(result?.signature||result?.special);
- let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?timing.match:timing.miss;
- lock=Math.max(lock,descent,result?.formationShift?420:0,result?.rowArrival?850:0,result?.stageCleared?1700:0,result?.attack?850:0,result?.mechanismHits?.length?620:0);
+ let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?(shooterFirst?270:timing.match):(shooterFirst?85:timing.miss);
+ lock=Math.max(lock,descent,result?.formationShift?420:0,result?.rowArrival?(shooterFirst?680:850):0,result?.stageCleared?1700:0,result?.attack?850:0,result?.ceilingDrop?540:0,result?.mechanismHits?.length?620:0);
  const visual=Math.max(lock,result?.stageCleared?1700:result?.bossDefeated?1450:result?.attack?750:overdrive?850:n>=8?1000:n?550:result?.cracked?380:200,descent);
  const k=motionScale(speed);return {lock:lock*k,visual:visual*k,descent:descent*k};
 }
