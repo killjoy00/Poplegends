@@ -239,3 +239,8 @@
 #game #boss[data-phase="2"] .bossbar i{background:linear-gradient(90deg,#9a7dcc,#f0b6fa)}
 .modal .expedition-metrics{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
 @media(max-height:720px) and (max-width:679px){.modal .expedition-upgrade{min-height:72px;padding-top:8px;padding-bottom:8px}.modal .expedition-context{padding:7px 9px;margin:4px 0 6px}}
+
+/* Explicit selection is separate from committing a run upgrade. */
+.modal .expedition-upgrade[aria-pressed="true"]{border-color:#f5d78e;box-shadow:inset 0 0 0 1px #f5d78e;background:#363344}
+.modal .expedition-confirm{min-height:42px}
+.modal .expedition-confirm:disabled{opacity:.56;cursor:default}

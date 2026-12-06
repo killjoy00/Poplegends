@@ -42,6 +42,7 @@ async function journey(page,policy,mobile){
    if(!drafts&&mobile){draftSave=await saved(page);await capture(page,"expedition-mobile-draft");}
    const id=chooseUpgrade(state,policy,()=>.5),at=state.offers.indexOf(id);
    const choice=page.locator(".expedition-upgrade").nth(at);if(mobile)await choice.tap();else await choice.click();
+   assert.equal((await saved(page)).run.phase,"draft","Preview must not commit an upgrade");assert.equal(await choice.getAttribute("aria-pressed"),"true");const confirm=page.locator(".expedition-confirm");assert.equal(await confirm.isEnabled(),true);if(mobile)await confirm.tap();else await confirm.click();
    await page.waitForFunction(({wave,id})=>{const s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return s.wave===wave+1&&s.upgradeHistory?.at(-1)?.id===id;},{wave:state.wave,id});
    drafts++;console.log("EXPEDITION_PICK "+JSON.stringify({mobile,wave:state.wave,id}));continue;
   }
