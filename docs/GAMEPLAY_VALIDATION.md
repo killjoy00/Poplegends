@@ -1,0 +1,18 @@
+# Expedition gameplay validation (0.18)
+ 
+## Reference mechanics
+- Puzzle Bobble: match-three geometry, bank shots and descending ceiling (https://www.gamespot.com/reviews/puzzle-bobble-review/1900-6094662/).
+- Frozen Bubble: shot-based ceiling, warning and pocket (https://fb.servequake.com/how-to-play/).
+- Bubble Shooter Classic: miss allowance, predictable rows, falling disconnected clusters (https://bubble-shooter.org/faq).
+- Bubble Witch 3: objective variety and boss damage distinct from ordinary clearing (https://community.king.com/en/bubble-witch-saga/discussion/246620/bubble-witch-3-saga-beginners-guide).
+- Angry Birds POP: bank shots, streak special pops, clear animation (https://apps.apple.com/us/app/angry-birds-pop/id937718942).
+ 
+Documented-mechanics comparison; not hands-on timed benchmarks.
+ 
+## Changed rules
+Stage feeds 5/6/6/7, interval 7/7/6/6, early clear immediately brings the next feed. Large drops recover one miss; finite stream still ends. Guardian stage 5 has a hanging shield phase and exposed core phase, same encounter, no intervening upgrade. Guardian misses push ceiling instead of joining hanging clusters with new rows. Ordinary shots settle faster; major transitions retain spectacle. Pre-overhaul saved expeditions preserve their original section rules. Rerolls remain accessible.
+ 
+## Validation
+Run `node scripts/balance-expedition.mjs 40 /tmp/pop-baseline.mjs` with baseline from d222715067f58ee34d109364e4c4bc364e7ca3e0. Three deterministic policies (novice: 30% non-greedy, no swapping; greedy: maximize match; tactical: estimate disconnected drops and wards), rotating five heroes/worlds, no meta progression. 240 paired baseline/revised runs plus 40 no-draft ablations; ablation removes earned rank after choosing, which can influence downstream RNG. Bots have exact traces, so win rates are not predictions of human success. Actual shot counts, danger fractions, loss locations, stage progress, upgrades and seeds are recorded. Browser tests use intact seeded starts with real touch/mouse actions for victory/defeat; desktop draft/recap reuse actual saved states; separate boss introduction uses a fixture.
+ 
+Initial ten-seed tactical sample mean shots by stage, before: 21.8/19.5/21.3/19.7/3.7; revised: 27.3/26.9/23.1/24.6/9.2. No-draft revised: 27.3/29.4/26.4/32.5/13.5. A larger run and human playtesting remain separate requirements.

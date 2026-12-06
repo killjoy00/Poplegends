@@ -1,0 +1,73 @@
+// Real browser journeys from intact seeded starts, with mouse and touch input.
+// Reduced motion keeps these long tests fast; the separate guardian-intro capture uses motion.
+import {chromium} from "playwright";
+import {spawn} from "node:child_process";
+import {mkdir} from "node:fs/promises";
+import assert from "node:assert/strict";
+import {chooseShot,chooseUpgrade} from "./balance-expedition.mjs";
+const server=spawn(process.execPath,["scripts/serve.mjs"],{env:{...process.env,PORT:"3048"},stdio:"ignore"});
+let browser;
+const url="http://127.0.0.1:3048",saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));
+async function capture(page,name){
+ await page.screenshot({path:"ui-preview/"+name+".png",fullPage:true});
+ // Compact images in the job log permit remote visual review without a binary artifact client.
+ const jpeg=await page.screenshot({type:"jpeg",quality:35});
+ const data=jpeg.toString("base64");for(let i=0;i<data.length;i+=3000)console.log("PLSHOT "+name+" "+(i/3000)+" "+data.slice(i,i+3000));
+}
+async function open(page,fixture){
+ await page.goto(url);await page.getByRole("button",{name:"Enter camp",exact:true}).click();
+ await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
+  if(fixture.saved){localStorage.setItem("pop-save-v3",JSON.stringify(fixture.saved));return;}
+  profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
+  const s=E.start(fixture.seed,"expedition","ember",0,0);
+  if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}
+  localStorage.setItem("pop-save-v3",JSON.stringify({...old,profile,run:s}));
+ },fixture);
+ await page.reload();await page.getByRole("button",{name:/Resume expedition/}).click();await page.locator("#canvas").waitFor({state:"visible"});
+}
+async function input(page,p,mobile){
+ const b=await page.locator("#canvas").boundingBox();assert.ok(b);
+ const x=b.x+p.x*b.width/360,y=b.y+p.y*b.height/620;
+ if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+}
+async function journey(page,policy,mobile){
+ let drafts=0,phase2=false,shotCount=0,draftSave=null,resultSave=null;
+ for(let i=0;i<400;i++){
+  const state=(await saved(page)).run;
+  if(state.phase==="won"||state.phase==="lost"){resultSave=await saved(page);await page.locator(".expedition-recap").waitFor({state:"visible"});assert.equal(await page.locator(".expedition-recap-row").count(),5);break;}
+  if(state.phase==="draft"){
+   await page.locator(".expedition-upgrade").first().waitFor({state:"visible"});
+   assert.equal(await page.locator(".expedition-upgrade").count(),3);
+   if(!drafts&&mobile){draftSave=await saved(page);await capture(page,"expedition-mobile-draft");}
+   const id=chooseUpgrade(state,policy,()=>.5),at=state.offers.indexOf(id);
+   await page.locator(".expedition-upgrade").nth(at).click();drafts++;continue;
+  }
+  assert.equal(state.phase,"play");await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  if(state.boss?.stage===2&&!phase2){phase2=true;if(mobile)await capture(page,"expedition-mobile-core");}
+  const p=await page.evaluate(async ({src,policy})=>{const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return Function("return ("+src+")")()(E,s,policy,()=>.5)||{x:180,y:100};},{src:chooseShot.toString(),policy});
+  if(p.swap)await input(page,{x:247,y:575},mobile);
+  await input(page,p,mobile);
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,state.totalShots+1,{timeout:10000});
+  shotCount++;
+ }
+ assert.ok(resultSave,"Journey did not finish");
+ return {drafts,phase2,shotCount,draftSave,resultSave};
+}
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ await mkdir("ui-preview",{recursive:true});browser=await chromium.launch({headless:true});
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+ mobile.on("pageerror",e=>errors.push(e.message));await open(mobile,{seed:1009});await capture(mobile,"expedition-mobile-stage1");
+ const win=await journey(mobile,"tactical",true);
+ assert.equal(win.resultSave.run.phase,"won");assert.equal(win.drafts,4);assert.equal(win.phase2,true);assert.equal(win.resultSave.run.stageResults.length,5);
+ await capture(mobile,"expedition-mobile-victory");assert.ok(await mobile.getByRole("button",{name:/Next world/}).isVisible());assert.ok(await mobile.getByRole("button",{name:"Play this world again",exact:true}).isVisible());assert.deepEqual(errors,[]);
+ await mobile.getByRole("button",{name:/Next world/}).click();assert.equal((await saved(mobile)).run.world,1);
+ await mobile.close();
+ const desktop=await browser.newPage({viewport:{width:1280,height:800}});desktop.on("pageerror",e=>errors.push(e.message));await open(desktop,{seed:1009});const defeat=await journey(desktop,"reckless",false);
+ assert.equal(defeat.resultSave.run.phase,"lost");await capture(desktop,"expedition-desktop-defeat");await desktop.getByRole("button",{name:"Try again",exact:true}).click();assert.equal((await saved(desktop)).run.wave,1);assert.equal((await saved(desktop)).run.world,0);await desktop.close();
+ for(const [name,state] of [["expedition-desktop-draft",win.draftSave],["expedition-desktop-victory",win.resultSave]]){
+  const p=await browser.newPage({viewport:{width:1280,height:800}});p.on("pageerror",e=>errors.push(e.message));await open(p,{saved:state});await p.locator(name.endsWith("draft")?".expedition-upgrade":".expedition-recap").first().waitFor({state:"visible"});await capture(p,name);await p.close();
+ }
+ const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.close();
+ assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true}));
+}finally{await browser?.close();server.kill();}

@@ -22,7 +22,7 @@ export function unlock(){if(!settings.sound&&!settings.music)return;ensure();con
 export function cue(event,power=1){power=Math.max(1,Math.min(40,Number(power)||1));if(settings.sound&&ensure()){
  const names={launch:"launch",bank:"bank",land:"land",swap:"swap",crack:"crack",pop:"pop",drop:"drop",bomb:"bomb",special:"bomb",charge:"charge",magnet:"magnet",prism:"prism",boss:"guardian",row:"guardian",gate:"prism",ward:"crack",stage:"reward",goal:"reward",legend:"win",draft:"reward",win:"win",loss:"loss"};const id=names[event]||"click";
  if(event==="pop"){const n=Math.min(6,Math.max(2,Math.ceil(power/2)));for(let i=0;i<n;i++)sample(id,1+i*.065,.18,i*.022);}
- else if(event==="drop"){for(let i=0;i<Math.min(5,power);i++)sample(id,1-i*.08,.17,i*.045);}
+ else if(event==="drop"){for(let i=0;i<Math.min(5,power);i++)sample(id,1-i*.08,.17,i*.045);if(power>=8)sample("reward",1.15,.22,.20);}
  else sample(id,1,["boss","bomb","win","legend"].includes(event)?.48:.36);
  }
  if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward"].includes(event))void impact(["boss","win","legend","stage","row"].includes(event)?"HEAVY":event==="pop"&&power>=5?"MEDIUM":"LIGHT");

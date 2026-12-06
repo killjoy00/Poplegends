@@ -231,3 +231,11 @@
 .expedition-recap-row.complete{border-left-color:#85d6ac}.expedition-recap-row.stopped{border-left-color:#f3b57a}.expedition-recap-row.locked{opacity:.55}
 .expedition-recap-row strong{font-size:13px;color:#f3efe5}.expedition-recap-row small{font-size:11px;color:#becbdb}
 @media(max-width:380px){.modal .expedition-upgrade{padding-left:48px;min-height:82px}.modal .expedition-upgrade .jewel-icon{width:32px;height:32px}}
+
+/* 0.18 pressure and guardian phase readability */
+#game .pressure #incomingRows[hidden]{display:none!important}
+#game .pressure #pressureText{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#game #boss[data-phase="2"]{background:#40354d;border-color:#e4b8ef}
+#game #boss[data-phase="2"] .bossbar i{background:linear-gradient(90deg,#9a7dcc,#f0b6fa)}
+.modal .expedition-metrics{grid-template-columns:repeat(auto-fit,minmax(82px,1fr))}
+@media(max-height:720px) and (max-width:679px){.modal .expedition-upgrade{min-height:72px;padding-top:8px;padding-bottom:8px}.modal .expedition-context{padding:7px 9px;margin:4px 0 6px}}
