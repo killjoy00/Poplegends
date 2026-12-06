@@ -25,6 +25,7 @@ export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=
  const special=!!(result?.signature||result?.special);
  let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?(arcade?510:timing.cascade):n||result?.cracked?(arcade?185:shooterFirst?270:timing.match):(arcade?65:shooterFirst?85:timing.miss);
  lock=Math.max(lock,descent,result?.formationShift?420:0,result?.rowArrival?(arcade?620:shooterFirst?680:850):0,result?.stageCleared?1700:0,result?.attack?850:0,result?.ceilingDrop?540:0,result?.mechanismHits?.length?620:0);
+ if(result?.cascade?.tier>=3)lock=Math.max(lock,result.cascade.tier===4?1420:1170);
  const visual=Math.max(lock,result?.stageCleared?1700:result?.bossDefeated?1450:result?.attack?750:overdrive?850:n>=8?1000:n?550:result?.cracked?380:200,descent);
  const k=motionScale(speed);return {lock:lock*k,visual:visual*k,descent:descent*k};
 }

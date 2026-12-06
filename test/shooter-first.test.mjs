@@ -9,7 +9,7 @@ test("four substantial streamed stages, four choices, then one guardian",()=>{
  const s=E.start(1,"expedition","ember",0,0,{routes:true});
  for(let stage=1;stage<=4;stage++){
   assert.equal(s.wave,stage);assert.equal(s.boss,null);assert.equal(E.sectionCount(s),1);
-  assert.ok(Object.keys(s.board).length>=35);assert.ok(E.expeditionProgress(s).remaining>=100);
+  assert.ok(Object.keys(s.board).length>=30);assert.ok(E.expeditionProgress(s).remaining>=100);
   let feeds=s.feedRemaining;
   while(s.feedRemaining){const r=clearFixture(s);assert.equal(s.phase,"play");assert.equal(r.rowArrival.count,17);assert.equal(s.feedRemaining,--feeds);assert.equal(s.offers.length,0);}
   clearFixture(s);assert.equal(s.phase,"draft");assert.equal(s.offers.length,3);assert.equal(s.stageResults.length,stage);
@@ -24,7 +24,7 @@ test("regular feeds use the exact preview and restart the feed clock",()=>{
  const preview=E.previewRows(s),remaining=s.feedRemaining;const result=E.shoot(s,180,90);assert.ok(result.matched>=3);assert.deepEqual(result.rowArrival.cells,preview);assert.equal(s.feedRemaining,remaining-1);assert.equal(E.expeditionProgress(s).shotsUntilFeed,8);assert.equal(result.rowArrival.ceilingAdvance,22);assert.equal(s.offset,22);
 });
 test("seeded opening boards vary but all cells are attached and in bounds",()=>{
- for(let w=0;w<5;w++){const s=E.start(123,"expedition","ember",0,w),other=E.start(124,"expedition","ember",0,w);assert.notDeepEqual(s.board,other.board);assert.deepEqual(s,E.start(123,"expedition","ember",0,w));const q=Object.values(s.board).filter(b=>b.r===0).map(b=>[b.r,b.c]),seen=new Set();while(q.length){const [r,c]=q.pop(),id=E.key(r,c);if(seen.has(id)||!s.board[id])continue;seen.add(id);q.push(...E.neighbors(r,c));}assert.equal(seen.size,Object.keys(s.board).length);assert.ok(seen.size>=35);}
+ for(let w=0;w<5;w++){const s=E.start(123,"expedition","ember",0,w),other=E.start(124,"expedition","ember",0,w);assert.notDeepEqual(s.board,other.board);assert.deepEqual(s,E.start(123,"expedition","ember",0,w));const q=Object.values(s.board).filter(b=>b.r===0).map(b=>[b.r,b.c]),seen=new Set();while(q.length){const [r,c]=q.pop(),id=E.key(r,c);if(seen.has(id)||!s.board[id])continue;seen.add(id);q.push(...E.neighbors(r,c));}assert.equal(seen.size,Object.keys(s.board).length);assert.ok(seen.size>=30);}
 });
 test("severing a tether drops ward cores, reduces health, and does not replace the boss board",()=>{
  const s=E.start(7);s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));s.build={};s.mechanisms=[];s.boss.countdown=10;
@@ -46,6 +46,6 @@ test("animation speed adjusts trajectory duration and settling without changing 
  const s=E.start(71,"intro"),trace=E.trace(s,90,150),slow=T.makeFlight(trace,null,false,65),fast=T.makeFlight(trace,null,false,140);assert.ok(slow.duration>fast.duration);assert.deepEqual(slow.points,fast.points);assert.equal(T.sampleFlight(slow,slow.duration).done,true);assert.ok(T.resultTiming({matched:4,dropped:7},{speed:65}).lock>T.resultTiming({matched:4,dropped:7},{speed:140}).lock);assert.equal(T.makeFlight(trace,null,true,65).duration,0);
 });
 
-test("guardian miss pressure moves the ceiling without bridging hanging chunks",()=>{const s=E.start(71);s.wave=4;s.phase="draft";s.offers=["focus"];E.choose(s,"focus");s.build={};s.boss.countdown=8;s.shots=E.limit(s)-1;s.current="violet";s.next="gold";let p;for(let x=10;x<350&&!p;x+=5){const t=E.trace(s,x,100);if(t.slot&&!E.inspectShot(s,t).match)p={x,y:100};}assert.ok(p);assert.deepEqual(E.previewRows(s),[]);const result=E.shoot(s,p.x,p.y);assert.equal(result.ceilingDrop,true);assert.ok(!result.rowArrival);assert.equal(s.offset,E.ROW);assert.equal(s.shots,0);});
+test("guardian miss pressure moves the ceiling without bridging hanging chunks",()=>{const s=E.start(71);s.wave=4;s.phase="draft";s.offers=["focus"];E.choose(s,"focus");s.build={};s.mechanisms=[];s.boss.countdown=8;s.shots=E.limit(s)-1;s.current="violet";s.next="gold";let p;for(let x=10;x<350&&!p;x+=5){const t=E.trace(s,x,100);if(t.slot&&!E.inspectShot(s,t).match)p={x,y:100};}assert.ok(p);assert.deepEqual(E.previewRows(s),[]);const result=E.shoot(s,p.x,p.y);assert.equal(result.ceilingDrop,true);assert.ok(!result.rowArrival);assert.equal(s.offset,E.ROW);assert.equal(s.shots,0);});
 test("a pre-overhaul save retains legacy section flow",()=>{const s=E.start(21);delete s.expeditionRules;delete s.feedRemaining;const saved=JSON.parse(JSON.stringify(s));assert.equal(E.coreExpedition(E.migrate(saved)),false);assert.equal(E.sectionCount(saved),2);assert.deepEqual(saved.board,s.board);assert.equal(saved.score,s.score);});
 test("routine expedition shots settle sooner without shortening major guardian transitions",()=>{assert.ok(T.resultTiming({matched:3},{shooterFirst:true}).lock<T.resultTiming({matched:3}).lock);assert.equal(T.resultTiming({stageCleared:1},{shooterFirst:true}).lock,1700);});

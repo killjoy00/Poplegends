@@ -281,3 +281,13 @@
 @keyframes arcade-victory-art{0%{opacity:.2;transform:scale(.82)}65%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.expedition-victory .modal-art{animation:none}}
 .reduced-fx .expedition-victory .modal-art{animation:none}
+
+/* 0.20: keep the main journey prominent without removing advanced modes. */
+.front-actions .front-modes:has(>button:only-child){grid-template-columns:1fr}
+.front-actions .front-more small{display:block;line-height:1.35;font-size:11px;opacity:.8}
+#game[data-legend="true"] #contextLine{font-weight:700;letter-spacing:.015em}
+#game[data-legend="true"][data-danger="true"] .pressure{border-color:#e6a86a}
+#game[data-tutorial="true"] #build,#game[data-tutorial="true"] #archetypeList{display:none}
+#game[data-legend="true"] #journeyStrip{max-width:100%;overflow:hidden}
+#game[data-legend="true"] #mechanismInfo{font-size:11px}
+#game[data-legend="true"] .bossbar{height:7px}
