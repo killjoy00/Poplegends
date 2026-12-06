@@ -2,10 +2,11 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.17 prototype
+## Playable 0.18 prototype
 
 - Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
-- Five worlds, ten board-based guardians (at encounters three and five), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
+- Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
+- Four sustained bubble-shooting stages per Expedition, each followed by one contextual, explicitly confirmed upgrade, then a two-phase final guardian. Finite incoming feeds, advancing ceiling, cascade relief, victory/defeat recap, and same-world retry/next-world progression. Other modes retain their own encounter rules.
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
 - Five unlockable launchers, nine permanent upgrade tracks, hero mastery, a discovery journal and eight milestones.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
@@ -32,7 +33,7 @@ The native build bundles the web assets locally using Capacitor 8.6.3 and the Ca
 
 ## Boundaries
 
-This is a substantial playable prototype, not a fully device-validated or balanced release. The 60 powers share a tested effect vocabulary and need tuning for meaningful diversity; the 10 guardians are board-based encounters with three distinct stages, not full articulated character battles. Launcher equipment is limited to five passive launchers. The daily challenge stores local results; online leaderboards, remote attestation, cross-device saves, store signing, privacy review, accessibility evaluation, physical-device audio/haptics testing and production distribution are outstanding. Painted illustrations are static crops from the original approved visual references; launcher and orb effects are rendered in code. Portraits use lightweight presentation animation; full skeletal character rigs and device visual/audio evaluation remain outstanding. The public docs describe only original game content.
+This is a substantial playable prototype, not a fully device-validated or balanced release. The 60 powers share a tested effect vocabulary and need tuning for meaningful diversity; the 10 guardians are board-based encounters with hanging shields and an exposed core in standard Expeditions; other modes retain their own guardian stages, not full articulated character battles. Launcher equipment is limited to five passive launchers. The daily challenge stores local results; online leaderboards, remote attestation, cross-device saves, store signing, privacy review, accessibility evaluation, physical-device audio/haptics testing and production distribution are outstanding. Painted illustrations are static crops from the original approved visual references; launcher and orb effects are rendered in code. Portraits use lightweight presentation animation; full skeletal character rigs and device visual/audio evaluation remain outstanding. The public docs describe only original game content.
 
 ### 0.7 expansion
 
@@ -73,3 +74,7 @@ Eight authored board patterns, 48–66 bubbles per section, two sections per ord
 ### 0.17 arcade gameplay pass
 
 See [arcade gameplay changes](docs/ARCADE_GAMEPLAY.md) for real incoming rows, miss-based pressure, guardian ward objectives, contact effects, persistent aim and simplified game UI.
+
+### 0.18 — sustained arcade Expeditions
+
+Four continuous bubble stages, one upgrade after each, and a two-phase guardian finale. See [core loop](docs/CORE_LOOP.md) and [gameplay validation](docs/GAMEPLAY_VALIDATION.md). Release-candidate [run 47705723160](https://github.com/killjoy00/Poplegends/actions/runs/47705723160) passed 108 tests, both browser suites, the balance benchmark, Android debug and unsigned iOS simulator builds. Not a signed store release or human playtest.
