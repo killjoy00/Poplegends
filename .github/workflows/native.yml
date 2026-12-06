@@ -48,7 +48,7 @@ jobs:
         with:
           node-version: 22
       - run: |
-          git show 34e6f1a866878d442f7860193932aaf47bfa8b11:public/engine.mjs > /tmp/pop-baseline.mjs
+          git show 1fe05d8f734b4c0ff33f142b9148d5cfd111d6d6:public/engine.mjs > /tmp/pop-baseline.mjs
           node scripts/balance-expedition.mjs 40 /tmp/pop-baseline.mjs | tee balance-results.json
       - uses: actions/upload-artifact@v4
         with:

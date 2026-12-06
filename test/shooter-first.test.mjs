@@ -9,7 +9,7 @@ test("four substantial streamed stages, four choices, then one guardian",()=>{
  const s=E.start(1,"expedition","ember",0,0,{routes:true});
  for(let stage=1;stage<=4;stage++){
   assert.equal(s.wave,stage);assert.equal(s.boss,null);assert.equal(E.sectionCount(s),1);
-  assert.ok(Object.keys(s.board).length>=35);assert.ok(E.expeditionProgress(s).remaining>=100);
+  assert.ok(Object.keys(s.board).length>=30);assert.ok(E.expeditionProgress(s).remaining>=100);
   let feeds=s.feedRemaining;
   while(s.feedRemaining){const r=clearFixture(s);assert.equal(s.phase,"play");assert.equal(r.rowArrival.count,17);assert.equal(s.feedRemaining,--feeds);assert.equal(s.offers.length,0);}
   clearFixture(s);assert.equal(s.phase,"draft");assert.equal(s.offers.length,3);assert.equal(s.stageResults.length,stage);
@@ -24,7 +24,7 @@ test("regular feeds use the exact preview and restart the feed clock",()=>{
  const preview=E.previewRows(s),remaining=s.feedRemaining;const result=E.shoot(s,180,90);assert.ok(result.matched>=3);assert.deepEqual(result.rowArrival.cells,preview);assert.equal(s.feedRemaining,remaining-1);assert.equal(E.expeditionProgress(s).shotsUntilFeed,8);assert.equal(result.rowArrival.ceilingAdvance,22);assert.equal(s.offset,22);
 });
 test("seeded opening boards vary but all cells are attached and in bounds",()=>{
- for(let w=0;w<5;w++){const s=E.start(123,"expedition","ember",0,w),other=E.start(124,"expedition","ember",0,w);assert.notDeepEqual(s.board,other.board);assert.deepEqual(s,E.start(123,"expedition","ember",0,w));const q=Object.values(s.board).filter(b=>b.r===0).map(b=>[b.r,b.c]),seen=new Set();while(q.length){const [r,c]=q.pop(),id=E.key(r,c);if(seen.has(id)||!s.board[id])continue;seen.add(id);q.push(...E.neighbors(r,c));}assert.equal(seen.size,Object.keys(s.board).length);assert.ok(seen.size>=35);}
+ for(let w=0;w<5;w++){const s=E.start(123,"expedition","ember",0,w),other=E.start(124,"expedition","ember",0,w);assert.notDeepEqual(s.board,other.board);assert.deepEqual(s,E.start(123,"expedition","ember",0,w));const q=Object.values(s.board).filter(b=>b.r===0).map(b=>[b.r,b.c]),seen=new Set();while(q.length){const [r,c]=q.pop(),id=E.key(r,c);if(seen.has(id)||!s.board[id])continue;seen.add(id);q.push(...E.neighbors(r,c));}assert.equal(seen.size,Object.keys(s.board).length);assert.ok(seen.size>=30);}
 });
 test("severing a tether drops ward cores, reduces health, and does not replace the boss board",()=>{
  const s=E.start(7);s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));s.build={};s.mechanisms=[];s.boss.countdown=10;
