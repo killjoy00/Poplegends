@@ -22,10 +22,10 @@ export function unlock(){if(!settings.sound&&!settings.music)return;ensure();con
 export function cue(event,power=1){power=Math.max(1,Math.min(40,Number(power)||1));if(settings.sound&&ensure()){
  const names={launch:"launch",bank:"bank",land:"land",swap:"swap",crack:"crack",pop:"pop",drop:"drop",bomb:"bomb",special:"bomb",charge:"charge",magnet:"magnet",prism:"prism",boss:"guardian",row:"guardian",gate:"prism",ward:"crack",stage:"reward",goal:"reward",legend:"win",draft:"reward",win:"win",loss:"loss"};const id=names[event]||"click";
  if(event==="pop"){const n=Math.min(6,Math.max(2,Math.ceil(power/2)));for(let i=0;i<n;i++)sample(id,1+i*.065,.18,i*.022);}
- else if(event==="drop"){for(let i=0;i<Math.min(5,power);i++)sample(id,1-i*.08,.17,i*.045);if(power>=8)sample("reward",1.15,.22,.20);}
+ else if(event==="drop"){for(let i=0;i<Math.min(5,power);i++)sample(id,1-i*.08,.17,i*.045);if(power>=8)sample("reward",1.15,.22,.20);if(power>=15){for(let i=0;i<3;i++)sample("pop",1.05+i*.18,.14,.25+i*.085);sample("reward",1.28,.24,.46);}if(power>=25)sample("win",1.12,.26,.66);}
  else sample(id,1,["boss","bomb","win","legend"].includes(event)?.48:.36);
  }
- if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward","drop"].includes(event))void impact(["boss","win","legend","stage","row"].includes(event)?"HEAVY":(event==="pop"||event==="drop")&&power>=5?"MEDIUM":"LIGHT");
+ if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward","drop"].includes(event))void impact((["boss","win","legend","stage","row"].includes(event)||event==="drop"&&power>=15)?"HEAVY":(event==="pop"||event==="drop")&&power>=5?"MEDIUM":"LIGHT");
 }
 export function chain(events=[]){if(!settings.sound)return;const kinds=new Set();for(const e of events.slice(0,18)){if(!["bomb","charge","magnet","prism"].includes(e.kind)||kinds.has(e.kind))continue;kinds.add(e.kind);const delay=Math.min(160,(e.depth||0)*32);if(delay)setTimeout(()=>{if(!document.hidden&&settings.sound)cue(e.kind);},delay);else cue(e.kind);}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx&&(settings.music||settings.sound))ctx.resume().catch(()=>{});});
