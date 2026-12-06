@@ -20,12 +20,12 @@ function pulse(){if(!ctx||ctx.state!=="running"||document.hidden||!settings.musi
 export function configure(p){settings={...settings,...p};if(settings.music&&ctx&&!timer)timer=setInterval(pulse,65);if(!settings.music&&timer){clearInterval(timer);timer=null;}}
 export function unlock(){if(!settings.sound&&!settings.music)return;ensure();configure(settings);}
 export function cue(event,power=1){power=Math.max(1,Math.min(40,Number(power)||1));if(settings.sound&&ensure()){
- const names={launch:"launch",bank:"bank",land:"land",swap:"swap",crack:"crack",pop:"pop",drop:"drop",bomb:"bomb",special:"bomb",charge:"charge",magnet:"magnet",prism:"prism",boss:"guardian",stage:"reward",goal:"reward",legend:"win",draft:"reward",win:"win",loss:"loss"};const id=names[event]||"click";
+ const names={launch:"launch",bank:"bank",land:"land",swap:"swap",crack:"crack",pop:"pop",drop:"drop",bomb:"bomb",special:"bomb",charge:"charge",magnet:"magnet",prism:"prism",boss:"guardian",row:"guardian",gate:"prism",ward:"crack",stage:"reward",goal:"reward",legend:"win",draft:"reward",win:"win",loss:"loss"};const id=names[event]||"click";
  if(event==="pop"){const n=Math.min(6,Math.max(2,Math.ceil(power/2)));for(let i=0;i<n;i++)sample(id,1+i*.065,.18,i*.022);}
  else if(event==="drop"){for(let i=0;i<Math.min(5,power);i++)sample(id,1-i*.08,.17,i*.045);}
  else sample(id,1,["boss","bomb","win","legend"].includes(event)?.48:.36);
  }
- if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend"].includes(event))void impact(["boss","win","legend","stage"].includes(event)?"HEAVY":event==="pop"&&power>=5?"MEDIUM":"LIGHT");
+ if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward"].includes(event))void impact(["boss","win","legend","stage","row"].includes(event)?"HEAVY":event==="pop"&&power>=5?"MEDIUM":"LIGHT");
 }
 export function chain(events=[]){if(!settings.sound)return;const kinds=new Set();for(const e of events.slice(0,18)){if(!["bomb","charge","magnet","prism"].includes(e.kind)||kinds.has(e.kind))continue;kinds.add(e.kind);const delay=Math.min(160,(e.depth||0)*32);if(delay)setTimeout(()=>{if(!document.hidden&&settings.sound)cue(e.kind);},delay);else cue(e.kind);}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx&&(settings.music||settings.sound))ctx.resume().catch(()=>{});});
