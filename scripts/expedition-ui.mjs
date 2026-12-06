@@ -31,6 +31,7 @@ async function input(page,p,mobile){
  const x=b.x+p.x*b.width/360,y=b.y+p.y*b.height/620;
  if(mobile)await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
 }
+async function assertReachable(page,locator){const b=await locator.boundingBox();assert.ok(b,"missing control");const result=await locator.evaluate((el)=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.top>=0&&r.bottom<=innerHeight+.5&&r.left>=0&&r.right<=innerWidth+.5&&!!hit&&el.contains(hit);});assert.ok(result,"control clipped or obscured: "+await locator.textContent());}
 async function journey(page,policy,mobile){
  let drafts=0,phase2=false,shotCount=0,draftSave=null,coreSave=null,resultSave=null;
  for(let i=0;i<400;i++){
@@ -39,10 +40,11 @@ async function journey(page,policy,mobile){
   if(state.phase==="draft"){
    await page.locator(".expedition-upgrade").first().waitFor({state:"visible"});
    assert.equal(await page.locator(".expedition-upgrade").count(),3);
+   assert.equal(await page.locator(".expedition-upgrade[aria-pressed=true]").count(),0,"Last shot must not preselect a reward");assert.equal(await page.locator(".expedition-confirm").isDisabled(),true);await assertReachable(page,page.locator(".expedition-confirm"));
    if(!drafts&&mobile){draftSave=await saved(page);await capture(page,"expedition-mobile-draft");}
    const id=chooseUpgrade(state,policy,()=>.5),at=state.offers.indexOf(id);
    const choice=page.locator(".expedition-upgrade").nth(at);if(mobile)await choice.tap();else await choice.click();
-   assert.equal((await saved(page)).run.phase,"draft","Preview must not commit an upgrade");assert.equal(await choice.getAttribute("aria-pressed"),"true");const confirm=page.locator(".expedition-confirm");assert.equal(await confirm.isEnabled(),true);if(mobile)await confirm.tap();else await confirm.click();
+   assert.equal((await saved(page)).run.phase,"draft","Preview must not commit an upgrade");assert.equal(await choice.getAttribute("aria-pressed"),"true");const confirm=page.locator(".expedition-confirm");assert.equal(await confirm.isEnabled(),true);await assertReachable(page,confirm);if(mobile)await confirm.tap();else await confirm.click();
    await page.waitForFunction(({wave,id})=>{const s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return s.wave===wave+1&&s.upgradeHistory?.at(-1)?.id===id;},{wave:state.wave,id});
    drafts++;console.log("EXPEDITION_PICK "+JSON.stringify({mobile,wave:state.wave,id}));continue;
   }
@@ -66,14 +68,15 @@ try{
  mobile.on("pageerror",e=>errors.push(e.message));await open(mobile,{seed:1009});await capture(mobile,"expedition-mobile-stage1");
  const win=await journey(mobile,"tactical",true);
  console.log("EXPEDITION_VICTORY_AUDIT "+JSON.stringify({drafts:win.drafts,history:win.resultSave.run.upgradeHistory,stages:win.resultSave.run.stageResults}));assert.equal(win.resultSave.run.phase,"won");assert.equal(win.drafts,4);assert.equal(win.resultSave.run.upgradeHistory.length,4);assert.equal(win.phase2,true);assert.equal(win.resultSave.run.stageResults.length,5);
- await capture(mobile,"expedition-mobile-victory");assert.ok(await mobile.getByRole("button",{name:/Next world/}).isVisible());assert.ok(await mobile.getByRole("button",{name:"Play this world again",exact:true}).isVisible());assert.deepEqual(errors,[]);
+ await assertReachable(mobile,mobile.getByRole("button",{name:/Next world/}));await assertReachable(mobile,mobile.getByRole("button",{name:"Play this world again",exact:true}));await assertReachable(mobile,mobile.getByRole("button",{name:"Return to camp",exact:true}));await capture(mobile,"expedition-mobile-victory");assert.ok(await mobile.getByRole("button",{name:/Next world/}).isVisible());assert.ok(await mobile.getByRole("button",{name:"Play this world again",exact:true}).isVisible());assert.deepEqual(errors,[]);
  await mobile.getByRole("button",{name:/Next world/}).click();assert.equal((await saved(mobile)).run.world,1);
  await mobile.close();
  const desktop=await browser.newPage({viewport:{width:1280,height:800}});desktop.on("pageerror",e=>errors.push(e.message));await open(desktop,{seed:1009});const defeat=await journey(desktop,"reckless",false);
- assert.equal(defeat.resultSave.run.phase,"lost");await capture(desktop,"expedition-desktop-defeat");await desktop.getByRole("button",{name:"Try again",exact:true}).click();assert.equal((await saved(desktop)).run.wave,1);assert.equal((await saved(desktop)).run.world,0);await desktop.close();
+ assert.equal(defeat.resultSave.run.phase,"lost");await assertReachable(desktop,desktop.getByRole("button",{name:"Try again",exact:true}));await assertReachable(desktop,desktop.getByRole("button",{name:"Return to camp",exact:true}));await capture(desktop,"expedition-desktop-defeat");await desktop.getByRole("button",{name:"Try again",exact:true}).click();assert.equal((await saved(desktop)).run.wave,1);assert.equal((await saved(desktop)).run.world,0);await desktop.close();
  for(const [name,state] of [["expedition-desktop-draft",win.draftSave],["expedition-desktop-core",win.coreSave]]){
   const p=await browser.newPage({viewport:{width:1280,height:800}});p.on("pageerror",e=>errors.push(e.message));await open(p,{saved:state});await p.locator(name.endsWith("draft")?".expedition-upgrade":"#boss").first().waitFor({state:"visible"});await capture(p,name);await p.close();
  }
+ const compact=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true});compact.on("pageerror",e=>errors.push(e.message));await open(compact,{saved:win.draftSave});await assertReachable(compact,compact.locator(".expedition-confirm"));await compact.locator(".expedition-upgrade").last().scrollIntoViewIfNeeded();await assertReachable(compact,compact.locator(".expedition-upgrade").last());await assertReachable(compact,compact.locator(".expedition-confirm"));await capture(compact,"expedition-compact-draft");await compact.close();
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.close();
  assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true}));
 }finally{await browser?.close();server.kill();}
