@@ -126,15 +126,53 @@ const E=(function engine(){
  function guide(s){if(s.mode!=="intro"||s.phase!=="play")return null;const options=[];for(let y=75;y<=498;y+=35)for(let x=4;x<=356;x+=11){const t=trace(s,x,y);if(!t.slot)continue;const read=inspectShot(s,t);if(read.match>=3||s.armed&&read.kind==="special")options.push({x,y,n:read.match,banks:t.banks});}if(!options.length)return null;const prefer=s.wave===2&&s.encounterShots===0;options.sort((a,b)=>(prefer?Number(b.banks>0)-Number(a.banks>0):Number(a.banks>0)-Number(b.banks>0))||b.n-a.n||a.banks-b.banks);return options[0];}
 
  function worldOf(s){return worlds[s.mode==="popocalypse"?Math.floor((s.wave-1)/5)%worlds.length:s.world]||worlds[0];}
- function coreExpedition(s){return s.mode==="expedition"&&!s.campaign&&(s.expeditionRules===2||Number.isFinite(s.feedRemaining));}
- function feedInterval(s){return s.wave<=2?7:6;}
+ function coreExpedition(s){return s.mode==="expedition"&&!s.campaign&&([2,3].includes(s.expeditionRules)||Number.isFinite(s.feedRemaining));}
+ function arcadeExpedition(s){return coreExpedition(s)&&s.expeditionRules===3;}
+ // Four distinct stage silhouettes per world; patterns have intentional lanes and hanging pockets.
+ const arcadePatterns=[
+  {name:"Lantern terraces",rows:["001122334","00112233","223344001","22334400","44.011.23","44.0112."]},
+  {name:"Thorn arches",rows:["001122334","00112233","223344001","22.44.00","44.011.23","440..122"]},
+  {name:"Hanging ribbons",rows:["001122334","01122334","223344001","23344001","440.11.23","44..11.."]},
+  {name:"Twin groves",rows:["0011.2233","0011.223","2233.4400","22334400","4400.1122","4400.112"]},
+  {name:"Crystal stairs",rows:["001122334","00112233","223344001","22334400",".4001122.","44.0112."]},
+  {name:"Glacier vault",rows:["001122334","00112233","223344001","2233.400","440011223","44.011.2"]},
+  {name:"Frozen fingers",rows:["001122334","00112233","22.44.001","22334400","440.11.23","44..11.."]},
+  {name:"Foundry rails",rows:["001122334","00112233","223344001","22.34.00","440011223","440..122"]},
+  {name:"Gear chambers",rows:["001122334","00112233","223344001","22.3.400","4400.1122","44.01.22"]},
+  {name:"Furnace chute",rows:["001122334","00112233","223344001","22334400","44.01.223","44.0112."]},
+  {name:"Wind channels",rows:["001122334","01122334","223.44.01","23344001","440011223","4.011.23"]},
+  {name:"Sky bridges",rows:["001122334","00112233","223344001","22..4400","440011223","44.011.2"]},
+  {name:"Star lattice",rows:["001122334","00112233","223344001","22.34.00","440011223","4.011.23"]},
+  {name:"Mirror wings",rows:["0011.2233","00112233","223344001","2233.400","4400.1122","440..122"]},
+  {name:"Astral vault",rows:["001122334","00112233","223344001","22334400","44.011.23","44.011.2"]}
+ ];
+ const arcadeWorlds=[
+  {name:"Bloomwood",patterns:[0,1,2,3],hazard:"magnet",identity:"Connected groves · cut hanging vines",feed:"Vine pairs"},
+  {name:"Frostpeak",patterns:[4,5,6,1],hazard:"ice",identity:"Frozen pockets · crack ice",feed:"Ice veins"},
+  {name:"Cinderforge",patterns:[7,8,9,5],hazard:"armor",identity:"Armored rails · open the sides",feed:"Forge bands"},
+  {name:"Storm Isles",patterns:[10,11,2,6],hazard:"charge",identity:"Wind channels · trigger lightning",feed:"Storm streaks"},
+  {name:"Void Citadel",patterns:[12,13,14,8],hazard:"prism",identity:"Mirror wings · exploit wild colors",feed:"Prism pockets"}
+ ];
+ function arcadePlan(s,wave=s.wave){const w=arcadeWorlds[s.world]||arcadeWorlds[0],i=Math.max(0,Math.min(3,wave-1));return {name:arcadePatterns[w.patterns[i]].name,identity:w.identity,feed:w.feed,hazard:w.hazard,supply:[5,6,6,7][i],interval:arcadeExpedition(s)?[8,7,6,5][i]:i<2?7:6,push:arcadeExpedition(s)?[22,27,32,36][i]+s.world*2:30+s.world*3};}
+ function feedInterval(s){return arcadePlan(s).interval;}
  // A finite stream gives each stage a beginning, sustained middle and clean finish.
  function expeditionSupply(s){return coreExpedition(s)&&!s.boss?Math.max(0,s.feedRemaining||0):0;}
  function expeditionBoard(s,palette,idx){
   s.layout="classic";s.portals=[];s.board={};
   const titles=["Woodland descent","Hanging pockets","Crystal cascade","Last approach"],rows=s.wave===1?5:6;
   s.boardTitle=titles[Math.min(3,s.wave-1)];
-  for(let r=0;r<rows;r++)for(let c=0;c<9-r%2;c++){
+  if(arcadeExpedition(s)){
+   const w=arcadeWorlds[idx],pattern=arcadePatterns[w.patterns[s.wave-1]],mirror=rand(s)<.5,shift=Math.floor(rand(s)*palette.length),accent=Math.floor(rand(s)*palette.length);
+   s.boardTitle=pattern.name;s.stageIdentity=w.identity;
+   for(let r=0;r<rows;r++)for(let col=0;col<9-r%2;col++){
+    const width=9-r%2,c=mirror?width-1-col:col,ch=pattern.rows[r]?.[col];
+    if(!ch||ch===".")continue;
+    const v=palette[(Number(ch)+shift+(r>=2&&rand(s)<.14?accent:0))%palette.length];
+    s.board[key(r,c)]={r,c,color:v,type:"normal"};
+   }
+   const candidates=cells(s).filter(b=>b.r>=2&&b.r<rows);
+   for(let n=0;n<Math.min(4,s.wave+Number(idx>0));n++)if(candidates.length){const b=candidates.splice(Math.floor(rand(s)*candidates.length),1)[0];b.type=w.hazard;}
+  }else for(let r=0;r<rows;r++)for(let c=0;c<9-r%2;c++){
    if(r>=3&&rand(s)<(r===rows-1?.16:.08))continue;
    const adjacent=neighbors(r,c).map(([a,b])=>s.board[key(a,b)]).filter(Boolean);
    const color=adjacent.length&&rand(s)<.48?adjacent[Math.floor(rand(s)*adjacent.length)].color:palette[Math.floor(rand(s)*palette.length)];
@@ -154,33 +192,52 @@ const E=(function engine(){
  function expeditionGuardianBoard(s,palette,idx){
   s.layout="classic";s.portals=[];s.board={};s.boardTitle="Hanging guardian shields";
   // Three separate masses supported by narrow colored tethers.
-  const phaseTypes=["normal","ice","armor","charge","prism"];
+  const phaseTypes=["normal","ice","armor","charge","prism"],plan=arcadeExpedition(s)?arcadeGuardians[s.boss.id]:null;
   for(let chunk=0;chunk<3;chunk++){
    const c0=chunk*3,tether=palette[(chunk+Math.floor(rand(s)*palette.length))%palette.length];
    const bodyColor=palette[(palette.indexOf(tether)+1)%palette.length];
-   for(let r=0;r<7;r++)for(let dc=0;dc<2;dc++){
+   const depth=plan?plan.depths[chunk]:7;
+   for(let r=0;r<depth;r++)for(let dc=0;dc<2;dc++){
     const c=c0+dc;if(!valid(r,c))continue;
-    const ward=r===5&&dc===0||r===6&&dc===1;
+    const ward=r===depth-2&&dc===0||r===depth-1&&dc===1;
     const color=r<3?tether:r===3||r===4?bodyColor:palette[(chunk+r+dc)%palette.length];
     s.board[key(r,c)]={r,c,color,type:ward?"seal":r===4&&dc===1?phaseTypes[idx]:"normal",chunk:chunk+1,...(r<3?{tether:true}:{}),...(ward?{goal:"seals"}:{})};
    }
   }
-  s.boss.chunked=true;s.boss.stages=2;s.boss.attack=guardianAttackLabel(s.boss);s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};
+  s.boss.chunked=true;s.boss.stages=2;if(plan){s.boss.arcade=true;s.boss.countdown=plan.period[0]+perk(s,"ward")+totalMod(s,"bossStart");s.boss.style=plan.style;}s.boss.attack=guardianAttackLabel(s.boss);s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};
  }
+ // Guard profiles differentiate attack cadence, pressure and core silhouettes without adding mechanics outside the shooter.
+ const arcadeGuardians={
+  thorn:{style:"Vine regrowth",depths:[7,8,7],period:[5,3],push:[12,19],core:["001122334","00112233","223344001","22.34400","44.011.23","44.011.2","..11.22.."]},
+  slime:{style:"Sticky armor",depths:[6,8,6],period:[5,3],push:[15,21],core:[".0011223.","01122334","001122334","22334400","440011223",".400112.","..2233..."]},
+  snow:{style:"Ice prison",depths:[8,6,8],period:[5,3],push:[12,19],core:["001122334","00112233","223344001","2233.400","4400.1122","44.01.22","..22.33.."]},
+  dragon:{style:"Frost breath",depths:[7,8,7],period:[5,3],push:[14,20],core:["001122334","00112233","223344001","22.44.00","440011223","44.011.2","...22...."]},
+  forge:{style:"Furnace pressure",depths:[7,6,7],period:[5,4],push:[15,20],core:["001122334","00112233","223344001","22334400",".4001122.","44.0112.","..22.33.."]},
+  golem:{style:"Reinforced plating",depths:[8,7,8],period:[6,4],push:[10,17],core:["001122334","00112233","223344001","22334400","440011223","44001122","11.223.44"]},
+  manta:{style:"Gale displacement",depths:[6,8,7],period:[5,3],push:[17,22],core:["0011.2233","00112233","223344001","22..4400","440011223","44.011.2","..11.22.."]},
+  roc:{style:"Thunder surge",depths:[7,8,6],period:[5,3],push:[16,21],core:["001122334","01122334","223344001","23344001","440.11.23","44.011.2","..11.22.."]},
+  mirror:{style:"Mirror distortion",depths:[8,6,8],period:[5,3],push:[11,18],core:["0011.2233","00112233","223344001","2233.400","4400.1122","440..122","..22.33.."]},
+  sorcerer:{style:"Color transmutation",depths:[7,8,7],period:[5,3],push:[13,20],core:["001122334","00112233","223344001","22.34.00","440011223","4.011.23","..11.22.."]}
+ };
  function exposeGuardianCore(s){
   const boss=s.boss,palette=COLORS.slice(0,worldOf(s).colors),idx=worlds.indexOf(worldOf(s));
   // Once the hanging shield is spent, its remnants collapse and reveal a second target.
   for(const b of cells(s))s.last.removed.push({...b,offset:s.offset,fall:true,depth:2,collapse:true});
-  s.board={};boss.stage=2;boss.phase=2;boss.countdown=4;s.offset=Math.max(0,s.offset-ROW);s.shots=0;s.dryShots=0;s.motionChanges=[];s.layout="classic";s.portals=[];
-  const rows=[".0011223."," .112233.".trim(), "001122334",".223344.","..33445..","...44..."];
-  for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length&&c<9-r%2;c++){const ch=rows[r][c];if(ch===".")continue;const ward=r===0&&[1,4,7].includes(c)||r===2&&[1,4,7].includes(c);s.board[key(r,c)]={r,c,color:palette[(Number(ch)+idx)%palette.length],type:ward?"seal":r===3&&c%3===0?["normal","ice","armor","charge","prism"][idx]:"normal",...(ward?{goal:"seals"}:{})};}
+  s.board={};boss.stage=2;boss.phase=2;boss.countdown=boss.arcade?arcadeGuardians[boss.id].period[1]:4;boss.warningTargets=null;s.offset=Math.max(0,s.offset-(boss.arcade?ROW/2:ROW));s.shots=0;s.dryShots=0;s.motionChanges=[];s.layout="classic";s.portals=[];
+  const rows=boss.arcade?arcadeGuardians[boss.id].core:[".0011223."," .112233.".trim(), "001122334",".223344.","..33445..","...44..."];
+  for(let r=0;r<rows.length;r++)for(let c=0;c<rows[r].length&&c<9-r%2;c++){const ch=rows[r][c];if(ch===".")continue;const ward=!boss.arcade&&(r===0&&[1,4,7].includes(c)||r===2&&[1,4,7].includes(c));s.board[key(r,c)]={r,c,color:palette[(Number(ch)+idx)%palette.length],type:ward?"seal":r===3&&c%3===0?["normal","ice","armor","charge","prism"][idx]:"normal",...(ward?{goal:"seals"}:{})};}
+  if(boss.arcade){
+   const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];
+   // Two wards in each third of the core, at separated depths, always anchored.
+   for(let i=0;i<3;i++){const band=cells(s).filter(b=>Math.min(2,Math.floor(b.c/3))===i).sort((a,b)=>a.r-b.r||a.c-b.c);for(const b of [band[Math.floor(band.length*.15)],band[Math.floor(band.length*.65)]])if(b){b.goal="seals";b.type="seal";}}
+  }
   boss.initial=cells(s).length;s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};boss.attack=guardianAttackLabel(boss);s.last.coreExposed=true;
   const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);
  }
  function expeditionProgress(s){
   if(!coreExpedition(s))return null;
   const supply=expeditionSupply(s),remaining=cells(s).length+17*supply;
-  return {supply,remaining,shotsUntilFeed:supply?Math.max(0,(s.feedAt||feedInterval(s))-s.encounterShots):null,
+  return {supply,remaining,interval:feedInterval(s),shotsUntilFeed:supply?Math.max(0,(s.feedAt||feedInterval(s))-s.encounterShots):null,
    progress:s.boss?1-guardianStatus(s).health:Math.max(0,Math.min(1,1-remaining/Math.max(1,(s.sectionInitial||cells(s).length)+17*supply)))};
  }
  function expeditionSummary(s){
@@ -202,17 +259,19 @@ const E=(function engine(){
   if(s.boss?.chunked)return [];
   const live=expeditionSupply(s)?COLORS.slice(0,worldOf(s).colors):[...new Set(cells(s).map(b=>b.color))].sort((a,b)=>COLORS.indexOf(a)-COLORS.indexOf(b));
   if(!live.length)return [];let seed=(s.rowSeed??s.rng)>>>0;const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const row=[];for(let r=0;r<2;r++)for(let c=0;c<9-r%2;c++){
+  const row=[],plan=arcadeExpedition(s)&&expeditionSupply(s)?arcadePlan(s):null,patternSeed=plan?Math.floor(next()*live.length):0;for(let r=0;r<2;r++)for(let c=0;c<9-r%2;c++){
    const left=row.at(-1),above=r?row.find(b=>b.r===0&&b.c===c):null;
-   const color=c>0&&next()<.48?left.color:above&&next()<.30?above.color:live[Math.floor(next()*live.length)];
-   row.push({r,c,color,type:"normal"});
+   const base=c>0&&next()<.48?left.color:above&&next()<.30?above.color:live[Math.floor(next()*live.length)];
+   let color=base,type="normal";
+   if(plan){const lanes=[Math.floor(c/2)+r,Math.floor((c+r)/2),Math.floor(c/3)+r*2,Math.floor((c+r*2)/2),Math.floor(Math.abs(c-4)/2)+r][s.world];if(next()<.60)color=live[(lanes+patternSeed)%live.length];if(s.wave>=2&&r===1&&c===(s.rowSeed>>>0)%8)type=plan.hazard;}
+   row.push({r,c,color,type});
   }return row;
  }
  function insertRows(s,incoming){
   if(!incoming.length)return null;const old=cells(s),board={};let overflow=false;
   for(const b of old){const r=b.r+2;if(!valid(r,b.c)){overflow=true;continue;}board[key(r,b.c)]={...b,r};}
   for(const b of incoming)board[key(b.r,b.c)]={...b};
-  s.board=board;let ceilingAdvance=0;if(expeditionSupply(s)){s.feedRemaining--;s.feedAt=s.encounterShots+feedInterval(s);ceilingAdvance=30+s.world*3;s.offset+=ceilingAdvance;}s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
+  s.board=board;let ceilingAdvance=0;if(expeditionSupply(s)){s.feedRemaining--;s.feedAt=s.encounterShots+feedInterval(s);ceilingAdvance=arcadePlan(s).push;s.offset+=ceilingAdvance;}s.rowSeed=(Math.imul((s.rowSeed??s.rng)>>>0,1664525)+1013904223)>>>0;s.rowArrivals=(s.rowArrivals||0)+1;
   s.sectionInitial=(s.sectionInitial||old.length)+incoming.length;
   if(s.boss&&s.goal?.kind==="clear")s.boss.initial=(s.boss.initial||old.length)+incoming.length;
   return {rows:2,count:incoming.length,cells:incoming,overflow,ceilingAdvance};
@@ -309,13 +368,13 @@ const E=(function engine(){
   {const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss&&!coreExpedition(s)){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:[5,6,6,7][s.wave-1];s.feedAt=feedInterval(s);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
+  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:arcadePlan(s).supply;s.feedAt=feedInterval(s);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface);s.next=drawSurfaceColor(s,surface,s.current);
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
   const h=heroes.find(x=>x.id===hero)||heroes[0],w=Math.max(0,Math.min(4,Math.floor(world)||0));
   const s={version:3,rng:Number(seed)>>>0,mode,hero:h.id,world:w,wave:1,score:0,shots:0,totalShots:0,clears:0,streak:0,bestCombo:0,bossWins:0,build:{[h.ability]:1},phase:"play",offers:[],mastery:Math.max(0,Math.min(3,Math.floor(mastery)||0)),last:null};
-  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true&&!opts.campaign;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);s.companion=!standard&&companions.some(c=>c.id===opts.companion)?opts.companion:null;s.rescued=0;s.powerSlots=[];s.powerCharge={};s.powerCasts=0;s.routeHistory=[];s.mechanisms=[];s.cataclysm=mode==="popocalypse"?{energy:0,eruptions:0,mutations:[],offers:[],calamity:null,largestVolley:0,chainRecord:0,eruptionReady:false}:null;s.shooterRules=5;refreshPowers(s);s.campaign=mode==="expedition"&&opts.campaign===true?h.id:null;s.section=1;s.checkpointRelics=[];if(mode==="expedition"&&!s.campaign)s.expeditionRules=2;fill(s);recordRoute(s,s.boss?"guardian":"trail");return s;
+  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true&&!opts.campaign;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);s.companion=!standard&&companions.some(c=>c.id===opts.companion)?opts.companion:null;s.rescued=0;s.powerSlots=[];s.powerCharge={};s.powerCasts=0;s.routeHistory=[];s.mechanisms=[];s.cataclysm=mode==="popocalypse"?{energy:0,eruptions:0,mutations:[],offers:[],calamity:null,largestVolley:0,chainRecord:0,eruptionReady:false}:null;s.shooterRules=5;refreshPowers(s);s.campaign=mode==="expedition"&&opts.campaign===true?h.id:null;s.section=1;s.checkpointRelics=[];if(mode==="expedition"&&!s.campaign)s.expeditionRules=opts.expeditionRules===2?2:3;fill(s);recordRoute(s,s.boss?"guardian":"trail");return s;
  }
  function migrate(s){if(!s||![1,2,3].includes(s.version)||!s.board||!s.build)return null;if(s.version===1){s.world=0;s.boss=null;s.bossWins=0;s.encounterShots=0;for(const b of cells(s))b.type="normal";}if(s.version<3){s.version=3;s.perks={};s.launcher="sprig";s.routes=false;s.relics=[];s.gold=0;s.rerolls=0;s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;if(s.boss){s.boss.initial=cells(s).length;s.boss.phase=1;}}if(!s.ammo)initAdvanced(s);s.section??=1;s.checkpointRelics??=[];if(s.shooterRules!==5){s.shots=0;s.shooterRules=5;}s.rowSeed??=s.rng;s.rowArrivals??=0;return s;}
  function direction(x,y){const dx=x-OX,dy=Math.min(-70,y-OY),len=Math.hypot(dx,dy);return {dx:dx/len,dy:dy/len};}
@@ -420,17 +479,17 @@ const E=(function engine(){
  function reroll(s){if(s.phase!=="draft"||s.mode==="intro"||s.rerolls<=0)return false;s.rerolls--;draft(s);return true;}
  function swap(s){if(s.phase!=="play")return false;[s.current,s.next]=[s.next,s.current];return true;}
  function adjacentKeys(s,list){const out=new Set();for(const k of list){const b=s.board[k];if(b)for(const [a,c] of neighbors(b.r,b.c)){const j=key(a,c);if(s.board[j])out.add(j);}}return [...out];}
- function grow(s,n){const choices=[];for(const b of cells(s))for(const [r,c] of neighbors(b.r,b.c))if(r>b.r&&!s.board[key(r,c)]&&center(r,c,s.offset).y+R<DANGER)choices.push([r,c,b.color]);let added=0;while(choices.length&&added<n){const [r,c,v]=choices.splice(Math.floor(rand(s)*choices.length),1)[0];if(s.board[key(r,c)])continue;s.board[key(r,c)]={r,c,color:v,type:"normal"};added++;}}
+ function grow(s,n){const choices=[];for(const b of cells(s))for(const [r,c] of neighbors(b.r,b.c))if(r>b.r&&!s.board[key(r,c)]&&center(r,c,s.offset).y+R<DANGER){if(s.boss?.arcade&&s.boss.stage===1&&b.chunk&&(c<(b.chunk-1)*3||c>(b.chunk-1)*3+1))continue;choices.push([r,c,b.color,b.chunk]);}let added=0;while(choices.length&&added<n){const [r,c,v,chunk]=choices.splice(Math.floor(rand(s)*choices.length),1)[0];if(s.board[key(r,c)])continue;s.board[key(r,c)]={r,c,color:v,type:"normal",...(s.boss?.arcade&&s.boss.stage===1&&chunk?{chunk}:{})};added++;}}
  function guardianAttackLabel(boss){const stage=boss.stage||1,n=stage-1;const label=({
   thorn:"Grow "+(2+n)+" vine bubbles",slime:"Coat "+(1+n)+" bubbles in armor",snow:"Freeze "+(3+n)+" bubbles",dragon:"Freeze "+(2+n)+" bubbles"+(n?" and grow ice":""),forge:"Armor "+(1+n)+" and push board",golem:"Reinforce "+(2+n)+" bubbles",manta:"Swap colors and push board",roc:"Charge "+(1+n)+" and push board",mirror:"Recolor bubbles and swap ammo",sorcerer:"Recolor "+(3+n)+" bubbles"
  })[boss.id]||boss.attack;return boss.chunked&&!label.includes("push")?label+" + push":label;}
- function guardianTargets(s){if(!s.boss)return [];const b=s.boss,n=(b.stage||1)-1,counts={thorn:0,slime:1+n,snow:3+n,dragon:2+n,forge:1+n,golem:2+n,manta:2+n,roc:1+n,mirror:2+n,sorcerer:3+n};const count=counts[b.id]||0;
+ function guardianTargets(s){if(!s.boss)return [];if(s.boss.arcade&&Array.isArray(s.boss.warningTargets))return s.boss.warningTargets.filter(v=>!!s.board[key(v.r,v.c)]);const b=s.boss,n=(b.stage||1)-1,counts={thorn:0,slime:1+n,snow:3+n,dragon:2+n,forge:1+n,golem:2+n,manta:2+n,roc:1+n,mirror:2+n,sorcerer:3+n};const count=counts[b.id]||0;
   const pool=cells(s).filter(v=>!v.goal&&v.type==="normal").sort((a,z)=>z.r-a.r||a.c-z.c),out=[];while(pool.length&&out.length<count){const index=out.length%2?pool.length-1:0;out.push(pool.splice(index,1)[0]);}return out.map(v=>({r:v.r,c:v.c}));
  }
- function bossAttack(s){if(!s.boss)return "";s.boss.phase=s.boss.stage||Math.min(3,cells(s).length<=Math.max(2,(s.boss.initial||40)*.24)?3:cells(s).length<=(s.boss.initial||40)*.60?2:1);s.boss.countdown--;if(s.boss.countdown>0)return "";s.boss.countdown=Math.max(2,bossPeriod(s)-(s.boss.phase-1)-(s.event==="frenzy"?1:0));s.boss.attacks++;
+ function bossAttack(s){if(!s.boss)return "";s.boss.phase=s.boss.stage||Math.min(3,cells(s).length<=Math.max(2,(s.boss.initial||40)*.24)?3:cells(s).length<=(s.boss.initial||40)*.60?2:1);s.boss.countdown--;if(s.boss.countdown>0){if(s.boss.arcade&&s.boss.countdown===1)s.boss.warningTargets=guardianTargets(s);return "";}s.boss.countdown=s.boss.arcade?arcadeGuardians[s.boss.id].period[s.boss.phase-1]:Math.max(2,bossPeriod(s)-(s.boss.phase-1)-(s.event==="frenzy"?1:0));s.boss.attacks++;
   const id=s.boss.id,n=(s.boss.stage||1)-1;
   if(s.mode!=="intro"&&["thorn","slime","snow","dragon","forge","golem","manta","roc","mirror","sorcerer"].includes(id)){
-   const targets=guardianTargets(s).map(v=>s.board[key(v.r,v.c)]).filter(Boolean),palette=COLORS.slice(0,worldOf(s).colors);
+   const targets=guardianTargets(s).map(v=>s.board[key(v.r,v.c)]).filter(Boolean);s.boss.warningTargets=null;const palette=COLORS.slice(0,worldOf(s).colors);
    if(id==="thorn")grow(s,2+n);
    else if(id==="slime"||id==="forge"||id==="golem"){for(const b of targets)b.type=id==="golem"&&n?"chain":"armor";if(id==="forge")s.offset+=10+n*5;}
    else if(id==="snow"||id==="dragon"){for(const b of targets)b.type="ice";if(id==="dragon"&&n)grow(s,n);}
@@ -519,12 +578,12 @@ const E=(function engine(){
    return result;
   }
   if(!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked){s.offset+=ROW;s.last.ceilingDrop=true;}else s.last.rowArrival=insertRows(s,incoming);}
-  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s);if(s.last.attack&&s.boss?.chunked)s.offset+=12+s.world*2;if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
+  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world:12+s.world*2;if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){s.phase="lost";return s.last;}
   const available=new Set(cells(s).map(b=>b.color));if(cells(s).some(b=>b.type==="prism"))for(const c of COLORS.slice(0,worldOf(s).colors))available.add(c);
   s.dryShots=matched||cracked?0:(s.dryShots||0)+1;const surface=shotSurface(s);if(s.mode==="intro"){s.current=surface.matches[s.next]>0?s.next:drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);}else{s.current=surface.counts[s.next]||available.has(s.next)&&!Object.keys(surface.counts).length?s.next:drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,s.dryShots>=2&&!surface.matches[s.current]);}return s.last;
  }
  function reward(s){return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2);}
- return {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianTargets,coreExpedition,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation};
+ return {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianTargets,coreExpedition,arcadeExpedition,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation};
 })();
-export const {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianTargets,coreExpedition,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation}=E;
+export const {W,H,R,ROW,OX,OY,DANGER,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianTargets,coreExpedition,arcadeExpedition,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation}=E;
