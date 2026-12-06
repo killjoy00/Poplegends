@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.13 prototype
+## Playable 0.14 prototype
 
 - Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
 - Five worlds, ten board-based guardians (at encounters three and five), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
@@ -61,3 +61,7 @@ Eight hero stories, two additional heroes, eight transformative build archetypes
 ### 0.13 adventure expansion
 
 Five interactive world mechanisms, five animated companions, eight chargeable active spells with two equip slots, an expedition route map, five illustrated enchanted detours and merchant characters, a 30-run journal and visible build/evolution paths. See [Adventure expansion](docs/ADVENTURE_EXPANSION.md).
+
+### 0.14 Popocalypse
+
+Rotating calamities, up to five-projectile meteor barrages, permanent run mutations and charged Cataclysm eruptions. Initial iOS store metadata is maintained in [docs/app-store/en-US.json](docs/app-store/en-US.json). [Support](SUPPORT.md) · [Privacy](PRIVACY.md).
