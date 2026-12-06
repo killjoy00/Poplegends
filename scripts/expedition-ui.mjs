@@ -16,13 +16,14 @@ async function capture(page,name){
 }
 async function open(page,fixture){
  await page.goto(url);await page.getByRole("button",{name:"Enter camp",exact:true}).click();
- await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
-  if(fixture.saved){localStorage.setItem("pop-save-v3",JSON.stringify(fixture.saved));return;}
+ const value=await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
+  if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
   const s=E.start(fixture.seed,"expedition","ember",0,0,{routes:true});
   if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}
-  localStorage.setItem("pop-save-v3",JSON.stringify({...old,profile,run:s}));
+  return JSON.stringify({...old,profile,run:s});
  },fixture);
+ await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
  await page.reload();await page.getByRole("button",{name:/Resume expedition/}).click();await page.locator("#canvas").waitFor({state:"visible"});
 }
 async function input(page,p,mobile){
