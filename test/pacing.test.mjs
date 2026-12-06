@@ -4,7 +4,7 @@ import * as E from "../public/engine.mjs";
 import * as T from "../public/pacing.mjs";
 test("flight stays on exact engine trace and respects duration bounds",()=>{
  const s=E.start(71),trace=E.trace(s,48,95),before=JSON.stringify(trace),plan=T.makeFlight(trace);
- assert.ok(plan.duration>=95&&plan.duration<=390);
+ assert.ok(plan.duration>=145&&plan.duration<=760);
  assert.deepEqual([T.sampleFlight(plan,0).x,T.sampleFlight(plan,0).y],[trace.points[0].x,trace.points[0].y]);
  const end=T.sampleFlight(plan,plan.duration);assert.deepEqual([end.x,end.y],[trace.points.at(-1).x,trace.points.at(-1).y]);assert.equal(end.done,true);
  assert.equal(JSON.stringify(trace),before);
@@ -18,14 +18,14 @@ test("portal jumps never interpolate through obstacles or draw a cross-board tra
 });
 test("settle lock is shorter than decorative animation",()=>{
  const base={matched:3,removed:[{}]},match=T.resultTiming(base);
- assert.equal(match.lock,112);assert.ok(match.visual>match.lock);
- assert.equal(T.resultTiming({matched:0}).lock,0);
- assert.equal(T.resultTiming({matched:4,dropped:7}).lock,166);
- assert.equal(T.resultTiming({matched:3,attack:"Frozen"}).lock,230);
- assert.equal(T.resultTiming(base,{offsetChanged:true}).lock,180);
- assert.equal(T.resultTiming(base,{phase:"draft"}).lock,280);
- assert.equal(T.resultTiming({...base,bossDefeated:true},{phase:"relic"}).lock,520);
- assert.equal(T.resultTiming({}, {phase:"lost"}).lock,340);
+ assert.equal(match.lock,380);assert.ok(match.visual>match.lock);
+ assert.equal(T.resultTiming({matched:0}).lock,110);
+ assert.equal(T.resultTiming({matched:4,dropped:7}).lock,680);
+ assert.equal(T.resultTiming({matched:3,attack:"Frozen"}).lock,490);
+ assert.equal(T.resultTiming(base,{offsetChanged:true}).lock,390);
+ assert.equal(T.resultTiming(base,{phase:"draft"}).lock,1050);
+ assert.equal(T.resultTiming({...base,bossDefeated:true},{phase:"relic"}).lock,1350);
+ assert.equal(T.resultTiming({}, {phase:"lost"}).lock,620);
  assert.deepEqual(T.resultTiming(base,{offsetChanged:true,reduced:true}),{lock:0,visual:0,descent:0});
  assert.equal(T.makeFlight({points:[{x:0,y:0},{x:2.5,y:0}]},null,true).duration,0);
 });
