@@ -17,7 +17,7 @@ test("reachable ammo excludes buried-only colors, and surface sampling does not 
  E.shoot(s,180,110);const after=E.shotSurface(s);assert.ok(after.counts[s.next]);assert.ok(!after.matches[s.current]?after.matches[s.next]||Object.keys(after.matches).length===0:true);
 });
 test("new layouts are anchored and introduce openings, not floating islands",()=>{
- let found=new Set();for(let world=0;world<5;world++){const s=E.start(19,"expedition","ember",0,world);for(let wave=2;wave<=5;wave++){s.wave=wave-1;s.phase="draft";s.offers=["focus"];s.build={};s.draftRemaining=0;assert.ok(E.choose(s,"focus"));assert.ok(anchored(s));assert.ok(Object.keys(s.board).length>0);found.add(s.layout);const surface=E.shotSurface(s);assert.ok(surface.counts[s.current]||surface.counts[s.next]);}}assert.ok(found.size>=4);
+ let found=new Set();for(let world=0;world<5;world++){const s=E.start(19,"expedition","ember",0,world);for(let wave=2;wave<=5;wave++){s.wave=wave-1;s.phase="draft";s.offers=["focus"];s.build={};s.draftRemaining=0;assert.ok(E.choose(s,"focus"));assert.ok(anchored(s));assert.ok(Object.keys(s.board).length>0);found.add(s.boardTitle);const surface=E.shotSurface(s);assert.ok(surface.counts[s.current]||surface.counts[s.next]);}}assert.ok(found.size>=4);
 });
 test("portal path teleports only once without crossing intervening bubbles",()=>{
  const s=E.start(9);s.board={"0:4":{r:0,c:4,color:"rose",type:"normal"}};s.portals=[{x:180,y:400,to:1},{x:280,y:270,to:0}];s.current="rose";const t=E.trace(s,180,100);assert.equal(t.warped,true);const jumps=t.points.slice(1).filter((v,i)=>Math.hypot(v.x-t.points[i].x,v.y-t.points[i].y)>10);assert.equal(jumps.length,1);assert.ok(t.slot);
