@@ -41,7 +41,9 @@ async function journey(page,policy,mobile){
    assert.equal(await page.locator(".expedition-upgrade").count(),3);
    if(!drafts&&mobile){draftSave=await saved(page);await capture(page,"expedition-mobile-draft");}
    const id=chooseUpgrade(state,policy,()=>.5),at=state.offers.indexOf(id);
-   await page.locator(".expedition-upgrade").nth(at).click();drafts++;continue;
+   const choice=page.locator(".expedition-upgrade").nth(at);if(mobile)await choice.tap();else await choice.click();
+   await page.waitForFunction(({wave,id})=>{const s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return s.wave===wave+1&&s.upgradeHistory?.at(-1)?.id===id;},{wave:state.wave,id});
+   drafts++;console.log("EXPEDITION_PICK "+JSON.stringify({mobile,wave:state.wave,id}));continue;
   }
   assert.equal(state.phase,"play");await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
   if(state.boss?.stage===2&&!phase2){phase2=true;if(mobile){coreSave=await saved(page);await capture(page,"expedition-mobile-core");}}
@@ -49,6 +51,8 @@ async function journey(page,policy,mobile){
   if(p.swap)await input(page,{x:247,y:575},mobile);
   await input(page,p,mobile);
   await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,state.totalShots+1,{timeout:10000});
+  const after=(await saved(page)).run;
+  if(after.wave!==state.wave||after.upgradeHistory.length!==(state.upgradeHistory?.length||0)){await capture(page,mobile?"unexpected-mobile-advance":"unexpected-desktop-advance");throw Error("A shot advanced the expedition without a deliberate upgrade: "+JSON.stringify({before:{wave:state.wave,phase:state.phase,history:state.upgradeHistory},after:{wave:after.wave,phase:after.phase,history:after.upgradeHistory}}));}
   shotCount++;
  }
  assert.ok(resultSave,"Journey did not finish");
@@ -60,7 +64,7 @@ try{
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
  mobile.on("pageerror",e=>errors.push(e.message));await open(mobile,{seed:1009});await capture(mobile,"expedition-mobile-stage1");
  const win=await journey(mobile,"tactical",true);
- assert.equal(win.resultSave.run.phase,"won");assert.equal(win.drafts,4);assert.equal(win.phase2,true);assert.equal(win.resultSave.run.stageResults.length,5);
+ console.log("EXPEDITION_VICTORY_AUDIT "+JSON.stringify({drafts:win.drafts,history:win.resultSave.run.upgradeHistory,stages:win.resultSave.run.stageResults}));assert.equal(win.resultSave.run.phase,"won");assert.equal(win.drafts,4);assert.equal(win.resultSave.run.upgradeHistory.length,4);assert.equal(win.phase2,true);assert.equal(win.resultSave.run.stageResults.length,5);
  await capture(mobile,"expedition-mobile-victory");assert.ok(await mobile.getByRole("button",{name:/Next world/}).isVisible());assert.ok(await mobile.getByRole("button",{name:"Play this world again",exact:true}).isVisible());assert.deepEqual(errors,[]);
  await mobile.getByRole("button",{name:/Next world/}).click();assert.equal((await saved(mobile)).run.world,1);
  await mobile.close();
