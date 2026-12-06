@@ -272,3 +272,12 @@
 .expedition-dialog .expedition-recap{margin:3px 0;gap:4px}
 .expedition-dialog .expedition-recap-row{padding:7px 9px}
 @media(max-width:355px){.expedition-result .expedition-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.expedition-dialog .modal h2{font-size:20px}.expedition-dialog .modal{padding:10px}.expedition-dialog .modal .modal-art{width:58px;height:58px}}
+
+/* 0.19: actual danger and special feed warnings. */
+#game[data-arcade="true"] #incomingRows i[data-special]{border:1px solid #fff8dc;box-shadow:0 0 3px #ffeab2}
+#game[data-arcade="true"][data-danger="true"] .pressure #pressureText{color:#ffd3ab;font-weight:750}
+#game[data-arcade="true"] #contextLine{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.expedition-victory .modal-art{animation:arcade-victory-art .66s cubic-bezier(.22,.75,.2,1) both}
+@keyframes arcade-victory-art{0%{opacity:.2;transform:scale(.82)}65%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.expedition-victory .modal-art{animation:none}}
+.reduced-fx .expedition-victory .modal-art{animation:none}

@@ -2,10 +2,10 @@
 const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v));
 export const timing=Object.freeze({flightMin:145,flightMax:760,msPerPoint:1.85,landing:155,descent:390,miss:110,match:380,cascade:680,guardianAttack:490,clear:1050,guardianClear:1350,loss:620,entry:420});
 export const motionScale=speed=>100/clamp(Number.isFinite(speed)?speed:100,65,140);
-export function makeFlight(trace,landing=null,reduced=false,speed=100){
+export function makeFlight(trace,landing=null,reduced=false,speed=100,{arcade=false}={}){
  const points=trace.points,segments=Math.max(1,points.length-1);
  // Points come from the simulation at 2.5 units per step. Portal jumps are discontinuities, not long flights.
- const duration=reduced?0:clamp(segments*timing.msPerPoint,timing.flightMin,timing.flightMax)*motionScale(speed);
+ const duration=reduced?0:clamp(segments*(arcade?1.48:timing.msPerPoint),arcade?120:timing.flightMin,arcade?620:timing.flightMax)*motionScale(speed);
  return {points,segments,duration,landing,warped:!!trace.warped,color:trace.color};
 }
 export function sampleFlight(plan,elapsed){
@@ -18,13 +18,13 @@ export function sampleFlight(plan,elapsed){
  const trail=points.slice(start,i).filter((_,j)=>j%3===0);
  return {x,y,index:i,done:progress>=1,trail};
 }
-export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=false,reduced=false,speed=100,shooterFirst=false}={}){
+export function resultTiming(result,{phase="play",offsetChanged=false,overdrive=false,reduced=false,speed=100,shooterFirst=false,arcade=false}={}){
  const n=(result?.matched||0)+(result?.extra||0)+(result?.dropped||0);
  if(reduced)return {lock:0,visual:0,descent:0};
  const descent=offsetChanged?timing.descent:0;
  const special=!!(result?.signature||result?.special);
- let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?timing.cascade:n||result?.cracked?(shooterFirst?270:timing.match):(shooterFirst?85:timing.miss);
- lock=Math.max(lock,descent,result?.formationShift?420:0,result?.rowArrival?(shooterFirst?680:850):0,result?.stageCleared?1700:0,result?.attack?850:0,result?.ceilingDrop?540:0,result?.mechanismHits?.length?620:0);
+ let lock=phase==="lost"?timing.loss:result?.stageCleared?1250:phase!=="play"?(result?.bossDefeated?timing.guardianClear:timing.clear):result?.attack?timing.guardianAttack:overdrive||n>=8||special?(arcade?510:timing.cascade):n||result?.cracked?(arcade?185:shooterFirst?270:timing.match):(arcade?65:shooterFirst?85:timing.miss);
+ lock=Math.max(lock,descent,result?.formationShift?420:0,result?.rowArrival?(arcade?620:shooterFirst?680:850):0,result?.stageCleared?1700:0,result?.attack?850:0,result?.ceilingDrop?540:0,result?.mechanismHits?.length?620:0);
  const visual=Math.max(lock,result?.stageCleared?1700:result?.bossDefeated?1450:result?.attack?750:overdrive?850:n>=8?1000:n?550:result?.cracked?380:200,descent);
  const k=motionScale(speed);return {lock:lock*k,visual:visual*k,descent:descent*k};
 }
