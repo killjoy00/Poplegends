@@ -1,0 +1,20 @@
+{
+  "appName": "Pop Legends",
+  "bundleID": "com.rsm.poplegends",
+  "appStoreId": "6843517985",
+  "version": "1.0",
+  "locale": "en-US",
+  "subtitle": "Magic Bubble Shooter RPG",
+  "promotionalText": "Bank wild shots, stack magical powers and unleash spectacular chain reactions in Popocalypse. Eight heroes and five enchanted worlds await!",
+  "description": "Aim, bank, pop and unleash legendary magic in Pop Legends, an original bubble-shooter adventure.\n\nBUILD YOUR OWN LEGEND\nChoose from eight whimsical heroes, each with a distinct talent. Discover powers, evolutions, legendary abilities and relics as you create a new build on every expedition. Unlock companions, charge active spells and transform your launcher with elemental combinations.\n\nEXPLORE FIVE MAGICAL WORLDS\nTravel branching paths, discover enchanted detours, meet merchants, rescue sprites and recover treasure. Face ten guardians across three-stage battles. Explore individual hero stories and earn costumes through play.\n\nPOPOCALYPSE: REALITY SHATTERED\nTake on endless waves and rotating magical disasters. Launch meteor barrages, trigger lightning chains, stack reality mutations and charge devastating Cataclysm eruptions.\n\nMORE WAYS TO PLAY\nLearn the basics in a five-lesson guided adventure, return for daily challenges and collect discoveries in your adventure journal. Play offline without an account. Customize your aim controls, sound, music, haptics and visual effects.",
+  "keywords": "bubble,shooter,pop,match,puzzle,roguelite,magic,arcade,combo,adventure,offline,heroes,casual",
+  "supportUrl": "https://github.com/killjoy00/Poplegends/blob/main/SUPPORT.md",
+  "privacyPolicyUrl": "https://github.com/killjoy00/Poplegends/blob/main/PRIVACY.md",
+  "marketingUrl": "https://github.com/killjoy00/Poplegends",
+  "reviewNotes": "No account or login required. Start the guided expedition or play an Expedition or Popocalypse directly from camp. Daily scores and progress are local. Advertising, analytics, tracking and store purchases are not enabled in this build. Optional save transfer encrypts backups using WebKit Web Crypto and only uses a user-entered HTTPS endpoint; no default server is configured. iPhone and iPad layouts are included.",
+  "categories": [
+    "GAMES",
+    "GAMES_PUZZLE",
+    "GAMES_ACTION"
+  ]
+}
