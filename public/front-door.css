@@ -93,3 +93,119 @@
 
 /* Adjustable control settings */
 .setting-range{padding:12px 10px 10px;border:1px solid #ae977c99;border-radius:10px;background:#382c48;margin:8px 0;text-align:left}.range-heading{display:flex;justify-content:space-between;align-items:center;color:#f8e6bd;font-size:14px;font-weight:700}.setting-range input[type=range]{width:100%;height:34px;accent-color:#e9bf7e;touch-action:pan-x}.setting-range small{display:block;font-size:11px;line-height:1.3;color:#e3d4c4}
+
+
+/* 0.17: an arcade-first visual hierarchy. Illustration is scenery, not interface chrome. */
+#home .camp-header{height:50px;gap:10px;background:none;border:0;box-shadow:none;padding:0}
+#home .camp-header .player-medallion{background:none;border:0;box-shadow:none;padding:0}
+#home .camp-header .player-medallion strong{font-size:14px;font-weight:700;letter-spacing:0}
+#home .camp-header .player-medallion small{font-size:11px;letter-spacing:0;font-weight:500;color:#d4d3df}
+#home .camp-header .currency{background:#292c40;border:1px solid #ffffff24;border-radius:12px}
+#home .camp-header .currency .gem{font-size:18px;color:#efd29a}
+#home .camp-header .currency small{font-size:9px;font-weight:650;letter-spacing:0;color:#c9c8d5}
+#home .camp-header .currency strong{font-size:17px;color:#fff0cd}
+#home #settings{border-color:#ffffff30;background:#292c40;box-shadow:none}
+#campBanner{height:clamp(170px,27vh,232px);border:1px solid #ffffff24;border-radius:16px;box-shadow:none;overflow:hidden;margin:0 0 16px;background:#242c40}
+#campBanner .banner-art{width:100%;height:100%;object-fit:cover;object-position:center 43%;filter:brightness(.91)}
+#campBanner:after{background:linear-gradient(0deg,#101a2ce6 0%,#101a2c7a 37%,transparent 76%)}
+#campBanner .camp-title{left:18px;bottom:17px;top:auto;transform:none;max-width:92%}
+#campBanner .camp-title h1{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;font-size:clamp(29px,8vw,47px);font-weight:800;line-height:1.05;letter-spacing:-1.1px;color:#fff3d9;text-shadow:0 2px 7px #0a1427bb;margin:0 0 5px}
+#campBanner .camp-title span{font-size:13px;font-weight:600;color:#e1e8e5;letter-spacing:0}
+.front-actions{gap:10px}
+.front-actions .main-play{min-height:68px;border-radius:13px;box-shadow:none;background:linear-gradient(#f4d398,#e6bc77);border:1px solid #fbe1ad;color:#302a38}
+.front-actions .main-play strong{font-family:inherit;font-size:19px;font-weight:800;letter-spacing:-.25px}
+.front-actions .main-play small{font-size:12px;color:#544b54;letter-spacing:0;font-weight:550}
+.front-actions .main-play .jewel-icon{width:29px;height:29px;left:14px}
+.front-modes .front-mode{min-height:88px;border-radius:12px;box-shadow:none;border:1px solid #ffffff29;background:#2c3046}
+.front-modes .front-mode.apocalypse{background:#383249;border-color:#b08aaf55}
+.front-mode strong{font-size:14px;font-weight:700;color:#f6eee1}.front-mode small{font-size:11px;font-weight:500;color:#ccc6d5;letter-spacing:0}
+.front-more{min-height:40px;font-size:13px;font-weight:650;box-shadow:none;color:#ddd6e6}
+.front-hero{margin-top:3px;padding:10px 0;border-top:1px solid #ffffff20}.front-hero span{font-weight:600;color:#e9e4e2}
+.front-hero .compact{border:1px solid #ffffff24;background:#303348;box-shadow:none;color:#f0e8d7;border-radius:9px}
+#tabs{background:#202537;border:1px solid #ffffff25;border-radius:14px;box-shadow:0 5px 16px #080e2055;padding:5px}
+#tabs button{background:transparent;border:0;border-radius:9px;box-shadow:none;color:#c9cad7;min-height:49px;font-size:11px;font-weight:650;letter-spacing:0}
+#tabs button.active{color:#ffdfa2;background:#3a394c}
+#tabs button .jewel-icon{width:22px;height:22px}
+#opening .opening-emblem{width:min(100%,310px);aspect-ratio:20/9;object-fit:cover;object-position:center;border-radius:14px;box-shadow:0 8px 20px #0b102866;border:1px solid #ffffff28}
+#opening .opening-content h1{font-family:system-ui,sans-serif;font-weight:850;font-size:clamp(40px,11vw,65px);line-height:.95;letter-spacing:-1.7px;text-shadow:0 2px 8px #101728b0;margin:19px 0 6px}
+#opening .opening-content h1 span{font-size:.78em;letter-spacing:.5px}
+#opening .opening-line{font-size:14px;line-height:1.45;max-width:270px;color:#efeadf;margin:10px 0 22px}
+
+/* One clean, readable type system across menus; no tiny ornamental headings or gold frames. */
+#campPanel .ornate-heading,.modal h2,.modal h3,#campPanel h3{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.25px;text-shadow:none;text-transform:none}
+#campPanel .ornate-heading{font-size:19px;font-weight:780;line-height:1.2;margin:18px 0 10px;color:#fff0d8}
+#campPanel .ornate-heading:before,#campPanel .ornate-heading:after{display:none}
+#campPanel p,#campPanel .note,.modal p{font-size:13px;line-height:1.5;color:#dcdbe5;letter-spacing:0}
+#campPanel .section-card,#campPanel .entry,#campPanel .item,#campPanel .hero,#campPanel .guardian,#campPanel .world,#campPanel .companion-card{border:1px solid #ffffff20;border-radius:12px;background:#303347;box-shadow:none}
+#campPanel .section-card{padding:12px}
+#campPanel .item,#campPanel .entry{padding:12px;line-height:1.4;text-align:left}
+#campPanel .item strong,#campPanel .entry b,#campPanel .hero strong,#campPanel .guardian strong,#campPanel .companion-card strong{font-size:14px;font-weight:700;letter-spacing:0;color:#f8efdd}
+#campPanel small,#campPanel .entry small,#campPanel .item small,#campPanel .hero small,.modal small{font-size:12px;font-weight:500;letter-spacing:0;line-height:1.4;color:#d4d1df;opacity:1;text-transform:none}
+#campPanel .hero.selected,#campPanel .guardian.selected,#campPanel .world.selected,#campPanel .item.selected,#campPanel .companion-card.selected{border-color:#f0cd88;box-shadow:inset 0 0 0 1px #f0cd8840}
+#campPanel .hero img:first-child,#campPanel .guardian img:first-child{background:none;border-radius:9px;filter:none}
+#campPanel .card-rank{font-size:10px;letter-spacing:0;background:#1d2536d9;border:0}
+#campPanel .world-gallery .world span{font-family:system-ui;font-size:13px;font-weight:700;text-shadow:0 1px 4px #14172b;letter-spacing:0}
+#campPanel .world-gallery .world span small{font-size:10px}
+#campPanel .world-detail img,#campPanel .guardian-detail img{border-radius:10px;border:0}
+#campPanel .hero-stage{border:0;border-radius:10px;background:radial-gradient(ellipse at center,#6b667a88,transparent 75%),#252b3e}
+#campPanel .hero-stage-actor{height:142px}
+#campPanel .upgrade-item .rank-meter{margin-top:8px}
+.modal{background:#24283b;border:1px solid #ffffff30;border-radius:18px;box-shadow:0 16px 55px #090d22aa;padding:20px}
+.modal .kicker{font-size:11px;line-height:1.2;font-weight:650;letter-spacing:.2px;text-transform:none;color:#bcbdd3;margin:0 0 7px}
+.modal .kicker:empty,.modal #modalDesc:empty{display:none}
+.modal h2{font-size:23px;font-weight:800;line-height:1.15;color:#fff2dc;margin:0 0 9px}
+.modal #modalDesc{font-size:13px;color:#d1d0df;line-height:1.5;margin:0 0 14px}
+.modal .phase-step{font-size:12px;font-weight:600;letter-spacing:0;color:#bdbed2;background:transparent;border:0;box-shadow:none;padding:0;margin:0 0 8px}
+.modal #choices{display:flex;flex-direction:column;gap:8px}
+.modal .choice,.modal .toggle,.modal .entry,.modal .setting-range{border:1px solid #ffffff24;background:#30354b;border-radius:10px;box-shadow:none;margin:0;padding:12px}
+.modal .choice{min-height:65px;text-align:left}.modal .choice.legendary{background:#4a3f4c;border-color:#dfbd8759}
+.modal .choice strong,.modal .toggle strong,.modal .entry b{font-size:14px;line-height:1.25;font-weight:720;letter-spacing:0;color:#fff1dc;text-transform:none}
+.modal .choice small{font-size:12px;line-height:1.4;color:#ddd9e5;font-weight:500;letter-spacing:0;margin-top:4px}
+.modal .choice .jewel-icon{width:37px;height:37px;filter:none}
+.modal .toggle span,.modal .range-heading strong{font-size:13px;letter-spacing:0;color:#f4d69f}
+.modal .range-heading{color:#f4eddf;font-weight:650}
+.modal .setting-range small{color:#c7c8d8}
+.modal-actions button{box-shadow:none;border-radius:10px;font-size:14px;font-weight:700}
+.modal-actions .secondary{background:#34384d;border-color:#ffffff24}
+.modal .modal-art{border-radius:10px;border:0;box-shadow:none}
+.modal .note{margin:4px 0}.modal .story-cast{gap:6px}
+
+/* Gameplay: a dedicated, invariant HUD. Guardians occupy the same reserved region as the regular objective. */
+#game .game-header{background:#252b3b;border:1px solid #ffffff18}
+#game .game-header strong{font-size:14px;letter-spacing:0;color:#fff1d2}
+#game .game-header small{font-size:9px;letter-spacing:0;color:#c9cddc}
+#game .game-hud{grid-template-rows:18px 27px 17px;gap:2px}
+#game .context-line{color:#ced0db;font-size:11px;font-weight:550}
+#game .goal-strip{background:#292e40;border:1px solid #ffffff20;color:#f2eee3;border-radius:8px}
+#game .goal-strip strong,#game .goal-strip span{letter-spacing:0;font-weight:650}
+#game .goal-track{background:#191f30}
+#game .pressure{gap:6px;line-height:1;align-items:center;color:#d7d7e2;font-size:10px}
+#game .pressure #pressureText{flex:none}
+#game .pressure>div:not(#incomingRows){min-width:14px;flex:1}
+#game .pressure #incomingRows{display:flex!important;flex:none;height:16px;width:62px;margin:0;min-width:62px;gap:1px;background:none;border:0;overflow:visible;align-items:center;justify-content:center;flex-direction:column}
+.incoming-line{display:flex;justify-content:center;gap:1px;height:7px;width:auto}
+#game .incoming-line i{width:6px;height:6px;display:block;border-radius:50%;border:1px solid #ffffff55;box-shadow:inset 0 1px #ffffff44;background:#bfc5d4}
+#game .incoming-line i[data-color="rose"]{background:#ed2370}#game .incoming-line i[data-color="gold"]{background:#ffc62c}#game .incoming-line i[data-color="mint"]{background:#35c86f}#game .incoming-line i[data-color="sky"]{background:#29a9ef}#game .incoming-line i[data-color="violet"]{background:#b34cec}
+#game .incoming-rows[data-imminent="true"]{outline:1px solid #f7a787;outline-offset:1px;border-radius:3px}
+#game.has-boss .game-hud #contextLine,#game.has-boss .game-hud #goalStrip{display:none!important}
+#game .game-hud #boss:not([hidden]){display:grid!important;grid-row:1/3;grid-template-columns:42px minmax(0,1fr);gap:8px;margin:0;padding:3px 6px;background:#393045;border:1px solid #da9d9a70;border-radius:9px;overflow:hidden;align-items:center}
+#game #boss img{width:42px;height:42px;object-fit:cover;border-radius:6px}
+#game #boss>div{min-width:0;position:relative}
+#game #bossName{font-size:12px;line-height:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffedd6;letter-spacing:0}
+#game #bossAttack{font-size:10px;line-height:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1b7b7}
+#game #bossObjective{font-size:10px;line-height:11px;white-space:nowrap;color:#ede0c9}
+#game #boss .bossbar{height:4px;border-radius:3px;margin:2px 0 0;background:#191e31}
+#game #boss .bossbar i{background:linear-gradient(90deg,#c56b72,#f6a77c);transition:width .42s ease}
+#game #bossStages{display:none}
+#game #boss[data-imminent="true"]{border-color:#ffab91;background:#613941}
+#game #boss.attack{animation:guardian-hit .45s ease-out}
+@keyframes guardian-hit{0%,100%{filter:none}30%{filter:brightness(1.45)}}
+#game .board,#game.has-boss .board{border-radius:10px;outline-color:#ffffff40}
+#game.has-boss .board{outline-color:#d99e9b}
+#game .hint{font-size:11px;color:#e5e2df;font-weight:550}
+#game .controls button{box-shadow:none;background:#30354a;border:1px solid #ffffff26;color:#efe5d3;border-radius:8px;font-weight:650}
+#game .controls button:first-child{background:#494254}
+#game .special-dock button{box-shadow:none}
+@media(min-width:680px){#game .game-hud #boss:not([hidden]){grid-template-columns:80px minmax(0,1fr);padding:9px;min-height:94px}#game #boss img{width:80px;height:80px}#game #bossName{font-size:16px;line-height:20px}#game #bossAttack,#game #bossObjective{font-size:12px;line-height:16px;white-space:normal}#game #boss .bossbar{height:7px}#game .pressure #incomingRows{transform:scale(1.25);transform-origin:right center}#campPanel .hero-stage-actor{height:185px}}
+@media(prefers-reduced-motion:reduce){#game #boss.attack{animation:none}#game #boss .bossbar i{transition:none}}
+.reduced-fx #game #boss.attack{animation:none}.reduced-fx #game #boss .bossbar i{transition:none}
