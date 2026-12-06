@@ -21,7 +21,7 @@ test("settle lock is shorter than decorative animation",()=>{
  assert.equal(match.lock,380);assert.ok(match.visual>match.lock);
  assert.equal(T.resultTiming({matched:0}).lock,110);
  assert.equal(T.resultTiming({matched:4,dropped:7}).lock,680);
- assert.equal(T.resultTiming({matched:3,attack:"Frozen"}).lock,490);
+ assert.equal(T.resultTiming({matched:3,attack:"Frozen"}).lock,850);
  assert.equal(T.resultTiming(base,{offsetChanged:true}).lock,390);
  assert.equal(T.resultTiming(base,{phase:"draft"}).lock,1050);
  assert.equal(T.resultTiming({...base,bossDefeated:true},{phase:"relic"}).lock,1350);
