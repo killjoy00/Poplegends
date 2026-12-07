@@ -84,8 +84,8 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   ios:
-    needs: [rules, balance]
-    runs-on: macos-26
+    # Independent native build, alternate standard runner after repeated arm64 queue cancellations.
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -93,6 +93,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund
+      - run: xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
       - run: npm run native:ios
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
       - run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app pop-legends-ios-simulator.zip

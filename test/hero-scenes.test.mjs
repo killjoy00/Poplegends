@@ -10,6 +10,4 @@ test("all approved sprites are preferred in hero scenes and fall back after load
   img.handlers[0].fn();assert.equal(img.src,rigFull(id));
  }
 });
-test("heroes without approved art retain their existing full-body character rigs",()=>{
- for(const id of ["tansy","rook"]){if(actorURL(id))continue;const img=fake();setHeroScene(img,id);assert.equal(img.src,rigFull(id));assert.equal(img.handlers.length,0);}
-});
+test("Tansy and Rook now use their own painted assets",()=>{for(const id of ["tansy","rook"]){const img=fake();setHeroScene(img,id);assert.equal(img.src,"./art/actors/"+id+".webp");assert.ok(actorSprites[id].width>0&&actorSprites[id].height>=300);}});
