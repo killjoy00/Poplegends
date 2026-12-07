@@ -1,4 +1,5 @@
 import {paintGuardianRig} from "./art/guardian-rigs.mjs";
+import {paintGuardianPainting,portraitBounds} from "./art/guardian-paintings.mjs";
 // Presentation-only animation director and full-body painted sprite renderer.
 const TAU=Math.PI*2,clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-clamp(t),3),smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 export const heroMotion=Object.freeze(Object.fromEntries([
@@ -48,13 +49,11 @@ export function paintPortal(c,p,now,reduced){const t=reduced?0:now/650;c.save();
 export function guardianPose(id,state,now,reduced=false,imminent=false){const s=guardianMotion[id]||guardianMotion.thorn,t=reduced?0:now/1000,p=reduced?0:clamp(state?.progress||0),name=reduced?"idle":state?.name||"idle",a=Math.sin(Math.PI*p);let x=0,y=reduced?0:Math.sin(t*2/s.weight)*2,scale=1,angle=reduced?0:Math.sin(t*1.4)*.025,alpha=1;if(name==="guardianEntry"){x=30*(1-ease(p));scale=.8+.2*ease(p);alpha=ease(p);}if(name==="guardianAttack"){const pre=Math.sin(Math.PI*clamp(p/.25)),hit=Math.sin(Math.PI*clamp((p-.15)/.56));x=-6*pre+12*hit;y-=7*hit;scale=1-.045*pre+.14*hit;angle=.06*pre-.08*hit;}if(name==="guardianHit"){x=Math.sin(p*TAU*3)*(1-p)*7;scale=1-.07*a;}if(name==="guardianStage"){scale=1+.2*a;angle=Math.sin(TAU*p)*.08;y-=10*a;alpha=.75+.25*Math.abs(Math.cos(TAU*p));}if(name==="guardianDefeat"){x=Math.sin(p*TAU*2)*(1-p)*9;y+=18*ease(p);scale=1+.10*a-.35*ease(p);alpha=1-smooth((p-.35)/.65);}if(imminent&&!reduced&&name==="idle")scale+=.035*(1+Math.sin(t*4));return {x,y,scale,angle,alpha,name,p};}
 // A large, reactive guardian presence stays behind the actual collision layer.
 export function paintGuardianPresence(c,art,boss,status,state,now,reduced,bottom,danger,aiming=false){
- if(!boss||!status)return;
- const gap=Math.max(0,danger-bottom),radius=Math.max(46,Math.min(110,gap*.46)),y=Math.min(danger-radius*.80-10,Math.max(bottom+radius*.70+12,262));
+ if(!boss||!status)return;const bounds=portraitBounds(bottom,danger);if(!bounds)return;
  const total=status.stage===1?6:9;
- paintGuardianRig(c,boss.id,state,now,{x:180,y,radius,phase:status.stage,remaining:status.remaining,total,reduced,imminent:boss.countdown<=1,aiming});
- // The actual shield/core ward count remains visually legible and follows the engine.
- const spec=guardianMotion[boss.id]||guardianMotion.thorn;c.save();c.globalAlpha=aiming?.47:.86;const yy=Math.min(danger-12,y+radius*.85);
- for(let i=0;i<total;i++){const x=180+(i-(total-1)/2)*14;ellipse(c,x,yy,5,5,i<status.remaining?spec.color:"#292138");if(i<status.remaining)ring(c,x,yy,5.6,spec.accent,1.2);}
+ paintGuardianPainting(c,boss.id,state,now,{...bounds,art,phase:status.stage,remaining:status.remaining,total,reduced,imminent:boss.countdown<=1,aiming});
+ const spec=guardianMotion[boss.id]||guardianMotion.thorn;c.save();c.globalAlpha=aiming?.55:.92;
+ for(let i=0;i<total;i++){const x=180+(i-(total-1)/2)*14;ellipse(c,x,bounds.pipY,4.3,4.3,i<status.remaining?spec.color:"#292138");if(i<status.remaining)ring(c,x,bounds.pipY,5.2,spec.accent,1);}
  c.restore();
 }
 export function paintStageVista(c,chapter,w,h,now,elapsed,reduced=false){
