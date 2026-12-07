@@ -1,5 +1,7 @@
 import {rigFull} from "./hero-rigs.mjs";
 export const actorSprites=Object.freeze({
+  "tansy": {"url":"./art/actors/tansy.webp","width":288,"height":320,"sha256":"270447cac3bbb314092fa634733534ee65c948346127aeb2f5f893c0cbcfa646"},
+  "rook": {"url":"./art/actors/rook.webp","width":289,"height":320,"sha256":"7dba7291ff925e0ed411b21303f6856e34eb290b7f727be162eef04d3f47a392"},
   "volt": {
     "url": "./art/actors/volt.webp",
     "width": 239,
