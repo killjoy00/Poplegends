@@ -5,22 +5,16 @@ import * as C from "./cloud-save.mjs";
 import * as Shop from "./commerce.mjs";
 import {paintArrival,paintGuardianReveal,paintVictorySeal} from "./art/cinematics.mjs";
 import {createDirector,paintActor,paintPortal,paintAtmosphere,paintGuardian,paintGuardianPresence,paintStageVista,paintGuardianEffect,paintSpectacle} from "./actors.mjs";
-import {actorURL} from "./art/actor-manifest.mjs";
+import {actorURL,setHeroScene} from "./art/actor-manifest.mjs";
 import {artPath} from "./art/painted-manifest.mjs";
 import {paintOrb,paintLauncher,paintAim,paintBurst} from "./painted-render.mjs";
 import * as V from "./visual-fx.mjs";
 import * as T from "./pacing.mjs";
 import * as FX from "./combat-fx.mjs";
-import {paintRig,rigPortrait,rigFull,rigIds,rigParty} from "./art/hero-rigs.mjs";
+import {paintRig,rigPortrait,rigIds,rigParty} from "./art/hero-rigs.mjs";
 import * as Studio from "./art/arena-studio.mjs";
 import * as Adventure from "./art/adventure.mjs";
 import {inputZone,aimGesture,sameTarget,trackAim} from "./launcher-input.mjs";
-// Keep approved painted heroes consistent in battle, story, progression and recap screens.
-function setHeroScene(img,id){
- const url=actorURL(id);
- if(url){img.addEventListener("error",()=>{img.src=rigFull(id);},{once:true});img.src=url;}
- else img.src=rigFull(id);
-}
 const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d"),panel=$("campPanel");
 
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}}};
