@@ -51,7 +51,7 @@ export function guardianPose(id,state,now,reduced=false,imminent=false){const s=
 export function paintGuardianPresence(c,art,boss,status,state,now,reduced,bottom,danger,aiming=false){
  if(!boss||!status)return;const bounds=portraitBounds(bottom,danger);if(!bounds)return;
  const total=status.stage===1?6:9;
- paintGuardianPainting(c,boss.id,state,now,{...bounds,art,phase:status.stage,remaining:status.remaining,total,reduced,imminent:boss.countdown<=1,aiming});
+ c.save();c.beginPath();c.rect(0,bottom,360,Math.max(0,danger-bottom-13));c.clip();paintGuardianPainting(c,boss.id,state,now,{...bounds,art,phase:status.stage,remaining:status.remaining,total,reduced,imminent:boss.countdown<=1,aiming});c.restore();
  const spec=guardianMotion[boss.id]||guardianMotion.thorn;c.save();c.globalAlpha=aiming?.55:.92;
  for(let i=0;i<total;i++){const x=180+(i-(total-1)/2)*14;ellipse(c,x,bounds.pipY,4.3,4.3,i<status.remaining?spec.color:"#292138");if(i<status.remaining)ring(c,x,bounds.pipY,5.2,spec.accent,1);}
  c.restore();

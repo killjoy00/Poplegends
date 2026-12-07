@@ -20,14 +20,14 @@ function source(id){if(typeof Image==="undefined")return null;if(!sources.has(id
 export async function preloadGuardianPaintings(){if(typeof Image==="undefined")return false;return (await Promise.all(paintedGuardianIds.map(async id=>{const im=source(id);try{await im.decode();return im.naturalWidth>0}catch{return false}}))).every(Boolean);}
 function ready(im){return im?.complete&&im.naturalWidth>0;}
 function masked(id,im){
- if(cache.get(id)?.source===im)return cache.get(id).canvas;
+ if(cache.has(id))return cache.get(id).canvas;
  if(typeof document==="undefined"||!ready(im))return null;
  const s=document.createElement("canvas");s.width=s.height=320;const c=s.getContext("2d");c.drawImage(im,0,0,320,320);
  // The full center of the high-quality illustration is preserved; only its outer edge fades.
  c.globalCompositeOperation="destination-in";const g=c.createRadialGradient(160,145,92,160,155,179);g.addColorStop(0,"#fff");g.addColorStop(.48,"#fff");g.addColorStop(.76,"#ffffffd5");g.addColorStop(1,"#ffffff00");c.fillStyle=g;c.fillRect(0,0,320,320);
  cache.set(id,{source:im,canvas:s});return s;
 }
-export function portraitBounds(bottom,danger){const gap=Math.max(0,danger-bottom);if(gap<52)return null;const radius=Math.min(120,Math.max(22,(gap-15)/2.12)),y=bottom+(gap-11)/2;return {x:180,y,radius,pipY:danger-7};}
+export function portraitBounds(bottom,danger){const gap=Math.max(0,danger-bottom);if(gap<52)return null;const radius=Math.min(120,(gap-15)/2.12),y=bottom+(gap-11)/2;return {x:180,y,radius,pipY:danger-7};}
 export function paintingPose(id,state,now,opts={}){
  const p=P[id]||P.thorn,q=guardianRigPose(id,state,now,opts),t=opts.reduced?0:now/1000;
  return {...q,tilt:opts.reduced?0:q.head*.30+q.hit*.025,depth:opts.reduced?0:p.bend*(q.breath*.014+q.strike*.052),lift:opts.reduced?0:-q.strike*.035+q.breath*.009,focus:p.focus,style:p.style,t};
