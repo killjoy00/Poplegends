@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.20 prototype
+## Playable 0.21 prototype
 
 - Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
 - Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
@@ -86,3 +86,6 @@ See [Arcade Quality Update](docs/ARCADE_QUALITY.md) for world-specific formation
 ### 0.20 — Legendary Arcade
 
 Forty authored world-stage templates, escalating drop rewards and cinematic cascading clusters, a prominent reactive guardian, chapter-by-chapter expedition, simplified camp, and a new cascade-first guided experience. See [Legendary Arcade](docs/LEGENDARY_ARCADE.md).
+
+### 0.21 — Cinematic Guardians
+Ten original articulated Canvas guardian designs, identity-specific adaptive musical themes, new encounter and core reveals, and a victory seal. Original painted portraits remain in the camp and codex. Game rules and saved progression are unchanged.

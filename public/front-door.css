@@ -291,3 +291,5 @@
 #game[data-legend="true"] #journeyStrip{max-width:100%;overflow:hidden}
 #game[data-legend="true"] #mechanismInfo{font-size:11px}
 #game[data-legend="true"] .bossbar{height:7px}
+
+.victory-seal{display:block;width:100%;height:auto;max-height:126px;object-fit:contain;border:1px solid #e8bc76;border-radius:13px;margin:5px 0 8px;background:#231737}.expedition-victory .modal{box-shadow:0 0 0 2px #89613b,0 0 35px #f5cf8340,0 18px 52px #0008}.expedition-victory .modal h2{color:#ffebba}
