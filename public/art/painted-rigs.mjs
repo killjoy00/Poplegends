@@ -51,9 +51,14 @@ export function preloadArticulatedGuardians(ids=Object.keys(guardianAtlas)){
   return decoded.get(id);
  })).then(results=>results.every(Boolean));
 }
+// Individual joint emphasis: head, arm, wing, tail, horizontal sweep, rise.
+export const guardianChoreography=Object.freeze({thorn:[.8,1.6,.6,1.5,-5,2],slime:[1.3,.8,.6,.8,1,5],snow:[.7,1.4,.6,.7,-2,2],dragon:[1.6,.7,1.4,1.3,6,6],forge:[.6,1.7,.6,.7,-5,-2],golem:[.7,1.1,.6,.7,2,-3],manta:[.6,.5,1.65,1.6,10,8],roc:[1.1,.6,1.8,.9,-7,8],mirror:[1.5,1.2,1.3,1.1,7,5],sorcerer:[1.2,1.5,.7,1.3,-6,4]});
 export function articulatedPose(id,state,now,options={}){
- const q=guardianRigPose(id,state,now,options);
+ const counter=state?.name==="guardianCounter",q=guardianRigPose(id,counter?{...state,name:"guardianHit"}:state,now,options);
  if(options.reduced)return q;
+ const [head,arm,wing,tail,sweep,rise]=guardianChoreography[id]||guardianChoreography.thorn,p=Math.max(0,Math.min(1,state?.progress||0)),arc=Math.sin(Math.PI*p);
+ if(state?.name==="guardianAttack"){q.head*=head;q.arm*=arm;q.wing*=wing;q.tail*=tail;q.x+=sweep*q.strike;q.y-=rise*q.strike;}
+ if(counter){q.head-=.32*arc;q.arm-=.42*arc*arm;q.wing-=.35*arc*wing;q.tail-=.22*arc*tail;q.x-=sweep*.45*arc;q.y+=6*arc;q.scale*=1-.08*arc;q.hit=arc;}
  if(state?.name==="guardianStage"){q.arm+=q.arc*.22;q.wing+=q.arc*.32;q.head-=q.arc*.13;q.scale*=1+.08*q.arc;}
  if(state?.name==="guardianDefeat"){q.arm-=q.down*.46;q.wing-=q.down*.54;q.head+=q.down*.29;q.tail-=q.down*.24;}
  return q;
