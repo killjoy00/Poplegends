@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {mixProfile as M,musicHeadroom} from "../public/art/mix-profile.mjs";
+test("music preview acceptance rejects silent or too-hot mixes",()=>{assert.ok(M.music>M.effects);assert.ok(M.reflection+M.reflection2<.3);assert.ok(M.master<=1);assert.ok(musicHeadroom(.22,.044));for(const [peak,rms] of [[.05,.012],[.8,.2],[.2,0],[NaN,.04],[.2,Infinity]])assert.equal(musicHeadroom(peak,rms),false);});
