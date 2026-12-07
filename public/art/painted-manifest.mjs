@@ -10,6 +10,8 @@ export const painted = Object.freeze({
   "boss-sorcerer": "./art/painted/boss-sorcerer.webp",
   "boss-thorn": "./art/painted/boss-thorn.webp",
   "ember": "./art/painted/ember.webp",
+  "tansy": "./art/painted/tansy.webp",
+  "rook": "./art/painted/rook.webp",
   "launcher-detail": "./art/painted/launcher-detail.webp",
   "lumi": "./art/painted/lumi.webp",
   "moss": "./art/painted/moss.webp",

@@ -1,0 +1,9 @@
+# Painted cast and articulated guardians
+PR #6 expands the visual assets on top of merged PR #5. Gameplay engine, progression, saves, music and release pipeline are unchanged.
+
+- Tansy (raccoon) and Rook (beetle): original generated full-body illustrations in the existing storybook aesthetic, cropped and converted to transparent 320px WebP. All eight heroes now use painted images in active play and hero scenes with a vector fallback on load error.
+- All ten guardians: actual transparent WebP atlases using carefully masked portions of the original guardian paintings and newly constructed shaded, textured body-part silhouettes. These are cutout-based illustrations, not newly hand-painted full-body commissions. Each model has a rooted hierarchy and independent head/arms/wings/tail/props as appropriate, with 8–18 layers, overlapping joints, fixed depth order and separate pivot coordinates.
+- The renderer uses the existing combat animation state, including idle, entry, attack, hit, core exposure and defeat. Reduced motion suppresses joint motion. Existing phase, damage, and attack motifs remain visible. Images preload per world, remain offline, and fall back to the previous living paintings on failure.
+- `scripts/generate_guardian_atlases.py` reproduces the atlases from the existing original paintings (Python 3, Pillow, NumPy, SciPy). The packed coordinates and SHA-256 are pinned in `public/art/guardian-atlas-manifest.mjs`; changes to the generator require regenerating that manifest as well.
+- CI verifies exact bytes, coverage, hierarchy, independent motion and native bundle inclusion; actual Chromium gallery captures all 60 guardian state/character combinations and eight heroes alongside the existing gameplay journeys.
+- Physical-device performance, subjective audio/animation quality and signed store distribution are not covered by automated checks. No TestFlight upload requested.

@@ -2,6 +2,7 @@
 // This is 2.5D presentation, not a claim that the existing square paintings are full-body sprites.
 import {paintGuardianRig,guardianRigPose,guardianRigIds} from "./guardian-rigs.mjs";
 import {artPath} from "./painted-manifest.mjs";
+import {paintArticulatedGuardian,preloadArticulatedGuardians,articulatedPose} from "./painted-rigs.mjs";
 const P={
  thorn:{ink:"#9bcf65",warm:"#e8cf83",focus:[.60,.44],style:"leaves",bend:.8},
  slime:{ink:"#bd89fa",warm:"#f7cc72",focus:[.53,.49],style:"bubbles",bend:1.5},
@@ -17,7 +18,7 @@ const P={
 const cache=new Map(),sources=new Map(),TAU=2*Math.PI,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 export const paintedGuardianIds=Object.freeze([...guardianRigIds]);
 function source(id){if(typeof Image==="undefined")return null;if(!sources.has(id)){const im=new Image();im.src=artPath("boss-"+id);sources.set(id,im);}return sources.get(id);}
-export async function preloadGuardianPaintings(){if(typeof Image==="undefined")return false;return (await Promise.all(paintedGuardianIds.map(async id=>{const im=source(id);try{await im.decode();return im.naturalWidth>0}catch{return false}}))).every(Boolean);}
+export async function preloadGuardianPaintings(){if(typeof Image==="undefined")return false;return (await Promise.all([preloadArticulatedGuardians(),...paintedGuardianIds.map(async id=>{const im=source(id);try{await im.decode();return im.naturalWidth>0}catch{return false}})])).every(Boolean);}
 function ready(im){return im?.complete&&im.naturalWidth>0;}
 function masked(id,im){
  if(cache.has(id))return cache.get(id).canvas;
@@ -43,6 +44,15 @@ function mote(c,p,x,y,r,a){
  else diamond(c,0,0,r,p.ink);c.restore();
 }
 export function paintGuardianPainting(c,id,state,now,options={}){
+ if(paintArticulatedGuardian(c,id,state,now,options)){
+  const {x=180,y=255,radius:r=90,phase=1,imminent=false,aiming=false,reduced=false}=options,p=P[id]||P.thorn,q=articulatedPose(id,state,now,options),t=reduced?0:now/1000;
+  c.save();c.translate(x+q.x*r/120,y+q.y*r/120);c.scale(q.scale,q.scale);c.globalAlpha*=q.alpha*(aiming?.60:.98);
+  const count=aiming?5:10;for(let i=0;i<count;i++){const a=i*2.399+t*(.32+(i%3)*.06),rad=r*(.82+(i%3)*.085);c.save();c.globalAlpha*=.24+q.charge*.34+(phase===2?.12:0);mote(c,p,Math.cos(a)*rad,Math.sin(a)*rad*.86,Math.max(1.2,r*.024)*(1+(i%3)*.35),a);c.restore();}
+  if(phase===2||imminent||q.strike>0){const glow=c.createRadialGradient(0,r*.18,0,0,r*.18,r*.48);glow.addColorStop(0,p.warm+"70");glow.addColorStop(.38,p.ink+"36");glow.addColorStop(1,p.ink+"00");c.save();c.globalAlpha*=imminent?.48+q.charge*.24:phase===2?.27+q.strike*.32:q.strike*.48;c.globalCompositeOperation="screen";c.fillStyle=glow;c.fillRect(-r*.48,-r*.30,r*.96,r*.96);c.restore();}
+  if(q.hit>.01){c.save();c.globalAlpha*=q.hit*.42;c.strokeStyle=p.warm;c.lineWidth=Math.max(1,r*.022);c.beginPath();c.ellipse(0,0,r*.83,r*.71,0,0,TAU);c.stroke();c.restore();}
+  if(q.damage>.1){for(let i=0;i<Math.ceil(q.damage*5);i++){const a=1.6+i*1.1;c.save();c.globalAlpha*=.26+q.damage*.26;c.strokeStyle=p.warm;c.lineWidth=Math.max(1,r*.012);c.beginPath();c.moveTo(Math.cos(a)*r*.85,Math.sin(a)*r*.85);c.lineTo(Math.cos(a+.09)*r*.75,Math.sin(a+.09)*r*.75);c.lineTo(Math.cos(a-.02)*r*.68,Math.sin(a-.02)*r*.68);c.stroke();c.restore();}}
+  c.restore();return "articulated";
+ }
  const {x=180,y=255,radius=90,phase=1,remaining=6,total=6,reduced=false,imminent=false,aiming=false,art=null}=options;
  const p=P[id]||P.thorn,im=ready(art)?art:source(id),bitmap=masked(id,im);
  if(!bitmap){paintGuardianRig(c,id,state,now,options);return "fallback";}
