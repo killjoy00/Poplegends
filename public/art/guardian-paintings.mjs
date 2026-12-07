@@ -2,6 +2,7 @@
 // This is 2.5D presentation, not a claim that the existing square paintings are full-body sprites.
 import {paintGuardianRig,guardianRigPose,guardianRigIds} from "./guardian-rigs.mjs";
 import {artPath} from "./painted-manifest.mjs";
+import {paintArticulatedGuardian} from "./painted-rigs.mjs";
 const P={
  thorn:{ink:"#9bcf65",warm:"#e8cf83",focus:[.60,.44],style:"leaves",bend:.8},
  slime:{ink:"#bd89fa",warm:"#f7cc72",focus:[.53,.49],style:"bubbles",bend:1.5},
@@ -43,6 +44,7 @@ function mote(c,p,x,y,r,a){
  else diamond(c,0,0,r,p.ink);c.restore();
 }
 export function paintGuardianPainting(c,id,state,now,options={}){
+ if(paintArticulatedGuardian(c,id,state,now,options))return "articulated";
  const {x=180,y=255,radius=90,phase=1,remaining=6,total=6,reduced=false,imminent=false,aiming=false,art=null}=options;
  const p=P[id]||P.thorn,im=ready(art)?art:source(id),bitmap=masked(id,im);
  if(!bitmap){paintGuardianRig(c,id,state,now,options);return "fallback";}
