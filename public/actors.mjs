@@ -1,3 +1,4 @@
+import {paintGuardianRig} from "./art/guardian-rigs.mjs";
 // Presentation-only animation director and full-body painted sprite renderer.
 const TAU=Math.PI*2,clamp=(t,a=0,b=1)=>Math.max(a,Math.min(b,t)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-clamp(t),3),smooth=t=>{t=clamp(t);return t*t*(3-2*t);};
 export const heroMotion=Object.freeze(Object.fromEntries([
@@ -47,16 +48,13 @@ export function paintPortal(c,p,now,reduced){const t=reduced?0:now/650;c.save();
 export function guardianPose(id,state,now,reduced=false,imminent=false){const s=guardianMotion[id]||guardianMotion.thorn,t=reduced?0:now/1000,p=reduced?0:clamp(state?.progress||0),name=reduced?"idle":state?.name||"idle",a=Math.sin(Math.PI*p);let x=0,y=reduced?0:Math.sin(t*2/s.weight)*2,scale=1,angle=reduced?0:Math.sin(t*1.4)*.025,alpha=1;if(name==="guardianEntry"){x=30*(1-ease(p));scale=.8+.2*ease(p);alpha=ease(p);}if(name==="guardianAttack"){const pre=Math.sin(Math.PI*clamp(p/.25)),hit=Math.sin(Math.PI*clamp((p-.15)/.56));x=-6*pre+12*hit;y-=7*hit;scale=1-.045*pre+.14*hit;angle=.06*pre-.08*hit;}if(name==="guardianHit"){x=Math.sin(p*TAU*3)*(1-p)*7;scale=1-.07*a;}if(name==="guardianStage"){scale=1+.2*a;angle=Math.sin(TAU*p)*.08;y-=10*a;alpha=.75+.25*Math.abs(Math.cos(TAU*p));}if(name==="guardianDefeat"){x=Math.sin(p*TAU*2)*(1-p)*9;y+=18*ease(p);scale=1+.10*a-.35*ease(p);alpha=1-smooth((p-.35)/.65);}if(imminent&&!reduced&&name==="idle")scale+=.035*(1+Math.sin(t*4));return {x,y,scale,angle,alpha,name,p};}
 // A large, reactive guardian presence stays behind the actual collision layer.
 export function paintGuardianPresence(c,art,boss,status,state,now,reduced,bottom,danger,aiming=false){
- if(!boss||!status||!ready(art))return;
- const spec=guardianMotion[boss.id]||guardianMotion.thorn,pose=guardianPose(boss.id,state,now,reduced,boss.countdown<=1),gap=Math.max(0,danger-bottom),r=Math.max(40,Math.min(99,gap*.38)),y=Math.min(danger-r-15,Math.max(bottom+r+15,245)),health=clamp(status.health),phase=status.stage;
- c.save();c.translate(180+pose.x*.65,y+pose.y*.5);c.rotate(pose.angle);c.scale(pose.scale,pose.scale);c.globalAlpha=(aiming?.42:.82)*pose.alpha;
- const halo=c.createRadialGradient(0,0,r*.3,0,0,r*1.55);halo.addColorStop(0,spec.accent+"75");halo.addColorStop(.6,spec.accent+"32");halo.addColorStop(1,spec.accent+"00");ellipse(c,0,0,r*1.55,r*1.55,halo);
- ellipse(c,0,0,r+6,r+6,"#10172cde");c.save();c.beginPath();c.arc(0,0,r,0,TAU);c.clip();const k=Math.max(2*r/art.naturalWidth,2*r/art.naturalHeight);c.drawImage(art,-art.naturalWidth*k/2,-art.naturalHeight*k/2,art.naturalWidth*k,art.naturalHeight*k);const shade=c.createLinearGradient(0,-r,0,r);shade.addColorStop(0,"#100c2300");shade.addColorStop(1,"#100c23b0");c.fillStyle=shade;c.fillRect(-r,-r,r*2,r*2);
- if(!reduced&&pose.name==="guardianHit"){c.globalAlpha*=.55*Math.sin(Math.PI*pose.p);c.fillStyle="#fff4d4";c.fillRect(-r,-r,r*2,r*2);}c.restore();
- // Physical segments disappear as the actual ward objective is depleted.
- const total=phase===1?6:9,remaining=Math.max(0,status.remaining);for(let i=0;i<total;i++){const a=-Math.PI/2+i*TAU/total,b=a+TAU/total*.78;c.beginPath();c.arc(0,0,r+5,a,b);c.strokeStyle=i<remaining?spec.color:"#282235";c.lineWidth=i<remaining?4:2;c.stroke();if(i>=remaining){const x=Math.cos(a)*(r+5),yy=Math.sin(a)*(r+5);line(c,x-3,yy-4,x+3,yy+4,"#e1a97d",1.2);}}
- if(boss.countdown===1){c.globalAlpha*=reduced?.8:.65+.25*Math.sin(now/120);ring(c,0,0,r+12,"#ffb07d",2.5);}
- if(health<=.5){c.globalAlpha*=.6;c.strokeStyle="#f7dcc4";c.lineWidth=1.5;for(const k of [-1,1]){c.beginPath();c.moveTo(k*r*.8,-r*.4);c.lineTo(k*r*.52,-r*.12);c.lineTo(k*r*.72,r*.12);c.lineTo(k*r*.4,r*.43);c.stroke();}}
+ if(!boss||!status)return;
+ const gap=Math.max(0,danger-bottom),radius=Math.max(46,Math.min(110,gap*.46)),y=Math.min(danger-radius*.80-10,Math.max(bottom+radius*.70+12,262));
+ const total=status.stage===1?6:9;
+ paintGuardianRig(c,boss.id,state,now,{x:180,y,radius,phase:status.stage,remaining:status.remaining,total,reduced,imminent:boss.countdown<=1,aiming});
+ // The actual shield/core ward count remains visually legible and follows the engine.
+ const spec=guardianMotion[boss.id]||guardianMotion.thorn;c.save();c.globalAlpha=aiming?.47:.86;const yy=Math.min(danger-12,y+radius*.85);
+ for(let i=0;i<total;i++){const x=180+(i-(total-1)/2)*14;ellipse(c,x,yy,5,5,i<status.remaining?spec.color:"#292138");if(i<status.remaining)ring(c,x,yy,5.6,spec.accent,1.2);}
  c.restore();
 }
 export function paintStageVista(c,chapter,w,h,now,elapsed,reduced=false){
