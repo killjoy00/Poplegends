@@ -1,3 +1,4 @@
+import {rigFull} from "./hero-rigs.mjs";
 export const actorSprites=Object.freeze({
   "volt": {
     "url": "./art/actors/volt.webp",
@@ -37,3 +38,10 @@ export const actorSprites=Object.freeze({
   }
 });
 export const actorURL=id=>actorSprites[id]?.url;
+
+// Use the same approved artwork in battle and non-battle character scenes.
+export function setHeroScene(img,id){
+ const url=actorURL(id);
+ if(url){img.addEventListener("error",()=>{img.src=rigFull(id);},{once:true});img.src=url;}
+ else img.src=rigFull(id);
+}
