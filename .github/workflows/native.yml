@@ -33,6 +33,7 @@ jobs:
       - run: npm run test:ui
       - run: node scripts/expedition-ui.mjs
       - run: node scripts/flow-ui.mjs
+      - run: node scripts/camp-ui.mjs
       - run: node scripts/audio-preview.mjs
       - uses: actions/upload-artifact@v4
         with:
