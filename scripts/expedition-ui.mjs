@@ -22,6 +22,8 @@ async function open(page,fixture){
   const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules});
   if(fixture.wave&&fixture.wave>1){s.wave=fixture.wave-1;if(s.mode==="intro"){s.phase="intro-next";E.continueIntro(s);}else{s.phase="draft";s.offers=["focus"];E.choose(s,"focus");}}
   if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.countdown&&s.boss)s.boss.countdown=fixture.countdown;
+  if(fixture.shooterFeed){s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:8":{r:0,c:8,color:"mint",type:"normal"}};s.current=s.next="rose";s.build={};s.mechanisms=[];s.encounterShots=s.feedAt-1;profile.tapAim=true;}
+
   return JSON.stringify({...old,profile,run:s});
  },fixture);
  await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
@@ -86,6 +88,31 @@ try{
  for(const [world,name] of [[0,"Vine pendants"],[1,"Glacial staircase"],[2,"Anvil ledges"],[4,"Prism fan"]]){const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{seed:2049,world});assert.match(await page.locator("#contextLine").textContent(),new RegExp(name));await capture(page,"arcade-world-"+world);await page.close();}
  // Motion-on capture of the actual taught bank shot and large falling cluster.
  const tutorial=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});tutorial.on("pageerror",e=>errors.push(e.message));await open(tutorial,{seed:71,mode:"intro",wave:3,motion:true});await tutorial.waitForTimeout(500);await capture(tutorial,"legend-tutorial-before");const guided=await tutorial.evaluate(async()=>{const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return E.guide(s);});assert.ok(guided.drop>=15&&guided.banks>0);await input(tutorial,guided,true);await tutorial.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.bestDrop>=15);await tutorial.waitForTimeout(400);await capture(tutorial,"legend-tutorial-mega-cascade");await tutorial.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.wave===4);await tutorial.close();
+ // Fast local thumb gestures must fire exactly where released, without a wait
+ // for cosmetic smoothing or an upward drag, even with board confirmation on.
+ for(const viewport of [{width:390,height:844},{width:320,height:568}]){
+  const thumb=await browser.newPage({viewport,isMobile:true,hasTouch:true});
+  thumb.on("pageerror",e=>errors.push(e.message));await open(thumb,{seed:12,shooterFeed:true,motion:true});
+  await thumb.waitForTimeout(1100);assert.equal(await thumb.locator("#incomingRows").isVisible(),false);
+  const box=await thumb.locator("#canvas").boundingBox(),screen=(x,y)=>({x:box.x+x*box.width/360,y:box.y+y*box.height/620});
+  const session=await thumb.context().newCDPSession(thumb);
+  const touch=async(type,p)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:p?[{...p,id:1}]:[]});
+  const expected=await thumb.evaluate(async()=>{const E=await import("/engine.mjs"),I=await import("/launcher-input.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;const aim=I.aimGesture({x:180,y:568},{x:208,y:583},{baseAngle:0,sensitivity:70,confirm:true});const r=E.shoot(s,aim.x,aim.y);return {projectiles:r.projectiles,board:s.board,rows:r.rowArrival.cells};});
+  await touch("touchStart",screen(180,568));await touch("touchMove",screen(208,583));await touch("touchEnd");
+  await thumb.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);
+  await thumb.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  const inserted=(await saved(thumb)).run;
+  assert.deepEqual(inserted.last.projectiles,expected.projectiles);assert.deepEqual(inserted.board,expected.board);
+  assert.deepEqual(inserted.last.rowArrival.cells,expected.rows);assert.equal(inserted.offset,0);
+  assert.equal(Object.values(inserted.board).filter(b=>b.r===0).length,9);assert.equal(Object.values(inserted.board).filter(b=>b.r===1).length,8);
+  await capture(thumb,"fixed-roof-feed-"+viewport.width);
+  await touch("touchStart",screen(180,568));await touch("touchMove",screen(160,575));await touch("touchCancel");
+  await thumb.waitForTimeout(250);assert.equal((await saved(thumb)).run.totalShots,1);
+  await touch("touchStart",screen(180,568));await touch("touchEnd");
+  await thumb.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===2);
+  await thumb.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  await capture(thumb,"thumb-release-"+viewport.width);await thumb.close();
+ }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.waitForTimeout(1200);await capture(intro,"legend-guardian-presence");await intro.close();
  const gallery=await browser.newPage({viewport:{width:850,height:960}});gallery.on("pageerror",e=>errors.push(e.message));await gallery.goto(url);await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs");if(!await G.preloadGuardianPaintings())throw Error("painted guardian assets missing");document.body.innerHTML="";document.body.style.cssText="margin:0;padding:0;background:#15152c;display:block";const canvas=document.createElement("canvas");canvas.width=820;canvas.height=920;canvas.style.cssText="display:block;max-width:100%;height:auto;margin:auto";document.body.append(canvas);const c=canvas.getContext("2d");c.fillStyle="#15152c";c.fillRect(0,0,820,920);G.paintedGuardianIds.forEach((id,i)=>{const x=110+(i%4)*200,y=126+Math.floor(i/4)*280;if(G.paintGuardianPainting(c,id,{name:"guardianAttack",progress:.42},800,{x,y,radius:95,phase:2,remaining:4,total:9})!=="articulated")throw Error("unexpected guardian fallback "+id);c.textAlign="center";c.fillStyle="#ffe8b4";c.font="700 18px system-ui";c.fillText(id,x,y+115);});});await capture(gallery,"painted-guardian-gallery");
  await gallery.setViewportSize({width:1200,height:1850});
