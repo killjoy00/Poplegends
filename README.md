@@ -2,7 +2,7 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.22 prototype
+## Playable 0.22.1 prototype
 
 - Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
 - Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
@@ -92,3 +92,7 @@ Ten original articulated Canvas guardian designs, identity-specific adaptive mus
 
 ### 0.22 — Living Paintings and Orchestral Score
 Painted guardian presentation with state-driven depth animation and material-specific magical effects. Eighteen independently arranged musical scenes use eleven original instrumental timbres; redesigned sound effects, music/SFX separation and musical ducking on major events. The previous geometric rigs are loading fallbacks. No changes to game rules.
+
+### 0.22.1 — Shooter fundamentals
+
+Direct thumb release, exact trajectory and seating, faster shot cadence, fixed-roof new Expedition feeds, and nonblocking physical feedback. See [shooter fundamentals](docs/SHOOTER_FUNDAMENTALS.md).
