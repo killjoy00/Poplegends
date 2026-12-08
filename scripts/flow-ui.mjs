@@ -16,6 +16,15 @@ try{
   page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('pop-save-v3')){localStorage.setItem('pop-save-v3',JSON.stringify({profile:{welcomeSeen:true,introDone:true,reduced:false,tapAim:false,animationSpeed:100,hero:'ember',companion:'moth',world:0},run:null}));}Date.now=()=>2050;});
   await page.goto(url);await page.getByRole('button',{name:/Play Expedition/}).click();await page.locator('#canvas').waitFor({state:'visible'});
   const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
+  // An unpowered run should not spend board space on an empty dock.
+  assert.ok(await page.locator('.special-dock').isHidden(),'empty special dock must collapse');
+  assert.ok(bounds.width>=viewport.width*(viewport.width===320?.69:.93),'phone board too narrow: '+bounds.width);
+  assert.ok(Math.abs(bounds.width/bounds.height-360/620)<.003,'board aspect changed');
+  const minActionHeight=viewport.height<=650?40:44;
+  for(const action of await page.locator('.controls button').all()){
+   const hit=await action.boundingBox();assert.ok(hit&&hit.height>=minActionHeight-.1,'action clipped or too small');
+   assert.ok(hit.y>=0&&hit.y+hit.height<=viewport.height+.1,'action outside viewport');
+  }
   await page.screenshot({path:'ui-preview/flow-opening-'+viewport.width+'.png'});
   let rows=0,shots=0,removed=0;const series=[];
   while(shots<100){const state=await saved(page);if(state.phase!=='play')break;
@@ -33,6 +42,28 @@ try{
   const end=await saved(page);assert.equal(end.phase,'draft');assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(await page.locator('.expedition-confirm').isDisabled(),true);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
   assert.match(await page.locator('.expedition-context').first().textContent(),/10 committed rows/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
   assert.deepEqual(errors,[]);results.push({viewport,shots,rows,series});const video=page.video();await ctx.close();await video.saveAs('ui-preview/flow-stage-'+viewport.width+'.webm');
+ }
+ // Real saved runs with a signature must retain its dock even while charging.
+ // Check both phones, then open Settings to verify the board is still usable.
+ for(const viewport of [{width:390,height:844},{width:320,height:568}]){
+  const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
+  const fixture=await page.evaluate(async()=>{const E=await import('/engine.mjs'),P=await import('/profile.mjs');
+   const profile=P.normalize({introDone:true,welcomeSeen:true,hero:'ember',world:0});
+   const run=E.start(2050,'expedition','ember',0,0,{flowRules:1,signatureUnlocked:true});
+   return JSON.stringify({profile,run});
+  });
+  await page.addInitScript(fixture=>localStorage.setItem('pop-save-v3',fixture),fixture);
+  await page.reload();await page.getByRole('button',{name:'Resume expedition',exact:true}).click();
+  await page.locator('#canvas').waitFor({state:'visible'});
+  assert.ok(await page.locator('#signature').isVisible(),'charging signature must remain visible');
+  assert.ok(await page.locator('#signature').isDisabled(),'initial signature is charging');
+  const special=await page.locator('#signature').boundingBox(),board=await page.locator('#canvas').boundingBox();
+  assert.ok(special&&board&&special.y>=board.y+board.height&&special.y+special.height<=viewport.height+.1,'signature overlaps playfield or is clipped');
+  assert.ok(Math.abs(board.width/board.height-360/620)<.003,'powered board aspect changed');
+  await page.screenshot({path:'ui-preview/flow-powered-'+viewport.width+'.png'});
+  await page.locator('#gameSettings').click();assert.ok(await page.locator('#overlay').isVisible());
+  assert.deepEqual(errors,[]);await ctx.close();
  }
  await writeFile('ui-preview/flow-browser-results.json',JSON.stringify(results,null,2));console.log('FLOW_BROWSER '+JSON.stringify(results.map(r=>({viewport:r.viewport,shots:r.shots,rows:r.rows}))));
 }finally{await browser?.close();server.kill();}
