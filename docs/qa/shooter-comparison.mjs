@@ -16,8 +16,8 @@ async function serve(dir){
 }
 const scenarios=[
  {id:"miss",x:40,y:90,slot:[0,0],matched:0,dropped:0,rows:0},
- {id:"match",x:92,y:90,slot:[0,2],matched:3,dropped:0,rows:0},
- {id:"cascade",x:8,y:150,slot:[0,2],matched:3,dropped:15,rows:0},
+ {id:"match",x:100,y:90,slot:[0,2],matched:3,dropped:0,rows:0},
+ {id:"cascade",x:40,y:250,slot:[0,2],matched:3,dropped:15,rows:0},
  {id:"feed",x:40,y:90,slot:[0,0],matched:0,dropped:0,rows:17}
 ];
 const viewports=[{width:390,height:844},{width:320,height:568}],repetitions=3;
@@ -35,7 +35,7 @@ async function open(url,viewport,scenario){
   const cell=(r,c,color)=>({r,c,color,type:"normal"}),s=E.start(71,"expedition","ember",0,0);
   Object.assign(s,{board:{"0:3":cell(0,3,"rose"),"0:4":cell(0,4,"rose"),"0:8":cell(0,8,"gold")},current:"rose",next:"gold",build:{},mechanisms:[],portals:[],relics:[],companion:null,offset:0,feedRemaining:0});
   if(scenario.id==="feed"){s.feedRemaining=3;s.encounterShots=s.feedAt-1;}
-  if(scenario.id==="cascade")for(let r=1;r<=5;r++)for(let c=2;c<=4;c++)s.board[E.key(r,c)]=cell(r,c,r%2?"mint":"gold");
+  if(scenario.id==="cascade")for(let r=1;r<=5;r++)for(let c=3;c<=5;c++)s.board[E.key(r,c)]=cell(r,c,r%2?"mint":"gold");
   if(scenario.id==="thumb"){profile.tapAim=true;s.feedRemaining=3;}
   return JSON.stringify({...old,profile,run:s});
  },scenario);
