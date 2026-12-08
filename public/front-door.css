@@ -293,3 +293,29 @@
 #game[data-legend="true"] .bossbar{height:7px}
 
 .victory-seal{display:block;width:100%;height:auto;max-height:126px;object-fit:contain;border:1px solid #e8bc76;border-radius:13px;margin:5px 0 8px;background:#231737}.expedition-victory .modal{box-shadow:0 0 0 2px #89613b,0 0 35px #f5cf8340,0 18px 52px #0008}.expedition-victory .modal h2{color:#ffebba}
+
+/* Recover the otherwise empty special-action row on phones. Keep the full dock
+   when an actual signature/spell is available (including disabled/charging).
+   Ability availability changes at run entry/draft/shop, not during a shot.
+   The fixed-aspect playfield and pointer-coordinate transform remain intact. */
+@media(max-width:679px){
+ #game:not([hidden]):has(#signature[hidden]):has(#spellSlots[hidden]){
+  grid-template-rows:44px 66px minmax(0,1fr) 73px;
+ }
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .game-dock{
+  grid-template-rows:26px 44px;gap:3px;
+ }
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .special-dock{display:none}
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls,
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls button{height:44px}
+}
+@media(max-height:650px) and (max-width:679px){
+ #game:not([hidden]):has(#signature[hidden]):has(#spellSlots[hidden]){
+  grid-template-rows:40px 61px minmax(0,1fr) 66px;
+ }
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .game-dock{
+  grid-template-rows:23px 40px;
+ }
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls,
+ #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls button{height:40px}
+}

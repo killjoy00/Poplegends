@@ -35,3 +35,6 @@ Automated tests cover the new rules, live shot interruption, save isolation, ide
 
 ## Formation and cascade pass
 Twenty named silhouettes (five realms × four stages) with different frontiers and internal pockets, deterministic mirroring and small seed variations. Only newly started flow expeditions opt into formationRules=2; v1 saved runs retain their generator for all future stages. The same color-group cap, finite reserve, ammunition and physical collision rules apply. Both flow versions run the existing paired policy acceptance. Cascade presentation adds a short ring/glint at pops, slightly separated cluster fall timings and a colored fracture burst; no new input lock or timing changes. CI and physical device review are required before claiming improvement.
+
+## Final integration
+The 0.26 release includes the previously green #15 compact-screen layout. The integrated phone test retains the new formation and duel flags and checks both powered and unpowered layouts. The formation-v2 benchmark now runs all 40 full journeys with duel rules and signature eligibility enabled and records actual counters and feats. The old flow benchmark remains unchanged in its gameplay settings. TestFlight only after exact integrated source CI and archive readback.

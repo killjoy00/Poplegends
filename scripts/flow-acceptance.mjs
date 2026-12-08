@@ -37,14 +37,16 @@ console.log('FLOW_COMPARISON '+JSON.stringify(groups));
 const heroes=['ember','lumi','volt','pip','moss','nyx','tansy','rook'];
 // Full, non-fixture runs: all eight heroes across all five worlds, real upgrade offers.
 for(let w=0;w<5;w++)for(let h=0;h<heroes.length;h++){
- const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,formationRules:FORMATION_RULES,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
+ const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,formationRules:FORMATION_RULES,duelRules:FORMATION_RULES===2,signatureUnlocked:FORMATION_RULES===2,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
  const stages=[];for(let stage=1;stage<=5&&s.phase==='play';stage++){
   const result=runStage(E,s,'tactical','new',true);stages.push({stage,...result});if(s.phase==='draft'){assert.ok(E.choose(s,chooseUpgrade(s,'tactical',()=>.5)));}else break;
  }
- journeys.push({seed,w,hero,phase:s.phase,stages:s.stageResults,shots:s.totalShots,details:stages});
+ journeys.push({seed,w,hero,phase:s.phase,stages:s.stageResults,shots:s.totalShots,feats:s.heroFeats||0,counters:s.duelCounters||0,guardian:s.boss?.id||null,details:stages});
 }
-console.log('FLOW_JOURNEYS '+JSON.stringify({runs:journeys.length,wins:journeys.filter(j=>j.phase==='won').length,losses:journeys.filter(j=>j.phase==='lost').length,fullStageClear:journeys.filter(j=>j.stages?.length>=4).length,heroes:[...new Set(journeys.map(j=>j.hero))]}));
+console.log('FLOW_JOURNEYS '+JSON.stringify({duelsEnabled:FORMATION_RULES===2,feats:journeys.reduce((n,j)=>n+j.feats,0),counters:journeys.reduce((n,j)=>n+j.counters,0),guardianIds:[...new Set(journeys.map(j=>j.guardian).filter(Boolean))],runs:journeys.length,wins:journeys.filter(j=>j.phase==='won').length,losses:journeys.filter(j=>j.phase==='lost').length,fullStageClear:journeys.filter(j=>j.stages?.length>=4).length,heroes:[...new Set(journeys.map(j=>j.hero))]}));
 writeFileSync(process.argv[3]||'flow-results.json',JSON.stringify({sourceBaseline:'90d29bc154e171e7bc6e99535a2f4575581b7a63',formationRules:FORMATION_RULES,openings,groups,runs,journeys}));
 const strong=groups.find(g=>g.version==='new'&&g.policy==='tactical'),poor=groups.find(g=>g.version==='new'&&g.policy==='poor');
 assert.equal(strong.n,40);assert.ok(strong.cleared>=36);assert.ok(strong.thinPct<=20);assert.ok(strong.first3Median>=28);assert.ok(strong.firstRemovalMax<=.5);assert.ok(strong.maxUnavailable<=2);assert.ok(strong.cleared-poor.cleared>=24);
 assert.ok(journeys.every(j=>['won','lost'].includes(j.phase)));assert.ok(journeys.filter(j=>j.stages?.length>=4).length>=24);
+
+if(FORMATION_RULES===2){assert.ok(journeys.filter(j=>j.phase==='won').length>=32,'expanded rules must preserve tactical viability');assert.ok(journeys.some(j=>j.counters>0),'must exercise a real counter');assert.ok(journeys.some(j=>j.feats>0),'must exercise actual mastery');}
