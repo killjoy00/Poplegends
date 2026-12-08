@@ -246,3 +246,8 @@ body:has(#home:not([hidden])){background:#141c2c}
 #overlay .camp-group-body .item strong,#overlay .camp-group-body .item small{white-space:normal}
 #overlay .companion-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#overlay .companion-grid img{width:44px;height:44px;object-fit:contain}
 #overlay .launcher-showcase img{width:70px;height:70px;object-fit:contain}#overlay .launcher-showcase{display:flex;align-items:center;gap:8px}
+
+#campPanel .hero-feature{margin-bottom:9px}#campPanel .hero-feature .hero-stage-actor{height:clamp(106px,19svh,145px)}
+#campPanel .camp-hero-roster .hero small{font-size:10px;line-height:1.2;white-space:normal}
+#campPanel .hero-management{grid-template-columns:1fr 1fr}
+@media(max-width:350px){#campPanel .hero-management{grid-template-columns:1fr}#campPanel .guardian-grid .guardian{grid-template-columns:43px minmax(0,1fr)}#campPanel .guardian-grid .guardian>img{width:43px;height:43px}}
