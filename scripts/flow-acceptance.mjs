@@ -1,0 +1,49 @@
+// Paired acceptance on immutable baseline and current source. Run with:
+// git show 90d29bc:public/engine.mjs > /tmp/pop-0221.mjs
+// node scripts/flow-acceptance.mjs /tmp/pop-0221.mjs flow-results.json
+import * as E from '../public/engine.mjs';
+import {flowGroupStats} from '../public/flow-director.mjs';
+import {chooseUpgrade} from './balance-expedition.mjs';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {writeFileSync} from 'node:fs';
+const B=await import(pathToFileURL(resolve(process.argv[2])).href);
+const median=a=>{const v=a.slice().sort((a,b)=>a-b);return v.length?(v[Math.floor((v.length-1)/2)]+v[Math.ceil((v.length-1)/2)])/2:0;};
+const count=s=>Object.keys(s.board).length;
+const policies=['tactical','direct','novice','poor'];
+function select(engine,s,policy){let best=null,options=[];for(const swap of policy==='novice'||policy==='poor'?[false]:[false,true]){const z=swap?{...s,current:s.next,next:s.current}:s,seen=new Set();for(let i=0;i<=32;i++){const a=-1.19+i*2.38/32,x=engine.OX+Math.tan(a)*70,y=engine.OY-70,t=engine.trace(z,x,y);if(!t.slot||seen.has(t.slot.join(':')))continue;seen.add(t.slot.join(':'));const m=engine.inspectShot(z,t),drop=policy==='tactical'?engine.projectedDrop(z,m,[t]):0,same=engine.neighbors(...t.slot).filter(([r,c])=>z.board[engine.key(r,c)]?.color===z.current).length;let score=policy==='tactical'?(m.match>=3?m.match+drop*1.1:0)+same*.35+t.slot[0]*.02-(swap?.05:0):policy==='direct'?(m.match>=3?m.match:0)+same*.35-(t.banks?1.2:0):policy==='novice'?(m.match>=3?8:0)+same*.5-Math.abs(x-engine.OX)*.003:(i*17+s.totalShots*19+s.rng%31)%33;if(m.kind==='special'&&policy!=='poor')score+=2;const p={x,y,swap,score,match:m.match,setup:same>0};options.push(p);if(!best||score>best.score)best=p;}}return {best,options};}
+function stage(engine,version,seed,w,v,hero='ember'){const s=engine.start(seed,'expedition',hero,0,w,{flowRules:version==='new'?1:0});if(v>1){s.wave=v-1;s.phase='draft';s.offers=['focus'];assert.ok(engine.choose(s,'focus'));}return s;}
+const runs=[],openings=[],journeys=[];
+function runStage(engine,s,policy,version,full=false){
+ const seq=[],reserve=version==='new'&&E.flowExpedition(s)?JSON.stringify(s.flowReserve):null;let dry=0,maxDry=0,unavailable=0,maxUnavailable=0,removed=0;const initial=count(s),budget=s.flowBudget;
+ while(s.phase==='play'&&seq.length<150){
+  const {best:p,options}=select(engine,s,policy),before=count(s),prevSupply=s.feedRemaining,preview=engine.previewRows(s),oldCursor=s.flowCursor;
+  if(!p){engine.shoot(s,engine.OX,100);break;}
+  if(p.swap)engine.swap(s);if(full&&policy==='tactical'&&!p.match&&s.ammo?.bomb)engine.arm(s,'bomb');const r=engine.shoot(s,p.x,p.y);if(!r)break;
+  const after=count(s),clear=r.matched+r.extra+r.dropped;dry=p.match||p.setup?0:dry+1;maxDry=Math.max(dry,maxDry);unavailable=options.some(o=>o.match>=3||o.setup)?0:unavailable+1;maxUnavailable=Math.max(maxUnavailable,unavailable);
+  if(reserve){assert.equal(s.offset,0);assert.equal(JSON.stringify(s.flowReserve),reserve);assert.equal(s.flowBudget,budget);assert.ok(s.flowCursor===oldCursor||s.flowCursor===oldCursor+1);if(r.rowArrival){assert.deepEqual(r.rowArrival.cells,preview);assert.equal(r.rowArrival.ceilingAdvance,0);assert.equal(s.feedRemaining,prevSupply-1);}else assert.equal(s.feedRemaining,prevSupply);assert.equal(s.flowInjected,s.flowCursor*17);removed+=r.removed.length;if(!r.rowArrival?.overflow&&r.projectiles)assert.equal(s.flowInitial+s.flowInjected+s.flowPlaced-removed,after);if(s.phase==='draft'){assert.equal(after,0);assert.equal(s.feedRemaining,0);}}
+  seq.push({before,after,clear,feed:r.rowArrival?.count||0,reason:r.rowArrival?.reason,remaining:s.feedRemaining,phase:s.phase,depth:Math.max(-1,...Object.values(s.board).map(b=>b.r)),matchingOptions:options.filter(o=>o.match>=3).length,actionOptions:options.filter(o=>o.match>=3||o.setup).length});
+ }
+ return {initial,phase:s.phase,shots:seq.length,maxDry,maxUnavailable,seq};
+}
+for(const [version,engine] of [['old',B],['new',E]])for(let w=0;w<5;w++)for(let v=1;v<=4;v++)for(const seed of [2050,7919]){
+ const s=stage(engine,version,seed,w,v),stats=flowGroupStats(s.board),surface=engine.shotSurface(s);openings.push({version,w,v,seed,...stats,matchingColors:Object.keys(surface.matches).length,distinct:s.current!==s.next});
+ for(const policy of policies){const z=structuredClone(s);runs.push({version,w,v,seed,policy,...runStage(engine,z,policy,version)});}
+}
+const groups=[];for(const version of ['old','new'])for(const policy of policies){const a=runs.filter(r=>r.version===version&&r.policy===policy),pre=a.flatMap(r=>r.seq.filter(s=>s.remaining>0));groups.push({version,policy,n:a.length,cleared:a.filter(r=>r.phase==='draft').length,lost:a.filter(r=>r.phase==='lost').length,medianShots:median(a.map(r=>r.shots)),first3Median:median(a.filter(r=>r.v===1).map(r=>r.seq[2]?.after||0)),thin:pre.filter(p=>p.after<=17).length,totalPre:pre.length,thinPct:100*pre.filter(p=>p.after<=17).length/Math.max(1,pre.length),firstRemovalMax:Math.max(...a.map(r=>(r.seq[0]?.clear||0)/r.initial)),maxUnavailable:Math.max(...a.map(r=>r.maxUnavailable)),maxChosenDry:Math.max(...a.map(r=>r.maxDry))});}
+console.log('FLOW_COMPARISON '+JSON.stringify(groups));
+const heroes=['ember','lumi','volt','pip','moss','nyx','tansy','rook'];
+// Full, non-fixture runs: all eight heroes across all five worlds, real upgrade offers.
+for(let w=0;w<5;w++)for(let h=0;h<heroes.length;h++){
+ const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
+ const stages=[];for(let stage=1;stage<=5&&s.phase==='play';stage++){
+  const result=runStage(E,s,'tactical','new',true);stages.push({stage,...result});if(s.phase==='draft'){assert.ok(E.choose(s,chooseUpgrade(s,'tactical',()=>.5)));}else break;
+ }
+ journeys.push({seed,w,hero,phase:s.phase,stages:s.stageResults,shots:s.totalShots,details:stages});
+}
+console.log('FLOW_JOURNEYS '+JSON.stringify({runs:journeys.length,wins:journeys.filter(j=>j.phase==='won').length,losses:journeys.filter(j=>j.phase==='lost').length,fullStageClear:journeys.filter(j=>j.stages?.length>=4).length,heroes:[...new Set(journeys.map(j=>j.hero))]}));
+writeFileSync(process.argv[3]||'flow-results.json',JSON.stringify({sourceBaseline:'90d29bc154e171e7bc6e99535a2f4575581b7a63',openings,groups,runs,journeys}));
+const strong=groups.find(g=>g.version==='new'&&g.policy==='tactical'),poor=groups.find(g=>g.version==='new'&&g.policy==='poor');
+assert.equal(strong.n,40);assert.ok(strong.cleared>=36);assert.ok(strong.thinPct<=20);assert.ok(strong.first3Median>=28);assert.ok(strong.firstRemovalMax<=.5);assert.ok(strong.maxUnavailable<=2);assert.ok(strong.cleared-poor.cleared>=24);
+assert.ok(journeys.every(j=>['won','lost'].includes(j.phase)));assert.ok(journeys.filter(j=>j.stages?.length>=4).length>=24);

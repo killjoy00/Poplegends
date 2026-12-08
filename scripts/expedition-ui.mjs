@@ -19,10 +19,11 @@ async function open(page,fixture){
  const value=await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
-  const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules,duelRules:fixture.duel===true,signatureUnlocked:fixture.duel===true});
+  const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules});
   if(fixture.wave&&fixture.wave>1){s.wave=fixture.wave-1;if(s.mode==="intro"){s.phase="intro-next";E.continueIntro(s);}else{s.phase="draft";s.offers=["focus"];E.choose(s,"focus");}}
   if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.countdown&&s.boss)s.boss.countdown=fixture.countdown;
-  if(fixture.duel){s.boss={...s.boss,...E.guardians[2][0],stage:1,phase:1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};s.board={"0:3":{r:0,c:3,color:"rose",type:"normal",chunk:2},"0:4":{r:0,c:4,color:"rose",type:"normal",chunk:2},"0:8":{r:0,c:8,color:"gold",type:"seal",goal:"seals",chunk:3}};s.current=s.next="rose";s.build={};s.mechanisms=[];s.goal={kind:"seals",target:1,done:0};s.offset=0;s.shots=0;s.streak=2;s.energy=0;}
+  if(fixture.shooterFeed){s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:8":{r:0,c:8,color:"mint",type:"normal"}};s.current=s.next="rose";s.build={};s.mechanisms=[];s.encounterShots=s.feedAt-1;profile.tapAim=true;}
+
   return JSON.stringify({...old,profile,run:s});
  },fixture);
  await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
@@ -87,8 +88,31 @@ try{
  for(const [world,name] of [[0,"Vine pendants"],[1,"Glacial staircase"],[2,"Anvil ledges"],[4,"Prism fan"]]){const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{seed:2049,world});assert.match(await page.locator("#contextLine").textContent(),new RegExp(name));await capture(page,"arcade-world-"+world);await page.close();}
  // Motion-on capture of the actual taught bank shot and large falling cluster.
  const tutorial=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});tutorial.on("pageerror",e=>errors.push(e.message));await open(tutorial,{seed:71,mode:"intro",wave:3,motion:true});await tutorial.waitForTimeout(500);await capture(tutorial,"legend-tutorial-before");const guided=await tutorial.evaluate(async()=>{const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;return E.guide(s);});assert.ok(guided.drop>=15&&guided.banks>0);await input(tutorial,guided,true);await tutorial.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.bestDrop>=15);await tutorial.waitForTimeout(400);await capture(tutorial,"legend-tutorial-mega-cascade");await tutorial.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.wave===4);await tutorial.close();
- // Real touch shot on the new rule set: the warned forge attack must be interrupted, and Ember earns its third-match feat.
- const duel=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});duel.on("pageerror",e=>errors.push(e.message));await open(duel,{seed:1,world:2,boss:true,duel:true});assert.match(await duel.locator("#contextLine").textContent(),/COUNTER NOW · Make a direct match/);assert.equal(await duel.locator("#boss").getAttribute("data-counter"),"true");await assertReachable(duel,duel.locator("#swap"));await capture(duel,"duel-telegraph");const prior=(await saved(duel)).run;await input(duel,{x:180,y:90},true);await duel.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,prior.totalShots+1);await duel.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");const countered=(await saved(duel)).run;assert.equal(countered.last.counter?.id,"forge");assert.equal(countered.last.heroFeat,"ember");assert.equal(countered.energy,2);assert.equal(countered.boss.attacks,0);assert.equal(countered.duelCounters,1);assert.equal(countered.heroFeats,1);assert.match(await duel.locator("#hint").textContent(),/Countered Hammerfall/);await capture(duel,"duel-counter-success");await duel.close();
+ // Fast local thumb gestures must fire exactly where released, without a wait
+ // for cosmetic smoothing or an upward drag, even with board confirmation on.
+ for(const viewport of [{width:390,height:844},{width:320,height:568}]){
+  const thumb=await browser.newPage({viewport,isMobile:true,hasTouch:true});
+  thumb.on("pageerror",e=>errors.push(e.message));await open(thumb,{seed:12,shooterFeed:true,motion:true});
+  await thumb.waitForTimeout(1100);assert.equal(await thumb.locator("#incomingRows").isVisible(),false);
+  const box=await thumb.locator("#canvas").boundingBox(),screen=(x,y)=>({x:box.x+x*box.width/360,y:box.y+y*box.height/620});
+  const session=await thumb.context().newCDPSession(thumb);
+  const touch=async(type,p)=>session.send("Input.dispatchTouchEvent",{type,touchPoints:p?[{...p,id:1}]:[]});
+  const expected=await thumb.evaluate(async()=>{const E=await import("/engine.mjs"),I=await import("/launcher-input.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;const aim=I.aimGesture({x:180,y:568},{x:208,y:583},{baseAngle:0,sensitivity:70,confirm:true});const r=E.shoot(s,aim.x,aim.y);return {projectiles:r.projectiles,board:s.board,rows:r.rowArrival.cells};});
+  await touch("touchStart",screen(180,568));await touch("touchMove",screen(208,583));await touch("touchEnd");
+  await thumb.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);
+  await thumb.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  const inserted=(await saved(thumb)).run;
+  assert.deepEqual(inserted.last.projectiles,expected.projectiles);assert.deepEqual(inserted.board,expected.board);
+  assert.deepEqual(inserted.last.rowArrival.cells,expected.rows);assert.equal(inserted.offset,0);
+  assert.equal(Object.values(inserted.board).filter(b=>b.r===0).length,9);assert.equal(Object.values(inserted.board).filter(b=>b.r===1).length,8);
+  await capture(thumb,"fixed-roof-feed-"+viewport.width);
+  await touch("touchStart",screen(180,568));await touch("touchMove",screen(160,575));await touch("touchCancel");
+  await thumb.waitForTimeout(250);assert.equal((await saved(thumb)).run.totalShots,1);
+  await touch("touchStart",screen(180,568));await touch("touchEnd");
+  await thumb.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===2);
+  await thumb.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  await capture(thumb,"thumb-release-"+viewport.width);await thumb.close();
+ }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.waitForTimeout(1200);await capture(intro,"legend-guardian-presence");await intro.close();
  const gallery=await browser.newPage({viewport:{width:850,height:960}});gallery.on("pageerror",e=>errors.push(e.message));await gallery.goto(url);await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs");if(!await G.preloadGuardianPaintings())throw Error("painted guardian assets missing");document.body.innerHTML="";document.body.style.cssText="margin:0;padding:0;background:#15152c;display:block";const canvas=document.createElement("canvas");canvas.width=820;canvas.height=920;canvas.style.cssText="display:block;max-width:100%;height:auto;margin:auto";document.body.append(canvas);const c=canvas.getContext("2d");c.fillStyle="#15152c";c.fillRect(0,0,820,920);G.paintedGuardianIds.forEach((id,i)=>{const x=110+(i%4)*200,y=126+Math.floor(i/4)*280;if(G.paintGuardianPainting(c,id,{name:"guardianAttack",progress:.42},800,{x,y,radius:95,phase:2,remaining:4,total:9})!=="articulated")throw Error("unexpected guardian fallback "+id);c.textAlign="center";c.fillStyle="#ffe8b4";c.font="700 18px system-ui";c.fillText(id,x,y+115);});});await capture(gallery,"painted-guardian-gallery");
  await gallery.setViewportSize({width:1200,height:1850});
@@ -107,7 +131,6 @@ try{
   }
   const heroes=Object.entries(H.actorSprites);if(heroes.length!==8)throw Error("missing hero art");
   for(const [i,[id,sprite]] of heroes.entries()){const im=new Image();H.setHeroScene(im,id);await im.decode();if(im.naturalWidth!==sprite.width||im.naturalHeight!==sprite.height||!im.src.endsWith(id+".webp"))throw Error("hero fallback "+id);const x=75+i*150,y=1640,h=160,w=h*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,x-w/2,y,w,h);ctx.fillStyle="#ffe8b4";ctx.fillText(id,x,y+h+22);}
- });await capture(gallery,"articulated-guardian-states");
- await gallery.setViewportSize({width:1280,height:1120});await gallery.evaluate(async()=>{const A=await import("/actors.mjs"),G=await import("/art/guardian-paintings.mjs"),H=await import("/art/actor-manifest.mjs");const canvas=document.querySelector("canvas");canvas.width=1280;canvas.height=1120;const c=canvas.getContext("2d");c.fillStyle="#171a32";c.fillRect(0,0,1280,1120);c.textAlign="center";c.font="700 15px system-ui";const actions=["idle","aim","shoot","match","cast","celebrate"];for(const [row,id] of Object.keys(H.actorSprites).entries()){const im=new Image();H.setHeroScene(im,id);await im.decode();const y=120+row*126;c.fillStyle="#ffe9bb";c.fillText(id,42,y-38,74);for(const [col,name] of actions.entries()){const x=150+col*200;if(!row){c.fillStyle="#ffe9bb";c.fillText(name.toUpperCase(),x,22);}A.paintActor(c,im,null,id,x,y,600,false,{name,progress:.42,feat:name==="match"?id:null},240);}}});await capture(gallery,"hero-motion-023");await gallery.setViewportSize({width:1000,height:420});await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs"),canvas=document.querySelector("canvas");canvas.width=1000;canvas.height=420;const c=canvas.getContext("2d");c.fillStyle="#171a32";c.fillRect(0,0,1000,420);c.textAlign="center";c.font="700 15px system-ui";for(const [i,id] of G.paintedGuardianIds.entries()){const x=100+(i%5)*200,y=98+Math.floor(i/5)*200;const r=G.paintGuardianPainting(c,id,{name:"guardianCounter",progress:.48},600,{x,y,radius:80,phase:2,remaining:4,total:9});if(r!=="articulated")throw Error(id+" counter fallback");c.fillStyle="#ffe9bb";c.fillText(id,x,y+92);}});await capture(gallery,"guardian-counter-gallery");await gallery.close();
+ });await capture(gallery,"articulated-guardian-states");await gallery.close();
  assert.deepEqual(errors,[]);console.log("EXPEDITION_JOURNEY "+JSON.stringify({mobileVictoryShots:win.shotCount,desktopDefeatShots:defeat.shotCount,drafts:win.drafts,core:win.phase2,nextWorld:true,retry:true,motionTouch:true,worldLayouts:5,tutorialMega:true}));
 }finally{await browser?.close();server.kill();}

@@ -1,4 +1,4 @@
-# 0.23: Guardian duels and hero mastery
+# 0.26: Guardian duels and hero mastery
 
 Owner-approved priorities 2, 4 and 5. The five-stage bubble-shooter loop, the existing hero unlocks, four upgrade choices, existing save structure and daily seeds stay intact. Newly started nonstandard runs opt into hero feats; newly started legendary expeditions additionally opt into guardian duels. Existing saved runs and Daily/intro keep their exact existing mechanics.
 
@@ -31,4 +31,4 @@ All eight heroes now have named pose and effect profiles (including separate Tan
 
 ## Release and verification
 
-Automated tests cover the new rules, live shot interruption, save isolation, idempotent mastery accounting and motion. Browser and native builds required before merge. No balancing pass, human playtesting, or signed upload is implied by simulator/debug builds. The signed 0.22 TestFlight release is an independent task for app com.rsm.poplegends / ASC ID 6843517985.
+Automated tests cover the new rules, live shot interruption, save isolation, idempotent mastery accounting and motion. Browser and native builds required before merge. No balancing pass, human playtesting, or signed upload is implied by simulator/debug builds. The 0.25 Adventure Camp and 0.25.1 compact-shooter releases are independent. This integration preserves the finite flow director, fast launcher cadence, camp tabs and existing save opt-ins. New work remains draft until all current regression, device-size and native CI checks pass.

@@ -1,0 +1,38 @@
+// Full motion-enabled first stages on two mobile viewport sizes from the actual
+// new-game entry point. Record uninterrupted video rather than staged screenshots.
+import {chromium} from 'playwright';
+import {spawn} from 'node:child_process';
+import {mkdir,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {chooseShot} from './balance-expedition.mjs';
+const server=spawn(process.execPath,['scripts/serve.mjs'],{env:{...process.env,PORT:'3053'},stdio:'ignore'});
+const url='http://127.0.0.1:3053',saved=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run);
+let browser;
+try{
+ for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ await mkdir('ui-preview',{recursive:true});browser=await chromium.launch({headless:true});const results=[];
+ for(const viewport of [{width:390,height:844},{width:320,height:568}]){
+  const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,recordVideo:{dir:'ui-preview',size:viewport}}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('pop-save-v3')){localStorage.setItem('pop-save-v3',JSON.stringify({profile:{welcomeSeen:true,introDone:true,reduced:false,tapAim:false,animationSpeed:100,hero:'ember',companion:'moth',world:0},run:null}));}Date.now=()=>2050;});
+  await page.goto(url);await page.getByRole('button',{name:/Play Expedition/}).click();await page.locator('#canvas').waitFor({state:'visible'});
+  const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
+  await page.screenshot({path:'ui-preview/flow-opening-'+viewport.width+'.png'});
+  let rows=0,shots=0,removed=0;const series=[];
+  while(shots<100){const state=await saved(page);if(state.phase!=='play')break;
+   await page.waitForFunction(()=>document.getElementById('game').dataset.shotState==='ready');
+   const p=await page.evaluate(async src=>{const E=await import('/engine.mjs'),s=JSON.parse(localStorage.getItem('pop-save-v3')).run;return Function('return ('+src+')')()(E,s,'tactical',()=>.5);},chooseShot.toString());assert.ok(p);
+   const b=await page.locator('#canvas').boundingBox();for(const k of ['x','y','width','height'])assert.ok(Math.abs(b[k]-bounds[k])<1,'playfield moved: '+k);
+   const tap=async(x,y)=>page.touchscreen.tap(b.x+x*b.width/360,b.y+y*b.height/620);
+   if(p.swap)await tap(247,575);await tap(p.x,p.y);
+   await page.waitForFunction(n=>JSON.parse(localStorage.getItem('pop-save-v3')).run.totalShots===n,state.totalShots+1,{timeout:10000});await page.waitForFunction(()=>document.getElementById('game').dataset.shotState==='ready');const next=await saved(page);shots++;removed+=next.last.removed.length;
+   assert.equal(next.offset,0);assert.equal(next.flowBudget,initial.flowBudget);assert.deepEqual(next.flowReserve,initial.flowReserve);assert.equal(next.flowInitial+next.flowInjected+next.flowPlaced-removed,Object.keys(next.board).length);
+   if(next.last.rowArrival){rows+=2;assert.deepEqual(next.last.rowArrival.cells,initial.flowReserve[state.flowCursor]);assert.equal(next.last.rowArrival.ceilingAdvance,0);await page.screenshot({path:'ui-preview/flow-feed-'+viewport.width+'-'+rows+'.png'});}
+   if(next.phase==='play'&&!next.feedRemaining)assert.match(await page.locator('#pressureText').textContent(),/Final clear/);
+   series.push({shot:shots,live:Object.keys(next.board).length,rowsLeft:next.feedRemaining*2,reason:next.last.rowArrival?.reason,matched:next.last.matched,dropped:next.last.dropped});
+  }
+  const end=await saved(page);assert.equal(end.phase,'draft');assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(await page.locator('.expedition-confirm').isDisabled(),true);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
+  assert.match(await page.locator('.expedition-context').first().textContent(),/10 committed rows/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
+  assert.deepEqual(errors,[]);results.push({viewport,shots,rows,series});const video=page.video();await ctx.close();await video.saveAs('ui-preview/flow-stage-'+viewport.width+'.webm');
+ }
+ await writeFile('ui-preview/flow-browser-results.json',JSON.stringify(results,null,2));console.log('FLOW_BROWSER '+JSON.stringify(results.map(r=>({viewport:r.viewport,shots:r.shots,rows:r.rows}))));
+}finally{await browser?.close();server.kill();}
