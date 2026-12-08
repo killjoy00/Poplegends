@@ -32,3 +32,6 @@ All eight heroes now have named pose and effect profiles (including separate Tan
 ## Release and verification
 
 Automated tests cover the new rules, live shot interruption, save isolation, idempotent mastery accounting and motion. Browser and native builds required before merge. No balancing pass, human playtesting, or signed upload is implied by simulator/debug builds. The 0.25 Adventure Camp and 0.25.1 compact-shooter releases are independent. This integration preserves the finite flow director, fast launcher cadence, camp tabs and existing save opt-ins. New work remains draft until all current regression, device-size and native CI checks pass.
+
+## Formation and cascade pass
+Twenty named silhouettes (five realms × four stages) with different frontiers and internal pockets, deterministic mirroring and small seed variations. Only newly started flow expeditions opt into formationRules=2; v1 saved runs retain their generator for all future stages. The same color-group cap, finite reserve, ammunition and physical collision rules apply. Both flow versions run the existing paired policy acceptance. Cascade presentation adds a short ring/glint at pops, slightly separated cluster fall timings and a colored fracture burst; no new input lock or timing changes. CI and physical device review are required before claiming improvement.
