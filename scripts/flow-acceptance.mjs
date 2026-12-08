@@ -37,7 +37,7 @@ console.log('FLOW_COMPARISON '+JSON.stringify(groups));
 const heroes=['ember','lumi','volt','pip','moss','nyx','tansy','rook'];
 // Full, non-fixture runs: all eight heroes across all five worlds, real upgrade offers.
 for(let w=0;w<5;w++)for(let h=0;h<heroes.length;h++){
- const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,formationRules:FORMATION_RULES,duelRules:FORMATION_RULES===2,signatureUnlocked:FORMATION_RULES===2,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
+ const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,formationRules:FORMATION_RULES,duelRules:FORMATION_RULES===2?2:false,signatureUnlocked:FORMATION_RULES===2,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
  const stages=[];for(let stage=1;stage<=5&&s.phase==='play';stage++){
   const result=runStage(E,s,'tactical','new',true);stages.push({stage,...result});if(s.phase==='draft'){assert.ok(E.choose(s,chooseUpgrade(s,'tactical',()=>.5)));}else break;
  }

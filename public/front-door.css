@@ -319,3 +319,10 @@
  #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls,
  #game:has(#signature[hidden]):has(#spellSlots[hidden]) .controls button{height:40px}
 }
+
+/* Readable guardian status: one goal, one actionable attack line, no duplicate HUD. */
+#game #boss[data-duel="2"] #bossName{font-size:13px;line-height:14px}
+#game #boss[data-duel="2"] #bossObjective{font-size:11px;line-height:12px;color:#fff0d0;font-weight:650}
+#game #boss[data-duel="2"] #bossAttack{font-size:11px;line-height:13px;color:#ffdfbd;font-weight:650}
+#game #boss[data-duel="2"][data-counter="true"] #bossAttack{color:#fff28b;font-weight:800}
+#game #boss[data-duel="2"][data-counter="true"]{border-color:#ffe16c;background:#4a3c32}

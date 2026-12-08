@@ -15,7 +15,7 @@ try{
   const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,recordVideo:{dir:'ui-preview',size:viewport}}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('pop-save-v3')){localStorage.setItem('pop-save-v3',JSON.stringify({profile:{welcomeSeen:true,introDone:true,reduced:false,tapAim:false,animationSpeed:100,hero:'ember',companion:'moth',world:0},run:null}));}Date.now=()=>2050;});
   await page.goto(url);await page.getByRole('button',{name:/Play Expedition/}).click();await page.locator('#canvas').waitFor({state:'visible'});
-  const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationRules,2);assert.equal(initial.duelRules,1);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
+  const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationRules,2);assert.equal(initial.duelRules,2);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
   // An unpowered run should not spend board space on an empty dock.
   assert.ok(await page.locator('.special-dock').isHidden(),'empty special dock must collapse');
   assert.ok(bounds.width>=viewport.width*(viewport.width===320?.69:.93),'phone board too narrow: '+bounds.width);
@@ -50,7 +50,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));await page.goto(url);
   const fixture=await page.evaluate(async()=>{const E=await import('/engine.mjs'),P=await import('/profile.mjs');
    const profile=P.normalize({introDone:true,welcomeSeen:true,hero:'ember',world:0});
-   const run=E.start(2050,'expedition','ember',0,0,{flowRules:1,formationRules:2,duelRules:true,signatureUnlocked:true});
+   const run=E.start(2050,'expedition','ember',0,0,{flowRules:1,formationRules:2,duelRules:2,signatureUnlocked:true});
    return JSON.stringify({profile,run});
   });
   await page.addInitScript(fixture=>localStorage.setItem('pop-save-v3',fixture),fixture);
