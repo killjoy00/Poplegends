@@ -19,6 +19,14 @@ async function open(page,fixture){
  const value=await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
+
+  if(fixture.duel){profile.hero="lumi";profile.signatureHeroes=["lumi"];const d=E.start(1,"expedition","lumi",0,2,{flowRules:1,formationRules:2,duelRules:true,signatureUnlocked:true});
+   d.wave=4;d.phase="draft";d.offers=["focus"];if(!E.choose(d,"focus"))throw Error("duel fixture draft");
+   d.boss={...d.boss,...E.guardians[2][0],stage:1,phase:1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
+   d.board={"0:3":{r:0,c:3,color:"rose",type:"normal",chunk:2},"0:4":{r:0,c:4,color:"rose",type:"normal",chunk:2},"0:8":{r:0,c:8,color:"gold",type:"seal",goal:"seals",chunk:3}};
+   d.current=d.next="rose";d.build={};d.mechanisms=[];d.goal={kind:"seals",target:1,done:0};d.offset=0;d.shots=2;d.streak=0;d.energy=0;
+   return JSON.stringify({...old,profile,run:d});
+  }
   const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules});
   if(fixture.wave&&fixture.wave>1){s.wave=fixture.wave-1;if(s.mode==="intro"){s.phase="intro-next";E.continueIntro(s);}else{s.phase="draft";s.offers=["focus"];E.choose(s,"focus");}}
   if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.countdown&&s.boss)s.boss.countdown=fixture.countdown;
@@ -112,6 +120,25 @@ try{
   await thumb.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===2);
   await thumb.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
   await capture(thumb,"thumb-release-"+viewport.width);await thumb.close();
+ }
+
+ // Counterplay must be visible on both phone sizes and resolve through actual
+ // touch input, with the correct hero's earned signature charge and save state.
+ for(const viewport of [{width:390,height:844},{width:320,height:568}]){
+  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});
+  page.on("pageerror",e=>errors.push(e.message));await open(page,{duel:true});
+  assert.equal(await page.locator("#boss").getAttribute("data-counter"),"true");
+  assert.match(await page.locator("#bossAttack").innerText(),/Counter now: Make a direct match/);
+  await assertReachable(page,page.locator("#bossAttack"));await capture(page,"duel-counter-ready-"+viewport.width);
+  const before=(await saved(page)).run;await input(page,{x:180,y:90},true);
+  await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,before.totalShots+1);
+  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  const after=(await saved(page)).run;
+  assert.equal(after.last.counter?.id,"forge");assert.equal(after.boss.attacks,0);assert.equal(after.duelCounters,1);
+  assert.equal(after.last.heroFeat,"lumi");assert.equal(after.heroFeats,1);assert.equal(after.energy,2);
+  assert.match(await page.locator("#hint").textContent(),/Countered Hammerfall.*Winter Rescue/);
+  assert.equal(await page.locator("#boss").getAttribute("data-counter"),"false");
+  await capture(page,"duel-counter-success-"+viewport.width);await page.close();
  }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.waitForTimeout(1200);await capture(intro,"legend-guardian-presence");await intro.close();
  const gallery=await browser.newPage({viewport:{width:850,height:960}});gallery.on("pageerror",e=>errors.push(e.message));await gallery.goto(url);await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs");if(!await G.preloadGuardianPaintings())throw Error("painted guardian assets missing");document.body.innerHTML="";document.body.style.cssText="margin:0;padding:0;background:#15152c;display:block";const canvas=document.createElement("canvas");canvas.width=820;canvas.height=920;canvas.style.cssText="display:block;max-width:100%;height:auto;margin:auto";document.body.append(canvas);const c=canvas.getContext("2d");c.fillStyle="#15152c";c.fillRect(0,0,820,920);G.paintedGuardianIds.forEach((id,i)=>{const x=110+(i%4)*200,y=126+Math.floor(i/4)*280;if(G.paintGuardianPainting(c,id,{name:"guardianAttack",progress:.42},800,{x,y,radius:95,phase:2,remaining:4,total:9})!=="articulated")throw Error("unexpected guardian fallback "+id);c.textAlign="center";c.fillStyle="#ffe8b4";c.font="700 18px system-ui";c.fillText(id,x,y+115);});});await capture(gallery,"painted-guardian-gallery");

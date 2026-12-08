@@ -80,8 +80,27 @@ jobs:
           name: bubble-flow-acceptance
           path: flow-results.json
           if-no-files-found: warn
+  formations:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          git show 90d29bc154e171e7bc6e99535a2f4575581b7a63:public/engine.mjs > /tmp/pop-0221.mjs
+          POP_FORMATION_RULES=2 node scripts/flow-acceptance.mjs /tmp/pop-0221.mjs formation-results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: formation-v2-acceptance
+          path: formation-results.json
+          if-no-files-found: warn
   android:
-    needs: [rules, balance, flow]
+    needs: [rules, balance, flow, formations]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

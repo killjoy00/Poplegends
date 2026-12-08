@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as E from "../public/engine.mjs";
+import * as P from "../public/profile.mjs";
+import {guardianIntent,countersIntent,duelDefinitions,heroFeats,earnedFeat} from "../public/duels.mjs";
+import {heroPose,heroMotion,heroChoreography,createDirector} from "../public/actors.mjs";
+import {articulatedPose,guardianChoreography,guardianAtlas,atlasTransforms} from "../public/art/painted-rigs.mjs";
+function bossRun(world,seed=1,opts={duelRules:true}){const s=E.start(seed,"expedition","ember",0,world,opts);s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));return s;}
+const sample={
+ drop:n=>({dropped:n}),crack:n=>({cracked:n}),special:()=>({special:"bomb",matched:1}),match:n=>({matched:n}),direct:n=>({matched:n,banks:0}),ward:n=>({wardDamage:n}),bank:n=>({matched:3,banks:n}),streak:()=>({matched:3}),exact:n=>({matched:n}),colors:n=>({removed:E.COLORS.slice(0,n).map(color=>({color}))})
+};
+test("all ten guardian intents cover both phases, choose only live normal targets and do not mutate state",()=>{
+ assert.deepEqual(Object.keys(duelDefinitions).sort(),E.guardians.flat().map(g=>g.id).sort());
+ const rules=new Set(),names=new Set();
+ for(const [world,guards] of E.guardians.entries())for(const g of guards){
+  const seed=Array.from({length:128},(_,i)=>i+1).find(n=>bossRun(world,n).boss.id===g.id);
+  assert.ok(seed,g.id+" seed");const s=bossRun(world,seed);
+  for(const stage of [1,2]){s.boss.stage=stage;s.boss.countdown=1;const before=structuredClone(s),intent=guardianIntent(s);assert.equal(intent.id,g.id);assert.equal(intent.stage,stage);assert.equal(intent.due,true);assert.deepEqual(E.guardianTargets(s),intent.targets);assert.deepEqual(s,before);
+   assert.ok(intent.targets.length>0);assert.equal(new Set(intent.targets.map(b=>E.key(b.r,b.c))).size,intent.targets.length);
+   for(const b of intent.targets){const v=s.board[E.key(b.r,b.c)];assert.equal(v.type,"normal");assert.ok(!v.goal);}
+   rules.add(intent.rule);names.add(intent.name);const r=sample[intent.rule](intent.threshold);
+   assert.ok(countersIntent(intent,r,intent.threshold),g.id);assert.equal(countersIntent(intent,{matched:0},0),false);assert.equal(countersIntent({...intent,due:false},r,intent.threshold),false);
+  }
+ }
+ assert.equal(rules.size,10);assert.equal(names.size,20);
+});
+function forgeFixture(){
+ const s=bossRun(2);s.boss={...s.boss,...E.guardians[2][0],stage:1,phase:1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
+ s.board={"0:3":{r:0,c:3,color:"rose",type:"normal",chunk:2},"0:4":{r:0,c:4,color:"rose",type:"normal",chunk:2},"0:8":{r:0,c:8,color:"gold",type:"seal",goal:"seals",chunk:3}};
+ s.current=s.next="rose";s.build={};s.mechanisms=[];s.goal={kind:"seals",target:1,done:0};s.offset=0;s.shots=0;s.streak=0;return s;
+}
+test("a real qualifying shot interrupts forge pressure; a miss permits the attack",()=>{
+ const s=forgeFixture(),before=s.offset,result=E.shoot(s,180,90);
+ assert.ok(result.matched>=3);assert.equal(result.banks,0);assert.equal(result.counter?.id,"forge");assert.equal(result.attack,"");assert.equal(s.boss.attacks,0);assert.equal(s.duelCounters,1);assert.equal(s.offset,before);assert.ok(s.boss.countdown>1);
+ const miss=forgeFixture();miss.current=miss.next="mint";const r=E.shoot(miss,180,90);assert.equal(r.counter,undefined);assert.ok(r.attack);assert.equal(miss.boss.attacks,1);assert.ok(miss.offset>0);
+});
+test("new rules are opt-in, legacy runs and standard modes keep their original deterministic behavior",()=>{
+ const old=E.start(19,"expedition");assert.equal(old.duelRules,undefined);assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(old))),old);
+ for(const mode of ["intro","daily","daily-modifier"]){const a=E.start(19,mode,"ember",0,0,{duelRules:true});assert.equal(a.duelRules,undefined);assert.equal(a.heroFeatRules,undefined);assert.equal(guardianIntent(a),null);assert.deepEqual(a,E.start(19,mode,"ember",0,0,{}));}
+ const s=E.start(19,"expedition","ember",0,0,{duelRules:true});assert.equal(s.duelRules,1);assert.equal(s.heroFeatRules,1);assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))),s);
+ for(const rules of [2,3]){const a=E.start(19,"expedition","ember",0,0,{duelRules:true,expeditionRules:rules});assert.equal(a.duelRules,undefined);}
+});
+test("eight hero feats recognize real result evidence, not empty shots",()=>{
+ const samples={ember:[{matched:3},{streak:3}],lumi:[{matched:3},{misses:1}],volt:[{matched:3,banks:1},{}],pip:[{matched:2,banks:1},{}],moss:[{dropped:3},{}],nyx:[{matched:5},{}],tansy:[{matched:3,projectiles:[{}, {source:"turret"}]},{}],rook:[{matched:3,banks:1,projectiles:[{}, {source:"ricochet"}]},{}]};
+ assert.deepEqual(Object.keys(heroFeats).sort(),E.heroes.map(h=>h.id).sort());
+ for(const [id,args] of Object.entries(samples)){assert.ok(earnedFeat(id,...args),id);assert.equal(earnedFeat(id,{matched:0,dropped:0},args[1]),false);}
+ const s=forgeFixture();s.hero="lumi";s.shots=2;s.signatureUnlocked=true;s.energy=0;const r=E.shoot(s,180,90);assert.equal(r.heroFeat,"lumi");assert.equal(s.heroFeats,1);assert.equal(s.energy,2);
+});
+test("mastery feats settle once, retain old profile data and unlock distinct claims",()=>{
+ const p=P.normalize({heroStats:{ember:{runs:8,clears:25}},heroXP:{ember:200}});
+ assert.equal(p.heroStats.ember.runs,8);assert.equal(p.heroStats.ember.feats,0);
+ const s=E.start(1,"expedition","ember",0,0,{duelRules:true});s.phase="lost";s.heroFeats=50;s.duelCounters=3;
+ assert.ok(P.settle(p,s));assert.equal(P.settle(p,s),null);assert.equal(p.heroStats.ember.feats,50);assert.equal(p.heroStats.ember.counters,3);
+ assert.ok(P.claimQuest(p,"ember","ember:specialist"));assert.equal(P.claimQuest(p,"ember","ember:specialist"),false);assert.ok(P.claimQuest(p,"ember","ember:virtuoso"));assert.equal(P.heroTitle(p,"ember"),heroFeats.ember.title);
+ assert.equal(P.heroTitle(p,"lumi"),"");assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).heroStats.ember.feats,50);
+});
+test("all characters have explicit action profiles; counter poses are separate and reduced motion stays static",()=>{
+ assert.equal(Object.keys(heroMotion).length,8);assert.equal(Object.keys(heroChoreography).length,8);assert.equal(Object.keys(guardianChoreography).length,10);
+ const poses=new Set();for(const h of E.heroes){const p=heroPose(h.id,{name:"shoot",progress:.4},900);poses.add(JSON.stringify(p));assert.ok(Object.values(p).filter(v=>typeof v==="number").every(Number.isFinite));assert.deepEqual(heroPose(h.id,{name:"cast",progress:.5},900,true),heroPose(h.id,null,0,true));}
+ assert.equal(poses.size,8);
+ for(const [id,rig] of Object.entries(guardianAtlas)){const q=articulatedPose(id,{name:"guardianCounter",progress:.5},600),attack=articulatedPose(id,{name:"guardianAttack",progress:.5},600);assert.notDeepEqual(q,attack);assert.ok(atlasTransforms(rig,q).every(j=>[j.angle,j.x,j.y].every(Number.isFinite)));assert.deepEqual(articulatedPose(id,{name:"guardianCounter",progress:.5},600,{reduced:true}),articulatedPose(id,null,0,{reduced:true}));}
+ const d=createDirector();d.result(100,{matched:3,counter:{id:"forge"},heroFeat:"ember"},{hero:"ember",bossId:"forge"});assert.equal(d.frame(200).guardian.name,"guardianCounter");assert.equal(d.frame(200).hero.feat,"ember");assert.equal(d.frame(200,{reduced:true}).guardian,null);
+});

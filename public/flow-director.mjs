@@ -20,7 +20,57 @@ function paint(board,r,c,palette,random){const options=[];for(const color of pal
  // four or five colors always leave at least one choice below the group cap.
  if(!options.length)throw Error('No admissible flow color');const color=pick(options,random);board[key(r,c)]={r,c,color,type:'normal'};
 }
-export function openingBoard(seed,world,stage,palette,attempt=0){const plan=flowPlan(world,stage),random=rng(flowSeed(seed,world,stage,0x1a2b3c4d+attempt)),base=profiles[world]?.depth||profiles[0].depth,mirror=random()<.5,rotation=Math.floor(random()*9),depth=Array.from({length:9},(_,c)=>Math.min(plan.depth,Math.max(5,base[((mirror?8-c:c)+rotation)%9]+(stage>=3?1:0)-(random()<.18?1:0)-(stage===2&&Math.abs(c-3)<=1?1:0)-(stage===4&&[1,4,7].includes(c)?1:0))));
+
+// Versioned silhouette grammar: each realm has four authored frontiers and
+// modest internal pockets. Color growth and the finite feed stay in v1.
+const silhouettes=[
+ [
+ ["Lantern arches","Three archways beneath the canopy",[7,7,6,5,6,7,7,6,7],[[4,2],[4,5]]],
+ ["Twin groves","Two leafy lobes with an open center",[7,7,7,6,5,6,7,7,7],[[3,3],[3,4],[4,6]]],
+ ["Root bridges","Hanging bridges and root pockets",[8,7,6,8,7,8,6,7,8],[[4,1],[4,4],[4,7]]],
+ ["Canopy crown","A broad crown with three hanging tips",[7,8,7,6,8,6,7,8,7],[[3,2],[4,4],[3,6]]]
+ ],[
+ ["Crystal teeth","Staggered icicle peaks",[7,5,7,6,7,5,7,6,7],[[3,1],[4,5]]],
+ ["Icefall","Descending crystal steps",[7,7,6,6,5,6,7,7,7],[[3,2],[4,6],[3,7]]],
+ ["Frozen cathedral","Tall outer spires and a central pillar",[8,8,6,6,8,6,6,8,8],[[4,2],[4,5],[3,4]]],
+ ["Glacial fissure","Uneven flanks around a deep rift",[8,7,8,6,5,6,8,7,8],[[3,1],[4,3],[3,7]]]
+ ],[
+ ["Foundry staircase","Stepped furnace chambers",[5,6,7,7,6,5,6,7,7],[[3,2],[4,6]]],
+ ["Furnace jaws","Alternating raised and recessed supports",[7,6,5,7,7,7,5,6,7],[[3,1],[3,5],[4,7]]],
+ ["Anvil galleries","Offset mechanical chambers",[8,8,7,6,8,7,6,7,8],[[4,1],[4,4],[3,6]]],
+ ["Molten rampart","A heavy wall with asymmetric steps",[8,7,6,7,8,8,7,6,5],[[3,2],[3,5],[4,7]]]
+ ],[
+ ["Windward shelves","Asymmetric ledges from the windward wall",[7,7,6,5,5,6,7,7,6],[[3,1],[4,6]]],
+ ["Cloud bridge","A shallow middle flanked by heavy shelves",[7,6,6,5,6,7,7,7,7],[[3,2],[4,5],[3,7]]],
+ ["Storm sails","Three tilted sails along the ceiling",[8,7,5,7,8,7,6,8,7],[[4,1],[3,4],[4,6]]],
+ ["Thunderhead","A high asymmetric wavefront",[6,7,8,8,7,6,7,8,8],[[3,1],[4,4],[4,7]]]
+ ],[
+ ["Astral crescent","A crescent-shaped lower edge",[7,6,5,5,6,7,7,7,6],[[3,2],[4,5]]],
+ ["Star mosaic","Offset small apertures and hanging clusters",[7,5,7,6,7,6,7,7,6],[[3,1],[4,3],[3,6]]],
+ ["Eclipse gate","Deep edges framing a broken arch",[8,8,7,5,6,5,7,8,8],[[3,2],[4,4],[3,6]]],
+ ["Citadel lattice","A dense crown with diagonal windows",[8,7,8,7,6,8,7,8,6],[[4,1],[3,3],[4,6]]]
+ ]
+];
+export function formationPlan(world,stage){const [name,identity,depth,pockets]=silhouettes[world]?.[Math.max(0,Math.min(3,stage-1))]||silhouettes[0][0];return {name,identity,depth:depth.slice(),pockets:pockets.map(p=>p.slice())};}
+function shapedOpening(seed,world,stage,palette,attempt){
+ const plan=flowPlan(world,stage),shape=formationPlan(world,stage),random=rng(flowSeed(seed,world,stage,0x7e1a0000+attempt));
+ const mirror=random()<.5,depth=shape.depth.map(d=>Math.min(plan.depth,d)),notch=new Set(shape.pockets.map(([r,c])=>key(r,c)));
+ // One small seed-specific notch or extension, never a wholesale rotation of
+ // the realm's authored silhouette. Keep the two roof rows completely intact.
+ const tip=Math.floor(random()*9);depth[tip]=Math.max(5,Math.min(plan.depth,depth[tip]+(random()<.5?-1:1)));
+ const board={};
+ for(let r=0;r<plan.depth;r++)for(let c=0;c<9-r%2;c++){
+  const col=mirror?8-r%2-c:c;
+  if(r>=depth[col]||notch.has(key(r,col)))continue;
+  // Each new cell must touch an already connected cell, so internal pockets
+  // can never produce an initially floating piece.
+  if(r>0&&!ns(r,c).some(([a,b])=>board[key(a,b)]))continue;
+  paint(board,r,c,palette,random);
+ }
+ return board;
+}
+
+export function openingBoard(seed,world,stage,palette,attempt=0,formationRules=1){if(formationRules===2)return shapedOpening(seed,world,stage,palette,attempt);const plan=flowPlan(world,stage),random=rng(flowSeed(seed,world,stage,0x1a2b3c4d+attempt)),base=profiles[world]?.depth||profiles[0].depth,mirror=random()<.5,rotation=Math.floor(random()*9),depth=Array.from({length:9},(_,c)=>Math.min(plan.depth,Math.max(5,base[((mirror?8-c:c)+rotation)%9]+(stage>=3?1:0)-(random()<.18?1:0)-(stage===2&&Math.abs(c-3)<=1?1:0)-(stage===4&&[1,4,7].includes(c)?1:0))));
  const board={};for(let r=0;r<plan.depth;r++)for(let c=0;c<9-r%2;c++){if(r>=depth[c])continue;if(r>=5&&r<depth[c]-1&&c>0&&c<8-r%2&&random()<.12)continue;paint(board,r,c,palette,random);}
  // Dense upper layers provide redundant anchors; discard any isolated tip
  // created by a notch rather than starting with a floating bubble.
