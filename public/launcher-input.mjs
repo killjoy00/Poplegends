@@ -12,7 +12,7 @@ export function aimGesture(start,end,{origin=LAUNCHER,offset=true,confirm=false,
  const dx=end.x-start.x,dy=end.y-start.y;
  if(zone==="launcher"){
   const gain=clamp(Number.isFinite(sensitivity)?sensitivity:70,35,150)/100;
-  const angle=clamp((Number.isFinite(baseAngle)?baseAngle:0)+dx*gain*.0175,-1.16,1.16);
+  const angle=clamp((Number.isFinite(baseAngle)?baseAngle:0)+dx*gain*.0175,-Math.atan2(180,70),Math.atan2(180,70));
   return {x:origin.x+Math.tan(angle)*100,y:origin.y-100};
  }
  if(end.x<0||end.x>360||end.y<0||end.y>=origin.y-40)return null;
