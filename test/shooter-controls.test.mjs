@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
-import {aimGesture,inputZone} from "../public/launcher-input.mjs";
+import {aimGesture,inputZone,releaseAim} from "../public/launcher-input.mjs";
 const shooter={x:E.OX,y:E.OY};
 const angle=p=>Math.atan2(p.x-E.OX,E.OY-p.y);
 test("stationary shooter release fires straight or at the retained angle",()=>{
@@ -53,3 +53,5 @@ test("legacy saves retain their feed pressure; top-row empty slots remain shoota
  assert.deepEqual(E.trace(s,E.OX,100).slot,[0,4]);
  for(const mode of ["daily","daily-modifier","intro","popocalypse"])assert.equal(E.fixedFeed(E.start(12,mode)),false);
 });
+
+test("thumb release retains the last live target even when lift coordinates return toward center",()=>{const start={x:E.OX,y:E.OY},last=aimGesture(start,{x:E.OX+28,y:E.OY+15}),end=aimGesture(start,start);assert.notDeepEqual(last,end);assert.deepEqual(releaseAim(last,end,true),last);assert.deepEqual(releaseAim(last,end,false),end);assert.deepEqual(releaseAim(null,end,true),end);assert.equal(releaseAim(last,null,false),null);});

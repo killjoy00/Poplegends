@@ -35,7 +35,7 @@ async function open(page,fixture){
   return JSON.stringify({...old,profile,run:s});
  },fixture);
  await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
- await page.reload();await page.getByRole("button",{name:fixture.mode==="intro"?/Resume tutorial/:/Resume expedition/}).click();await page.locator("#canvas").waitFor({state:"visible"});
+ await page.reload();await page.getByRole("button",{name:"Continue",exact:true}).click();await page.getByRole("button",{name:fixture.mode==="intro"?/Resume tutorial/:/Resume expedition/}).click();await page.locator("#canvas").waitFor({state:"visible"});
 }
 async function input(page,p,mobile){
  const b=await page.locator("#canvas").boundingBox();assert.ok(b);

@@ -237,3 +237,12 @@ body:has(#home:not([hidden])){background:#141c2c}
 #overlay .pause-return{width:100%;min-height:48px;margin:0 0 9px}
 @media(max-height:650px){#home[data-tab=play] #campBanner .camp-vista{height:clamp(118px,25svh,155px)}#home[data-tab=play] .camp-header{margin-bottom:8px}#home[data-tab=play] #campAdventure{gap:6px;padding:4px 9px 9px}#home[data-tab=play] .camp-cta{min-height:46px}#home[data-tab=play] #tabs button{min-height:45px}#home[data-tab=play] .camp-new{min-height:31px}}
 @media(min-width:680px){#campPanel .guardian-grid{grid-template-columns:repeat(3,minmax(0,1fr))}#campPanel .world-feature-vista{height:200px}}
+
+#home[data-tab=play] #campBanner .camp-world-painting{object-fit:contain;max-width:48%;width:46%;height:94%;right:2%;top:3%;mask-image:none;opacity:1;filter:drop-shadow(0 7px 10px #101c3188)}
+#overlay .camp-group{margin:9px 0;border:1px solid #9bacc145;border-radius:9px;background:#28364a;color:#f2e8d7}
+#overlay .camp-group summary{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px;cursor:pointer;font-size:14px;font-weight:700;list-style:none}
+#overlay .camp-group summary small{font-size:10px;font-weight:500;color:#c7d4e5}#overlay .camp-group-body{padding:4px 10px 10px}
+#overlay .camp-group-body .item,#overlay .camp-group-body .story-button{width:100%;margin:4px 0;text-align:left;min-height:44px}
+#overlay .camp-group-body .item strong,#overlay .camp-group-body .item small{white-space:normal}
+#overlay .companion-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#overlay .companion-grid img{width:44px;height:44px;object-fit:contain}
+#overlay .launcher-showcase img{width:70px;height:70px;object-fit:contain}#overlay .launcher-showcase{display:flex;align-items:center;gap:8px}
