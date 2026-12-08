@@ -171,3 +171,19 @@
 @media(min-width:680px){#home{max-width:720px;margin:0 auto}#campBanner .camp-vista{height:245px}#campBanner .camp-title{left:22px;bottom:20px}#campAdventure{padding:5px 22px 17px}#home .camp-mode-grid .camp-mode{min-height:155px}#campPanel .world-gallery{grid-template-columns:repeat(5,minmax(0,1fr))}#campPanel .camp-hero-roster{grid-template-columns:repeat(8,minmax(0,1fr))}#campPanel .guardian-grid{grid-template-columns:repeat(5,minmax(0,1fr))}#campPanel .guardian-detail{grid-template-columns:40% 1fr}#campPanel .hero-feature{grid-template-columns:38% 1fr}#campPanel .hero-feature .hero-stage{height:210px}#campPanel .hero-feature .hero-stage-actor{height:184px}}
 @media(prefers-reduced-motion:reduce){#home .camp-weather,#home .hero-magic-spark,#home .hero-stage-actor{animation:none!important}}
 .reduced-fx #home .camp-weather,.reduced-fx #home .hero-magic-spark,.reduced-fx #home .hero-stage-actor{animation:none!important}
+
+/* Distinct, subtle camp motion. No added gameplay animation or long blocking transitions. */
+#home .hero-feature .hero-stage-actor{animation:camp-hero-idle 9s ease-in-out infinite}
+#home .hero-magic-spark{animation:camp-hero-glint 9s ease-in-out infinite}
+@keyframes camp-hero-idle{0%,100%{transform:translateY(0) rotate(-.4deg)}20%,65%{transform:translateY(-3px) rotate(.5deg)}78%{transform:translateY(-6px) rotate(2deg) scale(1.025)}88%{transform:translateY(-2px) rotate(-.8deg)}}
+@keyframes camp-hero-glint{0%,62%,100%{opacity:.3;transform:scale(.8)}78%{opacity:.98;transform:translate(-4px,-6px) scale(1.22)}90%{opacity:.45;transform:scale(.9)}}
+#home[data-tab=play] .camp-vista{animation:camp-entrance .28s ease-out both}
+@keyframes camp-entrance{from{opacity:.75}to{opacity:1}}
+#home .camp-header .player-medallion:active{transform:none}
+#home .camp-cta:active:not(:disabled){transform:scale(.99)}
+#home .camp-new{min-height:44px}
+#home .camp-run-meta .camp-text-action{min-height:44px}
+#home .camp-group>summary:focus-visible{outline-offset:-3px}
+#home .camp-stage-track{--camp-accent:inherit}
+@media(prefers-reduced-motion:reduce){#home[data-tab=play] .camp-vista,#home .hero-magic-spark,#home .hero-feature .hero-stage-actor{animation:none!important}}
+.reduced-fx #home[data-tab=play] .camp-vista,.reduced-fx #home .hero-magic-spark,.reduced-fx #home .hero-feature .hero-stage-actor{animation:none!important}
