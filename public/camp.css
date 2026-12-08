@@ -187,3 +187,27 @@
 #home .camp-stage-track{--camp-accent:inherit}
 @media(prefers-reduced-motion:reduce){#home[data-tab=play] .camp-vista,#home .hero-magic-spark,#home .hero-feature .hero-stage-actor{animation:none!important}}
 .reduced-fx #home[data-tab=play] .camp-vista,.reduced-fx #home .hero-magic-spark,.reduced-fx #home .hero-feature .hero-stage-actor{animation:none!important}
+
+/* Visual readback: prevent the old apocalypse arrow transform from shifting
+   the artwork contrast gradient, and remove legacy serif/shadow styles from
+   action labels and compact cards. The long tab pages use a continuous field. */
+body:has(#home:not([hidden])){background:#141c2c}
+#home{background:linear-gradient(180deg,transparent,#141c2c 720px)}
+#home .camp-mode-grid .apocalypse:before{content:none}
+#home .camp-mode-grid .apocalypse:after{inset:0;transform:none;text-shadow:none;background:linear-gradient(0deg,#201f35 0%,#201f35df 32%,#201f3557 68%,#201f3505 100%)}
+#home .camp-mode-grid .apocalypse>img{object-position:center 23%}
+#home .camp-mode-grid .apocalypse small{max-width:100%}
+#home .camp-cta strong,#home .camp-hero-roster .hero strong{font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif}
+#home .camp-header .player-medallion img{outline:none;box-shadow:0 0 0 2px #d9b77e24}
+#home .camp-hero-roster .hero:disabled,#home .camp-hero-roster .hero.locked{opacity:1;filter:none}
+#home .camp-hero-roster .hero.locked>img:first-child{filter:saturate(.45) brightness(.67)}
+#home .camp-hero-roster .hero.locked strong{color:#e2e5ec}
+#home .camp-hero-roster .hero.locked small{color:#c3ccdb}
+#home .camp-group-body .item:disabled,#home .forge-list .upgrade-item:disabled{opacity:1;filter:none;background:#253142;border-color:#899cb62c}
+#home .camp-group-body .item:disabled strong,#home .forge-list .upgrade-item:disabled>strong{color:#c5d0dd}
+#home .camp-group-body .item:disabled small,#home .forge-list .upgrade-item:disabled>small{color:#b0bfce}
+#home .camp-group-body .item:disabled .jewel-icon,#home .forge-list .upgrade-item:disabled>.jewel-icon{filter:saturate(.55) brightness(.8)}
+#home .camp-hero-roster .hero{min-height:0}
+#home .hero-feature-info .progress{margin:8px 0 6px}
+#home .camp-title h1{max-width:100%;overflow-wrap:anywhere}
+#home .camp-run-meta{gap:4px}
