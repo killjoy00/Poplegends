@@ -23,7 +23,7 @@ export function cue(event,power=1,meta={}){power=Math.max(1,Math.min(40,Number(p
  
  else if(event==="win"){sample("win",1,.38);sample("chime",1.1,.16,.22);sample("reward",1.2,.18,.40);}else sample(id,1,["boss","bomb","win","legend"].includes(event)?.48:.36);
  }
- if(settings.haptics&&["launch","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward","drop"].includes(event))void impact((["boss","win","legend","stage","row"].includes(event)||event==="drop"&&power>=15)?"HEAVY":(event==="pop"||event==="drop")&&power>=5?"MEDIUM":"LIGHT");
+ if(settings.haptics&&["launch","land","pop","crack","boss","win","draft","stage","goal","legend","row","gate","ward","drop"].includes(event))void impact((["boss","win","legend","stage","row"].includes(event)||event==="drop"&&power>=15)?"HEAVY":(event==="pop"||event==="drop")&&power>=3?"MEDIUM":"LIGHT");
 }
 export function chain(events=[]){if(!settings.sound)return;const kinds=new Set();for(const e of events.slice(0,18)){if(!["bomb","charge","magnet","prism"].includes(e.kind)||kinds.has(e.kind))continue;kinds.add(e.kind);const delay=Math.min(160,(e.depth||0)*32);if(delay)setTimeout(()=>{if(!document.hidden&&settings.sound)cue(e.kind);},delay);else cue(e.kind);}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx&&(settings.music||settings.sound))ctx.resume().catch(()=>{});});

@@ -21,7 +21,7 @@ test("four substantial streamed stages, four choices, then one guardian",()=>{
 });
 test("regular feeds use the exact preview and restart the feed clock",()=>{
  const s=E.start(12);s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:8":{r:0,c:8,color:"mint",type:"normal"}};s.current=s.next="rose";s.build={};s.mechanisms=[];s.encounterShots=s.feedAt-1;
- const preview=E.previewRows(s),remaining=s.feedRemaining;const result=E.shoot(s,180,90);assert.ok(result.matched>=3);assert.deepEqual(result.rowArrival.cells,preview);assert.equal(s.feedRemaining,remaining-1);assert.equal(E.expeditionProgress(s).shotsUntilFeed,8);assert.equal(result.rowArrival.ceilingAdvance,22);assert.equal(s.offset,22);
+ const preview=E.previewRows(s),remaining=s.feedRemaining;const result=E.shoot(s,180,90);assert.ok(result.matched>=3);assert.deepEqual(result.rowArrival.cells,preview);assert.equal(s.feedRemaining,remaining-1);assert.equal(E.expeditionProgress(s).shotsUntilFeed,8);assert.equal(result.rowArrival.ceilingAdvance,0);assert.equal(s.offset,0);assert.equal(s.board["0:0"].color,preview[0].color);assert.equal(E.center(0,0,s.offset).y,32);
 });
 test("seeded opening boards vary but all cells are attached and in bounds",()=>{
  for(let w=0;w<5;w++){const s=E.start(123,"expedition","ember",0,w),other=E.start(124,"expedition","ember",0,w);assert.notDeepEqual(s.board,other.board);assert.deepEqual(s,E.start(123,"expedition","ember",0,w));const q=Object.values(s.board).filter(b=>b.r===0).map(b=>[b.r,b.c]),seen=new Set();while(q.length){const [r,c]=q.pop(),id=E.key(r,c);if(seen.has(id)||!s.board[id])continue;seen.add(id);q.push(...E.neighbors(r,c));}assert.equal(seen.size,Object.keys(s.board).length);assert.ok(seen.size>=30);}
