@@ -22,7 +22,9 @@ function paint(board,r,c,palette,random){const options=[];for(const color of pal
 }
 export function openingBoard(seed,world,stage,palette,attempt=0){const plan=flowPlan(world,stage),random=rng(flowSeed(seed,world,stage,0x1a2b3c4d+attempt)),base=profiles[world]?.depth||profiles[0].depth,mirror=random()<.5,rotation=Math.floor(random()*9),depth=Array.from({length:9},(_,c)=>Math.min(plan.depth,Math.max(5,base[((mirror?8-c:c)+rotation)%9]+(stage>=3?1:0)-(random()<.18?1:0)-(stage===2&&Math.abs(c-3)<=1?1:0)-(stage===4&&[1,4,7].includes(c)?1:0))));
  const board={};for(let r=0;r<plan.depth;r++)for(let c=0;c<9-r%2;c++){if(r>=depth[c])continue;if(r>=5&&r<depth[c]-1&&c>0&&c<8-r%2&&random()<.12)continue;paint(board,r,c,palette,random);}
- // Dense upper layers provide redundant anchors, but low notches give bank lanes.
+ // Dense upper layers provide redundant anchors; discard any isolated tip
+ // created by a notch rather than starting with a floating bubble.
+ const attached=new Set(),q=Object.values(board).filter(b=>b.r===0);while(q.length){const b=q.pop(),k=key(b.r,b.c);if(attached.has(k))continue;attached.add(k);for(const [r,c] of ns(b.r,b.c)){const next=board[key(r,c)];if(next&&!attached.has(key(r,c)))q.push(next);}}for(const k of Object.keys(board))if(!attached.has(k))delete board[k];
  return board;
 }
 export function reserveRows(seed,world,stage,palette,opening){const plan=flowPlan(world,stage),random=rng(flowSeed(seed,world,stage,0x42d0f91a));let virtual=structuredClone(opening),reserve=[];for(let i=0;i<plan.batches;i++){const shifted={};for(const b of Object.values(virtual))shifted[key(b.r+2,b.c)]={...b,r:b.r+2};virtual=shifted;
