@@ -25,7 +25,7 @@ export function guardianIntent(s){
  const targets=[];while(pool.length&&targets.length<d.count+phase){
   targets.push(pos(pool.splice(d.order==="spread"&&targets.length%2?pool.length-1:0,1)[0]));
  }
- if(s.duelRules===2){const marked=(b.warningTargets||[]).filter(v=>s.board[key(v)]);if(b.countdown<=1&&marked.length)return {id:b.id,stage:b.stage,name,rule:"marked",threshold:1,counter:"Clear a marked bubble",due:true,targets:marked};return {id:b.id,stage:b.stage,name,rule:"clear",threshold:1,counter:"Clear bubbles",due:b.countdown<=1,targets};}return {id:b.id,stage:b.stage,name,rule,threshold,counter,due:b.countdown<=1,targets};
+ if(s.duelRules===2){const marked=(b.warningTargets||[]).filter(v=>s.board[key(v)]);if(b.countdown<=1&&marked.length)return {id:b.id,stage:b.stage,name,rule:"marked",threshold:1,counter:"Clear a marked bubble",due:true,targets:marked,attackTargets:targets};return {id:b.id,stage:b.stage,name,rule:"clear",threshold:1,counter:"Clear bubbles",due:b.countdown<=1,targets};}return {id:b.id,stage:b.stage,name,rule,threshold,counter,due:b.countdown<=1,targets};
 }
 const count=(r,k)=>Number.isFinite(r?.[k])?Math.max(0,r[k]):0;
 export function countersIntent(intent,r,streak=0){
