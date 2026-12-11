@@ -90,14 +90,16 @@ export function objectiveAfterShot(s,result){
  return event;
 }
 export function objectiveAfterCounter(s){const o=objectiveState(s);if(!o)return;if(s.boss.id==="forge")o.heat=Math.max(0,o.heat-1);if(s.boss.id==="dragon")o.active=(o.active+1)%3;}
-export function objectiveAttack(s,defaultTargets){
+// Passing the pre-shot coordinates limits a due attack to its announced surviving targets.
+export function objectiveAttack(s,announced=null){
  const o=objectiveState(s);if(!o)return null;
  const id=s.boss.id,phase=o.phase;
- const pool=ordered(cells(s).filter(b=>!b.goal&&b.type==="normal"));
+ const allowed=announced?new Set(announced.map(key)):null,eligible=b=>!allowed||allowed.has(key(b));
+ const pool=ordered(cells(s).filter(b=>!b.goal&&b.type==="normal"&&eligible(b)));
  const targetsIn=groups=>pool.filter(b=>groups.includes(band(b)));
  const spread=(groups,each)=>groups.flatMap(group=>targetsIn([group]).slice(0,each));
  switch(id){
-  case "thorn":{const targets=roles(s,"root"),perRoot=phase===2?2:1;return {kind:"grow",targets,count:targets.length*perRoot,perRoot,label:targets.length?"Root regrowth":"Roots severed · push only"};}
+  case "thorn":{const targets=roles(s,"root").filter(eligible),perRoot=phase===2?2:1;return {kind:"grow",targets,count:targets.length*perRoot,perRoot,label:targets.length?"Root regrowth":roles(s,"root").length?"Root snare · push only":"Roots severed · push only"};}
   case "forge":{const active=unique(roles(s,"vent").map(b=>b.guardBand)),hot=o.heat>=2,targets=spread(active,phase===2&&hot?2:1);return {kind:"coat",targets,type:"armor",extraPush:!!active.length,label:active.length?(hot?"Overheat":"Hammerfall")+" · armor "+targets.length:"Vents open · push only"};}
   case "roc":{const active=unique(roles(s,"pylon").map(b=>b.guardBand)),groups=phase===2?unique(active.flatMap(i=>[i,(i+1)%3])):active,targets=spread(groups,1);return {kind:"coat",targets,type:"charge",extraPush:!!active.length,label:active.length?"Lightning · charge "+targets.length:"Pylons severed · push only"};}
   case "dragon":{const groups=threatenedBands(s),targets=spread(groups,2);return {kind:"coat",targets,type:"ice",rotate:true,label:"Frost "+groups.map(i=>labels[i]).join(" + ")};}

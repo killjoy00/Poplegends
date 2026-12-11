@@ -22,7 +22,7 @@ test("all ten guardians initialize both phases deterministically with the origin
 test("Forge vents are physical goal nodes; removing one exposes its local furnace and cools heat",()=>{
  const s=bossRun("forge"),v=Object.values(s.board).find(b=>b.guardRole==="vent"),w=Object.values(s.board).find(b=>b.guardRole==="furnace"&&b.guardBand===v.guardBand);assert.ok(v&&w);assert.equal(v.goal,"seals");assert.equal(G.objectiveProtection(s,w,{},true),true);
  s.boss.objective.heat=3;delete s.board[E.key(v.r,v.c)];const r={removed:[v],wardDamage:1};G.objectiveAfterShot(s,r);assert.equal(G.objectiveProtection(s,w,{},true),false);assert.equal(s.boss.objective.heat,1);assert.match(r.guardianObjective.event,/vent/);
- const attack=G.objectiveAttack(s,[]);assert.ok(attack.targets.every(b=>Math.floor(b.c/3)!==v.guardBand));assert.equal(G.objectiveMarker(s,w).glyph,"O");
+ const attack=G.objectiveAttack(s);assert.ok(attack.targets.every(b=>Math.floor(b.c/3)!==v.guardBand));assert.equal(G.objectiveMarker(s,w).glyph,"O");
 });
 test("Manta real banked shot pierces a wind ward while the direct route cracks it",()=>{
  const s=small("manta");const ward=s.board["0:3"];assert.equal(ward.guardRole,"wind");const direct=E.trace(s,180,90);assert.equal(direct.banks,0);const predicted=E.inspectShot(s,direct);assert.ok(predicted.protected>0);
@@ -32,7 +32,7 @@ test("Manta real banked shot pierces a wind ward while the direct route cracks i
  const core=small("manta",2),b=core.board["0:3"],o=core.boss.objective;assert.equal(G.objectiveProtection(core,b,{banks:1,bankPoints:[{x:20}]},true),false);assert.equal(G.objectiveProtection(core,b,{banks:1,bankPoints:[{x:340}]},true),true);assert.equal(G.objectiveProtection(core,b,{banks:2,bankPoints:[{x:340}]},true),false);G.objectiveAfterShot(core,{removed:[],wardDamage:0});assert.equal(o.active,1);
 });
 test("root and pylon lanes are permanently disabled; shell cracking exposes linked weak jewels",()=>{
- for(const [id,role] of [["thorn","root"],["roc","pylon"]]){const s=bossRun(id),nodes=Object.values(s.board).filter(b=>b.guardRole===role);const before=G.objectiveAttack(s,[]);assert.ok(nodes.length>=2);for(const b of nodes)delete s.board[E.key(b.r,b.c)];G.objectiveAfterShot(s,{removed:nodes,wardDamage:nodes.length});const after=G.objectiveAttack(s,[]);assert.ok(before.targets.length>0);assert.equal(after.targets.length,0);assert.equal(s.boss.objective.disabled,nodes.length);}
+ for(const [id,role] of [["thorn","root"],["roc","pylon"]]){const s=bossRun(id),nodes=Object.values(s.board).filter(b=>b.guardRole===role);const before=G.objectiveAttack(s);assert.ok(nodes.length>=2);for(const b of nodes)delete s.board[E.key(b.r,b.c)];G.objectiveAfterShot(s,{removed:nodes,wardDamage:nodes.length});const after=G.objectiveAttack(s);assert.ok(before.targets.length>0);assert.equal(after.targets.length,0);assert.equal(s.boss.objective.disabled,nodes.length);}
  const s=bossRun("slime"),shell=Object.values(s.board).find(b=>b.guardRole==="shell"),weak=Object.values(s.board).find(b=>b.guardRole==="weak"&&b.guardBand===shell.guardBand);assert.ok(shell&&weak);shell.type="normal";G.objectiveAfterShot(s,{removed:[],wardDamage:0});assert.equal(G.objectiveProtection(s,weak,{},true),false);
 });
 test("frozen jewels refreeze at most once; directional, gear, mirror and color states advance deterministically",()=>{
@@ -55,15 +55,21 @@ test("all ten real shots expose the actual core, retain its state across resume 
 });
 test("lane attacks resolve through actual shots, and surviving roots or pylons determine their effects",()=>{
  for(const id of ["forge","dragon","roc","thorn"]){const s=bossRun(id);s.boss.countdown=1;const warn=Object.values(s.board).find(b=>b.type==="normal"&&!b.goal);assert.ok(warn);s.boss.warningRule="marked";s.boss.warningTargets=[{r:warn.r,c:warn.c}];
- const plan=G.objectiveAttack(s),before=s.boss.attacks;let resolved=null;
+ const plan=G.objectiveAttack(s),announced=new Set(plan.targets.map(b=>E.key(b.r,b.c))),before=s.boss.attacks;let resolved=null;
  for(const color of [...new Set([s.current,s.next,...E.COLORS])]){if(resolved)break;const base=structuredClone(s);base.current=color;for(let i=0;i<=64&&!resolved;i++){const a=-1.19+i*2.38/64,x=E.OX+Math.tan(a)*100,y=E.OY-100,t=E.trace(base,x,y);if(!t.slot||E.inspectShot(base,t).kind!=="setup")continue;const z=structuredClone(base),r=E.shoot(z,x,y);if(r.attack&&z.boss.attacks===before+1)resolved={z,r};}}
  assert.ok(resolved,id+" needs an actual legal setup permitting an attack");const {z,r}=resolved;assert.equal(z.boss.attacks,before+1);assert.ok(r.attack);
- if(id==="dragon"){const lanes=G.threatenedBands(s);assert.ok((r.attackCells||[]).filter(b=>b.type==="ice").every(b=>lanes.includes(Math.min(2,Math.floor(b.c/3)))));assert.notDeepEqual(G.threatenedBands(z),lanes);}
- if(id==="forge"){assert.ok((r.attackCells||[]).some(b=>b.type==="armor")||plan.targets.length===0);}
- if(id==="roc"){assert.ok((r.attackCells||[]).some(b=>b.type==="charge")||plan.targets.length===0);}
+ if(id==="dragon"){const lanes=G.threatenedBands(s);assert.ok((r.attackCells||[]).filter(b=>b.type==="ice").every(b=>lanes.includes(Math.min(2,Math.floor(b.c/3)))));assert.notDeepEqual(G.threatenedBands(z),lanes);assert.ok((r.attackCells||[]).every(b=>announced.has(E.key(b.r,b.c))));}
+ if(id==="forge"){assert.ok((r.attackCells||[]).some(b=>b.type==="armor")||plan.targets.length===0);assert.ok((r.attackCells||[]).every(b=>announced.has(E.key(b.r,b.c))));}
+ if(id==="roc"){assert.ok((r.attackCells||[]).some(b=>b.type==="charge")||plan.targets.length===0);assert.ok((r.attackCells||[]).every(b=>announced.has(E.key(b.r,b.c))));}
  if(id==="thorn"){assert.ok((r.attackCells||[]).every(b=>b.type==="normal"));}
  }
 });
 test("thawing and opening a shell count as progress, never only as a stall",()=>{
  for(const id of ["slime","snow"]){const s=small(id);s.boss.pressure=2;s.boss.countdown=4;const hit=s.board["0:3"];assert.ok(hit);if(id==="slime"){hit.guardRole="shell";hit.type="armor";}const r=E.shoot(s,180,90);assert.ok(r.cracked>0,id);assert.equal(r.guardianObjective?.progress,true,id);assert.equal(s.boss.pressure,0,id);assert.equal(r.guardianSurge,undefined,id);}
+});
+
+test("announced objective attacks cannot retarget when a marked cell or its vent is removed",()=>{
+ const s=bossRun("forge"),plan=G.objectiveAttack(s),v=Object.values(s.board).find(b=>b.guardRole==="vent"),announced=plan.targets.map(({r,c})=>({r,c}));assert.ok(plan.targets.length>=2);
+ const chosen=plan.targets.find(b=>Math.floor(b.c/3)===v.guardBand);assert.ok(chosen);delete s.board[E.key(chosen.r,chosen.c)];delete s.board[E.key(v.r,v.c)];s.boss.objective.heat=3;
+ const resolved=G.objectiveAttack(s,announced);assert.ok(resolved.targets.every(b=>announced.some(a=>a.r===b.r&&a.c===b.c)));assert.ok(resolved.targets.every(b=>Math.floor(b.c/3)!==v.guardBand));assert.ok(!resolved.targets.some(b=>b.r===chosen.r&&b.c===chosen.c));
 });

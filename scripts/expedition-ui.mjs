@@ -20,6 +20,13 @@ async function open(page,fixture){
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
 
+  if(fixture.objective){
+   const id=fixture.objective,world=E.guardians.findIndex(g=>g.some(b=>b.id===id));profile.world=world;profile.unlockedWorld=4;profile.colorSymbols=true;
+   let run=null;for(let i=1;i<=128;i++){const seed=(Math.imul(i,0x9e3779b1)+world*7919)>>>0,d=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:4});d.wave=4;d.phase="draft";d.offers=["focus"];E.choose(d,"focus");if(d.boss.id===id){run=d;break;}}
+   if(!run)throw Error("guardian fixture missing "+id);
+   if(fixture.finish){run.board={"0:3":{r:0,c:3,color:"rose",type:"seal",goal:"seals"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:5":{r:0,c:5,color:"rose",type:"seal",goal:"seals"}};run.goal={kind:"seals",target:2,done:0};run.current=run.next="rose";run.build={shell:1};run.mechanisms=[];run.offset=0;run.shots=0;run.boss.countdown=4;delete run.boss.objective;E.setupGuardianObjectives(run);}
+   return JSON.stringify({...old,profile,run});
+  }
   if(fixture.duel){profile.hero="lumi";profile.signatureHeroes=["lumi"];const d=E.start(1,"expedition","lumi",0,2,{flowRules:1,formationRules:2,duelRules:fixture.specialist?3:fixture.marked?2:true,signatureUnlocked:true});
    d.wave=4;d.phase="draft";d.offers=["focus"];if(!E.choose(d,"focus"))throw Error("duel fixture draft");
    d.boss={...d.boss,...E.guardians.flat().find(g=>g.id===(fixture.specialist||'forge')),stage:fixture.stage||1,phase:fixture.stage||1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
@@ -162,6 +169,19 @@ try{
   await input(page,shot,true);await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);
   await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
   const after=(await saved(page)).run;assert.equal(after.last.counter?.rule,shot.rule);assert.equal(after.last.banks,shot.banks);assert.deepEqual(after.last.projectiles[0].slot,shot.slot);assert.equal(after.boss.attacks,0);await capture(page,"specialist-"+id+"-success-"+viewport.width);await page.close();
+ }
+ // All ten generated boards must display their actual objective and non-color-only symbols.
+ for(const id of ["thorn","slime","snow","dragon","forge","golem","manta","roc","mirror","sorcerer"]){
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:id});
+  const run=(await saved(page)).run,view=await page.evaluate(async()=>{const G=await import("/guardian-objectives.mjs");return G.objectiveView(JSON.parse(localStorage.getItem("pop-save-v3")).run);});
+  assert.equal(run.duelRules,4);assert.equal(run.boss.id,id);assert.equal(await page.locator("#bossObjective").innerText(),view.summary);await page.waitForFunction(()=>Number(document.getElementById("canvas").dataset.guardianMarkers)>0);await assertReachable(page,page.locator("#bossObjective"));await capture(page,"objective-"+id+"-390");await page.close();
+ }
+ // Real touches expose the core; confirm phase-specific objective state and compact HUD.
+ for(const viewport of [{width:320,height:568},{width:390,height:844}])for(const id of ["forge","manta"]){
+  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:id,finish:true});const before=(await saved(page)).run;
+  await assertReachable(page,page.locator("#bossObjective"));await input(page,{x:180,y:90},true);await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.boss.stage===2);
+  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");const after=(await saved(page)).run;assert.equal(after.totalShots,before.totalShots+1);assert.equal(after.boss.objective.phase,2);assert.equal(after.last.coreExposed,true);
+  await page.waitForFunction(()=>Number(document.getElementById("canvas").dataset.guardianMarkers)>0);await assertReachable(page,page.locator("#bossObjective"));await capture(page,"objective-"+id+"-core-"+viewport.width);await page.close();
  }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.waitForTimeout(1200);await capture(intro,"legend-guardian-presence");await intro.close();
  const gallery=await browser.newPage({viewport:{width:850,height:960}});gallery.on("pageerror",e=>errors.push(e.message));await gallery.goto(url);await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs");if(!await G.preloadGuardianPaintings())throw Error("painted guardian assets missing");document.body.innerHTML="";document.body.style.cssText="margin:0;padding:0;background:#15152c;display:block";const canvas=document.createElement("canvas");canvas.width=820;canvas.height=920;canvas.style.cssText="display:block;max-width:100%;height:auto;margin:auto";document.body.append(canvas);const c=canvas.getContext("2d");c.fillStyle="#15152c";c.fillRect(0,0,820,920);G.paintedGuardianIds.forEach((id,i)=>{const x=110+(i%4)*200,y=126+Math.floor(i/4)*280;if(G.paintGuardianPainting(c,id,{name:"guardianAttack",progress:.42},800,{x,y,radius:95,phase:2,remaining:4,total:9})!=="articulated")throw Error("unexpected guardian fallback "+id);c.textAlign="center";c.fillStyle="#ffe8b4";c.font="700 18px system-ui";c.fillText(id,x,y+115);});});await capture(gallery,"painted-guardian-gallery");
