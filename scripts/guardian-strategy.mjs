@@ -11,10 +11,10 @@ const profiles=[
 ];
 const heroes=["ember","lumi","volt","pip","moss","nyx","tansy","rook"];
 const ids=E.guardians.flat().map(v=>v.id),policies=["match","tactical","novice","poor"];
-function entry(id,profile,ordinal){
+function entry(id,profile,ordinal,formation=false){
  const w=E.guardians.findIndex(a=>a.some(v=>v.id===id)),hero=heroes[(ids.indexOf(id)+ordinal*3)%heroes.length];
  for(let i=1;i<=128;i++){
-  const seed=(Math.imul(i+ordinal*128,0x9e3779b1)+w*7919)>>>0,s=E.start(seed,"expedition",hero,0,w,{...profile,flowRules:1,formationRules:2,duelRules:4});
+  const seed=(Math.imul(i+ordinal*128,0x9e3779b1)+w*7919)>>>0,s=E.start(seed,"expedition",hero,0,w,{...profile,flowRules:1,formationRules:2,duelRules:4,guardianFormationRules:formation?1:0});
   s.wave=4;s.phase="draft";s.offers=["focus"];if(!E.choose(s,"focus")){s.offers=["bank"];if(!E.choose(s,"bank"))throw Error("cannot generate entry");}
   if(s.boss.id===id)return {s,seed,hero};
  }
@@ -79,6 +79,7 @@ export function runGuardianStudy({profileCount=3}={}){
   const a=rows.filter(v=>v.profile===profile.id&&v.policy===policy&&v.rule===rule),p=a.flatMap(v=>v.phases);
   sums.push({profile:profile.id,policy,rule,n:a.length,wins:a.filter(v=>v.result==="won").length,losses:a.filter(v=>v.result==="lost").length,capped:a.filter(v=>!["won","lost"].includes(v.result)).length,...Object.fromEntries(["shots","attacks","counters","surges","wards","objectiveProgress","specials","tradeoffs","stallCounters"].map(k=>[k,p.reduce((n,v)=>n+v[k],0)])),meanPeakOffset:p.reduce((n,v)=>n+v.peakOffset,0)/p.length});
  }
- return {entryKind:"generated stage-five fixtures; not full expeditions",sampling:"32 angular intervals, route-aware; actual cloned shortlist shots",rows,sums};
+ const golemFormation=[];for(const [ordinal,profile] of profiles.slice(0,profileCount).entries())for(const formation of [false,true]){const {s,seed,hero}=entry("golem",profile,ordinal,formation);for(const policy of policies)golemFormation.push({id:"golem",profile:profile.id,seed,hero,policy,formation,...play(s,1,policy)});}
+ return {entryKind:"generated stage-five fixtures; not full expeditions",sampling:"32 angular intervals, route-aware; actual cloned shortlist shots",rows,sums,golemFormation};
 }
 if(typeof process!=="undefined"&&process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)console.log(JSON.stringify(runGuardianStudy({profileCount:Math.min(3,Math.max(1,Number(process.argv[2])||3))}),null,2));
