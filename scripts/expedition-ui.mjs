@@ -20,11 +20,11 @@ async function open(page,fixture){
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
 
-  if(fixture.duel){profile.hero="lumi";profile.signatureHeroes=["lumi"];const d=E.start(1,"expedition","lumi",0,2,{flowRules:1,formationRules:2,duelRules:fixture.marked?2:true,signatureUnlocked:true});
+  if(fixture.duel){profile.hero="lumi";profile.signatureHeroes=["lumi"];const d=E.start(1,"expedition","lumi",0,2,{flowRules:1,formationRules:2,duelRules:fixture.specialist?3:fixture.marked?2:true,signatureUnlocked:true});
    d.wave=4;d.phase="draft";d.offers=["focus"];if(!E.choose(d,"focus"))throw Error("duel fixture draft");
-   d.boss={...d.boss,...E.guardians[2][0],stage:1,phase:1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
+   d.boss={...d.boss,...E.guardians.flat().find(g=>g.id===(fixture.specialist||'forge')),stage:fixture.stage||1,phase:fixture.stage||1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
    d.board={"0:3":{r:0,c:3,color:"rose",type:"normal",chunk:2},"0:4":{r:0,c:4,color:"rose",type:"normal",chunk:2},"0:8":{r:0,c:8,color:"gold",type:"seal",goal:"seals",chunk:3}};
-   if(fixture.marked)d.boss.warningTargets=[{r:0,c:3}];d.current=d.next=fixture.miss?"mint":"rose";d.build={};d.mechanisms=[];d.goal={kind:"seals",target:1,done:0};d.offset=0;d.shots=2;d.streak=0;d.energy=0;
+   if(fixture.marked)d.boss.warningTargets=[{r:0,c:3}];d.current=d.next=fixture.miss?"mint":"rose";d.build={};d.mechanisms=[];d.goal={kind:"seals",target:1,done:0};d.offset=0;d.shots=2;d.streak=0;d.energy=0;if(fixture.specialist){profile.colorSymbols=true;E.prepareDuelWarning(d);}
    return JSON.stringify({...old,profile,run:d});
   }
   const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules});
@@ -152,6 +152,16 @@ try{
   await page.locator("#gameSettings").click();assert.equal(await page.locator("#choices>button").first().innerText(),"Return to game");await page.getByRole("button",{name:"Return to game",exact:true}).click();
   await page.locator("#inspect").click();assert.equal(await page.locator("#modalTitle").innerText(),"Powers & relics");await page.getByRole("button",{name:"Return to game",exact:true}).click();await page.close();
   const miss=await browser.newPage({viewport,isMobile:true,hasTouch:true});miss.on("pageerror",e=>errors.push(e.message));await open(miss,{duel:true,marked:true,miss:true});await input(miss,{x:180,y:90},true);await miss.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);const m=(await saved(miss)).run;assert.equal(m.boss.attacks,1);assert.ok(m.offset>=37);assert.equal(m.last.counter,undefined);await capture(miss,"marked-attack-"+viewport.width);await miss.close();
+ }
+ // Specialist counterplay, real phone touch paths and saved result evidence.
+ for(const viewport of [{width:390,height:844},{width:320,height:568}])for(const id of ["forge","manta"]){
+  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{duel:true,specialist:id,stage:id==="manta"?2:1});
+  assert.equal(await page.locator("#boss").getAttribute("data-duel"),"3");assert.match(await page.locator("#bossAttack").innerText(),id==="forge"?/Direct-match the marked vent/:/Bank to clear|bank to clear/);
+  const shot=await page.evaluate(async()=>{const E=await import("/engine.mjs"),D=await import("/duels.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run,intent=D.guardianIntent(s);for(let i=0;i<=48;i++){const theta=-1.19+2.38*i/48,x=E.OX+Math.tan(theta)*55,y=E.OY-55,z=structuredClone(s),r=E.shoot(z,x,y);if(r.counter?.rule===intent.rule)return {x,y,banks:r.banks,rule:r.counter.rule,slot:r.projectiles[0].slot};}return null;});
+  assert.ok(shot,id+" must have an executable signature counter");await assertReachable(page,page.locator("#bossAttack"));await capture(page,"specialist-"+id+"-ready-"+viewport.width);
+  await input(page,shot,true);await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);
+  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
+  const after=(await saved(page)).run;assert.equal(after.last.counter?.rule,shot.rule);assert.equal(after.last.banks,shot.banks);assert.deepEqual(after.last.projectiles[0].slot,shot.slot);assert.equal(after.boss.attacks,0);await capture(page,"specialist-"+id+"-success-"+viewport.width);await page.close();
  }
  const intro=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});intro.on("pageerror",e=>errors.push(e.message));await open(intro,{seed:1009,boss:true,motion:true});await intro.waitForTimeout(320);await capture(intro,"expedition-guardian-intro-fixture");await intro.waitForTimeout(1200);await capture(intro,"legend-guardian-presence");await intro.close();
  const gallery=await browser.newPage({viewport:{width:850,height:960}});gallery.on("pageerror",e=>errors.push(e.message));await gallery.goto(url);await gallery.evaluate(async()=>{const G=await import("/art/guardian-paintings.mjs");if(!await G.preloadGuardianPaintings())throw Error("painted guardian assets missing");document.body.innerHTML="";document.body.style.cssText="margin:0;padding:0;background:#15152c;display:block";const canvas=document.createElement("canvas");canvas.width=820;canvas.height=920;canvas.style.cssText="display:block;max-width:100%;height:auto;margin:auto";document.body.append(canvas);const c=canvas.getContext("2d");c.fillStyle="#15152c";c.fillRect(0,0,820,920);G.paintedGuardianIds.forEach((id,i)=>{const x=110+(i%4)*200,y=126+Math.floor(i/4)*280;if(G.paintGuardianPainting(c,id,{name:"guardianAttack",progress:.42},800,{x,y,radius:95,phase:2,remaining:4,total:9})!=="articulated")throw Error("unexpected guardian fallback "+id);c.textAlign="center";c.fillStyle="#ffe8b4";c.font="700 18px system-ui";c.fillText(id,x,y+115);});});await capture(gallery,"painted-guardian-gallery");

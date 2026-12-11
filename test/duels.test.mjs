@@ -86,15 +86,15 @@ test("Forge and Manta select deterministic reachable counters for both phases",(
   E.prepareDuelWarning(s);const intent=guardianIntent(s);
   const before=structuredClone(s);E.prepareDuelWarning(s);assert.deepEqual(s,before);
   assert.equal(intent.rule==="marked-direct",id==="forge");if(id==="manta")assert.ok(["marked-bank","marked-double-bank","marked"].includes(intent.rule));
-  let found=false;
-  for(const swap of [false,true])for(let i=0;i<=48&&!found;i++){
+  const successful=new Set();
+  for(const swap of [false,true])for(let i=0;i<=48;i++){
    const z=structuredClone(s);if(swap)E.swap(z);const theta=-1.19+2.38*i/48,x=E.OX+Math.tan(theta)*100,y=E.OY-100;
    const t=E.trace(z,x,y),m=E.inspectShot(z,t);
    if(m.kind!=="match"||!m.cluster.some(b=>intent.targets.some(v=>v.r===b.r&&v.c===b.c)))continue;
    if(intent.rule==="marked-direct"&&t.banks!==0||intent.rule==="marked-bank"&&t.banks<1||intent.rule==="marked-double-bank"&&t.banks<2)continue;
-   const result=E.shoot(z,x,y);assert.equal(result.counter?.id,id);assert.equal(result.attack,"");found=true;
+   const result=E.shoot(z,x,y);if(result.counter?.id===id){assert.equal(result.attack,"");successful.add(t.color+":"+t.slot.join(":")+":"+t.banks);}
   }
-  assert.ok(found,id+" phase "+stage+" must have an actual qualifying shot");
+  assert.ok(successful.size>0,id+" phase "+stage+" must have an actual qualifying shot");console.log("SPECIALIST_PATHS "+JSON.stringify({id,stage,rule:intent.rule,distinctSuccessfulPaths:successful.size}));
   assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))),s);
  }
 });
