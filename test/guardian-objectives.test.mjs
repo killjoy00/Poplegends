@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
 import * as G from "../public/guardian-objectives.mjs";
 import * as P from "../public/profile.mjs";
-const ids=E.guardians.flat().map(g=>g.id);
+const ids=E.guardians.flat().map(g=>g.id),fixtureSeeds=new Map();
 function bossRun(id,rules=4){
- const world=E.guardians.findIndex(a=>a.some(g=>g.id===id));for(let seed=1;seed<128;seed++){const s=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:rules});s.wave=4;s.phase="draft";s.offers=["focus"];E.choose(s,"focus");if(s.boss.id===id)return s;}throw Error("seed missing "+id);
+ const world=E.guardians.findIndex(a=>a.some(g=>g.id===id));
+ const create=(seed,version)=>{const s=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:version});s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));return s;};
+ if(!fixtureSeeds.has(id)){for(let i=1;i<=128;i++){const seed=(Math.imul(i,0x9e3779b1)+world*7919)>>>0;if(create(seed,3).boss.id===id){fixtureSeeds.set(id,seed);break;}}}
+ assert.ok(fixtureSeeds.has(id),"seed missing "+id);const s=create(fixtureSeeds.get(id),rules);assert.equal(s.boss.id,id);return s;
 }
 function small(id,stage=1){
  const s=bossRun(id,3);s.duelRules=4;s.boss.stage=stage;s.boss.phase=stage;s.boss.countdown=4;s.boss.warningTargets=null;
@@ -35,9 +38,32 @@ test("root and pylon lanes are permanently disabled; shell cracking exposes link
 test("frozen jewels refreeze at most once; directional, gear, mirror and color states advance deterministically",()=>{
  const s=bossRun("snow"),b=Object.values(s.board).find(b=>b.guardRole==="ice");b.type="normal";G.objectiveAfterShot(s,{removed:[]});s.totalShots+=2;G.objectiveAfterShot(s,{removed:[]});assert.equal(b.type,"ice");b.type="normal";s.totalShots+=3;G.objectiveAfterShot(s,{removed:[]});assert.equal(b.type,"normal");assert.equal(b.guardRefrozen,true);
  const dragon=bossRun("dragon");assert.deepEqual(G.threatenedBands(dragon),[0]);G.objectiveAfterCounter(dragon);assert.deepEqual(G.threatenedBands(dragon),[1]);
- for(const id of ["golem","mirror","sorcerer"]){const z=bossRun(id),o=z.boss.objective,b=Object.values(z.board).find(v=>v.goal==="seals");const prior=o.active;G.objectiveAfterShot(z,{removed:[b],matched:3,wardDamage:1});assert.notEqual(o.active,prior,id);}
+ for(const id of ["golem","mirror","sorcerer"]){const z=bossRun(id),o=z.boss.objective,b=Object.values(z.board).find(v=>v.goal==="seals");const prior=o.active;delete z.board[E.key(b.r,b.c)];G.objectiveAfterShot(z,{removed:[b],matched:3,wardDamage:1});assert.notEqual(o.active,prior,id);}
 });
 test("version four remains opt-in, credits real counter receipts and never enters standardized modes",()=>{
  for(const mode of ["daily","daily-modifier","intro"])assert.deepEqual(E.start(71,mode,"ember",0,0,{duelRules:4}),E.start(71,mode));
  const s=bossRun("forge"),p=P.normalize();s.phase="lost";s.duelCounters=3;assert.ok(P.settle(p,s));assert.equal(P.settle(p,s),null);assert.equal(p.heroStats.ember.counters,3);
+});
+
+function finishingBoard(s){
+ s.board={"0:3":{r:0,c:3,color:"rose",type:"seal",goal:"seals"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:5":{r:0,c:5,color:"rose",type:"seal",goal:"seals"}};
+ s.goal={kind:"seals",target:2,done:0};s.current=s.next="rose";s.build={shell:1};s.mechanisms=[];s.offset=0;s.shots=0;s.streak=0;s.boss.countdown=4;s.boss.warningTargets=null;delete s.boss.objective;E.setupGuardianObjectives(s);
+}
+test("all ten real shots expose the actual core, retain its state across resume and defeat exactly once",()=>{
+ for(const id of ids){let s=bossRun(id);finishingBoard(s);const first=E.shoot(s,180,90);assert.equal(first.wardDamage,2,id);assert.equal(first.stageCleared,1,id);assert.equal(first.coreExposed,true,id);assert.equal(s.boss.stage,2,id);assert.equal(G.objectiveState(s).phase,2,id);assert.equal(s.goal.done,0,id);assert.ok(s.goal.target>0,id);assert.equal(Object.values(s.board).filter(b=>b.goal==="seals").length,s.goal.target,id);assert.equal(s.bossWins,0,id);
+ const snap=JSON.parse(JSON.stringify(s));s=E.migrate(snap);assert.deepEqual(s,snap);finishingBoard(s);const last=E.shoot(s,180,90);assert.equal(last.bossDefeated,true,id);assert.equal(s.phase,"won",id);assert.equal(s.bossWins,1,id);assert.equal(E.shoot(s,180,90),null,id);}
+});
+test("lane attacks resolve through actual shots, and surviving roots or pylons determine their effects",()=>{
+ for(const id of ["forge","dragon","roc","thorn"]){const s=bossRun(id);s.boss.countdown=1;const warn=Object.values(s.board).find(b=>b.type==="normal"&&!b.goal);assert.ok(warn);s.boss.warningRule="marked";s.boss.warningTargets=[{r:warn.r,c:warn.c}];
+ const plan=G.objectiveAttack(s),before=s.boss.attacks;let resolved=null;
+ for(const color of [...new Set([s.current,s.next,...E.COLORS])]){if(resolved)break;const base=structuredClone(s);base.current=color;for(let i=0;i<=64&&!resolved;i++){const a=-1.19+i*2.38/64,x=E.OX+Math.tan(a)*100,y=E.OY-100,t=E.trace(base,x,y);if(!t.slot||E.inspectShot(base,t).kind!=="setup")continue;const z=structuredClone(base),r=E.shoot(z,x,y);if(r.attack&&z.boss.attacks===before+1)resolved={z,r};}}
+ assert.ok(resolved,id+" needs an actual legal setup permitting an attack");const {z,r}=resolved;assert.equal(z.boss.attacks,before+1);assert.ok(r.attack);
+ if(id==="dragon"){const lanes=G.threatenedBands(s);assert.ok((r.attackCells||[]).filter(b=>b.type==="ice").every(b=>lanes.includes(Math.min(2,Math.floor(b.c/3)))));assert.notDeepEqual(G.threatenedBands(z),lanes);}
+ if(id==="forge"){assert.ok((r.attackCells||[]).some(b=>b.type==="armor")||plan.targets.length===0);}
+ if(id==="roc"){assert.ok((r.attackCells||[]).some(b=>b.type==="charge")||plan.targets.length===0);}
+ if(id==="thorn"){assert.ok((r.attackCells||[]).every(b=>b.type==="normal"));}
+ }
+});
+test("thawing and opening a shell count as progress, never only as a stall",()=>{
+ for(const id of ["slime","snow"]){const s=small(id);s.boss.pressure=2;s.boss.countdown=4;const hit=s.board["0:3"];assert.ok(hit);if(id==="slime"){hit.guardRole="shell";hit.type="armor";}const r=E.shoot(s,180,90);assert.ok(r.cracked>0,id);assert.equal(r.guardianObjective?.progress,true,id);assert.equal(s.boss.pressure,0,id);assert.equal(r.guardianSurge,undefined,id);}
 });

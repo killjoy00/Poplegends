@@ -7,6 +7,7 @@ const half=b=>b.c<4?0:1;
 const ordered=a=>a.slice().sort((x,y)=>y.r-x.r||x.c-y.c);
 const cells=s=>Object.values(s.board||{});
 const wards=s=>cells(s).filter(b=>b.goal==="seals");
+const armored=b=>["seal","armor","ice","chain"].includes(b.type);
 const roles=(s,role)=>wards(s).filter(b=>b.guardRole===role);
 const labels=["left","center","right"];
 const sides=["left","right"];
@@ -14,11 +15,11 @@ const unique=a=>[...new Set(a)];
 const next=(list,current)=>list.length?list.find(v=>v>current)??list[0]:current;
 const textColor=c=>({rose:"Rose",gold:"Gold",mint:"Mint",sky:"Sky",violet:"Violet"})[c]||"Color";
 export const guardianObjectives=Object.freeze({
- thorn:{title:"Root anchors",phases:["Sever roots to stop local regrowth.","Sever deeper roots; surviving roots sprout twice."],glyph:"R"},
+ thorn:{title:"Root anchors",phases:["Break R roots to stop local regrowth.","Break R roots; surviving roots sprout twice."],glyph:"R"},
  slime:{title:"Layered armor",phases:["Crack shell jewels to expose their group.","Break layered shells; cracked shells expose weak jewels."],glyph:"A"},
  snow:{title:"Frozen prison",phases:["Thaw ice jewels, then pop them within two shots.","Thaw ice jewels, then pop them on the next shot."],glyph:"I"},
  dragon:{title:"Frost sweep",phases:["Watch the marked frost lane; other wards are exposed.","Two lanes freeze in a rotating sweep."],glyph:"F"},
- forge:{title:"Cooling vents",phases:["Pop vents to expose furnace wards and cool the forge.","Open core vents before heat builds and coats the board."],glyph:"V"},
+ forge:{title:"Cooling vents",phases:["Pop V vents to expose furnace wards.","Open V vents; high heat armors linked lanes."],glyph:"V"},
  golem:{title:"Linked gears",phases:["Break the lit gear group to open the next group.","The open gear group changes after each shot."],glyph:"G"},
  manta:{title:"Wind shields",phases:["Bank shots pierce wind shields; direct hits crack them.","Bank from the lit wall or double-bank to pierce shields."],glyph:"W"},
  roc:{title:"Lightning pylons",phases:["Break pylons to disable their lightning lanes.","Cut linked pylons before they charge adjacent lanes."],glyph:"P"},
@@ -27,7 +28,7 @@ export const guardianObjectives=Object.freeze({
 });
 export function objectiveActive(s){return s?.duelRules===4&&s.mode==="expedition"&&!s.campaign&&s.boss?.chunked&&!!guardianObjectives[s.boss.id];}
 export function objectiveState(s){return objectiveActive(s)&&s.boss.objective?.phase===s.boss.stage?s.boss.objective:null;}
-function resetRole(b,role,group){b.guardRole=role;b.guardBand=group;delete b.guardThawUntil;delete b.guardRefrozen;}
+function resetRole(b,role,group){b.guardRole=role;b.guardBand=group;delete b.guardThawUntil;delete b.guardRefrozen;delete b.guardSecondThaw;}
 // Convert one existing ward per band to a reachable-looking, low normal node.
 // This redistributes the existing objective count, never adds an objective.
 function designateNode(s,group,role,type,neighbors){
@@ -77,15 +78,15 @@ export function objectiveAfterShot(s,result){
  const o=objectiveState(s);if(!o)return null;
  const id=s.boss.id,phase=o.phase,removed=result.removed||[],broken=removed.filter(b=>b.goal==="seals"&&b.guardRole);
  const gone=role=>broken.filter(b=>b.guardRole===role);
- let event=null;
- if(id==="forge"){const n=gone("vent").length;if(n){o.heat=Math.max(0,o.heat-2*n);o.disabled+=n;event=n+" cooling vent"+(n===1?"":"s")+" opened";}else if(!result.wardDamage)o.heat=Math.min(3,o.heat+1);}
- if(id==="thorn"||id==="roc"){const role=id==="thorn"?"root":"pylon",n=gone(role).length;if(n){o.disabled+=n;event=n+(id==="thorn"?" root anchor":" lightning pylon")+(n===1?" severed":"s severed");}}
- if(id==="slime"){for(const group of unique([...gone("shell").map(b=>b.guardBand),...wards(s).filter(b=>b.guardRole==="shell"&&b.type!==(phase===2?"chain":"armor")).map(b=>b.guardBand)])){if(!o.opened.includes(group)){o.opened.push(group);event="Shell cracked · weak jewels exposed";}}}
- if(id==="snow"){for(const b of roles(s,"ice")){if(b.type==="ice")continue;if(!b.guardThawUntil){b.guardThawUntil=s.totalShots+(phase===2?1:2);event="Ice thawed · finish the match";}else if(s.totalShots>=b.guardThawUntil&&!b.guardRefrozen){b.type="ice";b.guardRefrozen=true;event="Ice refroze · next thaw stays open";}}}
+ let event=null,progress=false;
+ if(id==="forge"){const n=gone("vent").length;if(n){o.heat=Math.max(0,o.heat-2*n);o.disabled+=n;event=n+" cooling vent"+(n===1?"":"s")+" opened";progress=true;}else if(phase===2||!result.wardDamage)o.heat=Math.min(3,o.heat+1);if(!roles(s,"vent").length)o.heat=0;}
+ if(id==="thorn"||id==="roc"){const role=id==="thorn"?"root":"pylon",n=gone(role).length;if(n){o.disabled+=n;progress=true;event=n+(id==="thorn"?" root anchor":" lightning pylon")+(n===1?" severed":"s severed");}}
+ if(id==="slime"){for(const group of unique([...gone("shell").map(b=>b.guardBand),...wards(s).filter(b=>b.guardRole==="shell"&&b.type!==(phase===2?"chain":"armor")).map(b=>b.guardBand)])){if(!o.opened.includes(group)){o.opened.push(group);progress=true;event="Shell cracked · weak jewels exposed";}}}
+ if(id==="snow"){for(const b of roles(s,"ice")){if(b.type==="ice")continue;if(b.guardRefrozen&&!b.guardSecondThaw){b.guardSecondThaw=true;progress=true;event="Ice thawed · stays open";}else if(!b.guardThawUntil){b.guardThawUntil=s.totalShots+(phase===2?1:2);progress=true;event="Ice thawed · finish the match";}else if(s.totalShots>=b.guardThawUntil&&!b.guardRefrozen){b.type="ice";b.guardRefrozen=true;if(!progress)event="Ice refroze · next thaw stays open";}}}
  if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
  if(id==="sorcerer"){const available=unique(wards(s).map(b=>o.palette.indexOf(b.color)).filter(i=>i>=0)).sort((a,b)=>a-b);if(available.length&&(phase===2||broken.length||!available.includes(o.active)))o.active=next(available,o.active);}
  if(id==="manta"&&phase===2)o.active=1-o.active;
- if(event)result.guardianObjective={id,event};
+ if(event)result.guardianObjective={id,event,progress};
  return event;
 }
 export function objectiveAfterCounter(s){const o=objectiveState(s);if(!o)return;if(s.boss.id==="forge")o.heat=Math.max(0,o.heat-1);if(s.boss.id==="dragon")o.active=(o.active+1)%3;}
@@ -94,11 +95,12 @@ export function objectiveAttack(s,defaultTargets){
  const id=s.boss.id,phase=o.phase;
  const pool=ordered(cells(s).filter(b=>!b.goal&&b.type==="normal"));
  const targetsIn=groups=>pool.filter(b=>groups.includes(band(b)));
+ const spread=(groups,each)=>groups.flatMap(group=>targetsIn([group]).slice(0,each));
  switch(id){
-  case "thorn":return {kind:"grow",targets:roles(s,"root"),count:roles(s,"root").length*(phase===2?2:1)};
-  case "forge":{const active=unique(roles(s,"vent").map(b=>b.guardBand)),targets=targetsIn(active).slice(0,Math.min(4,active.length+(o.heat>=2?1:0)));return {kind:"coat",targets,type:"armor",relief:active.length?0:10};}
-  case "roc":{const active=unique(roles(s,"pylon").map(b=>b.guardBand)),groups=phase===2?unique(active.flatMap(i=>[i,(i+1)%3])):active;return {kind:"coat",targets:targetsIn(groups).slice(0,Math.min(4,active.length*(phase===2?2:1))),type:"charge",relief:active.length?0:10};}
-  case "dragon":return {kind:"coat",targets:targetsIn(threatenedBands(s)).slice(0,phase===2?4:2),type:"ice",rotate:true};
+  case "thorn":{const targets=roles(s,"root"),perRoot=phase===2?2:1;return {kind:"grow",targets,count:targets.length*perRoot,perRoot,label:targets.length?"Root regrowth":"Roots severed · push only"};}
+  case "forge":{const active=unique(roles(s,"vent").map(b=>b.guardBand)),hot=o.heat>=2,targets=spread(active,phase===2&&hot?2:1);return {kind:"coat",targets,type:"armor",extraPush:!!active.length,label:active.length?(hot?"Overheat":"Hammerfall")+" · armor "+targets.length:"Vents open · push only"};}
+  case "roc":{const active=unique(roles(s,"pylon").map(b=>b.guardBand)),groups=phase===2?unique(active.flatMap(i=>[i,(i+1)%3])):active,targets=spread(groups,1);return {kind:"coat",targets,type:"charge",extraPush:!!active.length,label:active.length?"Lightning · charge "+targets.length:"Pylons severed · push only"};}
+  case "dragon":{const groups=threatenedBands(s),targets=spread(groups,2);return {kind:"coat",targets,type:"ice",rotate:true,label:"Frost "+groups.map(i=>labels[i]).join(" + ")};}
   default:return null;
  }
 }
@@ -106,15 +108,15 @@ export function objectiveMarker(s,b){const o=objectiveState(s);if(!o||!b.guardRo
  case "vent":return {glyph:"V",open:true};
  case "root":return {glyph:"R",open:true};
  case "pylon":return {glyph:"P",open:true};
- case "furnace":return {glyph:liveNode(s,"vent",b.guardBand)?"F":"O",open:!liveNode(s,"vent",b.guardBand)};
+ case "furnace":{const open=!armored(b)||!liveNode(s,"vent",b.guardBand);return {glyph:open?"O":"F",open};}
  case "shell":return {glyph:b.type==="chain"?"2":b.type==="armor"?"1":"O",open:!["armor","chain"].includes(b.type)};
- case "weak":return {glyph:o.opened.includes(b.guardBand)?"O":"A",open:o.opened.includes(b.guardBand)};
+ case "weak":{const open=!armored(b)||o.opened.includes(b.guardBand)||!liveNode(s,"shell",b.guardBand);return {glyph:open?"O":"A",open};}
  case "ice":return {glyph:b.type==="ice"?"I":b.guardRefrozen?"O":String(Math.max(0,(b.guardThawUntil||s.totalShots+1)-s.totalShots)),open:b.type!=="ice"};
  case "frost":return {glyph:threatenedBands(s).includes(b.guardBand)?"F":"O",open:!threatenedBands(s).includes(b.guardBand)};
- case "gear":return {glyph:b.guardBand===o.active?"O":"G",open:b.guardBand===o.active};
+ case "gear":{const open=!armored(b)||b.guardBand===o.active;return {glyph:open?"O":"G",open};}
  case "wind":return {glyph:"W",open:b.type==="normal"};
- case "image":return {glyph:b.guardBand===o.active?"O":"M",open:b.guardBand===o.active};
- case "barrier":return {glyph:b.color===o.palette[o.active]?"O":"C",open:b.color===o.palette[o.active]};
+ case "image":{const open=!armored(b)||b.guardBand===o.active;return {glyph:open?"O":"M",open};}
+ case "barrier":{const open=!armored(b)||b.color===o.palette[o.active];return {glyph:open?"O":"C",open};}
  default:return null;
  }}
 export function objectiveView(s){
