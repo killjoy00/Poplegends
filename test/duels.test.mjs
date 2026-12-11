@@ -109,3 +109,10 @@ test("version 3 opt-in does not migrate old runs or affect Daily",()=>{
  assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(legacy))),legacy);
  for(const mode of ["daily","daily-modifier","intro"])assert.deepEqual(E.start(71,mode,"ember",0,0,opts),E.start(71,mode,"ember",0,0,{}));
 });
+
+test("Second Wind prevents a fatal descent exactly once, including save and resume",()=>{
+ const fixture=()=>{const s=forgeFixture();s.duelRules=2;s.boss.warningTargets=[{r:0,c:8}];s.offset=E.DANGER-E.R-E.center(0,0,0).y-8;return s;};
+ const old=fixture(),loss=E.shoot(old,180,90);assert.ok(loss.attack);assert.equal(old.phase,"lost");
+ const s=fixture();s.secondWind="ready";const rescued=E.shoot(s,180,90);assert.ok(rescued.secondWind?.lift>0);assert.equal(s.phase,"play");assert.equal(s.secondWind,"spent");assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
+ const resumed=E.migrate(JSON.parse(JSON.stringify(s)));assert.equal(resumed.secondWind,"spent");const repeat=fixture();repeat.secondWind=resumed.secondWind;assert.equal(E.shoot(repeat,180,90).secondWind,undefined);assert.equal(repeat.phase,"lost");
+});

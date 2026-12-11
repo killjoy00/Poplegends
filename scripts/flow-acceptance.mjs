@@ -3,6 +3,7 @@
 // node scripts/flow-acceptance.mjs /tmp/pop-0221.mjs flow-results.json
 import * as E from '../public/engine.mjs';
 import {flowGroupStats} from '../public/flow-director.mjs';
+import {guardianIntent} from '../public/duels.mjs';
 import {chooseUpgrade} from './balance-expedition.mjs';
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
@@ -21,10 +22,10 @@ function runStage(engine,s,policy,version,full=false){
  while(s.phase==='play'&&seq.length<150){
   const {best:p,options}=select(engine,s,policy),before=count(s),prevSupply=s.feedRemaining,preview=engine.previewRows(s),oldCursor=s.flowCursor;
   if(!p){engine.shoot(s,engine.OX,100);break;}
-  if(p.swap)engine.swap(s);if(full&&policy==='tactical'&&!p.match&&s.ammo?.bomb)engine.arm(s,'bomb');const r=engine.shoot(s,p.x,p.y);if(!r)break;
+  const intent=full?guardianIntent(s):null;if(p.swap)engine.swap(s);if(full&&policy==='tactical'&&!p.match&&s.ammo?.bomb)engine.arm(s,'bomb');const r=engine.shoot(s,p.x,p.y);if(!r)break;
   const after=count(s),clear=r.matched+r.extra+r.dropped;dry=p.match||p.setup?0:dry+1;maxDry=Math.max(dry,maxDry);unavailable=options.some(o=>o.match>=3||o.setup)?0:unavailable+1;maxUnavailable=Math.max(maxUnavailable,unavailable);
   if(reserve){assert.equal(s.offset,0);assert.equal(JSON.stringify(s.flowReserve),reserve);assert.equal(s.flowBudget,budget);assert.ok(s.flowCursor===oldCursor||s.flowCursor===oldCursor+1);if(r.rowArrival){assert.deepEqual(r.rowArrival.cells,preview);assert.equal(r.rowArrival.ceilingAdvance,0);assert.equal(s.feedRemaining,prevSupply-1);}else assert.equal(s.feedRemaining,prevSupply);assert.equal(s.flowInjected,s.flowCursor*17);removed+=r.removed.length;if(!r.rowArrival?.overflow&&r.projectiles)assert.equal(s.flowInitial+s.flowInjected+s.flowPlaced-removed,after);if(s.phase==='draft'){assert.equal(after,0);assert.equal(s.feedRemaining,0);}}
-  seq.push({before,after,clear,feed:r.rowArrival?.count||0,reason:r.rowArrival?.reason,remaining:s.feedRemaining,phase:s.phase,depth:Math.max(-1,...Object.values(s.board).map(b=>b.r)),matchingOptions:options.filter(o=>o.match>=3).length,actionOptions:options.filter(o=>o.match>=3||o.setup).length,guardianAttack:!!r.attack,counter:!!r.counter,offset:s.offset,guardianStage:s.boss?.stage||0});
+  seq.push({before,after,clear,feed:r.rowArrival?.count||0,reason:r.rowArrival?.reason,remaining:s.feedRemaining,phase:s.phase,depth:Math.max(-1,...Object.values(s.board).map(b=>b.r)),matchingOptions:options.filter(o=>o.match>=3).length,actionOptions:options.filter(o=>o.match>=3||o.setup).length,guardianAttack:!!r.attack,counter:!!r.counter,counterRule:r.counter?.rule||null,intentRule:intent?.due?intent.rule:null,offset:s.offset,guardianStage:s.boss?.stage||0});
  }
  return {initial,phase:s.phase,shots:seq.length,maxDry,maxUnavailable,seq};
 }
@@ -39,7 +40,7 @@ const heroes=['ember','lumi','volt','pip','moss','nyx','tansy','rook'];
 for(let w=0;w<5;w++)for(let h=0;h<heroes.length;h++){
  const seed=(450109+w*7919+h*103)>>>0,hero=heroes[h],s=E.start(seed,'expedition',hero,0,w,{flowRules:1,formationRules:FORMATION_RULES,duelRules:FORMATION_RULES===2?3:false,signatureUnlocked:FORMATION_RULES===2,companion:h%2?'moth':null,perks:h%3===0?{arsenal:1}:{}});
  const stages=[];for(let stage=1;stage<=5&&s.phase==='play';stage++){
-  if(stage===5&&FORMATION_RULES===2){for(const rules of [1,2,3])for(const policy of ['tactical','novice','poor']){const z=structuredClone(s);z.duelRules=rules;if(rules===1)z.boss.countdown++;z.boss.warningTargets=null;if(rules===3)E.prepareDuelWarning(z);const g=runStage(E,z,policy,'new',true);guardianComparisons.push({seed,w,hero,id:z.boss.id,rules,policy,phase:g.phase,shots:g.shots,attacks:g.seq.filter(v=>v.guardianAttack).length,counters:g.seq.filter(v=>v.counter).length,maxOffset:Math.max(0,...g.seq.map(v=>v.offset||0))});}}const result=runStage(E,s,'tactical','new',true);stages.push({stage,...result});if(s.phase==='draft'){assert.ok(E.choose(s,chooseUpgrade(s,'tactical',()=>.5)));}else break;
+  if(stage===5&&FORMATION_RULES===2){for(const rules of [1,2,3])for(const policy of ['tactical','novice','poor']){const z=structuredClone(s);z.duelRules=rules;if(rules===1)z.boss.countdown++;z.boss.warningTargets=null;if(rules===3)E.prepareDuelWarning(z);const g=runStage(E,z,policy,'new',true);guardianComparisons.push({seed,w,hero,id:z.boss.id,rules,policy,phase:g.phase,shots:g.shots,attacks:g.seq.filter(v=>v.guardianAttack).length,counters:g.seq.filter(v=>v.counter).length,maxOffset:Math.max(0,...g.seq.map(v=>v.offset||0)),signatureWarnings:g.seq.filter(v=>v.intentRule?.startsWith('marked-')).length,signatureCounters:g.seq.filter(v=>v.counterRule?.startsWith('marked-')).length,fallbackWarnings:g.seq.filter(v=>['marked','clear','legal'].includes(v.intentRule)).length});}}const result=runStage(E,s,'tactical','new',true);stages.push({stage,...result});if(s.phase==='draft'){assert.ok(E.choose(s,chooseUpgrade(s,'tactical',()=>.5)));}else break;
  }
  journeys.push({seed,w,hero,phase:s.phase,stages:s.stageResults,shots:s.totalShots,feats:s.heroFeats||0,counters:s.duelCounters||0,guardian:s.boss?.id||null,details:stages});
 }
@@ -52,3 +53,5 @@ assert.ok(journeys.every(j=>['won','lost'].includes(j.phase)));assert.ok(journey
 if(FORMATION_RULES===2){assert.ok(journeys.filter(j=>j.phase==='won').length>=32,'expanded rules must preserve tactical viability');assert.ok(journeys.some(j=>j.counters>0),'must exercise a real counter');assert.ok(journeys.some(j=>j.feats>0),'must exercise actual mastery');}
 
 if(FORMATION_RULES===2){const summaries=[];for(const rules of [1,2,3])for(const policy of ['tactical','novice','poor']){const rows=guardianComparisons.filter(v=>v.rules===rules&&v.policy===policy);summaries.push({rules,policy,n:rows.length,wins:rows.filter(v=>v.phase==='won').length,losses:rows.filter(v=>v.phase==='lost').length,medianShots:median(rows.map(v=>v.shots)),medianPeakOffset:median(rows.map(v=>v.maxOffset)),attacks:rows.reduce((n,v)=>n+v.attacks,0),counters:rows.reduce((n,v)=>n+v.counters,0)});}console.log('GUARDIAN_COMPARISON '+JSON.stringify(summaries));assert.ok(summaries.every(v=>v.n===40&&v.wins+v.losses===40));assert.ok(summaries.find(v=>v.rules===2&&v.policy==='tactical').wins>=32);assert.ok(summaries.find(v=>v.rules===3&&v.policy==='tactical').wins>=32);}
+
+if(FORMATION_RULES===2){const specialists=[];for(const id of ['forge','manta'])for(const rules of [2,3])for(const policy of ['tactical','novice','poor']){const a=guardianComparisons.filter(v=>v.id===id&&v.rules===rules&&v.policy===policy);specialists.push({id,rules,policy,n:a.length,wins:a.filter(v=>v.phase==='won').length,attacks:a.reduce((n,v)=>n+v.attacks,0),signatureWarnings:a.reduce((n,v)=>n+v.signatureWarnings,0),signatureCounters:a.reduce((n,v)=>n+v.signatureCounters,0),fallbackWarnings:a.reduce((n,v)=>n+v.fallbackWarnings,0),medianPeakOffset:median(a.map(v=>v.maxOffset))});}console.log('SPECIALIST_COMPARISON '+JSON.stringify(specialists));}
