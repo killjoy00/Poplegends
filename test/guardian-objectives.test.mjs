@@ -131,3 +131,29 @@ test("every guardian recipe changes an actual shot, rather than only adding a de
  const charge=basic();charge.board["0:3"].type="charge";paired(charge,"guardian_stormpylon",(a,b,r,q)=>q.reactions.some(v=>v.kind==="charge")&&ammo(b,"pierce")===ammo(a,"pierce")+1);
  paired(basic(),"guardian_mirrorshard",(a,b,r,q)=>q.matched===3&&ammo(b,"rainbow")===ammo(a,"rainbow")+1);
 });
+
+test("refined guardian pressure is launch-snapshotted, core-specific and isolated from existing runs",()=>{
+ const opts={flowRules:1,formationRules:2,duelRules:4,guardianPressureRules:1};
+ const active=E.start(71,"expedition","ember",0,0,opts);
+ assert.equal(active.guardianPressureRules,1);
+ assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(active))),active);
+ assert.equal(E.start(71,"expedition","ember",0,0,{...opts,guardianPressureRules:0}).guardianPressureRules,undefined);
+ for(const mode of ["intro","daily","daily-modifier","popocalypse"])assert.equal(E.start(71,mode,"ember",0,0,opts).guardianPressureRules,undefined);
+ assert.equal(E.start(71,"expedition","ember",0,0,{...opts,campaign:true}).guardianPressureRules,undefined);
+ assert.equal(E.start(71,"expedition","ember",0,0,{...opts,duelRules:3}).guardianPressureRules,undefined);
+ const core=small("golem",2);core.current=core.next="mint";core.boss.pressure=1;core.boss.countdown=1;core.boss.warningRule="legal";core.boss.warningTargets=[];
+ const old=structuredClone(core),newRun=structuredClone(core);newRun.guardianPressureRules=1;
+ assert.equal(E.guardianPressureLimit(old),3);assert.equal(E.guardianPressureLimit(newRun),2);
+ const a=E.shoot(old,180,90),b=E.shoot(newRun,180,90);
+ assert.ok(a.counter&&b.counter);assert.equal(a.wardDamage,0);assert.equal(b.wardDamage,0);
+ assert.equal(a.attack,"");assert.equal(b.attack,"");assert.equal(a.guardianSurge,undefined);assert.equal(b.guardianSurge,true);
+ assert.equal(newRun.offset-old.offset,30);assert.equal(newRun.boss.pressure,0);
+ assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(newRun))),newRun);
+ const shield=small("golem");shield.guardianPressureRules=1;assert.equal(E.guardianPressureLimit(shield),3);
+});
+test("ordinary ward cracking prevents a refined core surge without a signature counter",()=>{
+ const s=small("manta",2);s.guardianPressureRules=1;s.boss.pressure=1;
+ const v=E.shoot(s,180,90);
+ assert.equal(v.wardDamage,0);assert.ok(v.cracked>0);
+ assert.equal(s.board["0:3"].type,"normal");assert.equal(s.boss.pressure,0);assert.equal(v.guardianSurge,undefined);
+});
