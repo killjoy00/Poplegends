@@ -43,3 +43,40 @@ test("Both capabilities are explicit purchases and isolated from legacy and stan
  for(const mode of ["intro","daily","daily-modifier","popocalypse"])assert.deepEqual(E.start(71,mode,"ember",0,0,{forgeUnlocks:unlocks}),E.start(71,mode));
  for(const opts of [{campaign:true},{expeditionRules:2},{expeditionRules:3}]){const s=E.start(71,"expedition","ember",0,0,{...opts,forgeUnlocks:unlocks});assert.equal(s.relicAltar,undefined);assert.equal(s.reserveChamber,undefined);}
 });
+
+test("Alchemist's Bench consumes the exact input, respects cap and arming, and persists one use",()=>{
+ const s=E.start(71,"expedition","ember",0,0,{flowRules:1,duelRules:4,forgeUnlocks:["alchemistbench"]});
+ s.ammo={bomb:2,rainbow:9};assert.equal(E.canTransmuteAmmo(s,"bomb","rainbow"),false);assert.equal(E.transmuteAmmo(s,"bomb","bomb"),false);
+ const before=structuredClone(s);assert.equal(E.transmuteAmmo(s,"bomb","unknown"),false);assert.deepEqual(s,before);
+ s.armed="bomb";assert.equal(E.transmuteAmmo(s,"bomb","pierce"),false);s.armed=null;
+ assert.ok(E.transmuteAmmo(s,"bomb","pierce"));assert.equal(s.ammo.bomb,0);assert.equal(s.ammo.pierce,1);assert.equal(s.alchemistBench,"used");assert.equal(s.totalShots,0);
+ const saved=E.migrate(JSON.parse(JSON.stringify(s)));saved.ammo.bomb=2;assert.equal(E.transmuteAmmo(saved,"bomb","split"),false);
+});
+test("Relic Reforging previews a stable unowned ordinary relic, protects guardian relics, and leaves the upgrade draft intact",()=>{
+ const s=E.start(71,"expedition","ember",0,0,{flowRules:1,duelRules:4,forgeUnlocks:["relicreforging"],blueprintRelics:["guardian_coolingcore"]});
+ s.wave=3;s.phase="draft";s.relics=["suncoin","guardian_coolingcore"];s.rerolls=3;assert.ok(E.reroll(s));const id=s.relicReforging.offer;
+ assert.ok(E.relics.some(a=>a.id===id&&!a.guardian));assert.ok(!s.relics.includes(id));const saved=E.migrate(JSON.parse(JSON.stringify(s)));assert.ok(E.reroll(saved));assert.equal(saved.relicReforging.offer,id);
+ assert.equal(E.reforgeRelic(saved,"guardian_coolingcore"),false);const offers=[...saved.offers];assert.ok(E.reforgeRelic(saved,"suncoin"));assert.deepEqual(saved.relics,[id,"guardian_coolingcore"]);assert.deepEqual(saved.offers,offers);assert.equal(saved.phase,"draft");assert.equal(E.reforgeRelic(saved,id),false);
+ assert.ok(E.choose(saved,saved.offers[0]));assert.equal(saved.wave,4);
+});
+test("Spellwright fully charges just the first unlocked spell and never recharges it after spending or resume",()=>{
+ const s=E.start(71,"expedition","ember",0,0,{flowRules:1,duelRules:4,forgeUnlocks:["spellwright"]});
+ assert.equal(s.spellwright,"ready");s.build={fire:2};s.phase="draft";s.offers=["fire"];assert.ok(E.choose(s,"fire"));assert.equal(s.spellwright,"charged");assert.equal(s.spellwrightPower,"nova");assert.equal(s.powerCharge.nova,3);
+ assert.ok(E.castPower(s,"nova"));assert.equal(s.powerCharge.nova,0);const saved=E.migrate(JSON.parse(JSON.stringify(s)));saved.armed=null;saved.build.frost=3;assert.ok(E.equipPower(saved,1,"glacial"));assert.equal(saved.powerCharge.nova,0);assert.equal(saved.powerCharge.glacial,0);
+ const first=E.start(71,"expedition","ember",0,0,{perks:{arsenal:2},forgeUnlocks:["spellwright"]});assert.equal(first.powerCharge.nova,3);assert.equal(first.spellwright,"charged");
+});
+test("Expedition Contracts use snapshotted choice and real outcome, with exactly-once settlement and no failure bonus",()=>{
+ const p=P.normalize({coins:80});assert.equal(P.setExpeditionContract(p,"bank"),false);assert.ok(P.buyCapability(p,"expeditioncontracts"));assert.ok(P.setExpeditionContract(p,"bank"));assert.equal(p.coins,0);
+ const opts={flowRules:1,duelRules:4,forgeUnlocks:p.forgeUnlocks,contractId:p.expeditionContract},s=E.start(71,"expedition","ember",0,0,opts);
+ assert.ok(P.setExpeditionContract(p,"guardian"));assert.equal(s.contractId,"bank");assert.equal(E.contractProgress(s).value,0);
+ s.totalBanks=12;s.wave=5;s.bossWins=1;s.phase="lost";const without=structuredClone(s);delete without.contractId;assert.equal(E.reward(s),E.reward(without));assert.equal(E.contractProgress(s).earned,false);
+ s.phase=without.phase="won";assert.equal(E.reward(s),E.reward(without)+25);const earned=E.reward(s),saved=E.migrate(JSON.parse(JSON.stringify(s)));assert.equal(P.settle(p,saved).amount,earned);assert.equal(P.settle(p,saved),null);assert.equal(p.coins,earned);assert.equal(p.history[0].contract.id,"bank");assert.equal(p.history[0].contract.earned,true);
+ assert.ok(P.setExpeditionContract(p,null));assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).expeditionContract,null);assert.equal(E.start(71,"expedition","ember",0,0,{...opts,contractId:null}).contractId,undefined);
+});
+test("New Forge capabilities cannot leak into older saved or standardized runs",()=>{
+ const unlocks=["alchemistbench","relicreforging","spellwright","expeditioncontracts"],p=P.normalize({coins:345});
+ for(const id of unlocks){assert.ok(P.buyCapability(p,id));assert.equal(P.buyCapability(p,id),false);}assert.equal(p.coins,0);
+ const opts={duelRules:4,forgeUnlocks:unlocks,contractId:"guardian"};
+ for(const mode of ["intro","daily","daily-modifier","popocalypse"])assert.deepEqual(E.start(71,mode,"ember",0,0,opts),E.start(71,mode,"ember",0,0,{duelRules:4}));
+ for(const old of [{campaign:true},{expeditionRules:2},{expeditionRules:3}])assert.deepEqual(E.start(71,"expedition","ember",0,0,{...old,...opts}),E.start(71,"expedition","ember",0,0,{...old,duelRules:4}));
+});
