@@ -74,18 +74,18 @@ export function objectiveProtection(s,b,path,base){
   default:return base;
  }
 }
-export function objectiveAfterShot(s,result){
+export function objectiveAfterShot(s,result,{power=false}={}){
  const o=objectiveState(s);if(!o)return null;
  const id=s.boss.id,phase=o.phase,removed=result.removed||[],broken=removed.filter(b=>b.goal==="seals"&&b.guardRole);
  const gone=role=>broken.filter(b=>b.guardRole===role);
  let event=null,progress=false;
- if(id==="forge"){const n=gone("vent").length;if(n){o.heat=Math.max(0,o.heat-2*n);o.disabled+=n;event=n+" cooling vent"+(n===1?"":"s")+" opened";progress=true;}else if(phase===2||!result.wardDamage)o.heat=Math.min(3,o.heat+1);if(!roles(s,"vent").length)o.heat=0;}
+ if(id==="forge"){const n=gone("vent").length;if(n){o.heat=Math.max(0,o.heat-2*n);o.disabled+=n;event=n+" cooling vent"+(n===1?"":"s")+" opened";progress=true;}else if(!power&&(phase===2||!result.wardDamage))o.heat=Math.min(3,o.heat+1);if(!roles(s,"vent").length)o.heat=0;}
  if(id==="thorn"||id==="roc"){const role=id==="thorn"?"root":"pylon",n=gone(role).length;if(n){o.disabled+=n;progress=true;event=n+(id==="thorn"?" root anchor":" lightning pylon")+(n===1?" severed":"s severed");}}
  if(id==="slime"){for(const group of unique([...gone("shell").map(b=>b.guardBand),...wards(s).filter(b=>b.guardRole==="shell"&&b.type!==(phase===2?"chain":"armor")).map(b=>b.guardBand)])){if(!o.opened.includes(group)){o.opened.push(group);progress=true;event="Shell cracked · weak jewels exposed";}}}
  if(id==="snow"){for(const b of roles(s,"ice")){if(b.type==="ice")continue;if(b.guardRefrozen&&!b.guardSecondThaw){b.guardSecondThaw=true;progress=true;event="Ice thawed · stays open";}else if(!b.guardThawUntil){b.guardThawUntil=s.totalShots+(phase===2?1:2);progress=true;event="Ice thawed · finish the match";}else if(s.totalShots>=b.guardThawUntil&&!b.guardRefrozen){b.type="ice";b.guardRefrozen=true;if(!progress)event="Ice refroze · next thaw stays open";}}}
- if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
- if(id==="sorcerer"){const available=unique(wards(s).map(b=>o.palette.indexOf(b.color)).filter(i=>i>=0)).sort((a,b)=>a-b);if(available.length&&(phase===2||broken.length||!available.includes(o.active)))o.active=next(available,o.active);}
- if(id==="manta"&&phase===2)o.active=1-o.active;
+ if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=!power&&phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
+ if(id==="sorcerer"){const available=unique(wards(s).map(b=>o.palette.indexOf(b.color)).filter(i=>i>=0)).sort((a,b)=>a-b);if(available.length&&(!power&&phase===2||broken.length||!available.includes(o.active)))o.active=next(available,o.active);}
+ if(id==="manta"&&phase===2&&!power)o.active=1-o.active;
  if(event)result.guardianObjective={id,event,progress};
  return event;
 }
@@ -103,6 +103,12 @@ export function objectiveAttack(s,announced=null){
   case "forge":{const active=unique(roles(s,"vent").map(b=>b.guardBand)),hot=o.heat>=2,targets=spread(active,phase===2&&hot?2:1);return {kind:"coat",targets,type:"armor",extraPush:!!active.length,label:active.length?(hot?"Overheat":"Hammerfall")+" · armor "+targets.length:"Vents open · push only"};}
   case "roc":{const active=unique(roles(s,"pylon").map(b=>b.guardBand)),groups=phase===2?unique(active.flatMap(i=>[i,(i+1)%3])):active,targets=spread(groups,1);return {kind:"coat",targets,type:"charge",extraPush:!!active.length,label:active.length?"Lightning · charge "+targets.length:"Pylons severed · push only"};}
   case "dragon":{const groups=threatenedBands(s),targets=spread(groups,2);return {kind:"coat",targets,type:"ice",rotate:true,label:"Frost "+groups.map(i=>labels[i]).join(" + ")};}
+  case "slime":{const targets=pool.slice(0,phase);return {kind:"coat",targets,type:"armor",label:"Royal plating · armor "+targets.length};}
+  case "snow":{const targets=pool.slice(0,2+phase);return {kind:"coat",targets,type:"ice",label:"Whiteout · freeze "+targets.length};}
+  case "golem":{const targets=pool.slice(0,1+phase);return {kind:"coat",targets,type:phase===2?"chain":"armor",label:"Gear lock · reinforce "+targets.length};}
+  case "manta":{const targets=pool.slice(0,1+phase);return {kind:"swapColors",targets,extraPush:true,label:"Crosswind · swap colors"};}
+  case "mirror":{const targets=pool.slice(0,1+phase);return {kind:"recolor",targets,swapAmmo:true,grow:phase===2?1:0,label:"Mirror distortion · swap ammo"};}
+  case "sorcerer":{const targets=pool.slice(0,2+phase);return {kind:"recolor",targets,label:"Void weave · recolor "+targets.length};}
   default:return null;
  }
 }

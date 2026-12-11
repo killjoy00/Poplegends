@@ -73,3 +73,17 @@ test("announced objective attacks cannot retarget when a marked cell or its vent
  const chosen=plan.targets.find(b=>Math.floor(b.c/3)===v.guardBand);assert.ok(chosen);delete s.board[E.key(chosen.r,chosen.c)];delete s.board[E.key(v.r,v.c)];s.boss.objective.heat=3;
  const resolved=G.objectiveAttack(s,announced);assert.ok(resolved.targets.every(b=>announced.some(a=>a.r===b.r&&a.c===b.c)));assert.ok(resolved.targets.every(b=>Math.floor(b.c/3)!==v.guardBand));assert.ok(!resolved.targets.some(b=>b.r===chosen.r&&b.c===chosen.c));
 });
+
+import {guardianIntent,countersIntent} from "../public/duels.mjs";
+test("specialist counters require a real qualifying projectile on the marked cell, not aggregate banks or a detached ward",()=>{
+ const s=small("manta");s.boss.countdown=1;s.boss.warningRule="marked-bank";s.boss.warningTargets=[{r:0,c:3}];const intent=guardianIntent(s);assert.equal(intent.routeSpecific,true);assert.match(intent.counter,/shield/);const r={matched:4,banks:2,removed:[{r:0,c:3}],guardianRouteHits:[{r:0,c:3,banks:[0]},{r:0,c:4,banks:[2]}]};assert.equal(countersIntent(intent,r),false);r.guardianRouteHits[0].banks=[1];assert.equal(countersIntent(intent,r),true);r.guardianRouteHits=[];assert.equal(countersIntent(intent,r),false);
+ const forge=small("forge");forge.boss.countdown=1;forge.boss.warningRule="marked-direct";forge.boss.warningTargets=[{r:0,c:4}];const f=guardianIntent(forge);assert.equal(countersIntent(f,{matched:3,banks:1,guardianRouteHits:[{r:0,c:4,banks:[0]}]}),true);assert.equal(countersIntent(f,{matched:3,banks:0,guardianRouteHits:[{r:0,c:4,banks:[1]}]}),false);
+});
+test("multi-projectile wind shielding uses the routes that match each cell in preview and execution",()=>{
+ const base=small("manta");base.board={};for(const [r,c,color,type] of [[0,0,"rose","seal"],[0,1,"rose","normal"],[0,3,"gold","seal"],[0,4,"gold","normal"],[0,6,"mint","seal"],[0,7,"mint","normal"]])base.board[E.key(r,c)]={r,c,color,type,...(type==="seal"?{goal:"seals",guardRole:"wind",guardBand:Math.floor(c/3)}:{})};base.goal={kind:"seals",target:3,done:0};base.current="rose";base.next="gold";base.companion="clockling";base.totalShots=2;let checked=0;
+ for(const hero of ["ember","tansy"]){for(const ammo of ["split","rainbow",null]){const s=structuredClone(base);s.hero=hero;s.armed=ammo;for(let i=0;i<=96;i++){const a=-1.19+2.38*i/96,x=E.OX+Math.tan(a)*100,y=E.OY-100,paths=E.volleyPaths(s,x,y);if(paths.length<2||!paths[0].slot||!paths.some(p=>p.banks!==paths[0].banks))continue;const read=E.inspectVolley(s,paths);if(read.kind==="setup"||!read.cluster.some(b=>s.board[E.key(b.r,b.c)]?.guardRole==="wind"))continue;const z=structuredClone(s),r=E.shoot(z,x,y);for(const hit of r.guardianRouteHits||[]){const ward=s.board[E.key(hit.r,hit.c)];if(ward?.guardRole==="wind")assert.ok(hit.banks.some(b=>b>0),JSON.stringify({hero,ammo,hit}));}if(ammo===null){assert.equal(r.cracked,read.protected);checked++;}}}}
+ assert.ok(checked>0,"at least one actual mixed-route non-special volley");
+});
+test("all ten guardian attacks expose deterministic targets and cannot replace removed announced cells",()=>{
+ for(const id of ids){const s=bossRun(id),plan=G.objectiveAttack(s);assert.ok(plan?.label,id);assert.ok(plan.targets.length,id);const announced=plan.targets.map(({r,c})=>({r,c})),first=announced[0];delete s.board[E.key(first.r,first.c)];const resolved=G.objectiveAttack(s,announced);assert.ok(resolved.targets.every(b=>announced.some(a=>a.r===b.r&&a.c===b.c)),id);assert.ok(!resolved.targets.some(b=>b.r===first.r&&b.c===first.c),id);}
+});
