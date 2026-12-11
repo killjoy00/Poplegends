@@ -326,3 +326,6 @@
 #game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"]) #bossAttack{font-size:11px;line-height:13px;color:#ffdfbd;font-weight:650}
 #game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"])[data-counter="true"] #bossAttack{color:#fff28b;font-weight:800}
 #game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"])[data-counter="true"]{border-color:#ffe16c;background:#4a3c32}
+
+/* The existing guardian HUD opens a compact tactical reference, without another permanent control. */
+#game #boss[role="button"]{cursor:pointer;touch-action:manipulation}#game #boss[role="button"]:focus-visible{outline:2px solid #fff0a7;outline-offset:2px}#game #boss[role="button"] #bossObjective::after{content:"  \00b7  ?";color:#ffe7a8;font-weight:800}#game #boss[role="button"] #bossObjective{overflow:hidden;text-overflow:ellipsis}

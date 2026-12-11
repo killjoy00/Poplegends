@@ -14,6 +14,7 @@ const sides=["left","right"];
 const unique=a=>[...new Set(a)];
 const next=(list,current)=>list.length?list.find(v=>v>current)??list[0]:current;
 const textColor=c=>({rose:"Rose",gold:"Gold",mint:"Mint",sky:"Sky",violet:"Violet"})[c]||"Color";
+export const guardianAttackDescriptions=Object.freeze({thorn:"Surviving roots regrow their own hanging groups.",slime:"Coats marked bubbles in armor; the core coats more.",snow:"Freezes marked bubbles while thawed jewels have a shot window.",dragon:"Freezes the announced lanes; the sweep advances after the attack.",forge:"Surviving vents armor their lanes. Heat increases the core attack.",golem:"Reinforces marked bubbles; core attacks add layered armor.",manta:"Swaps the colors of marked bubbles and pushes the board.",roc:"Surviving pylons charge linked lanes and add pressure.",mirror:"Recolors marked bubbles and swaps your ammo; the core can grow a bubble.",sorcerer:"Recolors marked bubbles while the exposed barrier color changes."});
 export const guardianObjectives=Object.freeze({
  thorn:{title:"Root anchors",phases:["Break R roots to stop local regrowth.","Break R roots; surviving roots sprout twice."],glyph:"R"},
  slime:{title:"Layered armor",phases:["Crack shell jewels to expose their group.","Break layered shells; cracked shells expose weak jewels."],glyph:"A"},
@@ -106,7 +107,7 @@ export function objectiveAttack(s,announced=null){
   case "slime":{const targets=pool.slice(0,phase);return {kind:"coat",targets,type:"armor",label:"Royal plating · armor "+targets.length};}
   case "snow":{const targets=pool.slice(0,2+phase);return {kind:"coat",targets,type:"ice",label:"Whiteout · freeze "+targets.length};}
   case "golem":{const targets=pool.slice(0,1+phase);return {kind:"coat",targets,type:phase===2?"chain":"armor",label:"Gear lock · reinforce "+targets.length};}
-  case "manta":{const targets=pool.slice(0,1+phase);return {kind:"swapColors",targets,extraPush:true,label:"Crosswind · swap colors"};}
+  case "manta":{const distinct=[];for(const b of pool)if(!distinct.some(v=>v.color===b.color))distinct.push(b);const targets=[...distinct,...pool.filter(b=>!distinct.includes(b))].slice(0,1+phase);return {kind:"swapColors",targets,extraPush:true,label:"Crosswind · swap colors"};}
   case "mirror":{const targets=pool.slice(0,1+phase);return {kind:"recolor",targets,swapAmmo:true,grow:phase===2?1:0,label:"Mirror distortion · swap ammo"};}
   case "sorcerer":{const targets=pool.slice(0,2+phase);return {kind:"recolor",targets,label:"Void weave · recolor "+targets.length};}
   default:return null;
@@ -120,9 +121,9 @@ export function objectiveMarker(s,b){const o=objectiveState(s);if(!o||!b.guardRo
  case "shell":return {glyph:b.type==="chain"?"2":b.type==="armor"?"1":"O",open:!["armor","chain"].includes(b.type)};
  case "weak":{const open=!armored(b)||o.opened.includes(b.guardBand)||!liveNode(s,"shell",b.guardBand);return {glyph:open?"O":"A",open};}
  case "ice":return {glyph:b.type==="ice"?"I":b.guardRefrozen?"O":String(Math.max(0,(b.guardThawUntil||s.totalShots+1)-s.totalShots)),open:b.type!=="ice"};
- case "frost":return {glyph:threatenedBands(s).includes(b.guardBand)?"F":"O",open:!threatenedBands(s).includes(b.guardBand)};
+ case "frost":{const open=!armored(b)||!threatenedBands(s).includes(b.guardBand);return {glyph:open?"O":"F",open};}
  case "gear":{const open=!armored(b)||b.guardBand===o.active;return {glyph:open?"O":"G",open};}
- case "wind":return {glyph:"W",open:b.type==="normal"};
+ case "wind":return {glyph:armored(b)?"W":"O",open:!armored(b)};
  case "image":{const open=!armored(b)||b.guardBand===o.active;return {glyph:open?"O":"M",open};}
  case "barrier":{const open=!armored(b)||b.color===o.palette[o.active];return {glyph:open?"O":"C",open};}
  default:return null;

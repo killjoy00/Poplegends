@@ -87,3 +87,6 @@ test("multi-projectile wind shielding uses the routes that match each cell in pr
 test("all ten guardian attacks expose deterministic targets and cannot replace removed announced cells",()=>{
  for(const id of ids){const s=bossRun(id),plan=G.objectiveAttack(s);assert.ok(plan?.label,id);assert.ok(plan.targets.length,id);const announced=plan.targets.map(({r,c})=>({r,c})),first=announced[0];delete s.board[E.key(first.r,first.c)];const resolved=G.objectiveAttack(s,announced);assert.ok(resolved.targets.every(b=>announced.some(a=>a.r===b.r&&a.c===b.c)),id);assert.ok(!resolved.targets.some(b=>b.r===first.r&&b.c===first.c),id);}
 });
+
+import {soundPlan} from "../public/art/score.mjs";
+test("each guardian has a distinct audible attack, interrupt, reveal, damage and defeat plan",()=>{for(const event of ["boss","counter","reveal","ward","win"]){const plans=ids.map(guardian=>JSON.stringify(soundPlan(event,1,{guardian,stage:2})));assert.equal(new Set(plans).size,ids.length,event);for(const guardian of ids)assert.ok(soundPlan(event,1,{guardian,stage:2}).every(v=>v.rate>0&&v.volume>0&&v.delay>=0));}});
