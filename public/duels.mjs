@@ -16,7 +16,7 @@ const key=b=>b.r+":"+b.c;
 const pos=b=>({r:b.r,c:b.c});
 export function guardianIntent(s){
  const b=s?.boss,d=duelDefinitions[b?.id];
- if(![1,2,3].includes(s?.duelRules)||s.mode!=="expedition"||s.campaign||!b?.chunked||!d)return null;
+ if(![1,2,3,4].includes(s?.duelRules)||s.mode!=="expedition"||s.campaign||!b?.chunked||!d)return null;
  const phase=b.stage===2?1:0,[name,rule,threshold,counter]=d.phases[phase];
  const pool=Object.values(s.board||{}).filter(v=>!v.goal&&v.type==="normal").sort((a,z)=>{
   const tie=a.r-z.r||a.c-z.c,center=Math.abs(a.c-4)-Math.abs(z.c-4);
@@ -25,7 +25,7 @@ export function guardianIntent(s){
  const targets=[];while(pool.length&&targets.length<d.count+phase){
   targets.push(pos(pool.splice(d.order==="spread"&&targets.length%2?pool.length-1:0,1)[0]));
  }
- if(s.duelRules>=2){const marked=(b.warningTargets||[]).filter(v=>s.board[key(v)]),specialist=s.duelRules===3&&["forge","manta"].includes(b.id);
+ if(s.duelRules>=2){const marked=(b.warningTargets||[]).filter(v=>s.board[key(v)]),specialist=s.duelRules>=3&&["forge","manta"].includes(b.id);
   if(b.countdown<=1&&marked.length){const signature=specialist&&["marked-direct","marked-bank","marked-double-bank"].includes(b.warningRule)?b.warningRule:"marked";
    const label={"marked":"Clear a marked bubble","marked-direct":"Direct-match the marked vent","marked-bank":"Bank to clear the marked shield","marked-double-bank":"Double-bank to clear the marked shield"}[signature];
    return {id:b.id,stage:b.stage,name,rule:signature,threshold:signature==="marked-double-bank"?2:1,counter:label,due:true,targets:marked,attackTargets:targets};}

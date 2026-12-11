@@ -321,8 +321,8 @@
 }
 
 /* Readable guardian status: one goal, one actionable attack line, no duplicate HUD. */
-#game #boss:is([data-duel="2"],[data-duel="3"]) #bossName{font-size:13px;line-height:14px}
-#game #boss:is([data-duel="2"],[data-duel="3"]) #bossObjective{font-size:11px;line-height:12px;color:#fff0d0;font-weight:650}
-#game #boss:is([data-duel="2"],[data-duel="3"]) #bossAttack{font-size:11px;line-height:13px;color:#ffdfbd;font-weight:650}
-#game #boss:is([data-duel="2"],[data-duel="3"])[data-counter="true"] #bossAttack{color:#fff28b;font-weight:800}
-#game #boss:is([data-duel="2"],[data-duel="3"])[data-counter="true"]{border-color:#ffe16c;background:#4a3c32}
+#game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"]) #bossName{font-size:13px;line-height:14px}
+#game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"]) #bossObjective{font-size:11px;line-height:12px;color:#fff0d0;font-weight:650}
+#game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"]) #bossAttack{font-size:11px;line-height:13px;color:#ffdfbd;font-weight:650}
+#game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"])[data-counter="true"] #bossAttack{color:#fff28b;font-weight:800}
+#game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"])[data-counter="true"]{border-color:#ffe16c;background:#4a3c32}
