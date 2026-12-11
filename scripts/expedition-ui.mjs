@@ -25,6 +25,7 @@ async function open(page,fixture){
    const id=fixture.objective,world=E.guardians.findIndex(g=>g.some(b=>b.id===id));profile.world=world;profile.unlockedWorld=4;profile.colorSymbols=true;
    let run=null;for(let i=1;i<=128;i++){const seed=(Math.imul(i,0x9e3779b1)+world*7919)>>>0,d=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:4});d.wave=4;d.phase="draft";d.offers=["focus"];E.choose(d,"focus");if(d.boss.id===id){run=d;break;}}
    if(!run)throw Error("guardian fixture missing "+id);
+   if(fixture.pressure){run.guardianPressureRules=1;run.boss.pressure=E.guardianPressureLimit(run)-1;run.secondWind="ready";}
    if(fixture.finish){run.board={"0:3":{r:0,c:3,color:"rose",type:"seal",goal:"seals"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:5":{r:0,c:5,color:"rose",type:"seal",goal:"seals"}};run.goal={kind:"seals",target:2,done:0};run.current=run.next="rose";run.build={shell:1};run.mechanisms=[];run.offset=0;run.shots=0;run.boss.countdown=4;delete run.boss.objective;E.setupGuardianObjectives(run);}
    return JSON.stringify({...old,profile,run});
   }
@@ -184,6 +185,9 @@ try{
   await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");const after=(await saved(page)).run;assert.equal(after.totalShots,before.totalShots+1);assert.equal(after.boss.objective.phase,2);assert.equal(after.last.coreExposed,true);
   await page.waitForFunction(()=>Number(document.getElementById("canvas").dataset.guardianMarkers)>0);await assertReachable(page,page.locator("#bossObjective"));await capture(page,"objective-"+id+"-core-"+viewport.width);await page.locator("#boss").tap();await page.locator("#modalTitle").waitFor({state:"visible"});assert.match(await page.locator("#modalDesc").innerText(),/Core exposed/);await assertReachable(page,page.getByRole("button",{name:"Return to game",exact:true}));if(viewport.width===320&&id==="manta")await capture(page,"guardian-tactics-core-320");await page.getByRole("button",{name:"Return to game",exact:true}).tap();assert.deepEqual((await saved(page)).run,after);await page.close();
  }
+
+ // Refined pressure warnings must fit both phone sizes, with no incoming rows during a guardian.
+ for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:"forge",pressure:true});const before=(await saved(page)).run;assert.match(await page.locator("#pressureText").innerText(),/Surge next.*misses.*Second Wind/);assert.equal(await page.locator("#incomingRows").isVisible(),false);await assertReachable(page,page.locator("#pressureText"));await capture(page,"guardian-pressure-"+viewport.width);await page.locator("#boss").tap();assert.match(await page.locator("#choices").innerText(),/do not by themselves stop a surge/);await page.getByRole("button",{name:"Return to game",exact:true}).tap();assert.deepEqual((await saved(page)).run,before);await page.close();}
 
  // New Forge tools are usable at compact and normal phone sizes without spending a turn or auto-selecting a draft.
  for(const viewport of [{width:320,height:568},{width:390,height:844}])for(const tool of ["altar","alchemy","reforge"]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{forgeTool:tool});const before=(await saved(page)).run;

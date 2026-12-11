@@ -61,6 +61,11 @@ jobs:
         with:
           name: expedition-balance
           path: balance-results.json
+      - run: node scripts/progression-study.mjs > progression-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: progression-study
+          path: progression-results.json
   flow:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
