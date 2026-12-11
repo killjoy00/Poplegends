@@ -29,7 +29,7 @@ export function guardianIntent(s){
   if(b.countdown<=1&&marked.length){const signature=specialist&&["marked-direct","marked-bank","marked-double-bank"].includes(b.warningRule)?b.warningRule:"marked";
    const role=s.board[key(marked[0])]?.guardRole,subject=s.duelRules===4?(role==="vent"?"vent":role==="wind"?"shield":"bubble"):b.id==="forge"?"vent":"shield";const label={"marked":"Clear a marked bubble","marked-direct":"Direct-match the marked "+subject,"marked-bank":"Bank to clear the marked "+subject,"marked-double-bank":"Double-bank to clear the marked "+subject}[signature];
    return {id:b.id,stage:b.stage,name,rule:signature,threshold:signature==="marked-double-bank"?2:1,counter:label,due:true,targets:marked,attackTargets:targets,...(s.duelRules===4?{routeSpecific:true}:{})};}
-  if(specialist&&b.countdown<=1&&b.warningRule==="legal")return {id:b.id,stage:b.stage,name,rule:"legal",threshold:1,counter:"Land a shot",due:true,targets:[],attackTargets:targets};
+  if((specialist||s.duelRules===4)&&b.countdown<=1&&b.warningRule==="legal")return {id:b.id,stage:b.stage,name,rule:"legal",threshold:1,counter:"Land a shot",due:true,targets:[],attackTargets:targets};
   return {id:b.id,stage:b.stage,name,rule:"clear",threshold:1,counter:"Clear bubbles",due:b.countdown<=1,targets};}return {id:b.id,stage:b.stage,name,rule,threshold,counter,due:b.countdown<=1,targets};
 }
 const count=(r,k)=>Number.isFinite(r?.[k])?Math.max(0,r[k]):0;
