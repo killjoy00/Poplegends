@@ -328,7 +328,7 @@
 #game #boss:is([data-duel="2"],[data-duel="3"],[data-duel="4"])[data-counter="true"]{border-color:#ffe16c;background:#4a3c32}
 
 /* The existing guardian HUD opens a compact tactical reference, without another permanent control. */
-#game #boss[role="button"]{cursor:pointer;touch-action:manipulation}#game #boss[role="button"]:focus-visible{outline:2px solid #fff0a7;outline-offset:2px}#game #boss[role="button"] #bossObjective::after{content:"  \00b7  ?";color:#ffe7a8;font-weight:800}#game #boss[role="button"] #bossObjective{overflow:hidden;text-overflow:ellipsis}
+#game #boss[role="button"]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#game #boss[role="button"]:focus-visible{outline:2px solid #fff0a7;outline-offset:2px}#game #boss[role="button"] #bossObjective::after{content:"  \00b7  ?";color:#ffe7a8;font-weight:800}#game #boss[role="button"] #bossObjective{overflow:hidden;text-overflow:ellipsis}
 
 /* Keep guardian tactics readable on short phones; only the reference scrolls. */
 .guardian-help .modal{display:flex;flex-direction:column;min-height:0;overflow:hidden;max-height:calc(100svh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:14px}

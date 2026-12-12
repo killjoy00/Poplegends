@@ -66,6 +66,11 @@ jobs:
         with:
           name: progression-study
           path: progression-results.json
+      - run: node scripts/guardian-ammo-study.mjs > guardian-ammo-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guardian-ammo-study
+          path: guardian-ammo-results.json
   flow:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

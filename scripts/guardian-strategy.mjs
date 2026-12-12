@@ -4,14 +4,14 @@
 // No human difficulty claim or forced win-rate target.
 import * as E from "../public/engine.mjs";
 import {pathToFileURL} from "node:url";
-const profiles=[
+export const profiles=[
  {id:"fresh",perks:{},forgeUnlocks:[]},
  {id:"intermediate",perks:{arsenal:1,fieldkit:1,focus:1,resolve:1},forgeUnlocks:["reservechamber","spellwright"],signatureUnlocked:true,companion:"moth"},
  {id:"developed",perks:{arsenal:3,fieldkit:3,focus:3,resolve:3,ward:2,countercraft:2,spark:2},forgeUnlocks:["reservechamber","secondwind","spellwright"],signatureUnlocked:true,companion:"moth"}
 ];
-const heroes=["ember","lumi","volt","pip","moss","nyx","tansy","rook"];
+export const heroes=["ember","lumi","volt","pip","moss","nyx","tansy","rook"];
 const ids=E.guardians.flat().map(v=>v.id),policies=["match","tactical","novice","poor"];
-function entry(id,profile,ordinal,formation=false){
+export function entry(id,profile,ordinal,formation=false){
  const w=E.guardians.findIndex(a=>a.some(v=>v.id===id)),hero=heroes[(ids.indexOf(id)+ordinal*3)%heroes.length];
  for(let i=1;i<=128;i++){
   const seed=(Math.imul(i+ordinal*128,0x9e3779b1)+w*7919)>>>0,s=E.start(seed,"expedition",hero,0,w,{...profile,flowRules:1,formationRules:2,duelRules:4,guardianFormationRules:formation?1:0});
@@ -20,10 +20,10 @@ function entry(id,profile,ordinal,formation=false){
  }
  throw Error("missing guardian "+id);
 }
-function candidates(s,policy){
+export function candidates(s,policy){
  const simple=policy==="novice"||policy==="poor",list=[];
  for(const swap of simple?[false]:[false,true]){
-  for(const ammo of simple?[null]:[null,...E.ammoTypes.filter(a=>s.ammo?.[a.id]>0).map(a=>a.id)]){
+  for(const ammo of simple||s.armed?[null]:[null,...E.ammoTypes.filter(a=>s.ammo?.[a.id]>0).map(a=>a.id)]){
    const z=structuredClone(s);if(swap)E.swap(z);if(ammo&&!E.arm(z,ammo))continue;
    const seen=new Set();
    for(let i=0;i<=32;i++){
@@ -39,15 +39,15 @@ function candidates(s,policy){
  }
  return list;
 }
-function execute(s,a){
+export function execute(s,a){
  const z=structuredClone(s);if(a.swap&&!E.swap(z))throw Error("swap");if(a.ammo&&!E.arm(z,a.ammo))throw Error("arm");
  const v=E.shoot(z,a.x,a.y);if(!v)throw Error("shot");return {z,v};
 }
-function play(original,rule,policy){
- let s=structuredClone(original);if(rule)s.guardianPressureRules=1;
- const phases=[null,{shots:0,attacks:0,counters:0,surges:0,wards:0,objectiveProgress:0,peakOffset:0,peakDanger:0,options:0,examined:0,tradeoffs:0,counterOptions:0,specials:0,stallCounters:0},{shots:0,attacks:0,counters:0,surges:0,wards:0,objectiveProgress:0,peakOffset:0,peakDanger:0,options:0,examined:0,tradeoffs:0,counterOptions:0,specials:0,stallCounters:0}];
+export function play(original,rule,policy,ammoRule=0){
+ let s=structuredClone(original);if(rule)s.guardianPressureRules=1;if(ammoRule)s.guardianAmmoRules=1;
+ const phases=[null,{shots:0,attacks:0,counters:0,surges:0,wards:0,objectiveProgress:0,peakOffset:0,peakDanger:0,options:0,examined:0,tradeoffs:0,counterOptions:0,specials:0,stallCounters:0,ammoGained:0,ammoSpent:0},{shots:0,attacks:0,counters:0,surges:0,wards:0,objectiveProgress:0,peakOffset:0,peakDanger:0,options:0,examined:0,tradeoffs:0,counterOptions:0,specials:0,stallCounters:0,ammoGained:0,ammoSpent:0}];
  while(s.phase==="play"&&phases[1].shots+phases[2].shots<120){
-  const m=phases[s.boss.stage],list=candidates(s,policy);m.options+=list.length;
+  const ammoTotal=z=>Object.values(z.ammo||{}).reduce((n,v)=>n+v,0),beforeAmmo=ammoTotal(s),m=phases[s.boss.stage],list=candidates(s,policy);m.options+=list.length;
   let a,v,z;
   if(!list.length){v=E.shoot(s,E.OX,100);z=s;}
   else if(policy==="novice"||policy==="poor"){
@@ -64,7 +64,7 @@ function play(original,rule,policy){
    if(shortlist.some(a=>a.v.wardDamage&&!a.v.counter)&&shortlist.some(a=>a.v.counter&&!a.v.wardDamage))m.tradeoffs++;
    shortlist.sort((a,b)=>b.score-a.score);a=shortlist[0];({z,v}=a);
   }
-  m.shots++;m.attacks+=Number(!!v.attack);m.counters+=Number(!!v.counter);m.surges+=Number(!!v.guardianSurge);m.wards+=v.wardDamage||0;m.objectiveProgress+=Number(!!v.guardianObjective?.progress);m.specials+=Number(!!v.special);m.stallCounters+=Number(!!v.counter&&!v.wardDamage&&!v.guardianObjective?.progress);m.peakOffset=Math.max(m.peakOffset,z.offset);m.peakDanger=Math.max(m.peakDanger,...Object.values(z.board).map(b=>(E.center(b.r,b.c,z.offset).y+E.R)/E.DANGER));s=z;
+  m.ammoSpent+=Number(!!a?.ammo);m.ammoGained+=Math.max(0,ammoTotal(z)-beforeAmmo+Number(!!a?.ammo));m.shots++;m.attacks+=Number(!!v.attack);m.counters+=Number(!!v.counter);m.surges+=Number(!!v.guardianSurge);m.wards+=v.wardDamage||0;m.objectiveProgress+=Number(!!v.guardianObjective?.progress);m.specials+=Number(!!v.special);m.stallCounters+=Number(!!v.counter&&!v.wardDamage&&!v.guardianObjective?.progress);m.peakOffset=Math.max(m.peakOffset,z.offset);m.peakDanger=Math.max(m.peakDanger,...Object.values(z.board).map(b=>(E.center(b.r,b.c,z.offset).y+E.R)/E.DANGER));s=z;
  }
  return {result:s.phase,phases:phases.slice(1)};
 }

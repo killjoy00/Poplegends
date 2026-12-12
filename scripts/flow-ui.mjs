@@ -15,7 +15,7 @@ try{
   const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,recordVideo:{dir:'ui-preview',size:viewport}}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('pop-save-v3')){localStorage.setItem('pop-save-v3',JSON.stringify({profile:{welcomeSeen:true,introDone:true,reduced:false,tapAim:false,animationSpeed:100,hero:'ember',companion:'moth',world:0},run:null}));}Date.now=()=>2050;});
   await page.goto(url);await page.getByRole('button',{name:'Launch adventure',exact:true}).click();await page.getByRole('button',{name:/Play Expedition/}).click();await page.locator('#canvas').waitFor({state:'visible'});
-  const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationRules,2);assert.equal(initial.duelRules,4);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
+  const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.formationRules,2);assert.equal(initial.duelRules,4);assert.equal(initial.guardianAmmoRules,1);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows left/);
   // An unpowered run should not spend board space on an empty dock.
   assert.ok(await page.locator('.special-dock').isHidden(),'empty special dock must collapse');
   assert.ok(bounds.width>=viewport.width*(viewport.width===320?.69:.93),'phone board too narrow: '+bounds.width);
@@ -40,7 +40,7 @@ try{
    series.push({shot:shots,live:Object.keys(next.board).length,rowsLeft:next.feedRemaining*2,reason:next.last.rowArrival?.reason,matched:next.last.matched,dropped:next.last.dropped});
   }
   const end=await saved(page);assert.equal(end.phase,'draft');assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(await page.locator('.expedition-confirm').isDisabled(),true);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
-  assert.match(await page.locator('.expedition-context').first().textContent(),/10 committed rows/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
+  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/10 rows/);assert.match(nextContext,/A pair every 5 shots or sooner/);assert.match(nextContext,/Guardian ahead:/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
   assert.deepEqual(errors,[]);results.push({viewport,shots,rows,series});const video=page.video();await ctx.close();await video.saveAs('ui-preview/flow-stage-'+viewport.width+'.webm');
  }
  // Real saved runs with a signature must retain its dock even while charging.
@@ -56,7 +56,7 @@ try{
   await page.addInitScript(fixture=>localStorage.setItem('pop-save-v3',fixture),fixture);
   await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Resume expedition',exact:true}).click();
   await page.locator('#canvas').waitFor({state:'visible'});
-  assert.equal((await saved(page)).duelRules,2,'saved rules 2 expedition must remain unchanged');assert.ok(await page.locator('#signature').isVisible(),'charging signature must remain visible');
+  assert.equal((await saved(page)).duelRules,2,'saved rules 2 expedition must remain unchanged');assert.equal((await saved(page)).guardianAmmoRules,undefined);assert.ok(await page.locator('#signature').isVisible(),'charging signature must remain visible');
   assert.ok(await page.locator('#signature').isDisabled(),'initial signature is charging');
   const special=await page.locator('#signature').boundingBox(),board=await page.locator('#canvas').boundingBox();
   assert.ok(special&&board&&special.y>=board.y+board.height&&special.y+special.height<=viewport.height+.1,'signature overlaps playfield or is clipped');
