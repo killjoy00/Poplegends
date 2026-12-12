@@ -61,6 +61,16 @@ jobs:
         with:
           name: expedition-balance
           path: balance-results.json
+      - run: node scripts/progression-study.mjs > progression-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: progression-study
+          path: progression-results.json
+      - run: node scripts/guardian-ammo-study.mjs > guardian-ammo-results.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guardian-ammo-study
+          path: guardian-ammo-results.json
   flow:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -112,12 +122,29 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+          cache-dependency-path: |
+            package.json
+            capacitor.config.json
       - run: npm install --no-audit --no-fund
       - run: npm run native:android
       - run: |
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
-      - run: cd android && ./gradlew assembleDebug
+      - name: Assemble Android debug (retry transient Maven throttling)
+        shell: bash
+        run: |
+          set -o pipefail
+          cd android
+          for attempt in 1 2 3; do
+            log="$RUNNER_TEMP/gradle-assemble-$attempt.log"
+            if ./gradlew assembleDebug 2>&1 | tee "$log"; then exit 0; fi
+            if ! grep -Eq "Received status code 429|HTTP (status )?429|Too Many Requests" "$log" || [ "$attempt" -eq 3 ]; then exit 1; fi
+            delay=$((30 * attempt * attempt))
+            echo "Maven dependency request throttled; retrying after ${delay}s."
+            sleep "$delay"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: pop-legends-android-debug

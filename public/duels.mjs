@@ -16,7 +16,7 @@ const key=b=>b.r+":"+b.c;
 const pos=b=>({r:b.r,c:b.c});
 export function guardianIntent(s){
  const b=s?.boss,d=duelDefinitions[b?.id];
- if(s?.duelRules!==1||s.mode!=="expedition"||s.campaign||!b?.chunked||!d)return null;
+ if(![1,2,3,4].includes(s?.duelRules)||s.mode!=="expedition"||s.campaign||!b?.chunked||!d)return null;
  const phase=b.stage===2?1:0,[name,rule,threshold,counter]=d.phases[phase];
  const pool=Object.values(s.board||{}).filter(v=>!v.goal&&v.type==="normal").sort((a,z)=>{
   const tie=a.r-z.r||a.c-z.c,center=Math.abs(a.c-4)-Math.abs(z.c-4);
@@ -25,13 +25,23 @@ export function guardianIntent(s){
  const targets=[];while(pool.length&&targets.length<d.count+phase){
   targets.push(pos(pool.splice(d.order==="spread"&&targets.length%2?pool.length-1:0,1)[0]));
  }
- return {id:b.id,stage:b.stage,name,rule,threshold,counter,due:b.countdown<=1,targets};
+ if(s.duelRules>=2){const marked=(b.warningTargets||[]).filter(v=>s.board[key(v)]),specialist=s.duelRules>=3&&["forge","manta"].includes(b.id);
+  if(b.countdown<=1&&marked.length){const signature=specialist&&["marked-direct","marked-bank","marked-double-bank"].includes(b.warningRule)?b.warningRule:"marked";
+   const role=s.board[key(marked[0])]?.guardRole,subject=s.duelRules===4?(role==="vent"?"vent":role==="wind"?"shield":"bubble"):b.id==="forge"?"vent":"shield";const label={"marked":"Clear a marked bubble","marked-direct":"Direct-match the marked "+subject,"marked-bank":"Bank to clear the marked "+subject,"marked-double-bank":"Double-bank to clear the marked "+subject}[signature];
+   return {id:b.id,stage:b.stage,name,rule:signature,threshold:signature==="marked-double-bank"?2:1,counter:label,due:true,targets:marked,attackTargets:targets,...(s.duelRules===4?{routeSpecific:true}:{})};}
+  if((specialist||s.duelRules===4)&&b.countdown<=1&&b.warningRule==="legal")return {id:b.id,stage:b.stage,name,rule:"legal",threshold:1,counter:"Land a shot",due:true,targets:[],attackTargets:targets};
+  return {id:b.id,stage:b.stage,name,rule:"clear",threshold:1,counter:"Clear bubbles",due:b.countdown<=1,targets};}return {id:b.id,stage:b.stage,name,rule,threshold,counter,due:b.countdown<=1,targets};
 }
 const count=(r,k)=>Number.isFinite(r?.[k])?Math.max(0,r[k]):0;
 export function countersIntent(intent,r,streak=0){
  if(!intent?.due||!r)return false;
  const n=intent.threshold,m=count(r,"matched"),removed=r.removed||[],cleared=m+count(r,"extra")+count(r,"dropped")>0;
  switch(intent.rule){
+  case"marked":return removed.some(v=>intent.targets.some(p=>p.r===v.r&&p.c===v.c));
+  case"marked-direct":return intent.routeSpecific?(r.guardianRouteHits||[]).some(v=>intent.targets.some(p=>p.r===v.r&&p.c===v.c)&&v.banks.includes(0)):m>0&&!r.banks&&removed.some(v=>intent.targets.some(p=>p.r===v.r&&p.c===v.c));
+  case"marked-bank":case"marked-double-bank":return intent.routeSpecific?(r.guardianRouteHits||[]).some(v=>intent.targets.some(p=>p.r===v.r&&p.c===v.c)&&v.banks.some(b=>b>=n)):cleared&&count(r,"banks")>=n&&removed.some(v=>intent.targets.some(p=>p.r===v.r&&p.c===v.c));
+  case"legal":return !!r.projectiles?.[0]?.slot;
+  case"clear":return cleared;
   case"drop":return count(r,"dropped")>=n;
   case"crack":return count(r,"cracked")>=n;
   case"special":return !!r.special&&cleared;

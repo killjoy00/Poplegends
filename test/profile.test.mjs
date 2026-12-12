@@ -5,3 +5,14 @@ test("expedition unlocks next world and awards mastery once",()=>{const p=P.norm
 
 test("signature mastery quest, hero skill gates and costume rewards are independent per hero",()=>{const p=P.normalize({coins:100,heroXP:{ember:100}});assert.equal(P.buyHeroSkill(p,"ember","power"),false);assert.equal(P.claimQuest(p,"lumi","lumi:initiate"),false);assert.ok(P.claimQuest(p,"ember","ember:initiate"));assert.equal(P.claimQuest(p,"ember","ember:initiate"),false);assert.ok(P.buyHeroSkill(p,"ember","power"));assert.equal(p.heroTree.lumi.power,0);assert.ok(P.equipCostume(p,"ember","starlight"));assert.equal(p.equippedCostumes.ember,"starlight");assert.equal(P.equipCostume(p,"ember","royal"),false);assert.equal(P.equipCostume(p,"ember","festival"),false);p.cosmeticStamps=5;assert.ok(P.equipCostume(p,"ember","festival"));assert.equal(p.cosmeticStamps,0);});
 test("daily event records neither award farmable currency nor contaminate standard daily record",()=>{const p=P.normalize(),s=E.daily("2026-12-05",true);s.phase="won";s.score=555;P.settle(p,s);P.settle(p,s);assert.equal(p.dailyModifiers[s.day].attempts,1);assert.equal(p.daily[s.day],undefined);assert.equal(p.coins,0);});
+
+test("Forge capabilities purchase once, preserve old profile and isolate normal expeditions",()=>{
+ const p=P.normalize({coins:100,mastery:2,forgeUnlocks:[]});assert.equal(P.buyCapability(p,"unknown"),false);assert.ok(P.buyCapability(p,"secondwind"));assert.equal(p.coins,10);assert.equal(P.buyCapability(p,"secondwind"),false);
+ const q=P.normalize(JSON.parse(JSON.stringify(p)));assert.deepEqual(q.forgeUnlocks,["secondwind"]);assert.equal(q.upgrades.focus,2);
+ const opts={forgeUnlocks:q.forgeUnlocks};assert.equal(E.start(71,"expedition","ember",0,0,opts).secondWind,"ready");
+ for(const mode of ["intro","daily","daily-modifier","popocalypse"])assert.deepEqual(E.start(71,mode,"ember",0,0,opts),E.start(71,mode));
+ assert.equal(E.start(71,"expedition","ember",0,0,{...opts,campaign:true}).secondWind,undefined);
+});
+test("all admitted guardian rule versions credit counter receipts exactly once",()=>{
+ for(const rules of [1,2,3]){const p=P.normalize(),s=E.start(1,"expedition","ember",0,0,{duelRules:rules===1?true:rules});s.phase="lost";s.duelCounters=4;assert.ok(P.settle(p,s));assert.equal(P.settle(p,s),null);assert.equal(p.heroStats.ember.counters,4);assert.equal(p.history[0].duelCounters,4);}
+});

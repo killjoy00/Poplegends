@@ -61,3 +61,58 @@ test("all characters have explicit action profiles; counter poses are separate a
  for(const [id,rig] of Object.entries(guardianAtlas)){const q=articulatedPose(id,{name:"guardianCounter",progress:.5},600),attack=articulatedPose(id,{name:"guardianAttack",progress:.5},600);assert.notDeepEqual(q,attack);assert.ok(atlasTransforms(rig,q).every(j=>[j.angle,j.x,j.y].every(Number.isFinite)));assert.deepEqual(articulatedPose(id,{name:"guardianCounter",progress:.5},600,{reduced:true}),articulatedPose(id,null,0,{reduced:true}));}
  const d=createDirector();d.result(100,{matched:3,counter:{id:"forge"},heroFeat:"ember"},{hero:"ember",bossId:"forge"});assert.equal(d.frame(200).guardian.name,"guardianCounter");assert.equal(d.frame(200).hero.feat,"ember");assert.equal(d.frame(200,{reduced:true}).guardian,null);
 });
+
+test("new guardian rules show concrete marked targets, not impossible specialist counters",()=>{const s=forgeFixture();s.duelRules=2;s.boss.warningTargets=[{r:0,c:3}];const intent=guardianIntent(s);assert.equal(intent.rule,"marked");assert.equal(countersIntent(intent,{matched:3,removed:[{r:0,c:4}]}),false);s.perks.countercraft=2;s.offset=18;const r=E.shoot(s,180,90);assert.equal(r.counter?.id,"forge");assert.equal(r.attack,"");assert.equal(s.offset,6);const miss=forgeFixture();miss.duelRules=2;miss.current=miss.next="mint";miss.boss.warningTargets=[{r:0,c:3}];const result=E.shoot(miss,180,90);assert.equal(result.counter,undefined);assert.ok(result.attack);assert.ok(miss.offset>=37);});
+test("three forge additions have real effects, never change standard modes or previously saved runs",()=>{const p=P.normalize({coins:500});for(const id of ["fieldkit","spark","countercraft"])assert.ok(P.buyPerk(p,id));const s=E.start(71,"expedition","ember",0,0,{perks:p.upgrades,signatureUnlocked:true,duelRules:2});assert.equal(s.ammo.bomb,1);assert.equal(s.energy,1);assert.equal(s.perks.countercraft,1);assert.equal(s.duelRules,2);assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))),s);for(const mode of ["daily","intro","daily-modifier"]){const a=E.start(71,mode,"ember",0,0,{perks:p.upgrades,signatureUnlocked:true,duelRules:2});assert.deepEqual(a,E.start(71,mode,"ember",0,0,{}));}});
+
+test("guardian surges punish stalling, reset on a successful counter, and leave legacy fights alone",()=>{for(const version of [1,2]){const state=forgeFixture();state.duelRules=version;state.boss.pressure=2;state.boss.countdown=4;state.current=state.next="mint";const result=E.shoot(state,180,90);assert.equal(Boolean(result.guardianSurge),version===2);assert.equal(state.offset,version===2?22:0);assert.equal(state.boss.pressure,version===2?0:2);}const counter=forgeFixture();counter.duelRules=2;counter.boss.pressure=2;counter.boss.warningTargets=[{r:0,c:3}];const result=E.shoot(counter,180,90);assert.ok(result.counter);assert.equal(counter.boss.pressure,0);assert.equal(result.guardianSurge,undefined);});
+
+
+// Actual trajectory and target removal, with legacy and Daily isolation.
+test("specialist counters demand the correct trajectory and marked removal",()=>{
+ const marked=[{r:0,c:3}],removed=[{r:0,c:3}],wrong=[{r:0,c:4}];
+ for(const [rule,threshold,banks] of [["marked-direct",1,0],["marked-bank",1,1],["marked-double-bank",2,2]]){
+  const i={due:true,rule,threshold,targets:marked};
+  assert.ok(countersIntent(i,{matched:3,banks,removed}));
+  assert.equal(countersIntent(i,{matched:3,banks,removed:wrong}),false);
+  assert.equal(countersIntent(i,{matched:3,banks:banks===0?1:0,removed}),false);
+ }
+ assert.ok(countersIntent({due:true,rule:"legal"},{projectiles:[{slot:[1,4]}]}));
+ assert.equal(countersIntent({due:true,rule:"legal"},{projectiles:[{slot:null}]}),false);
+});
+test("Forge and Manta select deterministic reachable counters for both phases",()=>{
+ for(const id of ["forge","manta"])for(const stage of [1,2]){
+  const s=forgeFixture();s.duelRules=3;s.boss.id=id;s.boss.stage=stage;s.boss.phase=stage;
+  E.prepareDuelWarning(s);const intent=guardianIntent(s);
+  const before=structuredClone(s);E.prepareDuelWarning(s);assert.deepEqual(s,before);
+  assert.equal(intent.rule==="marked-direct",id==="forge");if(id==="manta")assert.ok(["marked-bank","marked-double-bank","marked"].includes(intent.rule));
+  const successful=new Set();
+  for(const swap of [false,true])for(let i=0;i<=48;i++){
+   const z=structuredClone(s);if(swap)E.swap(z);const theta=-1.19+2.38*i/48,x=E.OX+Math.tan(theta)*100,y=E.OY-100;
+   const t=E.trace(z,x,y),m=E.inspectShot(z,t);
+   if(m.kind!=="match"||!m.cluster.some(b=>intent.targets.some(v=>v.r===b.r&&v.c===b.c)))continue;
+   if(intent.rule==="marked-direct"&&t.banks!==0||intent.rule==="marked-bank"&&t.banks<1||intent.rule==="marked-double-bank"&&t.banks<2)continue;
+   const result=E.shoot(z,x,y);if(result.counter?.id===id){assert.equal(result.attack,"");successful.add(t.color+":"+t.slot.join(":")+":"+t.banks);}
+  }
+  assert.ok(successful.size>0,id+" phase "+stage+" must have an actual qualifying shot");console.log("SPECIALIST_PATHS "+JSON.stringify({id,stage,rule:intent.rule,distinctSuccessfulPaths:successful.size}));
+  assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))),s);
+ }
+});
+test("specialist no-match fallback accepts a real setup without granting a phantom clear",()=>{
+ const s=forgeFixture();s.duelRules=3;s.current=s.next="mint";E.prepareDuelWarning(s);
+ assert.equal(guardianIntent(s).rule,"legal");const result=E.shoot(s,180,90);assert.equal(result.matched,0);assert.ok(result.projectiles[0].slot);assert.equal(result.counter?.id,"forge");
+});
+test("version 3 opt-in does not migrate old runs or affect Daily",()=>{
+ const opts={flowRules:1,formationRules:2,duelRules:3};
+ assert.equal(E.start(71,"expedition","ember",0,0,opts).duelRules,3);
+ const legacy=E.start(71,"expedition","ember",0,0,{...opts,duelRules:2});
+ assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(legacy))),legacy);
+ for(const mode of ["daily","daily-modifier","intro"])assert.deepEqual(E.start(71,mode,"ember",0,0,opts),E.start(71,mode,"ember",0,0,{}));
+});
+
+test("Second Wind prevents a fatal descent exactly once, including save and resume",()=>{
+ const fixture=()=>{const s=forgeFixture();s.duelRules=2;s.boss.warningTargets=[{r:0,c:8}];s.offset=E.DANGER-E.R-E.center(0,0,0).y-8;return s;};
+ const old=fixture(),loss=E.shoot(old,180,90);assert.ok(loss.attack);assert.equal(old.phase,"lost");
+ const s=fixture();s.secondWind="ready";const rescued=E.shoot(s,180,90);assert.ok(rescued.secondWind?.lift>0);assert.equal(s.phase,"play");assert.equal(s.secondWind,"spent");assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
+ const resumed=E.migrate(JSON.parse(JSON.stringify(s)));assert.equal(resumed.secondWind,"spent");const repeat=fixture();repeat.secondWind=resumed.secondWind;assert.equal(E.shoot(repeat,180,90).secondWind,undefined);assert.equal(repeat.phase,"lost");
+});
