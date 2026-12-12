@@ -329,3 +329,12 @@
 
 /* The existing guardian HUD opens a compact tactical reference, without another permanent control. */
 #game #boss[role="button"]{cursor:pointer;touch-action:manipulation}#game #boss[role="button"]:focus-visible{outline:2px solid #fff0a7;outline-offset:2px}#game #boss[role="button"] #bossObjective::after{content:"  \00b7  ?";color:#ffe7a8;font-weight:800}#game #boss[role="button"] #bossObjective{overflow:hidden;text-overflow:ellipsis}
+
+/* Keep guardian tactics readable on short phones; only the reference scrolls. */
+.guardian-help .modal{display:flex;flex-direction:column;min-height:0;overflow:hidden;max-height:calc(100svh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding:14px}
+.guardian-help .modal>*:not(#choices){flex-shrink:0}
+.guardian-help .modal #choices{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;gap:6px;padding:2px 4px 6px}
+.guardian-help .modal #choices>*{flex-shrink:0;margin:0}
+.guardian-help .modal #choices h3{font-size:14px;line-height:1.25;color:#fff1d2}
+.guardian-help .modal #modalActions{margin-top:6px;padding-top:6px;border-top:1px solid #ffffff24}
+.guardian-help .modal #modalActions button{min-height:44px;margin:0}
