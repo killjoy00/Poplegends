@@ -1,8 +1,8 @@
 # Pop Legends Terms of Service
 
-Draft for review · December 12, 2026
+Effective December 12, 2026
 
-These terms cover your use of Pop Legends (the “game”). Your agreement is with the limited liability partnership identified as the publisher on the store listing where you obtained the game (“we” or “us”). The store’s own terms also apply to your use of the store.
+These terms cover your use of Pop Legends (the “game”). Your agreement is with **Gaming Forward LLC** (“we” or “us”). The store’s own terms also apply to your use of the store.
 
 ## Playing the game
 
