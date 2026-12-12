@@ -2,12 +2,12 @@
 
 The first internal-testing candidate is Pop Legends 0.27.0, package `com.rsm.poplegends`, provisional version code 1. The reviewed game tree is unchanged by this documentation. The signed bundle and listing preview are built in the shared publisher: [EZTrivia PR #237](https://github.com/killjoy00/EZTrivia/pull/237). The workflow verifies game source, package identity, target SDK, disabled commerce and compiled assets, then signs on main only.
 
-## First console upload
+## First internal draft upload
 
 1. Open Pop Legends in [Play Console](https://play.google.com/console/).
-2. Open Testing > Internal testing and create a release. Confirm app signing settings and upload the signed AAB from the workflow's `poplegends-android-signed-first-upload` artifact. Verify package/version and signing acceptance. Save a draft if setup is incomplete.
-3. Configure testers and complete any required console declarations before starting testing. Verify that the tester opt-in and installed version work on a real Android device.
-4. Grant the existing portfolio service account app-specific permissions to manage testing releases. Do not post credentials in issues. Google documents that the [Publishing API](https://developers.google.com/android-publisher/edits) requires a first binary uploaded through the Console before it can operate.
+2. The shared publisher first signs and archives the AAB, then checks app access and empty Play binary/track history and attempts an API upload to the internal draft track. The same route succeeded for Star/Run code 1 and Ministry's first beta. If Play actually refuses initial API access, use the signed artifact in Testing > Internal testing > Create release as the fallback; verify package/version and signing acceptance.
+3. After the draft is verified, configure testers and complete any required console declarations before starting testing. Verify that the tester opt-in and installed version work on a real Android device.
+4. Grant the existing portfolio service account app-specific permissions to manage testing releases. Do not post credentials in issues. The [Publishing API](https://developers.google.com/android-publisher/edits) may require initial console setup, but the portfolio's successful automated first-release precedent justifies testing access rather than assuming a manual upload is required.
 5. Record the exact track, version code and lifecycle state. No public production release until explicitly authorized and physical-device gates #11 and #16 are addressed.
 
 ## Listing review
