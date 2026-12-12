@@ -34,3 +34,19 @@ export function cue(event,power=1,meta={}){power=Math.max(1,Math.min(40,Number(p
 }
 export function chain(events=[]){if(!settings.sound)return;const kinds=new Set();for(const e of events.slice(0,18)){if(!["bomb","charge","magnet","prism"].includes(e.kind)||kinds.has(e.kind))continue;kinds.add(e.kind);const delay=Math.min(160,(e.depth||0)*32);if(delay)setTimeout(()=>{if(!document.hidden&&settings.sound)cue(e.kind);},delay);else cue(e.kind);}}
 document.addEventListener("visibilitychange",()=>{if(document.hidden)ctx?.suspend().catch(()=>{});else if(ctx&&(settings.music||settings.sound))ctx.resume().catch(()=>{});});
+
+export function flourish(result){
+ if(!settings.sound||!ensure())return;
+ const size=result.removed.length, m=result.momentum;
+ if(size>=15){
+  sample("bomb",size>=40?.58:.78,.22);
+  if(size>=25)sample("chime",1.5,.14,.13);
+ }
+ if(m?.level===10&&m.before<10)sample("prism",1.12,.22,.08);
+ if(result.finish?.gold){
+  const notes=[0,4,7,12,16,19];
+  for(let i=0;i<Math.min(result.finish.gold,6);i++)
+   sample("chime",2**(notes[i]/12),.125,.22+i*.075);
+  if(result.finish.perfect)sample("reward",1.25,.2,.69);
+ }
+}

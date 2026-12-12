@@ -291,3 +291,14 @@ body:has(#home:not([hidden])){background:#141c2c}
 @keyframes blueprint-in{from{opacity:.2;transform:translateY(8px) scale(.9)}65%{box-shadow:0 0 16px #ffd07590}to{opacity:1;transform:none}}
 @keyframes reveal-power{0%{opacity:0;transform:translate(-50%,10px)}20%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-10px)}}
 @keyframes trace-journey{from{stroke-dashoffset:48;opacity:.1}to{stroke-dashoffset:0;opacity:1}}
+
+/* Character gallery and expedition rewards */
+#campPanel .hero-feature .hero-stage{overflow:hidden;border:1px solid #e4b86e80;box-shadow:0 3px 9px #11091c70}
+#campPanel .hero-feature .hero-stage .hero-stage-actor{height:100%;width:100%;object-fit:cover;object-position:50% 39%;animation:none}
+#campPanel .camp-hero-roster .hero>img:first-child{border-radius:9px;border:1px solid #ebc9976b}
+#home #campPanel .camp-hero-roster .hero.locked>img:first-child{filter:saturate(.76) brightness(.86)}
+#campPanel .camp-hero-roster .hero[aria-pressed=true]{background:linear-gradient(#554671,#292342);border-color:#ffd479;box-shadow:inset 0 0 0 1px #ffc44c66,0 0 9px #ffb03444}
+.finish-coin{position:fixed;top:0;left:0;pointer-events:none;z-index:2000;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 34% 26%,#fffbd3 6%,#ffcd41 43%,#de7611 75%);border:2px solid #fff2aa;box-shadow:0 0 12px #ffb704,inset 0 0 0 2px #da8f19}
+.finish-coin::after{content:"✦";display:grid;place-items:center;color:#fffbd6;line-height:20px}
+#game .game-header #gold{display:inline-block}
+#choices .finish-award{color:#ffdb88;font-weight:750;text-align:center;margin:4px auto;font-size:13px}
