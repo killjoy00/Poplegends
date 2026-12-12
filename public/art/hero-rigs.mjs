@@ -23,10 +23,17 @@ export function paintRig(c,id,x,y,now,state={},reduced=false,aim=180,costume="cl
  fill(c,"M-26 -10Q-38 -5 -33 1L-9 1 -9 -10ZM10 -10L10 1 35 1Q39 -6 26 -11Z",m.light);
  fill(c,"M-24 -90Q0 -105 25 -90L38 -36Q12 -24 0 -39Q-13 -25 -38 -36Z",cloak);
  fill(c,"M-23 -90L0 -68 23 -90 18 -81 0 -62 -18 -81Z",m.trim,null);
- for(const side of [-1,1]){c.save();c.translate(side*22,-83);c.rotate((side<0?left:right)*rad+(name==="aim"?(aim-180)*.001:0));c.scale(side,1);fill(c,"M-7 -5Q15 -10 19 13L14 32Q1 35 -5 22Z",cloak);oval(c,10,26,9,9,m.fur,ink);if(side===1){c.translate(10,25);fill(c,m.prop,m.trim);oval(c,10,-39,6,6,m.light,ink);}c.restore();}
+ for(const side of [-1,1]){c.save();c.translate(side*22,-83);const cheer={ember:[-35,0],lumi:[-17,17],volt:[0,42],pip:[-40,-18],moss:[-6,6],nyx:[21,35],tansy:[-33,33],rook:[-22,-17]};
+ const flourish=name==="celebrate"?(cheer[id]?.[side<0?0:1]||0)*Math.sin(Math.PI*p):0;
+ c.rotate(((side<0?left:right)+flourish)*rad+(name==="aim"?(aim-180)*.001:0));c.scale(side,1);fill(c,"M-7 -5Q15 -10 19 13L14 32Q1 35 -5 22Z",cloak);oval(c,10,26,9,9,m.fur,ink);if(side===1){c.translate(10,25);fill(c,m.prop,m.trim);oval(c,10,-39,6,6,m.light,ink);}c.restore();}
  fill(c,m.ears,m.shade);fill(c,m.head,m.fur);fill(c,m.mark,m.kind==="panda"||m.kind==="raccoon"?m.shade:m.light,null);fill(c,m.hat,cloak);fill(c,"M-17 -128Q0 -132 17 -128L16 -124 -16 -124Z",m.trim,null);
+ const smiling=name==="celebrate"&&p>.2&&p<.88;
  const blink=!reduced&&name==="idle"&&now%3500>3350;
- for(const side of [-1,1]){oval(c,side*13,-111,4.2,blink?1.1:5.3,ink);if(!blink)oval(c,side*13-1,-113,1.3,1.4,"#fff8e7");}
+ for(const side of [-1,1]){
+  if(smiling&&(id!=="pip"||side===1)){
+   c.beginPath();c.arc(side*13,-109,4.6,Math.PI,2*Math.PI);c.strokeStyle=ink;c.lineWidth=2.7;c.stroke();continue;
+  }
+  oval(c,side*13,-111,4.2,blink?1.1:5.3,ink);if(!blink)oval(c,side*13-1,-113,1.3,1.4,"#fff8e7");}
  oval(c,0,-99,4,3,ink);c.beginPath();c.moveTo(-6,-94);c.quadraticCurveTo(0,name==="celebrate"?-86:-91,6,-94);c.strokeStyle=ink;c.lineWidth=2;c.stroke();oval(c,-24,-100,4,2,"#d58d83");oval(c,24,-100,4,2,"#d58d83");
  fill(c,"M-10 -72L0 -80 10 -72 0 -64Z",m.trim);c.restore();return true;}
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
