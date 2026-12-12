@@ -36,6 +36,10 @@ export function heroPose(id,state,now,reduced=false,aimX=180){const spec=heroMot
  if(name==="defeat"){y+=4*ease(p);lean-=.12*ease(p);sy-=.11*ease(p);sx+=.04*ease(p);}
  if(!reduced){const attack=name==="shoot"?Math.sin(Math.PI*clamp(p/.55)):0,jump=["match","celebrate","cast"].includes(name)?Math.sin(Math.PI*p):0;switch(id){case"ember":bend+=3*attack;lean-=.045*attack;break;case"lumi":y-=3*jump;sy+=.035*jump;lean+=.025*jump;break;case"volt":x+=3*Math.sin(TAU*p)*jump;bend+=3*jump;break;case"pip":lean+=aim*.08*(name==="aim"?1:attack);x+=4*aim*jump;break;case"moss":y+=2*attack;sx+=.04*attack;sy-=.04*attack;break;case"nyx":lean+=.055*Math.sin(TAU*p)*jump;bend+=5*Math.sin(TAU*p)*jump;break;case"tansy":bend-=4*Math.sin(TAU*p)*jump;lean+=.045*jump;break;case"rook":x-=3*attack;y+=3*attack;sy-=.05*attack;break;}}
  let twist=0;if(!reduced){const [prep,release,travel,lift,turn,sway]=heroChoreography[id]||heroChoreography.ember;if(name==="shoot"){const wind=Math.sin(Math.PI*clamp(p/prep)),follow=Math.sin(Math.PI*clamp((p-prep)/(1-prep)));x-=travel*.45*wind;x+=travel*follow;y+=2*wind+lift*.35*follow;lean-=turn*wind;lean+=turn*follow;twist=sway*follow;}else if(["match","cast","celebrate","cascadeHero"].includes(name)){const beat=Math.sin(Math.PI*clamp((p-release*.25)/(1-release*.25)));y+=lift*beat;lean+=turn*Math.sin(TAU*p);twist=sway*beat;sx+=.025*beat;sy-=.025*beat;}else if(name==="entry"){twist=sway*arc;}else if(name==="aim"){twist=sway*aim*.25;}}
+ if(name==="celebrate"&&!reduced){
+  const [spin,sweep,lift]=({ember:[.19,5,3],lumi:[-.08,-3,6],volt:[-.2,7,5],pip:[.26,-6,2],moss:[.05,0,1],nyx:[-.17,-6,7],tansy:[.14,3,6],rook:[-.12,3,1]})[id]||[0,0,0];
+  lean+=spin*arc;x+=sweep*arc;y-=lift*arc;
+ }
  return {x,y,sx,sy,lean,bend,twist,name,p};}
 function ellipse(c,x,y,rx,ry,col){c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fillStyle=col;c.fill();}
 function ring(c,x,y,r,col,width=1){c.beginPath();c.arc(x,y,r,0,TAU);c.strokeStyle=col;c.lineWidth=width;c.stroke();}

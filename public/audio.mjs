@@ -10,7 +10,14 @@ function sample(id,rate=1,vol=.55,delay=0,bus=fxBus){if(!ctx||ctx.state!=="runni
 export function intensityFor({streak=0,overdrive=0,stage=0,pressure=0}={}){return clamp(streak*.09+overdrive*.035+(stage>0?.15+stage*.09:0)+clamp(pressure,0,1)*.16,0,1);}
 export function setIntensity(data){target=typeof data==="number"?clamp(data,0,1):intensityFor(data);}
 function currentSceneBus(){if(!sceneBus){sceneBus=ctx.createGain();sceneBus.gain.value=1;sceneBus.connect(musicBus);}return sceneBus;}
-export function setScene(next){if(scene===next)return;scene=next;step=0;nextBeat=0;if(sceneBus&&ctx){const old=sceneBus;old.gain.setTargetAtTime(0,ctx.currentTime,.07);setTimeout(()=>{try{old.disconnect()}catch{}},400);sceneBus=null;}if(next==="camp"||next.startsWith("camp-")){target=0;level=0;}}
+export function setScene(next){if(scene===next)return;const entering=next.startsWith("guardian-")&&!scene.startsWith("guardian-");
+ scene=next;step=0;nextBeat=0;if(sceneBus&&ctx){const old=sceneBus;old.gain.setTargetAtTime(0,ctx.currentTime,.07);setTimeout(()=>{try{old.disconnect()}catch{}},400);sceneBus=null;}
+ if(entering&&ctx&&settings.music&&ctx.state==="running"){
+  const bus=currentSceneBus(),at=ctx.currentTime;
+  bus.gain.setValueAtTime(.12,at);bus.gain.linearRampToValueAtTime(1,at+.65);
+  sample("rumble",.78,.16,0,musicBus);sample("guardian",1.1,.1,.16,musicBus);
+ }
+ if(next==="camp"||next.startsWith("camp-")){target=0;level=0;}}
 function instrument(n,when){if(musicVoices>=36)return;const dur=Math.round(n.duration*40)/40,key=n.instrument+":"+Math.round(n.frequency*10)+":"+dur;let b=noteCache.get(key);if(!b){const data=renderInstrument(n.instrument,n.frequency,dur);b=ctx.createBuffer(1,data.length,22050);b.getChannelData(0).set(data);noteCache.set(key,b);if(noteCache.size>96)noteCache.delete(noteCache.keys().next().value);}const src=ctx.createBufferSource(),g=ctx.createGain(),bus=currentSceneBus();src.buffer=b;g.gain.value=n.gain;src.connect(g);let pan=null;if(ctx.createStereoPanner){pan=ctx.createStereoPanner();pan.pan.value=n.pan;g.connect(pan);pan.connect(bus);}else g.connect(bus);musicVoices++;src.onended=()=>{musicVoices=Math.max(0,musicVoices-1);src.disconnect();g.disconnect();pan?.disconnect();};src.start(when+n.delay);}
 function pulse(){if(!ctx||ctx.state!=="running"||document.hidden||!settings.music){nextBeat=0;return;}if(!nextBeat||nextBeat<ctx.currentTime-.3)nextBeat=ctx.currentTime+.05;while(nextBeat<ctx.currentTime+.15){level+=(target-level)*.10;const camp=scene.startsWith("camp-"),q=arrange(camp?scene.slice(5):scene,step++,level);for(const n of q.notes)instrument(camp?{...n,gain:n.gain*.58,duration:n.duration*1.15}:n,Math.max(ctx.currentTime+.005,nextBeat));nextBeat+=q.seconds*(camp?1.25:1);}}
 function duck(power){if(!duckBus||!ctx||!settings.music)return;const now=ctx.currentTime,g=duckBus.gain;g.cancelScheduledValues?.(now);g.setTargetAtTime(power>=25?.48:.68,now,.025);g.setTargetAtTime(1,now+.25,.18);}

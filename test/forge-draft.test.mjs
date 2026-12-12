@@ -26,7 +26,7 @@ test("Relic Altar is an optional ordinary first-checkpoint reward, stable throug
  assert.equal(s.checkpointRelics.length,1);const id=s.checkpointRelics[0];assert.ok(E.relics.some(a=>a.id===id&&!a.guardian));
  const saved=E.migrate(JSON.parse(JSON.stringify(s)));assert.ok(E.reroll(saved));assert.deepEqual(saved.checkpointRelics,[id]);
  const declined=structuredClone(saved);assert.ok(E.choose(declined,declined.offers[0]));assert.equal(declined.wave,2);assert.ok(!declined.relics.includes(id));declined.phase="draft";assert.ok(E.reroll(declined));assert.deepEqual(declined.checkpointRelics,[]);
- assert.ok(E.chooseCheckpointRelic(saved,id));assert.equal(saved.wave,2);assert.ok(saved.relics.includes(id));assert.deepEqual(saved.checkpointRelics,[]);
+ assert.ok(E.chooseCheckpointRelic(saved,id));assert.deepEqual(saved.upgradeHistory.at(-1),{id,stage:1,relic:true});assert.equal(saved.wave,2);assert.ok(saved.relics.includes(id));assert.deepEqual(saved.checkpointRelics,[]);
 });
 test("Reserve Chamber delivers ammo once on guardian entry, survives save and respects caps",()=>{
  const s=E.start(71,"expedition","ember",0,0,{flowRules:1,formationRules:2,duelRules:4,forgeUnlocks:["reservechamber"]});
