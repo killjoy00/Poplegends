@@ -403,7 +403,7 @@ const E=(function engine(){
  function canOpenRoute(s){return s.mode==="expedition"&&s.routes&&s.phase==="play"&&s.encounterShots===0&&(s.section||1)===1&&!s.boss&&s.routeOffers.length>0;}
  function openRoute(s){if(!canOpenRoute(s))return false;s.phase="route";return true;}
  function continueBoard(s){if(s.phase!=="board-next")return false;if((s.section||1)<sectionCount(s)){const route=s.route;s.section=(s.section||1)+1;fill(s);s.route=route;}else advance(s);return true;}
- function chooseCheckpointRelic(s,id){if(s.phase!=="draft"||!s.checkpointRelics?.includes(id)||s.relics.includes(id)||!relicAllowed(s,id))return false;if(s.forgeDraft?.reserved&&s.wave>=s.forgeDraft.reserved.until)s.forgeDraft.reserved=null;s.relics.push(id);s.checkpointRelics=[];s.offers=[];s.draftRemaining=0;advance(s);return true;}
+ function chooseCheckpointRelic(s,id){if(s.phase!=="draft"||!s.checkpointRelics?.includes(id)||s.relics.includes(id)||!relicAllowed(s,id))return false;if(s.forgeDraft?.reserved&&s.wave>=s.forgeDraft.reserved.until)s.forgeDraft.reserved=null;if(coreExpedition(s)){s.upgradeHistory??=[];s.upgradeHistory.push({stage:s.wave,id,relic:true});}s.relics.push(id);s.checkpointRelics=[];s.offers=[];s.draftRemaining=0;advance(s);return true;}
  function fill(s){
   s.mechanisms=[];if(s.mode==="intro"){introFill(s);s.goal={kind:"clear",target:0,done:0};s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;s.motionChanges=[];return;}
   s.board={};s.offset=0;s.shots=0;s.streak=0;s.encounterShots=0;s.last=null;s.phase="play";s.offers=[];s.route=null;s.routeOffers=[];s.draftRemaining=0;s.checkpointRelics=[];

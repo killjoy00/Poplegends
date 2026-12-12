@@ -67,7 +67,10 @@ export function vault(storage,now=Date.now){
     const chosen=current||backups[0]||read("pop-save-v2");
     unreadable=damaged&&!chosen;
     valid=chosen?.raw||"";
-    if(current)last=JSON.stringify({profile:current.value.profile,run:current.value.run});
+    if(current){
+      const original=JSON.parse(current.raw);
+      last=JSON.stringify({profile:original.profile,run:original.run});
+    }
     return {value:chosen?.value,damaged};
   }
   function write(value,restore=false){
@@ -92,5 +95,11 @@ export function vault(storage,now=Date.now){
       return warning;
     }catch(e){return "Progress not saved. Free storage or export a backup.";}
   }
-  return {load,write,backups:()=>[read("pop-before-restore"),...copies()].filter(Boolean).map(r=>r.value)};
+  function backups(){
+    const prior=read("pop-before-restore");
+    const snapshots=copies().filter(r=>r.raw!==prior?.raw).map(r=>r.value);
+    if(prior)snapshots.unshift({...prior.value,beforeRestore:true});
+    return snapshots;
+  }
+  return {load,write,backups};
 }

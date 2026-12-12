@@ -122,3 +122,31 @@ export function biome(c,world,time,width,height){
  }
  c.restore();
 }
+
+// A signature impact is centered on the resolved contact, including bank shots.
+export function signatureImpact(c,id,x,y,t){
+ if(t<0||t>=1)return;
+ const [kind,tint,n]=heroMarks[id]||heroMarks.ember;
+ const k=1-(1-t)**3,spread=18+54*k;
+ c.save();c.translate(x,y);c.globalAlpha=.85*Math.sin(Math.PI*t);
+ for(let i=0;i<n;i++){
+  const f=i/n,a=f*TAU;
+  let u=spread*Math.cos(a),v=spread*Math.sin(a),turn=a;
+  switch(id){
+   case "ember":u*=.82;v=v*.6-50*t;turn=.33*Math.sin(a+t*8);break;
+   case "lumi":ring(c,u,v,2+12*t,tint);break;
+   case "volt":{
+    const dx=(i-1)*46;
+    c.beginPath();c.moveTo(0,0);c.lineTo(dx*.3,-20*k);c.lineTo(dx*.7-12,-28*k);c.lineTo(dx,-83*k);
+    c.strokeStyle=tint;c.lineWidth=3*(1-t);c.stroke();u=dx;v=-83*k;turn=0;break;
+   }
+   case "pip":u=(2*f-1)*84*t;v=-94*t+130*t*t-40*Math.sin(a)*t;turn=t*8;break;
+   case "moss":u=spread*Math.sin(a+t);v=-spread*(.67+.3*Math.cos(a+t));turn=a*t;break;
+   case "nyx":u=Math.cos(a+5*t)*(78-61*t);v=Math.sin(a+5*t)*(78-61*t);turn=a+5*t;break;
+   case "tansy":u=spread*Math.cos(Math.PI*f);v=-spread*Math.sin(Math.PI*f);break;
+   case "rook":u=Math.cos(a+k)*44;v=Math.sin(a+k)*44;turn=-k*3;if(i===0)ring(c,0,0,44,tint,2);break;
+  }
+  mark(c,kind,id==="tansy"?["#ff9a97","#ffbb7b","#ffdf7f","#9ae39b","#82eeee","#a5adff","#edacff"][i]:tint,u,v,9-3*t,turn);
+ }
+ c.restore();
+}

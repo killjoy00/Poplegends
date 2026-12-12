@@ -21,11 +21,25 @@ const count=n=>Number.isSafeInteger(n)&&n>0?n:0;
 export function readRecords(p){
   const data=p.records||{};
   const record=(src)=>({wins:count(src?.wins),score:count(src?.score),drop:count(src?.drop)});
-  return {
+  const records={
     worlds:worlds.map((_,i)=>record(data.worlds?.[i])),
     heroes:Object.fromEntries(heroes.map(h=>[h.id,record(data.heroes?.[h.id])])),
     trophies:Object.fromEntries(guardians.flat().map(g=>[g.id,count(data.trophies?.[g.id])]))
   };
+  // Older profiles only retain their last 30 outcomes. Import them once without
+  // guessing guardian identities, spending currency or applying settlement.
+  if(!p.records&&Array.isArray(p.history)){
+    for(const row of p.history.slice(0,30)){
+      if(row?.mode!=="expedition"||row.campaign||!Number.isInteger(row.world)||
+         !worlds[row.world]||!heroes.some(h=>h.id===row.hero))continue;
+      for(const item of [records.worlds[row.world],records.heroes[row.hero]]){
+        if(row.won===true)item.wins++;
+        item.score=Math.max(item.score,count(row.score));
+        item.drop=Math.max(item.drop,count(row.drop));
+      }
+    }
+  }
+  return records;
 }
 
 export function recordRun(p,s){

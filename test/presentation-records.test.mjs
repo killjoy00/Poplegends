@@ -3,7 +3,7 @@ import test from "node:test";
 import * as E from "../public/engine.mjs";
 import * as P from "../public/profile.mjs";
 import {equipment,availableSetup} from "../public/records.mjs";
-import {guardianMarks,heroMarks,guardianCrest,guardianCast,heroLight,biome} from "../public/art/flourish.mjs";
+import {guardianMarks,heroMarks,guardianCrest,guardianCast,heroLight,biome,signatureImpact} from "../public/art/flourish.mjs";
 import {soundPlan} from "../public/art/score.mjs";
 
 function victory(){
@@ -54,6 +54,7 @@ test("motifs cover the full cast and preserve canvas state",()=>{
   guardianCast(c,id,{x:180,y:320},[{x:25,y:42}],.4);
  }
  for(const {id} of E.heroes)heroLight(c,id,180,568,{trail:[{x:28,y:44}]},380,true,.45);
+ for(const {id} of E.heroes)signatureImpact(c,id,128,85,.42);
  for(const w of E.worlds)biome(c,w.id,400,360,515);
  assert.equal(depth,0);
 });
@@ -64,4 +65,14 @@ test("cascade, collection and evolution accents stay bounded",()=>{
   assert.ok(plan.length>1&&plan.length<=7);
   for(const a of plan)assert.ok(a.volume<=.25&&a.rate>0&&a.rate<=2&&a.delay<=.4);
  }
+});
+test("migrate only known expedition outcomes once without replaying rewards",()=>{
+ const history=[{hero:"ember",mode:"expedition",world:0,won:true,score:81},
+  {hero:"lumi",mode:"daily",world:0,won:true,score:100},
+  {hero:"volt",mode:"hero-story",world:0,won:true,score:120}];
+ const first=P.normalize({history,coins:5}),again=P.normalize(JSON.parse(JSON.stringify(first)));
+ assert.deepEqual(again.records.worlds[0],{score:81,drop:0,wins:1});
+ assert.deepEqual(again.records,first.records);
+ assert.equal(again.coins,5);
+ assert.ok(Object.values(again.records.trophies).every(n=>n===0));
 });
