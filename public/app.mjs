@@ -210,10 +210,10 @@ function comboText(hero,i){
  const [evolution,guardian,ammo]=M.pairings[hero][i];
  return powerName(evolution)+" + "+partnerFor(guardian).name+" → "+ammo+" on each qualifying shot";
 }
-function relicText(a){
+function relicText(a,showTier=true){
  if(!s?.progression?.mastery)return a.desc;
  const p=s.progression;
- return [Techniques.relicTier(a.id),a.desc,M.legendary[a.id],p.attuned.includes(a.id)?M.awakenings[a.guardian]:"",
+ return [showTier?Techniques.relicTier(a.id):"",a.desc,M.legendary[a.id],p.attuned.includes(a.id)?M.awakenings[a.guardian]:"",
   a.id===p.partner?"Path combo · "+comboText(s.hero,p.path):""].filter(Boolean).join(" · ");
 }
 function pathProgress(){
@@ -377,7 +377,7 @@ function merchantStock(){
   if(!v)continue;
   const title=(item.tier?item.tier+" · ":p?.deep&&item.kind==="ability"&&!v.legendary?Techniques.rarity(v)+" · ":"")+(item.kind==="sell"?"Sell ":v.legendary?"Legendary · ":"")+v.name;
   const price=item.sold?"Sold":(item.cost<0?"+"+(-item.cost):item.cost)+" gold";
-  const detail=item.kind==="ability"?[v.desc,E.buildHint(s,v.id)].filter(Boolean).join(" "):item.kind==="sell"?"Lose this relic for the rest of the run.":item.kind==="relic"?relicText(v):v.desc;
+  const detail=item.kind==="ability"?[v.desc,E.buildHint(s,v.id)].filter(Boolean).join(" "):item.kind==="sell"?"Lose this relic for the rest of the run.":item.kind==="relic"?relicText(v,!item.tier):v.desc;
   stock.append(button(title+" · "+price,detail,()=>buy(i),"choice",item.sold||item.cost>s.gold||item.kind==="ammo"&&s.ammo[item.id]>=9));
  }
  if(s.route!=="workshop"&&p.deep){

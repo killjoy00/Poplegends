@@ -59,7 +59,9 @@ try{
   const legendary=(await saved(page)).shop.find(item=>item.tier==="Legendary");
   const effect=await page.evaluate(async id=>(await import("/mastery.mjs")).legendary[id],legendary.id);
   assert.ok(effect&&(await page.locator('#choices').textContent()).includes(effect));
-  await page.getByRole('button',{name:/Legendary · /}).first().scrollIntoViewIfNeeded();
+  const card=page.locator('#choices button').filter({hasText:effect});
+  assert.equal((await card.textContent()).split('Legendary · ').length,2);
+  await card.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({path:'ui-preview/merchant-'+viewport.width+'.png'});
   await page.getByRole('button',{name:'Continue adventure',exact:true}).tap();
