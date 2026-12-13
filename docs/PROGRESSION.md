@@ -5,7 +5,7 @@ New standard expeditions snapshot the current hero path, mastery tier, preferred
 ## Between stages
 
 - The build guide lists ten disciplines and all 21 recipes. Related ranks activate cumulative bonuses at 2, 3 and 5. Completing an evolution recipe grants its effect immediately, including chained evolutions. Later drafts and shops offer legendaries.
-- Choose a route before the next board. The merchant always visits at stages 2–4. Other routes include the gold trail, a faster relic board, world encounters and armored elites, a double-gold vault, a free workshop lesson and a sanctuary that restores momentum. Gold buys ranks, ammunition, legendary powers, relics, one recipe lesson per merchant and checkpoint rerolls. Ordinary relics sell for six gold. Unspent gold expires after the run.
+- Choose a route before the next board. Visiting the merchant closes the shop at the next fork. Taking the easy trail closes that trail at the next fork. Other routes include the gold trail, a faster relic board, world encounters and armored elites, a double-gold vault, a free workshop lesson and a sanctuary that restores momentum. Gold buys ranks, ammunition, legendary powers, relics, one recipe lesson per merchant and checkpoint rerolls. Ordinary relics sell for six gold. Unspent gold expires after the run.
 - Before a guardian, choose free unaided play for 250 victory points, piercing ammunition, a delayed attack or a full unlocked signature. Each duel permits one choice.
 - The journal retains the selected path, ascension, purchases and automatic evolutions. Replaying a setup uses current permanent progression.
 
@@ -18,9 +18,18 @@ New standard expeditions snapshot the current hero path, mastery tier, preferred
 
 ## Specializations and build planning
 
-- Each path favors a discipline in drafts and shops. Elite crossings show a bonus rank from that discipline before commitment. Earn a permanent star on the path by winning on Ascension with three related ranks and triggering the path.
+- Each path favors a discipline in drafts and shops. Elite crossings show a bonus rank from that discipline before commitment. Earn a permanent star on the path by winning on Ascension with three related ranks and making three qualifying shots across at least two stages. Starting ranks and passive rewards never count as qualifying shots.
 - Open the build guide from Powers or a checkpoint. Tracking a recipe prioritizes missing ingredients in subsequent offers and lessons. Apex recipes expand through their prerequisite evolutions. Tracking never rerolls the visible draft. A removed or banished ingredient blocks tracking until the next run.
-- Each fork includes a merchant and two variable detours. Detours favor new options, a tracked recipe can attract a workshop, and Treasure and Momentum builds favor the vault and sanctuary. The workshop and sanctuary advance the first feed by one shot.
+- Each fork has four choices. Detours favor new options, a tracked recipe can attract a workshop, and Treasure and Momentum builds favor the vault and sanctuary. The workshop and sanctuary advance the first feed by one shot.
 - One service per merchant visit can double a power’s ranks up to its cap for 40 gold or trade all ranks for a new random power for 15. The traded ability stays out of the pool. Completed evolutions remain. Relic stock has common, rare and legendary slots priced at 22, 35 and 60 before discounts. Ascension 7 limits stock to one relic.
 - Each guardian offers a unique tactic with opening ammunition and a duel effect for 16 gold, reduced to 8 with its crest. Check challenge progress in the build guide during the duel. Each awakened relic carries a passive effect while held as well as its original gate loadout. Previously unlocked awakenings remain available.
-- New rules use the saved expedition's deep flag. Runs already in progress retain their previous rule set and original awakening criteria.
+- New expeditions snapshot their mastery rules and path pairing. Runs already in progress retain their previous rule set and original awakening criteria.
+
+
+## How the systems interact
+
+- Heroes shows the qualifying shot, evolution and guardian relic for each specialization. With the evolution and relic together each qualifying shot grants the indicated ammunition. Awakening adds a miss refund or an attack delay during duels. For example, Ricochet Pip pairs Starfall with Gale Fin.
+- Five ranks in any discipline activate its capstone. The build guide lists effects, pending bonuses and nearby milestones. The merchant highlights an affordable purchase toward an evolution, milestone or path combination. The results and journal retain qualifying shot counts and effect highlights.
+- The five legendary relics have exclusive effects and are sold by merchants. The altar grants common relics. A cache offers one rare choice alongside common choices. Elite victories and reforging favor rare relics. Reforging excludes guardian relics. If a tier is exhausted eligible common or rare stock fills gaps. Preferred crafted blueprints remain available at checkpoint two.
+- A vault grants half its base finish gold rounded down as a preparation discount. An elite victory delays each guardian's opening attack. Sanctuary protects the first miss in each duel. Mystery awards a reroll.
+- The trail saves 3 gold per stock item at the next merchant. The workshop carries a free lesson and the cache adds a rare slot. Unused trail, workshop and cache benefits reduce preparation costs by 3, 5 and 4 gold respectively. At Ascension 7 or higher the cache always grants the discount because there is only one relic slot. The same benefit does not stack with itself before use.
