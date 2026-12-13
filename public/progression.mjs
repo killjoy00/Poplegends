@@ -116,3 +116,15 @@ export function awardProgress(p,s){
   if(x.rank>=1)q.marks[id].crest=true;
  }
 }
+
+// Awakened blueprints keep their usual effect and add a loadout at the guardian gate.
+export const awakened={
+ thorn:["homing",2,0],slime:["bomb",1,1],snow:["rainbow",1,1],dragon:["rainbow",2,0],
+ forge:["pierce",1,1],golem:["bomb",2,0],manta:["split",2,0],roc:["pierce",2,0],
+ mirror:["split",1,1],sorcerer:["homing",1,1]
+};
+export function awakeningText(id){
+ const [ammo,count,delay]=awakened[id];
+ return "Guardian gate · "+count+" "+ammo+(delay?" and one extra shot before the first attack":"")+".";
+}
+export const honor=n=>n===10?"Crown":n>=6?"Platinum":n>=3?"Gold":n>=1?"Silver":"";

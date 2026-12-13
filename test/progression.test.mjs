@@ -42,7 +42,7 @@ test("route and rank choices survive checkpoints while old runs retain automatic
  for(const rank of [0,4,10]){
   const s=fresh({rank});checkpoint(s);assert.equal(s.offers.length,rank>=4?2:3);
   assert.ok(E.choose(s,s.offers[0]));assert.equal(s.phase,"route");
-  assert.deepEqual(reload(s).routeOffers,[rank>=5?"elite":"trail","shop","cache"]);
+  assert.deepEqual(reload(s).routeOffers,[rank>=5?"elite":"trail","shop","cache","treasury"]);
   assert.ok(E.chooseRoute(s,"cache"));assert.equal(s.phase,"relic");assert.ok(E.chooseRelic(s,s.relicOffers[0]));
   assert.equal(s.phase,"play");assert.equal(E.chooseRoute(s,"cache"),false);
  }
@@ -81,5 +81,23 @@ test("all paths trigger on their own conditions and mastery bounds persist acros
   for(let i=0;i<2;i++)G.pathReward(s,r,(run,id)=>{run.ammo[id]=1;});
   assert.ok(r.technique);assert.equal(s.momentum,2);
   assert.ok(reward==="gold"?s.gold===4:reward==="relief"?s.shots===1:s.ammo[reward]===1);
+ }
+});
+test("treasury doubles eligible survivors once and workshop grants exactly one free lesson",()=>{
+ const s=fresh();checkpoint(s);E.choose(s,s.offers[0]);assert.ok(E.chooseRoute(s,"treasury"));
+ s.flowCursor=s.flowReserve.length;s.feedRemaining=0;s.mechanisms=[];s.build={fire:1};s.current="rose";
+ s.board=Object.fromEntries([0,1,3,4,7,8].map(c=>[E.key(0,c),{r:0,c,color:c===3||c===4?"rose":"mint",type:"normal"}]));
+ const r=E.shoot(s,E.OX,E.OY-100);assert.ok(r.finish.gold>0);assert.equal(r.vaultGold,r.finish.gold);
+ assert.equal(s.stageResults.at(-1).extraGold,r.vaultGold);
+ E.choose(s,s.offers[0]);assert.ok(E.chooseRoute(s,"workshop"));s.gold=0;
+ const id=E.studyOptions(s)[0];assert.ok(E.study(s,id));assert.equal(s.gold,0);assert.deepEqual(E.studyOptions(reload(s)),[]);
+});
+test("all ten disciplines have observable shot or reward effects",()=>{
+ for(const [i,d] of G.disciplines.entries()){
+  const s=fresh();s.build={[d.ids[0]]:3};s.shots=2;s.momentum=0;s.streak=4;s.progression.alchemy=2;
+  const result={matched:i===3?0:i===2?3:6,banks:1,wardDamage:1,special:"bomb",dropped:6,finish:{},momentum:{before:2}};
+  const gold=s.gold,feed=s.feedAt;
+  const given=[];G.disciplineEffects(s,result,(_,id)=>given.push(id));
+  assert.ok(given.length||s.gold>gold||s.momentum>0||s.shots<2||s.feedAt>feed,d.name);
  }
 });

@@ -311,3 +311,5 @@ body:has(#home:not([hidden])){background:#141c2c}
 #choices .path-guide small{white-space:normal;text-align:right}
 #campPanel .world-detail>button{width:100%;margin:6px 0;padding:9px 10px}
 #choices .camp-group-body button.choice{width:100%;white-space:normal;overflow-wrap:anywhere}
+.rank-seal{display:inline-block;font:700 12px system-ui;color:#e0efff;letter-spacing:.5px;padding:4px 9px;background:#13203ad9;border:1px solid currentColor;border-radius:18px}
+.rank-seal.gold{color:#ffdc84}.rank-seal.platinum{color:#94ffed}.rank-seal.crown{color:#ffd399;background:#601a58}
