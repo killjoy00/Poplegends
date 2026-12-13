@@ -1,4 +1,5 @@
-import {awakened,disciplineEffects,depth,disciplines} from "./progression.mjs";
+import * as T from "./techniques.mjs";
+import {affinity,awakened,disciplineEffects,depth,disciplines} from "./progression.mjs";
 import {bankFinish,resolveMomentum,REROLL_PRICE} from "./finale.mjs";
 // Deterministic simulation, shared across both mobile targets.
 import {guardianIntent,countersIntent,earnedFeat} from './duels.mjs';
@@ -545,6 +546,11 @@ const E=(function engine(){
    preferred:s.blueprintRelics?.includes(o.preferred)?o.preferred:null,
    attuned:relics.filter(a=>a.guardian&&s.blueprintRelics?.includes(a.id)&&o.attuned?.includes(a.guardian)).map(a=>a.id),
    earned:[],ledger:[],countersAtStart:0};
+  if(o.deep){
+   const p=s.progression;
+   Object.assign(p,{deep:true,crests:o.crests||[],progress:0,removed:[],target:null,discount:0,
+    links:Object.fromEntries(relics.filter(a=>p.attuned.includes(a.id)).map(a=>[a.guardian,a.id]))});
+  }
   evolve(s);
  }
  function evolve(s){
@@ -558,6 +564,7 @@ const E=(function engine(){
    }
   }
   s.progression.earned=earned;
+  if(earned.includes(s.progression.target))s.progression.target=null;
   for(const id of earned)s.progression.ledger.push({wave:s.wave,id,kind:"evolution"});
   refreshPowers(s);
  }
@@ -569,7 +576,11 @@ const E=(function engine(){
    else labels.push(a.name+" needs "+missing.map(([k,n])=>abilities.find(v=>v.id===k).name+" "+n).join(" + "));
   }
   const d=disciplines.find(d=>d.ids.includes(id));
-  if(d&&depth(s.build,d)<3)labels.push(d.name+" "+depth(next,d)+"/3 · "+d.desc);
+  if(s.progression?.deep&&d){
+   const i=T.thresholds.findIndex(k=>k>depth(s.build,d));
+   if(i>=0)labels.unshift(d.name+" "+depth(next,d)+"/"+T.thresholds[i]+" · "+T.describe(T.tracks[d.name][i]));
+  }else if(d&&depth(s.build,d)<3)labels.push(d.name+" "+depth(next,d)+"/3 · "+d.desc);
+  if(s.progression?.target&&recipeNeeds(s,s.progression.target).includes(id))labels.unshift("Tracked recipe");
   return labels.slice(0,2).join(" · ");
  }
  function styleGroups(s){
@@ -585,19 +596,98 @@ const E=(function engine(){
  }
  function linkedOffer(s,pool){
   const pick=list=>list[Math.floor(rand(s)*list.length)];
+  if(s.progression?.target){
+   const tracked=recipeNeeds(s,s.progression.target).filter(id=>pool.includes(id));
+   if(tracked.length)return pick(tracked);
+  }
+  const d=s.progression?.deep&&affinity(s.hero,s.progression.path);
+  const related=d&&pool.filter(id=>d.ids.includes(id));
   const links=abilities.filter(a=>a.requires&&!s.build[a.id]&&Object.keys(a.requires).some(k=>rank(s,k)>0));
   const missing=pool.filter(id=>links.some(a=>a.requires[id]>rank(s,id)));
   const ready=missing.filter(id=>links.some(a=>a.requires[id]&&Object.entries(a.requires).every(([k,v])=>rank(s,k)+Number(k===id)>=v)));
   const rare=pool.filter(id=>abilities.find(a=>a.id===id).legendary);
   if(ready.length)return pick(ready);
+  if(related?.length&&depth(s.build,d)<5&&rand(s)<.55)return pick(related);
   if(rare.length&&(s.wave===4||rand(s)<.35))return pick(rare);
   if(missing.length&&rand(s)<.65)return pick(missing);
   return pick(pool);
  }
+ // Flatten chained recipes for the draft, including Apex prerequisites.
+ function recipeNeeds(s,id){
+  const need=new Set();
+  function visit(k,n){
+   if(rank(s,k)>=n)return;
+   const a=abilities.find(v=>v.id===k);
+   if(a?.requires)for(const [sub,count] of Object.entries(a.requires))visit(sub,count);
+   else if(a)need.add(k);
+  }
+  visit(id,1);
+  return [...need];
+ }
+ function trackRecipe(s,id){
+  const p=s.progression;
+  if(!p?.deep||!["play","draft"].includes(s.phase))return false;
+  if(id!==null&&(!abilities.some(a=>a.requires&&a.id===id)||rank(s,id)))return false;
+  if(id&&recipeNeeds(s,id).some(k=>p.removed.includes(k)||s.forgeDraft?.banished.includes(k)))return false;
+  p.target=id;return true;
+ }
+ function serviceOptions(s){
+  if(!s.progression?.deep||s.phase!=="shop"||s.route!=="shop")return [];
+  return abilities.filter(a=>rank(s,a.id)&&!a.requires&&!s.progression.removed.includes(a.id));
+ }
+ function service(s,id,kind){
+  const p=s.progression,a=serviceOptions(s).find(v=>v.id===id);
+  if(!a||!["duplicate","remove"].includes(kind)||p.serviced===s.wave)return false;
+  const cost=kind==="duplicate"?40:15;
+  if(s.gold<cost)return false;
+  if(kind==="duplicate"){
+   if(!eligible(s,a))return false;
+   s.build[id]=Math.min(a.max||5,2*rank(s,id));
+  }else{
+   const pool=abilities.filter(v=>!v.requires&&!v.legendary&&!rank(s,v.id)&&coreDraftEligible(s,v.id)&&s.forgeDraft?.reserved?.id!==v.id);
+   if(!pool.length)return false;
+   if(p.target&&recipeNeeds({...s,build:{...s.build,[id]:0}},p.target).includes(id))p.target=null;
+   delete s.build[id];p.removed.push(id);
+   if(s.forgeDraft?.reserved?.id===id)s.forgeDraft.reserved=null;
+   const next=linkedOffer(s,pool.map(v=>v.id));s.build[next]=1;p.replacement=next;
+  }
+  s.gold-=cost;p.serviced=s.wave;
+  p.ledger.push({kind,id,cost,wave:s.wave});
+  for(const item of s.shop)if(item.kind==="ability"&&item.id===id&&(kind==="remove"||!eligible(s,a)))item.sold=true;
+  evolve(s);return true;
+ }
+ function crossroads(s){
+  const p=s.progression,hard=p.rank>=5;
+  const pool=["mystery","cache","treasury","sanctuary"];
+  if(!hard)pool.push("elite");
+  const canTrain=studyOptions({...s,phase:"shop"}).length;
+  if(canTrain)pool.push("workshop");
+  const routes=[hard?"elite":"trail","shop"];
+  const focus=p.target&&canTrain?"workshop":depth(s.build,disciplines[8])>=2?"treasury":
+   depth(s.build,disciplines[3])>=2?"sanctuary":null;
+  if(focus&&p.lastFork!==focus)routes.push(pool.splice(pool.indexOf(focus),1)[0]);
+  while(routes.length<4){
+   const fresh=pool.filter(id=>!p.previous?.includes(id));
+   const choices=fresh.length?fresh:pool;
+   const id=choices[Math.floor(rand(s)*choices.length)];
+   routes.push(id);pool.splice(pool.indexOf(id),1);
+  }
+  p.lastFork=routes[2];p.previous=routes.slice(2);
+  return routes;
+ }
+ function stockRelics(s,shift){
+  const pool=relics.filter(r=>relicAllowed(s,r.id)&&!s.relics.includes(r.id));
+  const offers=[];
+  for(const [tier,price] of [["Common",22],["Rare",35],["Legendary",60]]){
+   const choices=pool.filter(r=>T.relicTier(r.id)===tier);
+   if(choices.length)offers.push({kind:"relic",tier,cost:price-2*shift,id:choices[Math.floor(rand(s)*choices.length)].id});
+  }
+  return s.progression.rank>=7&&offers.length?[offers[Math.floor(rand(s)*offers.length)]]:offers;
+ }
  function studyOptions(s){
   if(!s.progression||s.phase!=="shop"||s.progression.studied===s.wave)return [];
   const recipes=abilities.filter(a=>a.requires&&!rank(s,a.id)&&Object.keys(a.requires).some(k=>rank(s,k)>0));
-  return [...new Set(recipes.flatMap(a=>Object.keys(a.requires).filter(k=>a.requires[k]>rank(s,k))))].filter(k=>{
+  return [...new Set([...recipeNeeds(s,s.progression.target),...recipes.flatMap(a=>Object.keys(a.requires).filter(k=>a.requires[k]>rank(s,k)))])].filter(k=>{
    const a=abilities.find(v=>v.id===k);
    return a&&!a.requires&&coreDraftEligible(s,k)&&s.forgeDraft?.reserved?.id!==k;
   });
@@ -613,7 +703,7 @@ const E=(function engine(){
  function armory(s){
   const p=s.progression;
   const shift=perk(s,"market");
-  const goods=randomRelics(s,p.rank>=7?1:3).map(id=>({kind:"relic",id,cost:Math.max(8,22-shift*2)}));
+  const goods=p.deep?stockRelics(s,shift):randomRelics(s,p.rank>=7?1:3).map(id=>({kind:"relic",id,cost:Math.max(8,22-shift*2)}));
   const pool=abilities.filter(a=>!a.requires&&!a.legendary&&coreDraftEligible(s,a.id)&&s.forgeDraft?.reserved?.id!==a.id);
   for(const a of pool.filter(a=>rank(s,a.id)))goods.push({kind:"ability",id:a.id,cost:18-shift});
   const newIds=pool.filter(a=>!rank(s,a.id)).map(a=>a.id);
@@ -621,32 +711,38 @@ const E=(function engine(){
    const id=linkedOffer(s,newIds);newIds.splice(newIds.indexOf(id),1);
    goods.push({kind:"ability",id,cost:16-shift});
   }
-  const legend=abilities.filter(a=>a.legendary&&eligible(s,a)&&!s.forgeDraft?.banished.includes(a.id)&&s.forgeDraft?.reserved?.id!==a.id);
+  const legend=abilities.filter(a=>a.legendary&&!p.removed?.includes(a.id)&&eligible(s,a)&&!s.forgeDraft?.banished.includes(a.id)&&s.forgeDraft?.reserved?.id!==a.id);
   if(legend.length&&s.wave>=3)goods.push({kind:"ability",id:legend[Math.floor(rand(s)*legend.length)].id,cost:60-shift*2});
   for(const id of ["rainbow","pierce","bomb"])goods.push({kind:"ammo",id,cost:8});
   for(const id of s.relics)if(!relics.find(a=>a.id===id)?.guardian)goods.push({kind:"sell",id,cost:-6});
+  if(p.discount){
+   for(const item of goods)if(item.cost>0)item.cost=Math.max(1,item.cost-p.discount);
+   p.discount=0;
+  }
+  p.replacement=null;
   s.shop=goods;
  }
  function prepareFight(s,id){
   if(!s.progression||!s.boss||s.phase!=="prepare"||s.progression.prep)return false;
-  const cost={reserve:0,pierce:12,ward:18,charge:20}[id];
+  const cost={...(s.progression.deep?{tactic:T.tacticCost(s)}:{}),reserve:0,pierce:12,ward:18,charge:20}[id];
   if(!Number.isInteger(cost)||cost>s.gold||id==="charge"&&!s.signatureUnlocked)return false;
   if(id==="pierce"){if((s.ammo.pierce||0)>=9)return false;addAmmo(s,"pierce",2);}
   if(id==="charge"){if(s.energy>=signatureCost(s))return false;s.energy=signatureCost(s);}
+  if(id==="tactic")addAmmo(s,T.guards[s.boss.id][5]);
   if(id==="ward"){s.boss.countdown+=2;prepareDuelWarning(s);}
   s.gold-=cost;s.progression.prep=id;s.phase="play";return true;
  }
  function nextGuardian(s){
   const p=s.progression;
   if(!p||!s.boss)return false;
-  p.defeats.push({id:s.boss.id,counters:(s.duelCounters||0)-p.countersAtStart});
+  p.defeats.push({id:s.boss.id,...(p.deep?{awakened:p.progress>=T.guards[s.boss.id][1]}:{}),counters:(s.duelCounters||0)-p.countersAtStart});
   if(p.rank<9||p.defeats.length!==1)return false;
   p.countersAtStart=s.duelCounters||0;
   const result=s.last,start=s.stageStart,best=s.stageBest;
   s.plannedGuardian=guardians[s.world].find(g=>g.id!==s.boss.id).id;
   fill(s);s.stageStart=start;s.stageBest=best;s.last=result;
   result.nextGuardian=s.boss.name;result.stageCleared=2;
-  p.prep=null;s.phase="prepare";return true;
+  p.prep=null;p.progress=0;s.phase="prepare";return true;
  }
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
  function advance(s){s.wave++;s.section=1;if(coreExpedition(s)&&!s.campaign&&s.wave===5&&s.reserveChamber==="ready"){addAmmo(s,"pierce");addAmmo(s,"rainbow");s.reserveChamber="delivered";}fill(s);refreshPowers(s);recordRoute(s,s.boss?"guardian":"trail");if(s.routes&&!s.boss&&s.wave>1){s.routeOffers=["trail"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);s.routeOffers.push("mystery");
@@ -656,6 +752,12 @@ const E=(function engine(){
     if(s.wave===2)s.routeOffers.push("treasury");
     if(s.wave===3&&studyOptions({...s,phase:"shop"}).length)s.routeOffers.push("workshop");
     if(s.wave===4)s.routeOffers.push("sanctuary");
+    if(s.progression.deep){
+     s.routeOffers=crossroads(s);
+     const d=affinity(s.hero,s.progression.path);
+     const pool=d?.ids.filter(id=>coreDraftEligible(s,id)&&s.forgeDraft?.reserved?.id!==id);
+     s.progression.prize=pool?.length&&s.routeOffers.includes("elite")?pool[Math.floor(rand(s)*pool.length)]:null;
+    }
     s.phase="route";
    }
   }
@@ -675,25 +777,25 @@ const E=(function engine(){
  function chooseRelic(s,id){if(s.phase!=="relic"||!s.relicOffers.includes(id)||s.relics.includes(id)||!relicAllowed(s,id))return false;s.relics.push(id);s.relicOffers=[];if(s.afterRelic==="draft"){if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);}else s.phase="play";return true;}
  function chooseRoute(s,id){if(s.phase!=="route"||!s.routeOffers.includes(id))return false;s.route=id;s.routeOffers=[];s.phase="play";recordRoute(s,id);if(id==="mystery"){s.phase="mystery";return true;}if(id==="trail")s.gold+=5;
   if(id==="treasury")s.feedAt=Math.max(1,s.feedAt-1);
-  if(id==="sanctuary"){s.momentum=10;addAmmo(s,"rainbow");}
-  if(id==="workshop"){s.phase="shop";s.shop=[];return true;}
+  if(id==="sanctuary"){if(s.progression?.deep)s.feedAt=Math.max(1,s.feedAt-1);s.momentum=10;addAmmo(s,"rainbow");}
+  if(id==="workshop"){if(s.progression?.deep)s.feedAt=Math.max(1,s.feedAt-1);s.phase="shop";s.shop=[];return true;}
   if(id==="elite"||id==="cache"){if(flowExpedition(s))s.feedAt=Math.max(1,s.feedAt-(id==="elite"?2:1));else s.offset+=Math.min(id==="elite"?26:18,Math.max(0,DANGER-40-Math.max(...cells(s).map(b=>center(b.r,b.c,s.offset).y+R))));const low=cells(s).sort((a,b)=>b.r-a.r).filter(b=>b.type==="normal");if(id==="elite")for(const b of low.slice(0,4))b.type="armor";else offerRelic(s,"play");}if(id==="shop"){s.phase="shop";if(s.progression){armory(s);return true;}s.shop=randomRelics(s,3).map(id=>({kind:"relic",id,cost:Math.max(8,22-perk(s,"market")*2),sold:false}));const pool=abilities.filter(a=>!a.requires&&eligible(s,a));if(pool.length)s.shop.push({kind:"ability",id:pool[Math.floor(rand(s)*pool.length)].id,cost:Math.max(6,16-perk(s,"market")*2),sold:false});}return true;}
  function buy(s,index){if(s.phase!=="shop"||!Number.isInteger(index))return false;const item=s.shop[index];if(!item||item.sold||s.gold<item.cost)return false;if(item.kind==="ammo"&&s.progression){
    if(!ammoTypes.some(a=>a.id===item.id)||(s.ammo[item.id]||0)>=9)return false;addAmmo(s,item.id);
   }else if(item.kind==="sell"&&s.progression){
    if(!s.relics.includes(item.id)||!relics.some(a=>a.id===item.id&&!a.guardian))return false;
    s.relics.splice(s.relics.indexOf(item.id),1);
-  }else if(item.kind==="relic"){if(s.relics.includes(item.id)||!relicAllowed(s,item.id))return false;s.relics.push(item.id);}else{const a=abilities.find(a=>a.id===item.id);if(!a||!eligible(s,a))return false;s.build[item.id]=rank(s,item.id)+1;evolve(s);refreshPowers(s);}
+  }else if(item.kind==="relic"){if(s.relics.includes(item.id)||!relicAllowed(s,item.id))return false;s.relics.push(item.id);}else{const a=abilities.find(a=>a.id===item.id);if(!a||s.progression?.removed?.includes(item.id)||!eligible(s,a))return false;s.build[item.id]=rank(s,item.id)+1;evolve(s);refreshPowers(s);}
   if(s.progression)s.progression.ledger.push({wave:s.wave,id:item.id,kind:item.kind,cost:item.cost});
   s.gold-=item.cost;item.sold=true;return true;}
  function leaveShop(s){if(s.phase!=="shop")return false;s.phase="play";return true;}
  function coreDraftGroups(s){return s.progression?styleGroups(s):baseGroups(s);}
  function baseGroups(s){return [["fire","storm","combo","void","familiar","gravity"],["frost","anchor","shell","glacierstep","windward","coolhead","lullaby"],["bank","cinder","chainlink","rebound","precision","jackpot",...(s.routes&&s.wave<4?["goldleaf"]:[]),...(s.heroDraftRules===1?["wild","sunbrand","mint"]:[])]];}
- function coreDraftEligible(s,id){const a=abilities.find(v=>v.id===id),tool=s.forgeDraft;return !!a&&eligible(s,a)&&!tool?.banished.includes(id)&&!(tool?.reserved?.id===id&&tool.reserved.from===s.wave);}
+ function coreDraftEligible(s,id){const a=abilities.find(v=>v.id===id),tool=s.forgeDraft;return !!a&&!s.progression?.removed?.includes(id)&&eligible(s,a)&&!tool?.banished.includes(id)&&!(tool?.reserved?.id===id&&tool.reserved.from===s.wave);}
  function activeDraftTools(s){return !!s.forgeDraft&&coreExpedition(s)&&!s.campaign&&s.phase==="draft";}
  function draftReplacements(s,id){const groups=coreDraftGroups(s),group=groups.find(g=>g.includes(id))||[],allowed=k=>k!==id&&!s.offers.includes(k)&&coreDraftEligible(s,k);const same=group.filter(allowed);return same.length?same:groups.flat().filter(allowed);}
  function canBanishUpgrade(s,id){return activeDraftTools(s)&&s.forgeDraft.banishLeft>0&&s.offers.includes(id)&&s.forgeDraft.reserved?.id!==id&&draftReplacements(s,id).length>0;}
- function banishUpgrade(s,id){if(!canBanishUpgrade(s,id))return false;const pool=draftReplacements(s,id),replacement=pool[Math.floor(rand(s)*pool.length)],tool=s.forgeDraft;tool.banishLeft--;tool.banished.push(id);s.offers[s.offers.indexOf(id)]=replacement;tool.notice={wave:s.wave,text:(abilities.find(a=>a.id===id)?.name||id)+" banished for this expedition."};return true;}
+ function banishUpgrade(s,id){if(!canBanishUpgrade(s,id))return false;const pool=draftReplacements(s,id),replacement=pool[Math.floor(rand(s)*pool.length)],tool=s.forgeDraft;tool.banishLeft--;tool.banished.push(id);if(s.progression?.target&&recipeNeeds(s,s.progression.target).includes(id))s.progression.target=null;s.offers[s.offers.indexOf(id)]=replacement;tool.notice={wave:s.wave,text:(abilities.find(a=>a.id===id)?.name||id)+" banished for this expedition."};return true;}
  function canKeepUpgrade(s,id){return activeDraftTools(s)&&s.forgeDraft.keepLeft>0&&s.wave<4&&s.offers.includes(id)&&coreDraftEligible(s,id)&&s.offers.some(k=>k!==id&&coreDraftEligible(s,k));}
  function keepUpgrade(s,id){if(!canKeepUpgrade(s,id))return false;const tool=s.forgeDraft;tool.keepLeft--;tool.reserved={id,rank:rank(s,id),from:s.wave,until:s.wave+1};return true;}
  function draft(s){if(coreExpedition(s)){
@@ -711,6 +813,11 @@ const E=(function engine(){
   if(s.progression?.rank>=4&&s.offers.length>2){
    const remove=s.offers.findIndex(id=>id!==reservation?.id&&id!==heroes.find(h=>h.id===s.hero)?.ability);
    s.offers.splice(remove,1);
+  }
+  if(s.progression?.target){
+   const k=recipeNeeds(s,s.progression.target).find(k=>coreDraftEligible(s,k));
+   const i=s.offers.findIndex(id=>id!==reservation?.id);
+   if(k&&i>=0&&!s.offers.includes(k))s.offers[i]=k;
   }
   if(s.offers.length||s.checkpointRelics?.length){s.phase="draft";s.draftRemaining=1;}else advance(s);return;
  }if(s.mode==="popocalypse")s.draftRemaining=1;if(s.mode==="intro"){s.offers=["fire","storm","frost"];s.phase="draft";return;}const pool=abilities.filter(a=>!a.legendary&&eligible(s,a)).map(a=>a.id);s.offers=[];const evo=pool.filter(k=>abilities.find(a=>a.id===k).requires);const rare=abilities.filter(a=>a.legendary&&eligible(s,a));if(rare.length&&(s.last?.bossDefeated||s.wave>=3&&rand(s)<.12)){s.offers.push(rare[Math.floor(rand(s)*rare.length)].id);}
@@ -811,6 +918,16 @@ const E=(function engine(){
    const around=adjacentKeys(s,cluster);if(eruption){const targets=cells(s).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(targets,24+Math.min(24,s.wave));s.offset=Math.max(0,s.offset-(hasMutation(s,"timefracture")?80:35));if(s.boss&&hasMutation(s,"timefracture"))s.boss.countdown+=4;addAmmo(s,"split",2);reactionEvents.push({kind:"bomb",r,c,depth:1});}if(cat&&volley.length>=4){for(const t of volley){const j=key(...t.slot);strike(j);target(adjacentKeys(s,[j]),4);}}if(cat&&(calamity==="singularity"||hasMutation(s,"gravitymouth"))&&cluster.size>=4)target(cells(s).sort((a,b)=>b.r-a.r).map(b=>key(b.r,b.c)),10);target(around.filter(j=>s.board[j]?.type==="stone"),around.length);target(around,rank(s,"fire")*2);if(special==="bomb"){target(around,6);target(adjacentKeys(s,around),sig?14:8);}for(const t of volley.slice(1).filter(t=>t.mechanismAmmo==="bomb")){const j=key(...t.slot),ring=adjacentKeys(s,[j]);strike(j);target(ring,6);target(adjacentKeys(s,ring),8);}if(special==="pierce")target(cells(s).filter(b=>b.c===c||sig&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),sig?18:10,path);if(special==="split")target(cells(s).filter(b=>Math.abs(b.r-r)<=1).sort((a,b)=>Math.abs(a.c-c)-Math.abs(b.c-c)).map(b=>key(b.r,b.c)),sig?12:6);if(special==="homing")target(cells(s).filter(b=>b.color===v).map(b=>key(b.r,b.c)),sig?8:3);if(sig&&s.hero==="nyx")target(cells(s).sort((a,b)=>Math.hypot(b.r-r,b.c-c)-Math.hypot(a.r-r,a.c-c)).map(b=>key(b.r,b.c)),10);
    const same=cells(s).filter(b=>b.color===v).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(same,rank(s,"storm"));
    const low=cells(s).sort((a,b)=>b.r-a.r||a.c-b.c).map(b=>key(b.r,b.c));
+   if(s.progression?.deep&&matched){
+    T.volley(s,{matched,banks:path.banks,special},{
+     near:around,ring:adjacentKeys(s,around),same,low,
+     chain:same.slice().sort((a,b)=>s.board[a].r-s.board[b].r),
+     echo:low.filter(j=>s.board[j].c===8-s.board[j].r%2-c),
+     shell:low.filter(j=>["armor","seal","chain","ice"].includes(s.board[j].type)),
+     thaw:low.filter(j=>s.board[j].type==="ice"),void:low.slice().reverse(),
+     sides:low.filter(j=>s.board[j].c===0||s.board[j].c===8-s.board[j].r%2)
+    },target,struck);
+   }
    if(path.banks)target(around,rank(s,"bank"));
    if(cluster.size>=5)target(adjacentKeys(s,around),rank(s,"void")*2+rank(s,"eclipse")*4);
    if(s.streak%3===0)target(low,rank(s,"combo")+rank(s,"familiar")*2);
@@ -866,7 +983,7 @@ const E=(function engine(){
    resolveMomentum(s,s.last);
    if(flowExpedition(s))bankFinish(s,s.last);
    if(s.progression){
-    disciplineEffects(s,s.last,addAmmo);
+    if(s.progression.deep)T.reward(s,s.last,addAmmo);else disciplineEffects(s,s.last,addAmmo);
     if(s.last.finish&&s.route==="treasury"){s.gold+=s.last.finish.gold;s.last.vaultGold=s.last.finish.gold;}
    }
   }
@@ -880,7 +997,14 @@ const E=(function engine(){
    recordExpeditionStage(s);const result=s.last;
    if(s.mode==="intro"&&s.wave<5){if(s.wave===3&&s.introRules!==2)draft(s);else s.phase="intro-next";return result;}
    if(s.mode==="expedition"&&(s.section||1)<sectionCount(s)){s.last.sectionCleared=s.section||1;s.phase="board-next";return result;}
-   if(coreExpedition(s)&&s.wave<5){if(s.route==="elite"){const id=randomRelics(s,1)[0];if(id){s.relics.push(id);s.last.eliteRelic=id;}}draft(s);return result;}
+   if(coreExpedition(s)&&s.wave<5){if(s.route==="elite"){
+    const prize=s.progression?.prize;
+    if(prize&&coreDraftEligible(s,prize)){
+     s.build[prize]=rank(s,prize)+1;
+     s.last.prize=prize;evolve(s);
+     s.progression.ledger.push({kind:"elite",id:prize,wave:s.wave});
+    }
+    const id=randomRelics(s,1)[0];if(id){s.relics.push(id);s.last.eliteRelic=id;}}draft(s);return result;}
    if(s.mode==="expedition"&&s.wave<(s.campaign?3:5)){if(s.boss||s.wave===2||s.wave===4){s.checkpointRelics=s.boss||s.route==="elite"?randomRelics(s,2):[];draft(s);}else s.phase="board-next";return result;}
    if(s.mode==="popocalypse"){if(s.wave%3===0)mutationReward(s);else{if(s.boss)s.checkpointRelics=randomRelics(s,2);draft(s);}return result;}
    if((s.mode==="expedition"||s.mode==="daily"||s.mode==="daily-modifier")&&s.wave>=(s.campaign?3:5)||s.mode==="intro"&&s.wave>=5)s.phase="won";else if((s.routes||s.mode==="daily"||s.mode==="daily-modifier")&&(s.boss||s.route==="elite")||s.mode==="popocalypse"&&(s.boss||s.wave>=4&&s.wave%2===0))offerRelic(s,"draft");else if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);
@@ -889,7 +1013,7 @@ const E=(function engine(){
   if(flowExpedition(s)&&!expeditionSupply(s)&&(matched||cracked||extra||dropped))s.shots=Math.max(0,s.shots-1);
   if(flowExpedition(s)&&!expeditionSupply(s)&&s.shots>=limit(s)+2){s.phase="lost";s.last.pressureLoss=true;return s.last;}
   if(!flowExpedition(s)&&!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked){s.offset+=ROW;s.last.ceilingDrop=true;}else s.last.rowArrival=insertRows(s,incoming);}
-  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
+  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){
    // A genuine descent, not a full board, blocked shot or exhausted miss budget.
    // Persist consumption before returning the result. Never recreate it on resume.
@@ -904,6 +1028,6 @@ const E=(function engine(){
  const contractChoices=Object.freeze([Object.freeze({id:"guardian",name:"Guardian Hunter",desc:"Win after interrupting at least two guardian attacks.",stat:"duelCounters",goal:2,reward:30}),Object.freeze({id:"bank",name:"Ricochet Artist",desc:"Win after banking at least twelve times.",stat:"totalBanks",goal:12,reward:25}),Object.freeze({id:"cascade",name:"Cascade Artist",desc:"Win with a single drop of at least fifteen bubbles.",stat:"bestDrop",goal:15,reward:25})]);
  function contractProgress(s){if(!s?.contractId||!coreExpedition(s)||s.campaign||s.duelRules!==4)return null;const c=contractChoices.find(v=>v.id===s.contractId);if(!c)return null;const value=Math.max(0,Math.min(c.goal,Number.isFinite(s[c.stat])?Math.floor(s[c.stat]):0));return {...c,value,earned:value>=c.goal&&s.phase==="won"&&s.bossWins>0};}
  function reward(s){const contract=contractProgress(s);return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2)+(contract?.earned?contract.reward:0);}
- return {W,H,R,ROW,OX,OY,DANGER,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation};
+ return {W,H,R,ROW,OX,OY,DANGER,serviceOptions,service,trackRecipe,recipeNeeds,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation};
 })();
-export const {W,H,R,ROW,OX,OY,DANGER,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation}=E;
+export const {W,H,R,ROW,OX,OY,DANGER,serviceOptions,service,trackRecipe,recipeNeeds,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation}=E;

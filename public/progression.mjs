@@ -84,8 +84,12 @@ export function rankOptions(profile,world){
  return {best,max:wins?Math.min(10,best+1):0};
 }
 export function normalizeProgress(p,heroes,guardians){
- const old=p.progress||{},q=p.progress={paths:{},best:[],selected:[],marks:{},preferred:null,attuned:[]};
+ const old=p.progress||{},q=p.progress={badges:{},paths:{},best:[],selected:[],marks:{},preferred:null,attuned:[]};
  for(const h of heroes)if([0,1].includes(old.paths?.[h.id]))q.paths[h.id]=old.paths[h.id];
+ for(const h of heroes)for(const i of [0,1]){
+  const key=badgeKey(h.id,i);
+  if(old.badges?.[key]===true)q.badges[key]=true;
+ }
  const clamp=n=>Number.isInteger(n)?Math.min(10,Math.max(0,n)):0;
  for(const [i,gs] of guardians.entries()){
   q.best[i]=clamp(old.best?.[i]);
@@ -101,18 +105,22 @@ export function normalizeProgress(p,heroes,guardians){
 }
 export function options(p,hero,world){
  const q=p.progress||{};
- return {path:q.paths?.[hero],tier:tier(1+Math.floor((p.heroXP[hero]||0)/100)),preferred:q.preferred,
+ return {deep:true,crests:Object.keys(q.marks||{}).filter(id=>q.marks[id].crest),path:q.paths?.[hero],tier:tier(1+Math.floor((p.heroXP[hero]||0)/100)),preferred:q.preferred,
   attuned:q.attuned||[],rank:Math.min(q.selected?.[world]||0,rankOptions(p,world).max)};
 }
 export function awardProgress(p,s){
  const x=s.progression;
  if(!x||s.phase!=="won"||!s.last?.bossDefeated||s.mode!=="expedition"||s.campaign)return;
  const q=p.progress;
+ const d=affinity(s.hero,x.path);
+ if(x.deep&&x.rank&&d&&depth(s.build,d)>=3&&x.triggers>0){
+  q.badges[badgeKey(s.hero,x.path)]=true;x.badge=true;
+ }
  q.best[s.world]=Math.max(q.best[s.world],x.rank);
- for(const {id,counters} of x.defeats){
+ for(const {id,counters,awakened} of x.defeats){
   if(!q.marks[id])continue;
   if(!p.discoveredGuardianBlueprints.includes(id))p.discoveredGuardianBlueprints.push(id);
-  if(counters>=2)q.marks[id].counter=true;
+  if(awakened??(counters>=2))q.marks[id].counter=true;
   if(x.rank>=1)q.marks[id].crest=true;
  }
 }
@@ -128,3 +136,13 @@ export function awakeningText(id){
  return "Guardian gate · "+count+" "+ammo+(delay?" and one extra shot before the first attack":"")+".";
 }
 export const honor=n=>n===10?"Crown":n>=6?"Platinum":n>=3?"Gold":n>=1?"Silver":"";
+
+// Hero paths point to existing discipline ranks, never grant free ranks.
+export const affinities={
+ ember:["Demolition","Momentum"],lumi:["Control","Guardian hunter"],
+ volt:["Guardian hunter","Trickshot"],pip:["Trickshot","Precision"],
+ moss:["Summoner","Cascade"],nyx:["Cascade","Demolition"],
+ tansy:["Alchemy","Momentum"],rook:["Trickshot","Precision"]
+};
+export const affinity=(h,i)=>disciplines.find(d=>d.name===affinities[h]?.[i]);
+export const badgeKey=(h,i)=>h+"-"+i;

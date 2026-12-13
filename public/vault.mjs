@@ -42,6 +42,11 @@ export function prepareSave(value){
       check(Number.isInteger(x.rank)&&x.rank>=0&&x.rank<=10&&[null,0,1].includes(x.path)&&[0,1,2,3].includes(x.tier));
       for(const k of ["attuned","defeats","earned","ledger"])check(Array.isArray(x[k]));
       check(x.ledger.every(object)&&x.defeats.every(object)&&x.defeats.length<=2);
+      if(x.deep){
+        check(object(x.links)&&Array.isArray(x.crests)&&Array.isArray(x.removed));
+        check(Number.isInteger(x.progress)&&x.progress>=0);
+        check(x.target===null||typeof x.target==="string");
+      }
       if(r.phase==="shop")check(Array.isArray(r.shop)&&r.shop.every(i=>object(i)&&Number.isInteger(i.cost)));
     }
     if(r.phase==="prepare")check(r.progression&&r.boss&&r.wave===5&&!r.progression.prep);
