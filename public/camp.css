@@ -313,3 +313,8 @@ body:has(#home:not([hidden])){background:#141c2c}
 #choices .camp-group-body button.choice{width:100%;white-space:normal;overflow-wrap:anywhere}
 .rank-seal{display:inline-block;font:700 12px system-ui;color:#e0efff;letter-spacing:.5px;padding:4px 9px;background:#13203ad9;border:1px solid currentColor;border-radius:18px}
 .rank-seal.gold{color:#ffdc84}.rank-seal.platinum{color:#94ffed}.rank-seal.crown{color:#ffd399;background:#601a58}
+#choices .mastery-choice small {white-space:pre-line;line-height:1.55}
+#choices .mastery-choice:disabled, #choices .recipe:disabled {opacity:.8}
+#choices .recipe {border-inline-start:4px solid #71dbce;margin-block:4px}
+#choices .recipe.apex {border-inline-start-color:#ffd67d;background:linear-gradient(115deg,#503060,#24233f)}
+#choices .recipe[disabled] strong {color:#c4c9de}
