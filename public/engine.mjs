@@ -649,9 +649,7 @@ const E=(function engine(){
    if(p.target&&recipeNeeds({...s,build:{...s.build,[id]:0}},p.target).includes(id))p.target=null;
    delete s.build[id];p.removed.push(id);
    if(s.forgeDraft?.reserved?.id===id)s.forgeDraft.reserved=null;
-   {
-    const next=linkedOffer(s,pool.map(v=>v.id));s.build[next]=1;p.replacement=next;
-   }
+   const next=linkedOffer(s,pool.map(v=>v.id));s.build[next]=1;p.replacement=next;
   }
   s.gold-=cost;p.serviced=s.wave;
   p.ledger.push({kind,id,cost,wave:s.wave});
@@ -721,11 +719,12 @@ const E=(function engine(){
    for(const item of goods)if(item.cost>0)item.cost=Math.max(1,item.cost-p.discount);
    p.discount=0;
   }
+  p.replacement=null;
   s.shop=goods;
  }
  function prepareFight(s,id){
   if(!s.progression||!s.boss||s.phase!=="prepare"||s.progression.prep)return false;
-  const cost={...(s.progression.deep?{tactic:s.progression.crests.includes(s.boss.id)?8:16}:{}),reserve:0,pierce:12,ward:18,charge:20}[id];
+  const cost={...(s.progression.deep?{tactic:T.tacticCost(s)}:{}),reserve:0,pierce:12,ward:18,charge:20}[id];
   if(!Number.isInteger(cost)||cost>s.gold||id==="charge"&&!s.signatureUnlocked)return false;
   if(id==="pierce"){if((s.ammo.pierce||0)>=9)return false;addAmmo(s,"pierce",2);}
   if(id==="charge"){if(s.energy>=signatureCost(s))return false;s.energy=signatureCost(s);}

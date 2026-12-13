@@ -51,7 +51,7 @@ test("individual techniques affect the volley or the settlement of the shot",()=
    x.momentum=7;x.gold=65;x.shots=3;x.streak=g==="fourth"?4:3;x.offset=40;x.progression.alchemy=2;
    x.board={k:{type:"normal"}};x.feedRemaining=2;x.flowDelay=0;
    const r={banks:2,matched:g==="miss"?0:g==="exact"?3:7,special:["homing","split","pierce","rainbow"].includes(g)?g:"bomb",
-    reactions:[{kind:"bomb"},{kind:"bomb"},{kind:"charge"}],removed:[1,2,3].map(color=>({color})),
+    reactions:[{kind:"bomb"},{kind:"bomb"},{kind:"charge"}],removed:[1,2,3].map(color=>({color,guardRole:g})),
     counter:g==="counter",wardDamage:1,finish:{gold:9},cracked:2,dropped:g==="smallDrop"?2:9,momentum:{before:10}};
    const pools=Object.fromEntries("near ring same low chain echo shell thaw void sides".split(" ").map(op=>[op,["k"]]));
    const before=()=>JSON.stringify([x.gold,x.shots,x.momentum,x.offset,x.feedAt,x.board,x.progression.discount]);
@@ -107,4 +107,24 @@ test("each guardian sells a unique tactic, respects its crest and requires its o
   assert.equal(s.phase,"won");G.awardProgress(p,s);
   assert.ok(p.progress.marks[id].counter);assert.ok(P.normalize(p).progress.badges["pip-0"]);
  }
+});
+
+test("guardian tactics recognize their own objective and skip unrelated wards",()=>{
+ const s=start();cross(s,4);
+ s.boss.id="forge";s.boss.objective={heat:3};s.progression.prep="tactic";
+ const n=s.boss.countdown;
+ for(const role of ["furnace","vent"]){
+  T.reward(s,{matched:3,wardDamage:1,removed:[{guardRole:role}],momentum:{before:0}},()=>{});
+  assert.equal(s.boss.countdown,n+(role==="vent"?2:0));
+ }
+ assert.equal(s.boss.objective.heat,0);
+});
+test("awakening progress and tactics reset for the next guardian, even after restoring a save",()=>{
+ const s=start(71,"ember",{rank:9});cross(s,4);s.gold=90;
+ assert.ok(E.prepareFight(s,"tactic"));s.progression.progress=10;
+ s.boss.stage=2;clear(s,5);const next=reload(s);
+ assert.equal(next.phase,"prepare");assert.ok(next.progression.defeats[0].awakened);
+ assert.equal(next.progression.progress,0);assert.equal(next.progression.prep,null);
+ assert.ok(E.prepareFight(next,"reserve"));next.boss.stage=2;clear(next,5);
+ assert.equal(next.progression.defeats[1].awakened,false);
 });

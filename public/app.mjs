@@ -271,9 +271,9 @@ function battlePrep(){
   if(E.prepareFight(s,id)){lastEncounter="";selectAction();}
  },"choice",off));
  if(p.deep){
-  const [,,effect,title,rule,ammo]=Techniques.guards[b.id],cost=p.crests.includes(b.id)?8:16;
-  strategyCard("Awakening challenge",Techniques.challenge(b.id)+" · "+Techniques.describe(effect));
-  choose("tactic",title+" · "+cost+" gold","Gain one "+ammo+" now. This duel · "+Techniques.describe(rule),s.gold<cost);
+  const [,,effect,title,rule,ammo]=Techniques.guards[b.id],cost=Techniques.tacticCost(s);
+  strategyCard(profile.progress.marks[b.id].counter?"Awakening earned":"Awakening challenge",Techniques.challenge(b.id)+" · "+Techniques.describe(effect));
+  choose("tactic",title+" · "+cost+" gold",(cost===8?"Crest discount · ":"")+"Gain one "+ammo+" now. This duel · "+Techniques.describe(rule),s.gold<cost);
  }
  choose("reserve","Fight unaided","Earn 250 extra points for this victory.");
  choose("pierce","Piercing reserve · 12 gold","Gain two piercing bubbles, up to nine.",s.gold<12||(s.ammo.pierce||0)>=9);
@@ -283,18 +283,17 @@ function battlePrep(){
  pauseAction();
 }
 function merchantStock(){
- const stock=$("choices"),free=s.route==="workshop";
+ const stock=$("choices"),free=s.route==="workshop",p=s.progression;
  if(s.progression.earned.length)strategyCard("Evolution unlocked",s.progression.earned.map(id=>E.abilities.find(a=>a.id===id)?.name).join(" + "));
  const buy=(i)=>{if(E.buy(s,i)){save();sync();A.cue("click");showPhase();}};
  for(const [i,item] of s.shop.entries()){
   const v=(item.kind==="ability"?E.abilities:item.kind==="ammo"?E.ammoTypes:E.relics).find(a=>a.id===item.id);
   if(!v)continue;
-  const title=(item.tier?item.tier+" · ":"")+(item.kind==="sell"?"Sell ":v.legendary?"Legendary · ":"")+v.name;
+  const title=(item.tier?item.tier+" · ":p?.deep&&item.kind==="ability"&&!v.legendary?Techniques.rarity(v)+" · ":"")+(item.kind==="sell"?"Sell ":v.legendary?"Legendary · ":"")+v.name;
   const price=item.sold?"Sold":(item.cost<0?"+"+(-item.cost):item.cost)+" gold";
   const detail=item.kind==="ability"?[v.desc,E.buildHint(s,v.id)].filter(Boolean).join(" "):item.kind==="sell"?"Lose this relic for the rest of the run.":v.desc;
   stock.append(button(title+" · "+price,detail,()=>buy(i),"choice",item.sold||item.cost>s.gold||item.kind==="ammo"&&s.ammo[item.id]>=9));
  }
- const p=s.progression;
  if(!free&&p.deep){
   if(p.serviced===s.wave)strategyCard("Service complete",p.replacement?"New ability · "+E.abilities.find(a=>a.id===p.replacement)?.name:"Ranks duplicated");
   else{
@@ -368,7 +367,7 @@ function forgeEffect(id,n){
   case "arsenal":return "Starting "+(E.abilities.find(v=>v.id===hero?.ability)?.name||"hero power")+" rank "+Math.min(5,1+n);
   case "focus":return "Starting Match Mastery rank "+n+" (+"+3*n+" points per matched bubble from the Forge)";
   case "reroll":return n+" free upgrade reroll"+(n===1?"":"s");
-  case "market":return Math.max(8,22-2*n)+" gold per shop relic · "+Math.max(6,16-2*n)+" gold per shop upgrade";
+  case "market":return [22,35,60].map(x=>x-2*n).join(" / ")+" gold for common, rare and legendary relics · "+(16-n)+" for a new power · "+(18-n)+" to upgrade";
   default:return "Rank "+n;
  }
 }
