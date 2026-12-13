@@ -40,7 +40,16 @@ try{
    series.push({shot:shots,live:Object.keys(next.board).length,rowsLeft:next.feedRemaining*2,reason:next.last.rowArrival?.reason,matched:next.last.matched,dropped:next.last.dropped});
   }
   const end=await saved(page);assert.equal(end.phase,'draft');assert.ok(end.last.finish.left<=12);assert.equal(end.last.finish.gold,end.stageResults.at(-1).finishGold);assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(await page.locator('.expedition-confirm').isDisabled(),true);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
-  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/10 rows/);assert.match(nextContext,/A pair every 5 shots or sooner/);assert.match(nextContext,/Guardian ahead:/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
+  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/10 rows/);assert.match(nextContext,/A pair every 5 shots or sooner/);assert.match(nextContext,/Guardian ahead:/);const choice=page.locator('.expedition-upgrade').first();await choice.tap();await page.locator('.expedition-confirm').tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
+  await page.locator('.route-shop').waitFor();
+  await page.screenshot({path:'ui-preview/routes-'+viewport.width+'.png'});
+  await page.locator('.route-shop').tap();
+  assert.equal((await saved(page)).phase,'shop');
+  await page.getByRole('button',{name:'Continue adventure',exact:true}).waitFor();
+  await page.screenshot({path:'ui-preview/merchant-'+viewport.width+'.png'});
+  await page.getByRole('button',{name:'Continue adventure',exact:true}).tap();
+  assert.equal((await saved(page)).phase,'play');
+  await page.screenshot({path:'ui-preview/flow-stage2-'+viewport.width+'.png'});
   assert.deepEqual(errors,[]);results.push({viewport,shots,rows,series});const video=page.video();await ctx.close();await video.saveAs('ui-preview/flow-stage-'+viewport.width+'.webm');
  }
  // Real saved runs with a signature must retain its dock even while charging.

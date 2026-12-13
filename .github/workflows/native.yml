@@ -29,7 +29,12 @@ jobs:
       - run: npm test
       - run: node --check public/app.mjs
       - run: npm run build:mobile
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium and check the runner's existing libraries
+        run: |
+          npx playwright install chromium
+          if ! node --input-type=module -e 'import {chromium} from "playwright"; const browser=await chromium.launch(); await browser.close()'; then
+            npx playwright install-deps chromium
+          fi
       - run: npm run test:ui
       - run: node scripts/expedition-ui.mjs
       - run: node scripts/flow-ui.mjs
