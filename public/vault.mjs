@@ -3,7 +3,7 @@ import {migrate,heroes,worlds} from "./engine.mjs";
 
 const main="pop-save-v3", slots=["pop-recovery-a","pop-recovery-b"];
 const object=v=>v && typeof v==="object"&&!Array.isArray(v);
-const phases="play draft board-next intro-next lost won mutation route shop mystery relic".split(" ");
+const phases="play prepare draft board-next intro-next lost won mutation route shop mystery relic".split(" ");
 function check(ok){if(!ok)throw Error("Incomplete or invalid save. Current progress was kept.");}
 
 export function prepareSave(value){
@@ -36,6 +36,15 @@ export function prepareSave(value){
       for(const key of ["relics","offers","mechanisms","stageResults","upgradeHistory"])
         if(r[key]!=null)check(Array.isArray(r[key]));
     }
+    if(r.progression!=null){
+      const x=r.progression;
+      check(object(x)&&r.mode==="expedition"&&!r.campaign&&r.finaleRules===1&&r.duelRules===4);
+      check(Number.isInteger(x.rank)&&x.rank>=0&&x.rank<=10&&[null,0,1].includes(x.path)&&[0,1,2,3].includes(x.tier));
+      for(const k of ["attuned","defeats","earned","ledger"])check(Array.isArray(x[k]));
+      check(x.ledger.every(object)&&x.defeats.every(object)&&x.defeats.length<=2);
+      if(r.phase==="shop")check(Array.isArray(r.shop)&&r.shop.every(i=>object(i)&&Number.isInteger(i.cost)));
+    }
+    if(r.phase==="prepare")check(r.progression&&r.boss&&r.wave===5&&!r.progression.prep);
     if(r.phase==="draft")check(Array.isArray(r.offers));
   }
   const run=migrate(r);

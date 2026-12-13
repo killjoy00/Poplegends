@@ -53,6 +53,9 @@ export function recordRun(p,s){
     item.drop=Math.max(item.drop,drop);
   }
   const guardian=guardians[s.world].find(g=>g.id===s.boss?.id);
-  if(won&&guardian&&s.last?.bossDefeated)records.trophies[guardian.id]++;
+  if(won&&guardian&&s.last?.bossDefeated){
+    const defeated=s.progression?.defeats?.map(d=>d.id)||[guardian.id];
+    for(const id of new Set(defeated))if(guardians[s.world].some(g=>g.id===id))records.trophies[id]++;
+  }
   return {personal,drop,guardian:guardian?.id,setup:s.startingSetup||equipment(s)};
 }

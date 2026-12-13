@@ -302,3 +302,12 @@ body:has(#home:not([hidden])){background:#141c2c}
 .finish-coin::after{content:"✦";display:grid;place-items:center;color:#fffbd6;line-height:20px}
 #game .game-header #gold{display:inline-block}
 #choices .finish-award{color:#ffdb88;font-weight:750;text-align:center;margin:4px auto;font-size:13px}
+
+/* Run decisions share a compact layout with the camp reference panels. */
+#choices .path-info{display:grid;gap:4px;flex:none;text-align:left;padding:10px 12px;background:linear-gradient(115deg,#353354,#202a41);border:1px solid #a9b5e445;border-left:3px solid #e7b86b;border-radius:9px;overflow-wrap:anywhere}
+#choices .path-info strong,.ascension-crest{color:#ffde9c;font-size:14px}
+#choices .path-info small{color:#e2e9fc;font:500 12px/1.4 system-ui}
+#choices .path-guide{padding:6px 10px;min-height:44px;flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#choices .path-guide small{white-space:normal;text-align:right}
+#campPanel .world-detail>button{width:100%;margin:6px 0;padding:9px 10px}
+#choices .camp-group-body button.choice{width:100%;white-space:normal;overflow-wrap:anywhere}
