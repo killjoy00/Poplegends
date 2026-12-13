@@ -102,7 +102,7 @@ test("each guardian sells a unique tactic, respects its crest and requires its o
   s.boss.id=id;s.gold=8;
   assert.ok(E.prepareFight(s,"tactic"));assert.equal(s.gold,0);
   assert.ok(T.rules(reload(s)).some(([name,rule])=>name===guard[3]&&rule===guard[4]));
-  const p=P.normalize();s.build={bank:3};s.progression.triggers=1;
+  const p=P.normalize();s.build={bank:3};s.progression.triggers=1;Object.assign(s.progression.mastery,{hits:3,stages:[1,2]});
   s.progression.progress=guard[1];s.boss.stage=2;clear(s,5);
   assert.equal(s.phase,"won");G.awardProgress(p,s);
   assert.ok(p.progress.marks[id].counter);assert.ok(P.normalize(p).progress.badges["pip-0"]);

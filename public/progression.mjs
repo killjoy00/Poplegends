@@ -105,7 +105,7 @@ export function normalizeProgress(p,heroes,guardians){
 }
 export function options(p,hero,world){
  const q=p.progress||{};
- return {deep:true,crests:Object.keys(q.marks||{}).filter(id=>q.marks[id].crest),path:q.paths?.[hero],tier:tier(1+Math.floor((p.heroXP[hero]||0)/100)),preferred:q.preferred,
+ return {masteryRules:1,deep:true,crests:Object.keys(q.marks||{}).filter(id=>q.marks[id].crest),path:q.paths?.[hero],tier:tier(1+Math.floor((p.heroXP[hero]||0)/100)),preferred:q.preferred,
   attuned:q.attuned||[],rank:Math.min(q.selected?.[world]||0,rankOptions(p,world).max)};
 }
 export function awardProgress(p,s){
@@ -113,7 +113,7 @@ export function awardProgress(p,s){
  if(!x||s.phase!=="won"||!s.last?.bossDefeated||s.mode!=="expedition"||s.campaign)return;
  const q=p.progress;
  const d=affinity(s.hero,x.path);
- if(x.deep&&x.rank&&d&&depth(s.build,d)>=3&&x.triggers>0){
+ if(x.deep&&x.rank&&d&&depth(s.build,d)>=3&&(x.mastery?x.mastery.hits>=3&&x.mastery.stages.length>=2:x.triggers>0)){
   q.badges[badgeKey(s.hero,x.path)]=true;x.badge=true;
  }
  q.best[s.world]=Math.max(q.best[s.world],x.rank);

@@ -1,3 +1,4 @@
+import * as M from "./mastery.mjs";
 import * as T from "./techniques.mjs";
 import {affinity,awakened,disciplineEffects,depth,disciplines} from "./progression.mjs";
 import {bankFinish,resolveMomentum,REROLL_PRICE} from "./finale.mjs";
@@ -551,6 +552,11 @@ const E=(function engine(){
    Object.assign(p,{deep:true,crests:o.crests||[],progress:0,removed:[],target:null,discount:0,
     links:Object.fromEntries(relics.filter(a=>p.attuned.includes(a.id)).map(a=>[a.guardian,a.id]))});
   }
+  if(o.deep&&o.masteryRules===1){
+   const p=s.progression;
+   p.mastery=M.fresh();
+   p.partner=relics.find(a=>a.guardian&&a.guardian===M.pairing(s)?.[1])?.id||null;
+  }
   evolve(s);
  }
  function evolve(s){
@@ -662,17 +668,23 @@ const E=(function engine(){
   if(!hard)pool.push("elite");
   const canTrain=studyOptions({...s,phase:"shop"}).length;
   if(canTrain)pool.push("workshop");
-  const routes=[hard?"elite":"trail","shop"];
+  const routes=[hard?"elite":"trail"];
+  if(p.mastery){
+   const last=p.mastery.routes.at(-1);
+   if(last!=="shop")routes.push("shop");
+   if(last==="trail"&&!hard)routes.shift();
+   if(last==="shop"&&s.wave===4&&pool.includes("workshop"))pool.splice(pool.indexOf("workshop"),1);
+  }else routes.push("shop");
   const focus=p.target&&canTrain?"workshop":depth(s.build,disciplines[8])>=2?"treasury":
    depth(s.build,disciplines[3])>=2?"sanctuary":null;
-  if(focus&&p.lastFork!==focus)routes.push(pool.splice(pool.indexOf(focus),1)[0]);
+  if(focus&&pool.includes(focus)&&p.lastFork!==focus)routes.push(pool.splice(pool.indexOf(focus),1)[0]);
   while(routes.length<4){
    const fresh=pool.filter(id=>!p.previous?.includes(id));
    const choices=fresh.length?fresh:pool;
    const id=choices[Math.floor(rand(s)*choices.length)];
    routes.push(id);pool.splice(pool.indexOf(id),1);
   }
-  p.lastFork=routes[2];p.previous=routes.slice(2);
+  p.lastFork=p.mastery?routes.find(id=>!["shop","trail"].includes(id)):routes[2];p.previous=p.mastery?routes.slice():routes.slice(2);
   return routes;
  }
  function stockRelics(s,shift){
@@ -681,6 +693,16 @@ const E=(function engine(){
   for(const [tier,price] of [["Common",22],["Rare",35],["Legendary",60]]){
    const choices=pool.filter(r=>T.relicTier(r.id)===tier);
    if(choices.length)offers.push({kind:"relic",tier,cost:price-2*shift,id:choices[Math.floor(rand(s)*choices.length)].id});
+  }
+  const m=s.progression.mastery;
+  if(m?.rare&&s.progression.rank<7){
+   const extra=pool.filter(a=>T.relicTier(a.id)==="Rare"&&!offers.some(o=>o.id===a.id));
+   if(extra.length)offers.push({kind:"relic",tier:"Rare",id:extra[Math.floor(rand(s)*extra.length)].id,cost:35-2*shift});
+   m.rare=false;
+  }
+  if(m&&s.progression.rank>=7){
+   const only=offers.find(item=>item.tier==="Legendary");
+   if(only)return [only];
   }
   return s.progression.rank>=7&&offers.length?[offers[Math.floor(rand(s)*offers.length)]]:offers;
  }
@@ -693,8 +715,9 @@ const E=(function engine(){
   });
  }
  function study(s,id){
-  const cost=s.route==="workshop"?0:20;
+  const cost=s.route==="workshop"||s.progression?.mastery?.lesson?0:20;
   if(s.gold<cost||!studyOptions(s).includes(id))return false;
+  if(s.route==="shop"&&s.progression.mastery)s.progression.mastery.lesson=false;
   s.gold-=cost;s.progression.studied=s.wave;s.build[id]=rank(s,id)+1;
   s.progression.ledger.push({wave:s.wave,kind:"study",id,cost});
   for(const item of s.shop)if(item.kind==="ability"&&item.id===id&&!eligible(s,abilities.find(a=>a.id===id)))item.sold=true;
@@ -715,8 +738,10 @@ const E=(function engine(){
   if(legend.length&&s.wave>=3)goods.push({kind:"ability",id:legend[Math.floor(rand(s)*legend.length)].id,cost:60-shift*2});
   for(const id of ["rainbow","pierce","bomb"])goods.push({kind:"ammo",id,cost:8});
   for(const id of s.relics)if(!relics.find(a=>a.id===id)?.guardian)goods.push({kind:"sell",id,cost:-6});
-  if(p.discount){
-   for(const item of goods)if(item.cost>0)item.cost=Math.max(1,item.cost-p.discount);
+  const discount=p.discount+(p.mastery?.coupon||0);
+  if(discount){
+   for(const item of goods)if(item.cost>0)item.cost=Math.max(1,item.cost-discount);
+   if(p.mastery)p.mastery.coupon=0;
    p.discount=0;
   }
   p.replacement=null;
@@ -724,7 +749,7 @@ const E=(function engine(){
  }
  function prepareFight(s,id){
   if(!s.progression||!s.boss||s.phase!=="prepare"||s.progression.prep)return false;
-  const cost={...(s.progression.deep?{tactic:T.tacticCost(s)}:{}),reserve:0,pierce:12,ward:18,charge:20}[id];
+  const cost=M.price(s,id);
   if(!Number.isInteger(cost)||cost>s.gold||id==="charge"&&!s.signatureUnlocked)return false;
   if(id==="pierce"){if((s.ammo.pierce||0)>=9)return false;addAmmo(s,"pierce",2);}
   if(id==="charge"){if(s.energy>=signatureCost(s))return false;s.energy=signatureCost(s);}
@@ -742,7 +767,7 @@ const E=(function engine(){
   s.plannedGuardian=guardians[s.world].find(g=>g.id!==s.boss.id).id;
   fill(s);s.stageStart=start;s.stageBest=best;s.last=result;
   result.nextGuardian=s.boss.name;result.stageCleared=2;
-  p.prep=null;p.progress=0;s.phase="prepare";return true;
+  p.prep=null;p.progress=0;if(p.mastery)M.gate(s);s.phase="prepare";return true;
  }
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
  function advance(s){s.wave++;s.section=1;if(coreExpedition(s)&&!s.campaign&&s.wave===5&&s.reserveChamber==="ready"){addAmmo(s,"pierce");addAmmo(s,"rainbow");s.reserveChamber="delivered";}fill(s);refreshPowers(s);recordRoute(s,s.boss?"guardian":"trail");if(s.routes&&!s.boss&&s.wave>1){s.routeOffers=["trail"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);s.routeOffers.push("mystery");
@@ -762,6 +787,7 @@ const E=(function engine(){
    }
   }
   if(s.progression&&s.boss){
+   if(s.progression.mastery)M.gate(s);
    for(const id of s.relics)if(s.progression.attuned.includes(id)){
     const [ammo,count,delay]=awakened[relics.find(r=>r.id===id).guardian];
     addAmmo(s,ammo,count);s.boss.countdown+=delay;
@@ -772,10 +798,22 @@ const E=(function engine(){
  function relicAllowed(s,id){const a=relics.find(v=>v.id===id);return !!a&&(!a.guardian||(s.mode==="expedition"&&!s.campaign&&s.blueprintRelics?.includes(id)));}
  function canReforgeRelic(s,id){const r=s.relicReforging;return coreExpedition(s)&&!s.campaign&&s.phase==="draft"&&s.wave===3&&!!r?.offer&&!r.used&&id!==r.offer&&s.relics.includes(id)&&!s.relics.includes(r.offer)&&relics.some(a=>a.id===id&&!a.guardian)&&relics.some(a=>a.id===r.offer&&!a.guardian);}
  function reforgeRelic(s,id){if(!canReforgeRelic(s,id))return false;const r=s.relicReforging;s.relics[s.relics.indexOf(id)]=r.offer;r.from=id;r.used=true;return true;}
- function randomRelics(s,count=3){const pool=relics.filter(a=>relicAllowed(s,a.id)&&!s.relics.includes(a.id)).map(a=>a.id),out=[];while(pool.length&&out.length<count)out.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);return out;}
+ function rewardRelics(s,count,source){
+  const pool=relics.filter(a=>relicAllowed(s,a.id)&&!s.relics.includes(a.id)&&T.relicTier(a.id)!=="Legendary"&&(!a.guardian||source!=="forge"));
+  const result=[];
+  while(pool.length&&result.length<count){
+   const tier=source==="elite"||source==="forge"||source==="cache"&&!result.length?"Rare":"Common";
+   const preferred=pool.filter(a=>T.relicTier(a.id)===tier);
+   const list=preferred.length?preferred:pool;
+   const pick=list[Math.floor(rand(s)*list.length)];
+   result.push(pick.id);pool.splice(pool.indexOf(pick),1);
+  }
+  return result;
+ }
+ function randomRelics(s,count=3){if(s.progression?.mastery)return rewardRelics(s,count,s.route);const pool=relics.filter(a=>relicAllowed(s,a.id)&&!s.relics.includes(a.id)).map(a=>a.id),out=[];while(pool.length&&out.length<count)out.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);return out;}
  function offerRelic(s,after){s.relicOffers=randomRelics(s);s.afterRelic=after;if(s.relicOffers.length)s.phase="relic";else if(after==="draft"){if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);}else s.phase="play";}
  function chooseRelic(s,id){if(s.phase!=="relic"||!s.relicOffers.includes(id)||s.relics.includes(id)||!relicAllowed(s,id))return false;s.relics.push(id);s.relicOffers=[];if(s.afterRelic==="draft"){if(apocalypse(s)&&s.wave%3===0)mutationReward(s);else draft(s);}else s.phase="play";return true;}
- function chooseRoute(s,id){if(s.phase!=="route"||!s.routeOffers.includes(id))return false;s.route=id;s.routeOffers=[];s.phase="play";recordRoute(s,id);if(id==="mystery"){s.phase="mystery";return true;}if(id==="trail")s.gold+=5;
+ function chooseRoute(s,id){if(s.phase!=="route"||!s.routeOffers.includes(id))return false;s.route=id;s.routeOffers=[];s.phase="play";recordRoute(s,id);if(s.progression?.mastery)M.visit(s,id);if(id==="mystery"){s.phase="mystery";return true;}if(id==="trail")s.gold+=5;
   if(id==="treasury")s.feedAt=Math.max(1,s.feedAt-1);
   if(id==="sanctuary"){if(s.progression?.deep)s.feedAt=Math.max(1,s.feedAt-1);s.momentum=10;addAmmo(s,"rainbow");}
   if(id==="workshop"){if(s.progression?.deep)s.feedAt=Math.max(1,s.feedAt-1);s.phase="shop";s.shop=[];return true;}
@@ -799,9 +837,9 @@ const E=(function engine(){
  function canKeepUpgrade(s,id){return activeDraftTools(s)&&s.forgeDraft.keepLeft>0&&s.wave<4&&s.offers.includes(id)&&coreDraftEligible(s,id)&&s.offers.some(k=>k!==id&&coreDraftEligible(s,k));}
  function keepUpgrade(s,id){if(!canKeepUpgrade(s,id))return false;const tool=s.forgeDraft;tool.keepLeft--;tool.reserved={id,rank:rank(s,id),from:s.wave,until:s.wave+1};return true;}
  function draft(s){if(coreExpedition(s)){
-  if(s.wave===1&&s.relicAltar==="ready"){s.relicAltar="offered";const pool=relics.filter(a=>!a.guardian&&!s.relics.includes(a.id));if(pool.length)s.checkpointRelics=[pool[Math.floor(rand(s)*pool.length)].id];}
+  if(s.wave===1&&s.relicAltar==="ready"){s.relicAltar="offered";const pool=relics.filter(a=>!a.guardian&&!s.relics.includes(a.id)&&(!s.progression?.mastery||T.relicTier(a.id)==="Common"));if(pool.length)s.checkpointRelics=[pool[Math.floor(rand(s)*pool.length)].id];}
   if(s.wave===2&&s.blueprintRelics?.length&&!s.blueprintOffered){s.blueprintOffered=true;const pool=s.blueprintRelics.filter(id=>relicAllowed(s,id)&&!s.relics.includes(id));if(pool.length)s.checkpointRelics=[pool.includes(s.progression?.preferred)?s.progression.preferred:pool[Math.floor(rand(s)*pool.length)]];}
-  if(s.wave===3&&s.relicReforging&&!s.relicReforging.used&&!s.relicReforging.offer&&s.relics.some(id=>relics.some(a=>a.id===id&&!a.guardian))){const pool=relics.filter(a=>!a.guardian&&!s.relics.includes(a.id));if(pool.length)s.relicReforging.offer=pool[Math.floor(rand(s)*pool.length)].id;}
+  if(s.wave===3&&s.relicReforging&&!s.relicReforging.used&&!s.relicReforging.offer&&s.relics.some(id=>relics.some(a=>a.id===id&&!a.guardian))){const pool=relics.filter(a=>!a.guardian&&!s.relics.includes(a.id));if(pool.length)s.relicReforging.offer=s.progression?.mastery?rewardRelics(s,1,"forge")[0]:pool[Math.floor(rand(s)*pool.length)].id;}
   const groups=coreDraftGroups(s),tool=s.forgeDraft;let reservation=tool?.reserved;
   if(reservation&&s.wave>=reservation.until&&(!coreDraftEligible(s,reservation.id)||rank(s,reservation.id)!==reservation.rank||!groups.some(g=>g.includes(reservation.id))||s.wave>reservation.until)){
    tool.notice={wave:s.wave,text:"Kept blueprint is no longer eligible."};tool.reserved=null;reservation=null;
@@ -919,14 +957,17 @@ const E=(function engine(){
    const same=cells(s).filter(b=>b.color===v).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(same,rank(s,"storm"));
    const low=cells(s).sort((a,b)=>b.r-a.r||a.c-b.c).map(b=>key(b.r,b.c));
    if(s.progression?.deep&&matched){
-    T.volley(s,{matched,banks:path.banks,special},{
+    const pools={
      near:around,ring:adjacentKeys(s,around),same,low,
      chain:same.slice().sort((a,b)=>s.board[a].r-s.board[b].r),
      echo:low.filter(j=>s.board[j].c===8-s.board[j].r%2-c),
      shell:low.filter(j=>["armor","seal","chain","ice"].includes(s.board[j].type)),
      thaw:low.filter(j=>s.board[j].type==="ice"),void:low.slice().reverse(),
      sides:low.filter(j=>s.board[j].c===0||s.board[j].c===8-s.board[j].r%2)
-    },target,struck);
+    };
+    const event={matched,banks:path.banks,special};
+    if(s.progression.mastery)M.strike(s,event,pools,target,struck,c);
+    T.volley(s,event,pools,target,struck);
    }
    if(path.banks)target(around,rank(s,"bank"));
    if(cluster.size>=5)target(adjacentKeys(s,around),rank(s,"void")*2+rank(s,"eclipse")*4);
@@ -978,12 +1019,14 @@ const E=(function engine(){
   const wardDamage=s.boss?removed.filter(b=>b.goal==="seals").length:0;goalProgress(s,removed);s.last={wardDamage,matched,dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig,reactions:reactionEvents,chainDepth:Math.max(0,...depths.values()),eruption,mechanismHits,companionAction,projectiles:volley.map(t=>({slot:t.slot,color:t.color,banks:t.banks,source:t.source||"launcher"})),...(routeSpecific?{guardianRouteHits}: {})};objectiveAfterShot(s,s.last);
   if(s.heroFeatRules===1&&earnedFeat(s.hero,s.last,{streak:s.streak,misses:missesBefore})){s.heroFeats=(s.heroFeats||0)+1;s.last.heroFeat=s.hero;if(s.signatureUnlocked&&!sig)s.energy=Math.min(signatureCost(s),s.energy+1);}
   if(legendExpedition(s)||s.introRules===2){const cascade=cascadeReward(dropped);s.bestDrop=Math.max(s.bestDrop||0,dropped);if(cascade.tier)s.last.cascade={...cascade,dropped,...(cascadeRelief||{missesRecovered:0,ceilingLift:0})};}
+  if(s.progression?.mastery&&s.shots>missesBefore)M.protect(s,s.last);
   if(coreExpedition(s)){s.stageBest=Math.max(s.stageBest||0,removed.length);if(flowExpedition(s)){s.flowPlaced+=volley.length;const reason=flowDue(s);if(reason){s.shots=0;s.last.rowArrival={...insertRows(s,incoming),reason};}}else if(!cells(s).length&&expeditionSupply(s)){s.shots=0;s.last.rowArrival=insertRows(s,incoming);}}
   if(s.finaleRules===1&&coreExpedition(s)){
    resolveMomentum(s,s.last);
    if(flowExpedition(s))bankFinish(s,s.last);
    if(s.progression){
     if(s.progression.deep)T.reward(s,s.last,addAmmo);else disciplineEffects(s,s.last,addAmmo);
+    if(s.progression.mastery)M.resolve(s,s.last,addAmmo);
     if(s.last.finish&&s.route==="treasury"){s.gold+=s.last.finish.gold;s.last.vaultGold=s.last.finish.gold;}
    }
   }
@@ -1013,7 +1056,7 @@ const E=(function engine(){
   if(flowExpedition(s)&&!expeditionSupply(s)&&(matched||cracked||extra||dropped))s.shots=Math.max(0,s.shots-1);
   if(flowExpedition(s)&&!expeditionSupply(s)&&s.shots>=limit(s)+2){s.phase="lost";s.last.pressureLoss=true;return s.last;}
   if(!flowExpedition(s)&&!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked){s.offset+=ROW;s.last.ceilingDrop=true;}else s.last.rowArrival=insertRows(s,incoming);}
-  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
+  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.mastery)M.interrupt(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){
    // A genuine descent, not a full board, blocked shot or exhausted miss budget.
    // Persist consumption before returning the result. Never recreate it on resume.
