@@ -12,7 +12,7 @@
     "build:mobile": "node scripts/prepare-mobile.mjs",
     "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",
     "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios && node scripts/lock-ios.mjs",
-    "test:ui": "node scripts/smoke-ui.mjs && node scripts/intro-study.mjs && node scripts/intro-study.mjs --v3 && node scripts/shooter-layout-ui.mjs && node scripts/audit-shot-performance.cjs",
+    "test:ui": "node scripts/smoke-ui.mjs && node scripts/intro-study.mjs && node scripts/intro-study.mjs --v3 && node scripts/intro-recovery-ui.mjs && node scripts/shooter-layout-ui.mjs && node scripts/audit-shot-performance.cjs",
     "cloud:serve": "node server/cloud-save.mjs",
     "render:icon": "node scripts/render-icon.mjs"
   },
