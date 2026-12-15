@@ -1,5 +1,5 @@
 // Production presentation layer. Simulation coordinates and colors are unchanged.
-const colors={rose:["#ffb5e1","#ed2370","#971147","♥"],gold:["#fff7ae","#ffc62c","#a9600b","✦"],mint:["#d2ffba","#35c86f","#116d4b","◆"],sky:["#b8faff","#29a9ef","#1350a9","●"],violet:["#f4ceff","#b34cec","#592ca3","✿"]};
+const colors={rose:["#ffb5ce","#fb637e","#ac264f"],gold:["#fff7ae","#ffc62c","#a9600b"],mint:["#dcffb1","#74ed96","#14865a"],sky:["#a1e8ff","#1779c2","#103b83"],violet:["#d8bdff","#7540c4","#40217a"]};
 const glyphs={armor:"⬡",ice:"❄",bomb:"✹",charge:"ϟ",coin:"◈",prism:"✧",magnet:"∪",stone:"▰",chain:"∞",shift:"↻",captive:"♧",treasure:"♦",seal:"✥"};
 const rim={armor:"#c3cedb",ice:"#c8faff",bomb:"#ffad67",charge:"#fff79c",coin:"#ffd574",prism:"#f4c7ff",magnet:"#8cd9e8",stone:"#a7a0a6",chain:"#c4a56e",shift:"#c3e9be",captive:"#b7f09e",treasure:"#ffe291",seal:"#daafff"};
 const spriteCache=new Map(),TAU=Math.PI*2;
@@ -23,7 +23,25 @@ function gemCore(c,type,x,y,ink){
  else if(type==="stone"){shape([[-22,-17],[-5,-27],[19,-19],[29,4],[13,24],[-18,21],[-29,0]],"#8c8593","#d7cdd2",2);line(-5,-27,4,-3,"#dad3d9",2);line(4,-3,29,4,"#544e62",3);}
  c.restore();
 }
-function colorMark(c,index){c.save();c.translate(60,60);c.strokeStyle="#20152fb0";c.fillStyle="#20152fb0";c.lineWidth=5;const n=[0,3,4,0,5][index];if(index===0){circle(c,0,0,12,null,"#24192cb0",5);}else if(index===3){circle(c,0,0,8,"#24192cb0");}else{c.beginPath();for(let i=0;i<n;i++){const a=-Math.PI/2+i*TAU/n;if(i)c.lineTo(Math.cos(a)*14,Math.sin(a)*14);else c.moveTo(Math.cos(a)*14,Math.sin(a)*14);}c.closePath();c.stroke();}c.restore();}
+const names=Object.freeze({rose:"Rose",gold:"Gold",mint:"Mint",sky:"Sky",violet:"Violet"});
+export function ammoColorName(color){return names[color]||"Unknown";}
+function colorMark(c,color,enhanced){
+ c.save();c.translate(60,61);if(enhanced)c.scale(1.2,1.2);
+ c.lineJoin="round";c.lineCap="round";
+ if(color==="sky"){
+  for(const y of [-7,7]){c.beginPath();c.moveTo(-10,y);c.lineTo(10,y);c.strokeStyle="#20152f";c.lineWidth=10;c.stroke();c.strokeStyle="#f8f4e9";c.lineWidth=5;c.stroke();}
+ }else{
+  c.beginPath();
+  if(color==="rose"){
+   c.moveTo(0,14);c.bezierCurveTo(-6,9,-15,1,-15,-6);c.bezierCurveTo(-15,-15,-4,-16,0,-8);c.bezierCurveTo(4,-16,15,-15,15,-6);c.bezierCurveTo(15,1,6,9,0,14);
+  }else{
+   const shape=color==="gold"?[[0,-15],[5,-5],[15,-3],[8,5],[9,15],[0,10],[-9,15],[-8,5],[-15,-3],[-5,-5]]:color==="mint"?[[0,-15],[13,0],[0,15],[-13,0]]:[[ -5,-14],[5,-14],[5,-5],[14,-5],[14,5],[5,5],[5,14],[-5,14],[-5,5],[-14,5],[-14,-5],[-5,-5]];
+   shape.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+  }
+  c.closePath();c.strokeStyle="#20152f";c.lineWidth=enhanced?5:3.5;c.stroke();c.fillStyle="#f8f4e9";c.fill();
+ }
+ c.restore();
+}
 function orbSprite(color,type,symbols){const key=color+":"+type+":"+Number(symbols);if(spriteCache.has(key))return spriteCache.get(key);const el=document.createElement("canvas");el.width=180;el.height=180;const c=el.getContext("2d"),p=colors[color]||colors.rose,x=60,y=60,r=53;c.scale(1.5,1.5);
  circle(c,x,y+3,r+2,"#050b20c8");
  const g=c.createRadialGradient(39,29,2,x,y,r+1);g.addColorStop(0,p[0]);g.addColorStop(.30,p[1]);g.addColorStop(.72,p[1]);g.addColorStop(.94,p[2]);g.addColorStop(1,p[2]);circle(c,x,y,r,g,p[0],1.5);
@@ -31,9 +49,25 @@ function orbSprite(color,type,symbols){const key=color+":"+type+":"+Number(symbo
  c.beginPath();c.arc(x,y,r-5,.36,1.9);c.strokeStyle=p[0]+"b8";c.lineWidth=3;c.stroke();
  c.beginPath();c.ellipse(39,29,16,7,-.52,0,TAU);c.fillStyle="#fffdf5e6";c.fill();c.beginPath();c.ellipse(45,24,9,2.7,-.48,0,TAU);c.fillStyle="#ffffffae";c.fill();circle(c,76,87,4,"#fffdf58f");c.beginPath();c.arc(x,y,r-8,2.65,3.95);c.strokeStyle="#ffffff25";c.lineWidth=2;c.stroke();
  if(type!=="normal"){circle(c,x,y,r-4,null,rim[type]||"#eae4ec",3.2);gemCore(c,type,x,y,p[0]);}
- else if(symbols)colorMark(c,Object.keys(colors).indexOf(color));
+ else colorMark(c,colors[color]?color:"rose",symbols);
  spriteCache.set(key,el);return el;}
 export function paintOrb(c,x,y,color,r=19,alpha=1,type="normal",symbols=false){c.save();c.globalAlpha=Math.max(0,Math.min(1,alpha));const size=r*120/53;c.drawImage(orbSprite(color,type,symbols),x-size/2,y-size/2,size,size);c.restore();}
+// This panel stays inside the existing 56×62 logical canvas swap target.
+export const nextAmmoRadius=20;
+export function paintNextAmmo(c,x,y,color,symbols=false){
+ c.save();c.fillStyle="#221632";c.strokeStyle="#e8c986";c.lineWidth=1.3;c.beginPath();c.roundRect(x-27,y-18,54,60,11);c.fill();c.stroke();
+ paintOrb(c,x,y+3,color,nextAmmoRadius,1,"normal",symbols);
+ c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle="#fff3d5";c.font="700 10px system-ui";c.fillText("NEXT ↔",x,y+31);
+ c.font="600 12px system-ui";c.fillText(ammoColorName(color),x,y+40);c.restore();
+}
+const armedSymbols=Object.freeze({rainbow:"✧",pierce:"↑",bomb:"✹",split:"↔",homing:"◎"});
+export function paintArmedAmmo(c,x,y,id,name){
+ if(!armedSymbols[id]||!name)return;
+ c.save();circle(c,x,y,22,null,"#ffe7a4",2.5);
+ c.font="700 14px system-ui";const label=armedSymbols[id]+" "+name,width=Math.ceil(c.measureText(label).width)+16;
+ c.fillStyle="#271739";c.strokeStyle="#edca84";c.lineWidth=1;c.beginPath();c.roundRect(x-width/2,y+30,width,18,8);c.fill();c.stroke();
+ c.fillStyle="#fff3d5";c.textAlign="center";c.textBaseline="middle";c.fillText(label,x,y+39);c.restore();
+}
 function diamond(c,x,y,r,fill){c.beginPath();c.moveTo(x,y-r);c.lineTo(x+r*.72,y);c.lineTo(x,y+r);c.lineTo(x-r*.72,y);c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle="#fff0b2";c.lineWidth=1.2;c.stroke();}
 export function paintScene(c,art,w,h,danger){c.fillStyle="#23183c";c.fillRect(0,0,w,h);if(art?.complete&&art.naturalWidth){const scale=Math.max(w/art.naturalWidth,h/art.naturalHeight),aw=art.naturalWidth*scale,ah=art.naturalHeight*scale;c.drawImage(art,(w-aw)/2,(h-ah)/2,aw,ah);}const veil=c.createLinearGradient(0,0,0,h);veil.addColorStop(0,"#171027a8");veil.addColorStop(.5,"#140f2b73");veil.addColorStop(.83,"#110f26a3");veil.addColorStop(1,"#150d2be8");c.fillStyle=veil;c.fillRect(0,0,w,h);
 const middle=c.createRadialGradient(w/2,h*.38,w*.12,w/2,h*.4,w*.65);middle.addColorStop(0,"#100b2852");middle.addColorStop(1,"#120d2810");c.fillStyle=middle;c.fillRect(0,0,w,h);
