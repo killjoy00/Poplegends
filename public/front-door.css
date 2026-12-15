@@ -365,14 +365,14 @@
   grid-template-rows:44px 44px minmax(0,1fr) 73px;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud{
-  grid-template-columns:minmax(0,1fr) minmax(182px,.9fr);
+  grid-template-columns:minmax(0,1fr) minmax(200px,.9fr);
   grid-template-rows:17px 25px;column-gap:3px;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud #contextLine{
   grid-row:1;grid-column:1;text-align:left;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud .pressure{
-  grid-row:1;grid-column:2;min-width:0;gap:4px;
+  grid-row:1;grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) 14px 62px;min-width:0;gap:4px;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud #goalStrip{
   grid-row:2;grid-column:1/-1;height:25px;
