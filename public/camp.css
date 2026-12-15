@@ -318,3 +318,15 @@ body:has(#home:not([hidden])){background:#141c2c}
 #choices .recipe {border-inline-start:4px solid #71dbce;margin-block:4px}
 #choices .recipe.apex {border-inline-start-color:#ffd67d;background:linear-gradient(115deg,#503060,#24233f)}
 #choices .recipe[disabled] strong {color:#c4c9de}
+
+/* Keep Camp's secondary routes visible without competing with Adventure. */
+.camp-other-modes{display:grid;gap:2px;padding:2px 9px 8px;background:#18253680;border:1px solid #c6d5e32b;border-radius:13px}
+.camp-other-modes h2{margin:0;color:#e0e8f1;font:700 12px/1.3 system-ui,sans-serif}
+.camp-other-modes-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#home .camp-mode-link{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;margin:0;padding:5px 4px;border-radius:8px;border:1px solid #c6d5e32e;background:#334255;box-shadow:none;color:#fff0dc;text-align:center}
+#home .camp-mode-link strong{font:700 12px/1.2 system-ui,sans-serif}
+#home .camp-mode-link .jewel-icon{width:19px;height:19px;flex:0 0 auto}
+.camp-other-modes-head,.camp-saved{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:6px}
+.camp-saved-copy{display:grid;gap:3px;min-width:0}
+#home .camp-mode-more,#home .camp-saved .camp-new{min-height:44px;margin:0;padding:4px 6px;flex:0 0 auto}
+@media(max-height:650px){#home[data-tab=play]{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}#home[data-tab=play] #campBanner .camp-vista{height:clamp(102px,21svh,136px)}}

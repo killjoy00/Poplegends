@@ -19,13 +19,35 @@ try{
   const seed=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),profile=P.normalize({introDone:true,welcomeSeen:true,coins:319,discoveredGuardianBlueprints:["forge"],hero:"lumi",world:0,unlockedWorld:2,heroXP:{lumi:137},runs:14,bosses:5,totalClears:1720,history:[{won:true,mode:"expedition",hero:"lumi",world:0,score:13850,wave:5,clears:193,bosses:1,build:{fire:1},relics:[],powerCasts:0,rescued:0}],daily:{[new Date().toISOString().slice(0,10)]:{won:true,score:4560,attempts:2}}});const run=E.start(71,"expedition","lumi",0,1,{flowRules:1});run.wave=1;run.phase="draft";run.stageResults=[{stage:1,shots:21,rows:8,bubbles:124,score:2200}];run.offers=["focus"];E.choose(run,"focus");return JSON.stringify({profile,run});});
   await p.addInitScript(seed=>localStorage.setItem("pop-save-v3",seed),seed);await p.reload();await p.locator("#home").waitFor({state:"visible"});
   const baseline=(await saved(p)).run;
-  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-mode-grid").count(),0);assert.equal(await p.locator("#playerName").innerText(),"Lumi");
+  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-other-modes button").count(),3);assert.equal(await p.locator("#playerName").innerText(),"Lumi");
   assert.equal(await p.locator("#home .camp-weather").evaluate(el=>getComputedStyle(el).animationName),"none");await fit(p);
   const homeBounds=await p.locator("#campBanner").boundingBox(),nav=await p.locator("#tabs").boundingBox();assert.ok(homeBounds.y+homeBounds.height<=nav.y+1,"home below navigation");assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),"camp home scrolls");await shot(p,"play-"+viewport.width);
+  for(const mode of ["Daily Challenge","Popocalypse"]){
+   const b=p.getByRole("button",{name:mode,exact:true}),bounds=await b.boundingBox();
+   assert.ok(bounds&&bounds.height>=44&&bounds.y+bounds.height<=nav.y+1,mode+" at first glance");
+   let confirmed=false;const cancel=async d=>{confirmed=d.message()==="Replace your saved run?";await d.dismiss();};
+   p.removeAllListeners("dialog");p.once("dialog",cancel);await b.click();assert.ok(confirmed);
+   p.on("dialog",d=>d.accept());assert.deepEqual((await saved(p)).run,baseline);
+  }
+  await p.getByRole("button",{name:"More modes & help",exact:true}).click();
+  assert.ok(await p.getByRole("button",{name:/Daily Event/}).isVisible());
+  assert.ok(await p.getByRole("button",{name:"How to play",exact:true}).isVisible());
+  await p.getByRole("button",{name:"Close",exact:true}).click();
   await p.getByRole("button",{name:"Continue",exact:true}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Frostpeak");assert.equal(await p.locator(".camp-stage.done").count(),1);assert.equal(await p.locator(".camp-preview-guardians img").count(),2);assert.ok(await p.locator("#home").evaluate(el=>el.inert));await shot(p,"map-"+viewport.width);await p.getByRole("button",{name:"Back to camp",exact:true}).click();
   await tab(p,"Worlds");assert.equal(await p.locator(".world-gallery .world").count(),5);assert.equal(await p.locator(".world-gallery .world:disabled").count(),2);assert.equal(await p.locator(".world-feature-title h2").innerText(),"Bloomwood");assert.equal(await p.getByRole("button",{name:/Start Expedition|Launch adventure/}).count(),0);await p.locator(".world-gallery .world").nth(2).click();assert.equal(await p.locator(".world-feature-title h2").innerText(),"Cinderforge");assert.equal((await saved(p)).profile.world,2);await fit(p);await shot(p,"worlds-"+viewport.width);
   assert.equal(await p.locator(".guardian-grid .guardian").count(),10);for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.ok(await p.getByText("How to win",{exact:true}).isVisible());assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
   await p.locator("#playerProfile").click();assert.equal(await p.locator(".camp-hero-roster .hero").count(),8);assert.equal(await p.locator(".hero-stage-actor").count(),1);assert.equal(await p.locator(".hero-feature-info h2").innerText(),"Lumi");await fit(p);await shot(p,"heroes-"+viewport.width);
+  await p.evaluate(()=>{
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+    if(this.canvas.closest(".hero-showcase")&&source instanceof HTMLImageElement&&source.src.endsWith("/art/actors/pip.webp"))this.canvas.dataset.paintedPip="true";
+    return draw.call(this,source,...args);
+   };
+  });
+  await p.getByRole("button",{name:/^Pip/}).click();
+  await p.locator('.hero-showcase canvas[data-painted-pip="true"]').waitFor();
+  await p.screenshot({path:"ui-preview/camp-pip-painted-"+viewport.width+".png"});
+  await p.getByRole("button",{name:"Close",exact:true}).click();
   const wallet=(await saved(p)).profile.coins;for(const tile of await p.locator(".camp-hero-roster .hero.locked").all()){assert.ok(await tile.isEnabled());await tile.click();assert.match(await p.locator("#choices").innerText(),/Signature/);assert.equal((await saved(p)).profile.coins,wallet);await p.getByRole("button",{name:"Close",exact:true}).click();}
   await p.locator(".camp-hero-roster .hero").first().click();assert.equal((await saved(p)).profile.hero,"lumi");await p.getByRole("button",{name:"Preview costumes",exact:true}).click();
   await p.getByRole("button",{name:"Sunburst",exact:true}).click();
