@@ -85,7 +85,7 @@ try{
    await draft(page,"bank");
    for(let n=0;n<30;n++){state=(await saved(page)).run;if(state.wave!==4||state.introFeedRemaining<2)break;await shot(page);}
    state=(await saved(page)).run;assert.equal(state.wave,4);assert.equal(state.introFeedRemaining,1);assert.equal(state.phase,"play");
-   await page.locator("#gameSettings").tap();await page.getByRole("button",{name:"Save and return to camp",exact:true}).tap();await page.locator("#home").waitFor({state:"visible"});
+   await page.locator("#gameSettings").tap();await page.locator("#overlay").getByRole("button",{name:"Save and return to camp",exact:true}).tap();await page.locator("#home").waitFor({state:"visible"});
    await resume(page,state);assert.equal((await saved(page)).run.introPower,"bank");await capture(page,"resumed-feed");report.checks.push("power and finite feed persisted through save, camp, reload and resume");
    for(let n=0;n<100&&(await saved(page)).run.phase==="play";n++)await shot(page);
    const won=await saved(page);assert.equal(won.run.phase,"won");assert.equal(won.profile.coins,28);assert.equal(won.profile.introDone,true);assert.equal(won.run.settled,true);
