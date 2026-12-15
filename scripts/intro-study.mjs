@@ -4,7 +4,7 @@ import {chromium} from "playwright";
 import {spawn} from "node:child_process";
 import {mkdir,writeFile} from "node:fs/promises";
 import assert from "node:assert/strict";
-const out="ui-preview/intro-study",url="http://127.0.0.1:3059";
+const version=process.argv.includes("--v3")?3:2,out=version===3?"ui-preview/intro-v3-study":"ui-preview/intro-study",url="http://127.0.0.1:3059";
 await mkdir(out,{recursive:true});
 const server=spawn(process.execPath,["scripts/serve.mjs"],{env:{...process.env,PORT:"3059"},stdio:"ignore"});
 let browser;
@@ -12,10 +12,11 @@ const reports=[];
 try{
  for(let i=0;i<100;i++){try{if((await fetch(url)).ok)break;}catch{} await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true});
- for(const policy of ["competent-guided","novice-with-misses"]){
-  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,recordVideo:{dir:out,size:{width:390,height:844}}});
+ for(const policy of version===3?["competent-guided","novice-with-misses","prism-guided"]:["competent-guided","novice-with-misses"]){
+  const viewport=policy==="novice-with-misses"&&version===3?{width:320,height:568}:policy==="prism-guided"?{width:430,height:932}:{width:390,height:844};
+  const context=await browser.newContext({viewport,isMobile:true,hasTouch:true,recordVideo:{dir:out,size:viewport}});
   const page=await context.newPage(),errors=[],events=[];
-  const report={policy,kind:"synthetic-browser",audioCaptured:false,viewport:[390,844],shots:events,outcome:"incomplete"};
+  const report={policy,version,kind:"synthetic-browser",audioCaptured:false,viewport:[viewport.width,viewport.height],shots:events,outcome:"incomplete"};
   reports.push(report);
   page.on("pageerror",e=>errors.push(e.message));
   try{
@@ -48,34 +49,41 @@ try{
       if(state.firstLaunch===null&&run?.mode==="intro"&&canvas?.dataset.releaseAt)state.firstLaunch=Number(canvas.dataset.releaseAt);
       const choices=[...document.querySelectorAll("#choices .choice")].filter(n=>!n.disabled&&n.getClientRects().length);
       if(state.draftAt===null&&run?.phase==="draft"&&visible("overlay")&&choices.length===3)state.draftAt=now;
-      if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#choices button")].some(b=>b.textContent.includes("Play your first Expedition")&&b.getClientRects().length))state.inviteAt=now;
+      if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Play your first Expedition")&&b.getClientRects().length))state.inviteAt=now;
       if(run?.mode==="intro"&&["won","lost"].includes(run.phase)&&visible("overlay")&&document.querySelector(".result-actor"))state.end=now;
      }
      requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
    });
-   await page.goto(url);await page.locator("#opening").waitFor({state:"visible"});
-   assert.equal(await page.evaluate(()=>localStorage.getItem("pop-save-v3")===null||!JSON.parse(localStorage.getItem("pop-save-v3")).run),true);
-   await page.getByRole("button",{name:"Begin adventure",exact:true}).click();
-   await page.getByRole("button",{name:"Start your adventure",exact:true}).click();
+   await page.goto(url+(version===3?"?introPreview=3":""));
+   if(version===2){await page.locator("#opening").waitFor({state:"visible"});
+    assert.equal(await page.evaluate(()=>localStorage.getItem("pop-save-v3")===null||!JSON.parse(localStorage.getItem("pop-save-v3")).run),true);
+    await page.getByRole("button",{name:"Begin adventure",exact:true}).click();
+    await page.getByRole("button",{name:"Start your adventure",exact:true}).click();
+   }else{await page.locator("#canvas").waitFor({state:"visible"});assert.ok(await page.locator("#opening").isHidden());assert.ok(await page.locator("#overlay").isHidden());
+    const fresh=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(fresh.run.introRules,3);assert.equal(fresh.run.totalShots,0);assert.equal(fresh.profile.coins,0);
+    await page.screenshot({path:out+"/"+policy+"-opening.png"});
+   }
    await page.locator("#canvas").waitFor({state:"visible"});
    for(let i=0;i<100;i++){
     const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);
     if(["won","lost"].includes(snap.phase)){report.outcome=snap.phase;break;}
-    if(snap.phase==="draft"){await page.locator("#choices .choice").first().click();continue;}
+    if(snap.phase==="intro-next"){await page.waitForTimeout(120);continue;}
+    if(snap.phase==="draft"){if(version===3){const id=policy==="prism-guided"?"wild":policy==="novice-with-misses"?"bank":"fire";await page.locator("#choices [data-power]").first().waitFor({state:"visible"});assert.equal(await page.locator("#choices [data-power]").count(),3);await page.screenshot({path:out+"/"+policy+"-draft.png"});await page.locator('#choices [data-power="'+id+'"]').click();report.power=id;}else await page.locator("#choices .choice").first().click();continue;}
     await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready"&&document.getElementById("overlay").hidden);
     const aim=await page.evaluate(async(policy)=>{
      const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;
      // Genuine legal setup shots, not forced collision or altered ammunition.
-     if(policy==="novice-with-misses"&&s.totalShots%6===2&&!s.armed){
+     if(policy==="novice-with-misses"&&(s.totalShots%6===2||s.introRules===3&&s.wave===3&&s.encounterShots===0)&&!s.armed){
       for(let y=100;y<=450;y+=50)for(let x=20;x<350;x+=15){
        const t=E.trace(s,x,y);if(t.slot&&E.inspectShot(s,t).kind==="setup")return {x,y,intent:"setup"};
       }
      }
      const g=E.guide(s);if(g)return {...g,intent:"guided"};
-     for(let x=20;x<350;x+=10){const t=E.trace(s,x,100);if(t.slot)return {x,y:100,intent:"recovery"};}
-     return null;
+     let best=null;
+     for(let y=75;y<=498;y+=35)for(let x=4;x<=356;x+=11){const t=E.trace(s,x,y);if(!t.slot)continue;const i=E.inspectShot(s,t),adj=E.neighbors(...t.slot).map(n=>s.board[E.key(...n)]).filter(b=>b?.color===t.color||b?.type==="prism").length,score=i.match*20+adj*5+Number(t.banks===0);if(!best||score>best.score)best={x,y,score,intent:"recovery"};}
+     return best;
     },policy);
     assert.ok(aim,"legal shot available");
     await page.waitForTimeout(policy==="competent-guided"?450:850);
@@ -110,8 +118,11 @@ try{
    report.bestGenuineDrop=Math.max(0,...report.observedShotResults.map(r=>r.dropped));
    // Automated replay is navigation verification, never a voluntary conversion.
    if(report.outcome==="won"){
+    if(version===3){assert.ok(report.power);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(before.profile.coins,28);assert.equal(before.run.introPower,report.power);report.invitedBoard=await page.locator(".intro-invitation strong").innerText();
+     if(policy!=="novice-with-misses"){await page.getByRole("button",{name:/Unlock Field Kit/}).click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(after.profile.coins,0);assert.equal(after.profile.upgrades.fieldkit,1);assert.equal(await page.getByRole("button",{name:/Unlock Field Kit/}).count(),0);report.upgrade=true;await page.screenshot({path:out+"/"+policy+"-upgraded.png"});}}
     await page.getByRole("button",{name:"Play your first Expedition",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run?.mode==="expedition");
+    if(version===3){const next=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);assert.ok(report.invitedBoard.includes(next.boardTitle));assert.equal(next.ammo.bomb||0,report.upgrade?1:0);}
     report.nextExpeditionVerified=true;
     await page.waitForTimeout(2000);
     await page.screenshot({path:out+"/"+policy+"-next-expedition.png"});
@@ -125,4 +136,4 @@ try{
   }
  }
 }finally{await browser?.close();server.kill();}
-if(reports.some(r=>r.error||r.pageErrors.length||r.outcome==="incomplete"))process.exitCode=1;
+if(reports.some(r=>r.error||r.pageErrors.length||r.outcome==="incomplete"||version===3&&r.outcome!=="won"))process.exitCode=1;
