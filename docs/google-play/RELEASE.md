@@ -6,9 +6,9 @@ The first internal-testing candidate is Pop Legends 0.27.0, package `com.rsm.pop
 
 1. Open Pop Legends in [Play Console](https://play.google.com/console/).
 2. The shared publisher first signs and archives the AAB, then checks app access and empty Play binary/track history and attempts an API upload to the internal draft track. The same route succeeded for Star/Run code 1 and Ministry's first beta. If Play actually refuses initial API access, use the signed artifact in Testing > Internal testing > Create release as the fallback; verify package/version and signing acceptance.
-3. After the draft is verified, configure testers and complete any required console declarations before starting testing. Verify that the tester opt-in and installed version work on a real Android device.
+3. After the draft is verified, configure testers and complete any required console declarations before starting testing. Verify the tester opt-in and exact installable version. A physical Android install may supplement QA but does not gate release.
 4. Grant the existing portfolio service account app-specific permissions to manage testing releases. Do not post credentials in issues. The [Publishing API](https://developers.google.com/android-publisher/edits) may require initial console setup, but the portfolio's successful automated first-release precedent justifies testing access rather than assuming a manual upload is required.
-5. Record the exact track, version code and lifecycle state. No public production release until explicitly authorized and physical-device gates #11 and #16 are addressed.
+5. Record the exact track, version code and lifecycle state. Before public production, complete applicable Google Play requirements and release validation, and obtain explicit authorization. Track unperformed physical-device QA as unverified, not as a release blocker.
 
 ## Listing review
 

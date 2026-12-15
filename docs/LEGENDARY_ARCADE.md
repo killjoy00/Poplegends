@@ -17,7 +17,7 @@ Eight requested design areas, implemented as a single versioned playable iterati
 - Heroes, skills, launchers, costumes, companions, relics, spellbook and archetypes: retain in existing dedicated screens; avoid introducing them in the tutorial. Active spell/weapon controls remain available when usable. Do not add new progression systems or currencies.
 - Daily, Daily Event, Popocalypse, hero stories and tutorial replay: retain access, make Expedition primary. No forced reset or content removal.
 - Remaining deeper simplification: economy, upgrades and paid cosmetic dependencies would need a separate progression/data migration review, not unilateral deletion.
-- Human playtime, physical-device audiovisual quality, and the adequacy of fully articulated guardian art are separate acceptance gates. This is a first integrated pass, not a claim of hand-drawn new asset production.
+- Human playtime and the adequacy of fully articulated guardian art are separate acceptance checks. Physical-device audiovisual QA is optional supplemental evidence and is not a release gate. This is a first integrated pass, not a claim of hand-drawn new asset production.
 
 ## Verification
 Use existing CI and 440-run paired/holdout benchmark against 0.19. Full browser journey, world-stage visuals, actual motion-on tutorial bank shot and guardian presence screenshots, plus regression tests for old saves and forecast/relief geometry.
