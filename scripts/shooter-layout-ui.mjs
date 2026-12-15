@@ -11,7 +11,9 @@ const controls=["swap","ammo","inspect","gameSettings"];
 const ready=async page=>page.locator("#game[data-mode='intro']").waitFor({state:"visible"});
 const trace=page=>page.evaluate(ids=>{
  const r=id=>{const e=document.getElementById(id),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {x:b.x,y:b.y,w:b.width,h:b.height,hit:e.contains(hit),textFits:e.scrollWidth<=e.clientWidth+1};};
- return {sizes:Object.fromEntries([...ids,"canvas","pressureText","contextLine"].map(id=>[id,r(id)])),scrollY,innerWidth,innerHeight};
+ const hud=document.querySelector(".game-hud").getBoundingClientRect();
+ const dots=[...document.querySelectorAll("#incomingRows i")].map(e=>e.getBoundingClientRect());
+ return {sizes:Object.fromEntries([...ids,"canvas","pressureText","contextLine"].map(id=>[id,r(id)])),dots:dots.length,dotsFit:dots.every(b=>b.left>=hud.left-.5&&b.right<=hud.right+.5&&b.top>=hud.top-.5&&b.bottom<=hud.bottom+.5),scrollY,innerWidth,innerHeight};
 },controls);
 function check(t,label,insets={left:0,right:0,top:0,bottom:0}){
  for(const id of controls){const v=t.sizes[id];
@@ -39,6 +41,8 @@ try{
    await page.getByRole("button",{name:"Start your adventure",exact:true}).click();await ready(page);
    const t=await trace(page);check(t,tag);
    assert.ok(t.sizes.pressureText.textFits,tag+" pressure text no longer fits");
+   assert.equal(t.dots,17,tag+" missing preview rows");
+   assert.ok(t.dotsFit,tag+" incoming preview dots clipped");
    if(width===320){assert.ok(t.sizes.canvas.w>=230,"compact board width");assert.ok(t.sizes.swap.h>=43.9,"compact dock tap height");}
    if(width===375)assert.ok(t.sizes.canvas.w>=277,"SE board width");
    if(width===320||width===768){

@@ -365,7 +365,7 @@
   grid-template-rows:44px 44px minmax(0,1fr) 73px;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud{
-  grid-template-columns:minmax(0,1fr) minmax(156px,.9fr);
+  grid-template-columns:minmax(0,1fr) minmax(182px,.9fr);
   grid-template-rows:17px 25px;column-gap:3px;
  }
  #game:not(.has-boss)[data-mode="intro"]:has(#signature[hidden]):has(#spellSlots[hidden]) .game-hud #contextLine{
