@@ -15,7 +15,7 @@ async function capture(page,name){
  const data=jpeg.toString("base64");for(let i=0;i<data.length;i+=3000)console.log("PLSHOT "+name+" "+(i/3000)+" "+data.slice(i,i+3000));
 }
 async function open(page,fixture){
- await page.goto(url);await page.getByRole("button",{name:"Enter camp",exact:true}).click();
+ await page.goto(url+"?introPreview=2");await page.getByRole("button",{name:"Enter camp",exact:true}).click();
  const value=await page.evaluate(async fixture=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),old=JSON.parse(localStorage.getItem("pop-save-v3"))||{},profile=P.normalize(old.profile||{});
   if(fixture.saved)return JSON.stringify(fixture.saved);
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";

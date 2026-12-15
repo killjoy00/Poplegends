@@ -6,11 +6,13 @@ import {chromium} from "playwright";
 const url="http://127.0.0.1:3062";
 const source=await readFile("public/index.html","utf8");
 const marker=v=>'<meta name="pop-intro-preview" content="'+v+'">';
-assert.ok(source.includes(marker(2))&&!source.includes(marker(3)));
+assert.ok(source.includes(marker(3))&&!source.includes(marker(2)));
 const build=async(version)=>{
- execFileSync(process.execPath,["scripts/prepare-mobile.mjs"],{env:{...process.env,POP_NATIVE_INTRO_PREVIEW:String(version)},stdio:"inherit"});
+ const env={...process.env};delete env.POP_NATIVE_INTRO_PREVIEW;
+ if(version!==undefined)env.POP_NATIVE_INTRO_PREVIEW=String(version);
+ execFileSync(process.execPath,["scripts/prepare-mobile.mjs"],{env,stdio:"inherit"});
  const html=await readFile("dist/index.html","utf8");
- assert.equal(html,version===3?source.replace(marker(2),marker(3)):source);
+ assert.equal(html,version===2?source.replace(marker(3),marker(2)):source);
  assert.equal(await readFile("public/index.html","utf8"),source);
 };
 let browser,server;
@@ -26,8 +28,8 @@ try{
  await oldPage.getByRole("button",{name:"Start your adventure",exact:true}).tap();
  await oldPage.locator("#canvas").waitFor({state:"visible"});
  const original=(await saved(oldPage)).run;assert.equal(original.introRules,2);
- // The opt-in bundle must not migrate or replace a saved v2 adventure.
- await build(3);await oldPage.reload();await oldPage.locator("#home").waitFor({state:"visible"});
+ // The default v3 release bundle must not migrate or replace a saved v2 adventure.
+ await build();await oldPage.reload();await oldPage.locator("#home").waitFor({state:"visible"});
  assert.equal((await saved(oldPage)).run.introRules,2);
  await oldPage.getByRole("button",{name:"Continue",exact:true}).tap();
  await oldPage.getByRole("button",{name:"Resume tutorial",exact:true}).tap();
@@ -46,6 +48,20 @@ try{
   return {text:el.textContent,visible:a.left>=b.left-.5&&a.right<=b.right+.5};
  });
  assert.ok(hud.text.startsWith("0% restored")&&hud.visible,"compact HUD shows restoration before the chapter label");
- assert.deepEqual(errors,[]);await fresh.close();await legacy.close();
- console.log("Native intro QA: default v2, v2 resume in v3 bundle, fresh v3 without query, compact restoration HUD passed");
-}finally{await browser?.close();server?.kill();await build(2);}
+ // Returning players with an already completed introduction must remain in Camp.
+ const returning=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+ const returningPage=await returning.newPage();
+ const completedProfile=await oldPage.evaluate(async()=>{const P=await import("/profile.mjs");return P.normalize({introDone:true,welcomeSeen:true,coins:123,runs:4});});
+ await returningPage.addInitScript(profile=>localStorage.setItem("pop-save-v3",JSON.stringify({profile,run:null})),completedProfile);
+ await returningPage.goto(url);await returningPage.locator("#home").waitFor({state:"visible"});
+ const returned=await saved(returningPage);assert.equal(returned.run,null);assert.equal(returned.profile.coins,123);assert.equal(returned.profile.runs,4);assert.equal(returned.profile.introDone,true);
+ assert.ok(await returningPage.locator("#opening").isHidden()&&await returningPage.locator("#game").isHidden());
+ // Keep the explicit web regression/rollback route available on a default v3 bundle.
+ const rollback=await browser.newContext({viewport:{width:320,height:568},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
+ const rollbackPage=await rollback.newPage();await rollbackPage.goto(url+"?introPreview=2");
+ await rollbackPage.getByRole("button",{name:"Begin adventure",exact:true}).tap();
+ await rollbackPage.getByRole("button",{name:"Start your adventure",exact:true}).tap();
+ assert.equal((await saved(rollbackPage)).run.introRules,2);
+ assert.deepEqual(errors,[]);await rollback.close();await returning.close();await fresh.close();await legacy.close();
+ console.log("Native intro QA: default v3, genuine v2 save resumes unchanged, returning player Camp, explicit v2 fallback, fresh v3 without query and compact restoration HUD passed");
+}finally{await browser?.close();server?.kill();await build();}

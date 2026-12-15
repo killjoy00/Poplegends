@@ -37,7 +37,7 @@ try{
  for(const [width,height] of viewports){
   const tag=width+"x"+height,page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,reducedMotion:"reduce"});
   try{
-   await page.goto(url);
+   await page.goto(url+"?introPreview=2");
    await page.getByRole("button",{name:"Begin adventure",exact:true}).click();
    await page.getByRole("button",{name:"Start your adventure",exact:true}).click();await ready(page);
    const t=await trace(page);check(t,tag);

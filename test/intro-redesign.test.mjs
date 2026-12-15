@@ -36,7 +36,7 @@ function run(rules,power,imperfect=false){
  }
  assert.equal(s.phase,"won");return {s,events,drafts,draftShot};
 }
-test("v2 remains the default and retains the original no-draft 22-bubble showcase",()=>{
+test("v2 remains the engine compatibility default and retains the original no-draft 22-bubble showcase",()=>{
  assert.equal(E.start(71,"intro").introRules,2);const a=run(2,null);
  assert.equal(a.drafts,0);assert.equal(a.s.momentum,undefined);assert.equal(a.s.introRestored,undefined);
  assert.ok(a.events.some(r=>r.wave===3&&r.banks>0&&r.dropped===22));

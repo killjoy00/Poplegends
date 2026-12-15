@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       intro_preview:
-        description: "Build opt-in intro v3 QA packages (not release builds)"
+        description: "Build isolated intro v3 QA packages (not release builds)"
         type: boolean
         default: false
   pull_request:
@@ -120,11 +120,11 @@ jobs:
           path: formation-results.json
           if-no-files-found: warn
   android:
-    name: ${{ matrix.intro_version == '3' && 'android-intro-v3-qa' || 'android' }}
+    name: ${{ matrix.variant == 'qa' && 'android-intro-v3-qa' || 'android' }}
     strategy:
       fail-fast: false
       matrix:
-        intro_version: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref == 'feature/first-five-minutes' && github.event.pull_request.head.repo.full_name == github.repository && '["2","3"]' || inputs.intro_preview && '["3"]' || '["2"]') }}
+        variant: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref == 'feature/first-five-minutes' && github.event.pull_request.head.repo.full_name == github.repository && '["standard","qa"]' || inputs.intro_preview && '["qa"]' || '["standard"]') }}
     needs: [rules, balance, flow, formations]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -143,11 +143,9 @@ jobs:
             capacitor.config.json
       - run: npm install --no-audit --no-fund
       - name: Isolate v3 QA app identity
-        if: matrix.intro_version == '3'
+        if: matrix.variant == 'qa'
         run: node -e 'const fs=require("node:fs"), p="capacitor.config.json", c=JSON.parse(fs.readFileSync(p,"utf8")); c.appId+=".qa"; c.appName+=" QA"; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n");'
       - run: npm run native:android
-        env:
-          POP_NATIVE_INTRO_PREVIEW: ${{ matrix.intro_version }}
       - run: |
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
@@ -167,28 +165,28 @@ jobs:
           exit 1
       - name: Verify packaged app identity and intro marker
         env:
-          INTRO_VERSION: ${{ matrix.intro_version }}
+          BUILD_VARIANT: ${{ matrix.variant }}
         shell: bash
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           expected=com.rsm.poplegends
-          if [ "$INTRO_VERSION" = 3 ]; then expected="$expected.qa"; fi
+          if [ "$BUILD_VARIANT" = qa ]; then expected="$expected.qa"; fi
           test "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")" = "$expected"
           html=$(unzip -p "$apk" assets/public/index.html)
-          grep -Fq "<meta name=\"pop-intro-preview\" content=\"$INTRO_VERSION\">" <<< "$html"
-          echo "Verified APK: $expected; intro v$INTRO_VERSION"
+          grep -Fq "<meta name=\"pop-intro-preview\" content=\"3\">" <<< "$html"
+          echo "Verified APK: $expected; intro v3"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.intro_version == '3' && 'pop-legends-android-intro-v3-qa' || 'pop-legends-android-debug' }}
+          name: ${{ matrix.variant == 'qa' && 'pop-legends-android-intro-v3-qa' || 'pop-legends-android-debug' }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   ios:
-    name: ${{ matrix.intro_version == '3' && 'ios-intro-v3-qa' || 'ios' }}
+    name: ${{ matrix.variant == 'qa' && 'ios-intro-v3-qa' || 'ios' }}
     strategy:
       fail-fast: false
       matrix:
-        intro_version: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref == 'feature/first-five-minutes' && github.event.pull_request.head.repo.full_name == github.repository && '["2","3"]' || inputs.intro_preview && '["3"]' || '["2"]') }}
+        variant: ${{ fromJSON(github.event_name == 'pull_request' && github.head_ref == 'feature/first-five-minutes' && github.event.pull_request.head.repo.full_name == github.repository && '["standard","qa"]' || inputs.intro_preview && '["qa"]' || '["standard"]') }}
     # Independent native build, alternate standard runner after repeated arm64 queue cancellations.
     runs-on: macos-26-intel
     timeout-minutes: 30
@@ -200,27 +198,35 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
       - name: Isolate v3 QA app identity
-        if: matrix.intro_version == '3'
+        if: matrix.variant == 'qa'
         run: node -e 'const fs=require("node:fs"), p="capacitor.config.json", c=JSON.parse(fs.readFileSync(p,"utf8")); c.appId+=".qa"; c.appName+=" QA"; fs.writeFileSync(p,JSON.stringify(c,null,2)+"\n");'
       - run: npm run native:ios
-        env:
-          POP_NATIVE_INTRO_PREVIEW: ${{ matrix.intro_version }}
-      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
+      - name: Build iOS simulator with isolated Swift package resolution
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2; do
+            log="$RUNNER_TEMP/pop-xcode-$attempt.log"
+            if xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build -disablePackageRepositoryCache -clonedSourcePackagesDirPath "$RUNNER_TEMP/pop-spm-$attempt" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$log"; then exit 0; fi
+            if [ "$attempt" -eq 2 ] || ! grep -Eiq 'could not resolve package dependencies|could not resolve package graph' "$log"; then exit 1; fi
+            echo "Swift package resolution failed; retrying once with a new isolated package directory."
+          done
+          exit 1
       - name: Verify packaged app identity and intro marker
         env:
-          INTRO_VERSION: ${{ matrix.intro_version }}
+          BUILD_VARIANT: ${{ matrix.variant }}
         shell: bash
         run: |
           set -euo pipefail
           app=ios-build/Build/Products/Debug-iphonesimulator/App.app
           expected=com.rsm.poplegends
-          if [ "$INTRO_VERSION" = 3 ]; then expected="$expected.qa"; fi
+          if [ "$BUILD_VARIANT" = qa ]; then expected="$expected.qa"; fi
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$expected"
-          grep -Fq "<meta name=\"pop-intro-preview\" content=\"$INTRO_VERSION\">" "$app/public/index.html"
-          echo "Verified simulator bundle: $expected; intro v$INTRO_VERSION"
+          grep -Fq "<meta name=\"pop-intro-preview\" content=\"3\">" "$app/public/index.html"
+          echo "Verified simulator bundle: $expected; intro v3"
       - run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app pop-legends-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.intro_version == '3' && 'pop-legends-ios-intro-v3-qa-simulator' || 'pop-legends-ios-simulator' }}
+          name: ${{ matrix.variant == 'qa' && 'pop-legends-ios-intro-v3-qa-simulator' || 'pop-legends-ios-simulator' }}
           path: pop-legends-ios-simulator.zip
           if-no-files-found: error
