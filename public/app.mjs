@@ -50,7 +50,7 @@ const campOpenGroups=new Map();
 let guardianIndex=0,tab="play",playing=false,busy=false,pointer=null,aim=null,flight=null,particles=[],animation=0,guide=null,promptText="",lastDay="",inspecting=false;
 const motionQuery=matchMedia("(prefers-reduced-motion: reduce)"),day=()=>new Date().toISOString().slice(0,10);
 const reduced=()=>motionQuery.matches||profile.reduced;
-const introPreview=new URLSearchParams(location.search).get("introPreview")==="3";
+const introPreview=new URLSearchParams(location.search).get("introPreview")==="3"||document.querySelector('meta[name="pop-intro-preview"]')?.content==="3";
 const isIntroV3=()=>s?.mode==="intro"&&s.introRules===3;
 let signatureAt=-Infinity,arrivalAt=-Infinity,guardianOrigin=null,counterFX=null,collapse=null;
 function resetEffects(){
@@ -506,8 +506,8 @@ function sync(){if(!s)return;cachedTrace=null;boardCache=null;openGates=new Set(
  }
  if(isIntroV3()){
   const chapter=introChapters[s.wave-1],power=introPowerCopy[s.introPower];
-  $("mode").textContent="FIRST EXPEDITION";$("contextLine").textContent=chapter.name+" · "+Math.round(introRestoration(s)*100)+"% restored";
-  $("contextLine").title="Bloomwood is restored by your real clears";
+  $("mode").textContent="FIRST EXPEDITION";$("contextLine").textContent=Math.round(introRestoration(s)*100)+"% restored · "+chapter.name;
+  $("contextLine").title=chapter.name+" · Bloomwood is restored by your real clears";
   $("hint").textContent=s.phase!=="play"?"":s.wave===1&&s.encounterShots===0?chapter.hint:s.wave<=3&&s.encounterShots===0?chapter.hint:s.boss?.countdown===1?"Match now to stop the vine surge!":power&&s.encounterShots<3?power.hint:promptText||chapter.hint;
   if(s.wave===4){$("goalName").textContent=s.introFeedRemaining?"Clear the incoming canopy":"Finish at 12 or fewer";$("goalCount").textContent=Object.keys(s.board).length+" bubbles · "+s.introFeedRemaining*2+" rows left";$("pressureText").textContent=s.introFeedRemaining?"Next rows in "+Math.max(1,s.introFeedAt-s.encounterShots)+" shots":"Final clear · Bank original bubbles as gold";$("incomingRows").hidden=s.introFeedRemaining===0;}
   if(s.boss){$("bossAttack").textContent=s.boss.countdown===1?"MATCH NOW · Stop vine surge":"Vine surge in "+s.boss.countdown+" shots";$("bossObjective").textContent="Clear the vines · "+Object.keys(s.board).length+" left";}

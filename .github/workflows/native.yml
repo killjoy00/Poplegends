@@ -1,6 +1,11 @@
 name: Native test builds
 on:
   workflow_dispatch:
+    inputs:
+      intro_preview:
+        description: "Build opt-in intro v3 QA packages (not release builds)"
+        type: boolean
+        default: false
   pull_request:
     branches: [main]
   push:
@@ -133,6 +138,8 @@ jobs:
             capacitor.config.json
       - run: npm install --no-audit --no-fund
       - run: npm run native:android
+        env:
+          POP_NATIVE_INTRO_PREVIEW: ${{ inputs.intro_preview && '3' || '2' }}
       - run: |
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
@@ -152,7 +159,7 @@ jobs:
           exit 1
       - uses: actions/upload-artifact@v4
         with:
-          name: pop-legends-android-debug
+          name: ${{ inputs.intro_preview && 'pop-legends-android-intro-v3-qa' || 'pop-legends-android-debug' }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
   ios:
@@ -167,10 +174,12 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: xcodebuild -version && xcrun --sdk iphonesimulator --show-sdk-version
       - run: npm run native:ios
+        env:
+          POP_NATIVE_INTRO_PREVIEW: ${{ inputs.intro_preview && '3' || '2' }}
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios-build CODE_SIGNING_ALLOWED=NO build
       - run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app pop-legends-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: pop-legends-ios-simulator
+          name: ${{ inputs.intro_preview && 'pop-legends-ios-intro-v3-qa-simulator' || 'pop-legends-ios-simulator' }}
           path: pop-legends-ios-simulator.zip
           if-no-files-found: error
