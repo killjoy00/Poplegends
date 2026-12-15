@@ -9,6 +9,18 @@ await mkdir(out,{recursive:true});
 const server=spawn(process.execPath,["scripts/serve.mjs"],{env:{...process.env,PORT:"3059"},stdio:"ignore"});
 let browser;
 const reports=[];
+// A visible DOM node may be off-screen or clipped by the choices scroller.
+// Never allow Playwright's automatic scroll to stand in for a reachable choice.
+async function requireReachable(page,selector,count){
+ await page.waitForFunction(({selector,count})=>{
+  const nodes=[...document.querySelectorAll(selector)];
+  return nodes.length===count&&nodes.every(n=>{
+   const b=n.getBoundingClientRect(),parent=n.closest("#choices"),clip=parent?.getBoundingClientRect();
+   const hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
+   return !n.disabled&&b.width>0&&b.height>=44&&b.left>=0&&b.right<=innerWidth+.5&&b.top>=0&&b.bottom<=innerHeight+.5&&(!clip||b.top>=clip.top-.5&&b.bottom<=clip.bottom+.5)&&Number(getComputedStyle(n).opacity)>=.98&&n.contains(hit);
+  });
+ },{selector,count},{timeout:5000});
+}
 try{
  for(let i=0;i<100;i++){try{if((await fetch(url)).ok)break;}catch{} await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true});
@@ -27,6 +39,10 @@ try{
     window.__introStudy=state;
     const read=()=>{try{return JSON.parse(localStorage.getItem("pop-save-v3"));}catch{return null;}};
     const visible=id=>{const n=document.getElementById(id);return !!n&&!n.hidden&&n.getClientRects().length>0;};
+    const actionable=n=>{
+     const b=n.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2),clip=n.closest("#choices")?.getBoundingClientRect();
+     return !n.disabled&&b.width>0&&b.height>0&&b.top>=0&&b.bottom<=innerHeight+.5&&b.left>=0&&b.right<=innerWidth+.5&&(!clip||b.top>=clip.top-.5&&b.bottom<=clip.bottom+.5)&&Number(getComputedStyle(n).opacity)>=.98&&n.contains(hit);
+    };
     const native=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
      const ret=native.call(this,k,v);
@@ -47,11 +63,11 @@ try{
       const category=!visible("game")||visible("overlay")?"menu":shot==="flight"?"flight":shot==="settling"?"settling":shot==="ready"?"interactive":"other";
       state.time[category]+=Math.max(0,now-state.prev);state.prev=now;
       if(state.firstLaunch===null&&run?.mode==="intro"&&canvas?.dataset.releaseAt)state.firstLaunch=Number(canvas.dataset.releaseAt);
-      const choices=[...document.querySelectorAll("#choices .choice")].filter(n=>!n.disabled&&n.getClientRects().length);
+      const choices=[...document.querySelectorAll("#choices .choice")].filter(actionable);
       if(state.draftAt===null&&run?.phase==="draft"&&visible("overlay")&&choices.length===3)state.draftAt=now;
-      if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Play your first Expedition")&&b.getClientRects().length))state.inviteAt=now;
       if(run?.mode==="intro"&&["won","lost"].includes(run.phase)&&visible("overlay")&&document.querySelector(".result-actor"))state.end=now;
      }
+     if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Play your first Expedition")&&actionable(b)))state.inviteAt=now;
      requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -70,7 +86,7 @@ try{
     const snap=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);
     if(["won","lost"].includes(snap.phase)){report.outcome=snap.phase;break;}
     if(snap.phase==="intro-next"){await page.waitForTimeout(120);continue;}
-    if(snap.phase==="draft"){if(version===3){const id=policy==="prism-guided"?"wild":policy==="novice-with-misses"?"bank":"fire";await page.locator("#choices [data-power]").first().waitFor({state:"visible"});assert.equal(await page.locator("#choices [data-power]").count(),3);await page.screenshot({path:out+"/"+policy+"-draft.png"});await page.locator('#choices [data-power="'+id+'"]').click();report.power=id;}else await page.locator("#choices .choice").first().click();continue;}
+    if(snap.phase==="draft"){if(version===3){const id=policy==="prism-guided"?"wild":policy==="novice-with-misses"?"bank":"fire";await page.locator("#choices [data-power]").first().waitFor({state:"visible"});await requireReachable(page,"#choices [data-power]",3);await page.screenshot({path:out+"/"+policy+"-draft.png"});await page.locator('#choices [data-power="'+id+'"]').tap();report.power=id;report.draftAllReachable=true;}else await page.locator("#choices .choice").first().click();continue;}
     await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready"&&document.getElementById("overlay").hidden);
     const aim=await page.evaluate(async(policy)=>{
      const E=await import("/engine.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run;
@@ -100,6 +116,7 @@ try{
    if(["won","lost"].includes(report.outcome)){
     await page.locator(".result-actor").waitFor({state:"visible"});
     await page.waitForTimeout(500);
+    if(version===3&&report.outcome==="won"){await requireReachable(page,"#modalActions button",2);report.victoryActionsReachable=true;}
     await page.screenshot({path:out+"/"+policy+"-result.png"});
    }
    const observed=await page.evaluate(()=>window.__introStudy);
@@ -118,9 +135,9 @@ try{
    report.bestGenuineDrop=Math.max(0,...report.observedShotResults.map(r=>r.dropped));
    // Automated replay is navigation verification, never a voluntary conversion.
    if(report.outcome==="won"){
-    if(version===3){assert.ok(report.power);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(before.profile.coins,28);assert.equal(before.run.introPower,report.power);report.invitedBoard=await page.locator(".intro-invitation strong").innerText();
+    if(version===3){assert.ok(report.power);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(before.profile.coins,28);assert.equal(before.run.introPower,report.power);report.invitedBoard=await page.locator(".intro-invitation strong").innerText();assert.ok(report.firstPowerChoiceMs!==null,"all three actionable powers observed");assert.ok(report.invitationMs!==null,"reachable next Expedition invitation observed");
      if(policy!=="novice-with-misses"){await page.getByRole("button",{name:/Unlock Field Kit/}).click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(after.profile.coins,0);assert.equal(after.profile.upgrades.fieldkit,1);assert.equal(await page.getByRole("button",{name:/Unlock Field Kit/}).count(),0);report.upgrade=true;await page.screenshot({path:out+"/"+policy+"-upgraded.png"});}}
-    await page.getByRole("button",{name:"Play your first Expedition",exact:true}).click();
+    if(version===3){await requireReachable(page,"#modalActions button",2);await page.getByRole("button",{name:"Play your first Expedition",exact:true}).tap();}else await page.getByRole("button",{name:"Play your first Expedition",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run?.mode==="expedition");
     if(version===3){const next=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);assert.ok(report.invitedBoard.includes(next.boardTitle));assert.equal(next.ammo.bomb||0,report.upgrade?1:0);}
     report.nextExpeditionVerified=true;
@@ -133,6 +150,7 @@ try{
    const video=page.video();await context.close();
    if(video)await video.saveAs(out+"/"+policy+".webm");
    await writeFile(out+"/report.json",JSON.stringify({baseline:"1a109c91eb01ff7f9bb574799a34c52bf269a9d4",reports},null,2));
+   console.log("intro-study",JSON.stringify({policy:report.policy,version:report.version,outcome:report.outcome,shots:report.shots.length,firstLaunchMs:report.firstLaunchMs,firstGenuineDrop10Ms:report.firstGenuineDrop10Ms,firstPowerChoiceMs:report.firstPowerChoiceMs,invitationMs:report.invitationMs,durationMs:report.durationMs,activeShare:report.activeShare,bestGenuineDrop:report.bestGenuineDrop,draftAllReachable:report.draftAllReachable,victoryActionsReachable:report.victoryActionsReachable,nextExpeditionVerified:report.nextExpeditionVerified,error:report.error}));
   }
  }
 }finally{await browser?.close();server.kill();}

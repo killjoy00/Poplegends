@@ -36,3 +36,19 @@ Local validation used source assets from the exact-head Android debug APK (engin
 - V3 win grants 28 moonstones once, enough for Field Kit's existing permanent rank-one purchase (start standard Expedition with a bomb). Legacy intro still awards 20. The result has a real seeded next Expedition preview using the same run-construction path as the launch button. No automatic launch; Camp remains available.
 - Add separate fresh-context CI recordings for all three powers (390x844 guided, 320x568 imperfect, 430x932 guided), verify purchase versus skip, preview-to-run consistency and actual navigation. Keep the original v2 study and fix the invitation timing probe to inspect modal actions.
 - Local syntax and engine tests passed. Local Chromium is blocked from navigating by environment administrator policy, including local HTTP, so candidate presentation and UI validation must come from the GitHub CI recordings; do not claim visual review or hands-on acceptance yet.
+
+## Candidate browser recording review and audit integration (December 15)
+Source: exact pre-integration candidate 9a66e662, CI run 49575197282, artifact 16897172677. 267/267 Node tests; rules/browser, flow, formations, balance and iOS passed. Android native preparation passed but dependency resolution failed (missing Maven artifacts); no Android candidate build pass claimed.
+
+| Policy | Viewport | Shots | First launch | First genuine >=10 drop | Draft shown* | Result | Active share |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v2 guided | 390x844 | 29 | 1.756s | 14.384s | — | 28.116s | 78.60% |
+| v2 imperfect | 390x844 | 38 | 2.090s | 26.316s | — | 50.431s | 87.51% |
+| v3 Ember guided | 390x844 | 27 | 0.903s | 2.168s | 12.716s | 27.332s | 75.85% |
+| v3 Ricochet imperfect | 320x568 | 34 | 1.154s | 2.818s | 18.399s | 46.665s | 85.11% |
+| v3 Prism guided | 430x932 | 32 | 1.274s | 2.934s | 17.533s | 44.248s | 84.29% |
+
+All five won and launched the advertised next Expedition; zero missing shot observations or page errors. Both guided v3 paths purchased Field Kit; Ricochet skipped. All v3 paths had 12 genuinely detached bubbles on shot 2; maxima 22, 23, 22. Matched guided phone comparison supports a substantial earlier cascade; imperfect and Prism comparisons confound viewport/policy. Guided v3 active share is below 80%. Synthetic speed is not a natural five-minute human session and does not establish human conversion.
+*Previous draft/invitation probes only checked DOM visibility and did not guarantee actionable geometry. Reviewed the opening/draft/result/next-run screenshots for all three v3 paths. Draft frames caught the delayed entrance fade; compact result placed the CTA below the visible fold. New scoped v3 modal layout reuses pinned action footer, removes power-card entrance delay, compacts artwork on short phones, and strengthens browser measurement to require on-screen unoccluded buttons. New screenshots/timing and combined-head native checks remain pending.
+
+Merged the exact #28 audit head 4567ecf3 into the feature branch only (integration commit 4e13e8c), preserving the v3 guide and power aura while adding CSS-pixel thumb aiming, next/armed ammo presentation, responsive dock geometry and all audit suites. Main and #28 are unchanged. No release or default-version change.
