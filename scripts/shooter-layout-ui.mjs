@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE||"playwright");
 const port=Number(process.env.POP_LAYOUT_PORT)||3053,url="http://127.0.0.1:"+port;
 const server=spawn(process.execPath,["scripts/serve.mjs"],{env:{...process.env,PORT:String(port)},stdio:"ignore"});
-const viewports=[[320,568],[375,667],[679,1024],[680,1024],[768,1024],[820,1180],[1024,768]];
+const viewports=[[320,568],[375,667],[679,1024],[680,1024],[768,1024],[820,1180],[1024,768],[1366,768]];
 const save=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);
 const controls=["swap","ammo","inspect","gameSettings"];
 const ready=async page=>page.locator("#game[data-mode='intro']").waitFor({state:"visible"});

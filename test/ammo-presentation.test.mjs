@@ -23,7 +23,7 @@ test("next ammo remains within the existing swap target and names every color",(
    paintNextAmmo(ctx,x,y,color);
    const rect=actions.find(a=>a[0]==="roundRect");
    for(const [a,b] of [[rect[1],rect[2]],[rect[1]+rect[3],rect[2]+rect[4]]])assert.equal(inputZone({x:a,y:b}),"swap");
-   assert.equal(inputZone({x,y:y+4}),"swap");
+   assert.equal(inputZone({x,y:y+3}),"swap");
    assert.deepEqual(actions.filter(a=>a[0]==="fillText").map(a=>a[1]),["NEXT ↔",ammoColorName(color)]);
   }
   assert.equal(new Set(COLORS.map(ammoColorName)).size,COLORS.length);

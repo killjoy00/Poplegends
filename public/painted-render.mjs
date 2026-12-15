@@ -56,8 +56,8 @@ export function paintOrb(c,x,y,color,r=19,alpha=1,type="normal",symbols=false){c
 export const nextAmmoRadius=20;
 export function paintNextAmmo(c,x,y,color,symbols=false){
  c.save();c.fillStyle="#221632";c.strokeStyle="#e8c986";c.lineWidth=1.3;c.beginPath();c.roundRect(x-27,y-18,54,60,11);c.fill();c.stroke();
- paintOrb(c,x,y+4,color,nextAmmoRadius,1,"normal",symbols);
- c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle="#fff3d5";c.font="700 12px system-ui";c.fillText("NEXT ↔",x,y+30);
+ paintOrb(c,x,y+3,color,nextAmmoRadius,1,"normal",symbols);
+ c.textAlign="center";c.textBaseline="alphabetic";c.fillStyle="#fff3d5";c.font="700 10px system-ui";c.fillText("NEXT ↔",x,y+31);
  c.font="600 12px system-ui";c.fillText(ammoColorName(color),x,y+40);c.restore();
 }
 const armedSymbols=Object.freeze({rainbow:"✧",pierce:"↑",bomb:"✹",split:"↔",homing:"◎"});
