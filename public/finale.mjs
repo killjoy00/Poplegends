@@ -17,9 +17,9 @@ export function resolveMomentum(s,result){
 // Trigger only after all shot effects, detachments and incoming rows resolve.
 // Conversion is separate from removals: no secondary triggers or pop rewards.
 export function bankFinish(s,result){
- if(s.finaleRules!==1||s.mode!=="expedition"||s.campaign||s.boss||s.phase!=="play"||
-    s.goal?.kind!=="clear"||s.feedRemaining!==0||s.flowCursor!==s.flowReserve?.length||
-    result.rowArrival||!result.removed.length)return;
+ const standard=s.finaleRules===1&&s.mode==="expedition"&&!s.campaign&&s.feedRemaining===0&&s.flowCursor===s.flowReserve?.length;
+ const intro=s.mode==="intro"&&s.introRules===3&&s.wave===4&&s.introFeedRemaining===0;
+ if(!(standard||intro)||s.boss||s.phase!=="play"||s.goal?.kind!=="clear"||result.rowArrival||!result.removed.length)return;
  const left=Object.values(s.board);
  if(left.length>TARGET)return;
  const coins=left.filter(b=>!b.launched&&b.type!=="stone").map(({r,c})=>({r,c}));

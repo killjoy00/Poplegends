@@ -19,3 +19,13 @@ Baseline pinned to 1a109c91eb01ff7f9bb574799a34c52bf269a9d4. Main was confirmed 
 4. Repeat full creative review and native/standard-mode regression, with honest human/device acceptance gates (85% completion, 70% overall voluntary replay, invitation conversion separate).
 
 No human conversion statistics will be inferred from this automated navigation. Existing 20-moonstone reward and settlement safeguards have not been modified.
+
+## Gameplay redesign checkpoint (December 15)
+Baseline CI run 49570082310: all six jobs passed, 261 tests passed; both videos and JSON retrieved. Fresh 390x844 synthetic runs:
+- Guided: victory in 29 shots, launch 1.970s, first genuine >=10 drop 14.900s (22 on shot 15), total 28.882s, 78.48% interactive+flight time.
+- Imperfect: victory in 38 shots, launch 2.203s, first >=10 drop 26.767s (22 on shot 20), total 51.148s, 87.32% interactive+flight. No missing shot observations; v2 has no power draft. Both next-run navigations worked, but the invitation timing probe was not captured and is not a retention metric. WebM contains video only.
+- Reviewed sampled frames from both runs: same painted backdrop through all five boards, little sense of environmental change, later play concentrated on small independent colored columns; guardian occupies HUD rather than the arena.
+
+New v3 rules (still opt-in): authored 12-bubble opening drop on shot 2; denser second board; preserve 22-drop bank on board 3 and recover a missed showcase via ordinary shots. Board 4 now has two explicit 17-bubble rows of finite reserves (two batches), real momentum/Frenzy, and the standard finish-and-bank conversion at <=12 after reserve exhaustion (not counted as detachments). The three selected powers activate through actual strikes or adaptive contact color; prism is charged initially and every third encounter shot. Thorn Warden warns and grows vines if not countered by a real match. Restoration counts actual removed original cells, not fired bubbles or decorative effects. No control/launcher/pacing changes.
+
+Local validation used source assets from the exact-head Android debug APK (engine, finale and application Git blob hashes checked). Six deterministic v3 playthroughs (each power guided and imperfect) all won, 27/32 shots for Ember, 27/34 for Ricochet, 32/43 for Prism; 12-drop on shot 2, >=20 on board 3 including recovery after a deliberately missed first showcase shot, power payoff within three shots, two feeds, Frenzy and counter. New focused Node suite passed 8/8. These are synthetic strategies, not human retention results. A stalled Ricochet cleanup route in the first prototype motivated reuse of the existing finish-and-bank mechanic. Full CI and v3 presentation/recording remain outstanding.
