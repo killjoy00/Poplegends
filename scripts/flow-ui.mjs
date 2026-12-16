@@ -40,7 +40,11 @@ try{
    series.push({shot:shots,live:Object.keys(next.board).length,rowsLeft:next.feedRemaining*2,reason:next.last.rowArrival?.reason,matched:next.last.matched,dropped:next.last.dropped});
   }
   const end=await saved(page);assert.equal(end.phase,'draft');assert.ok(end.last.finish.left<=12);assert.equal(end.last.finish.gold,end.stageResults.at(-1).finishGold);assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(await page.locator('.expedition-confirm').isDisabled(),true);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
+  assert.equal(end.openingRules,1);
+  assert.ok(await page.locator('#choices > :first-child').evaluate(e=>e.classList.contains('expedition-upgrade')));
   await page.locator('.path-guide').tap();
+  assert.equal(await page.locator('.recipe:visible').count(),3);
+  await page.locator('summary').filter({hasText:'More recipes'}).tap();
   await page.locator('.recipe.apex').first().waitFor();
   assert.equal(await page.locator('.recipe').count(),21);
   await page.locator('.recipe:not(:disabled)').first().tap();
@@ -55,6 +59,8 @@ try{
   await page.locator('.route-shop').tap();
   assert.equal((await saved(page)).phase,'shop');
   await page.getByRole('button',{name:'Continue adventure',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:/Duplicate /}).count(),0);
+  await page.locator('summary').filter({hasText:'Ability services'}).tap();
   assert.ok(await page.getByRole('button',{name:/Duplicate /}).count());
   const legendary=(await saved(page)).shop.find(item=>item.tier==="Legendary");
   const effect=await page.evaluate(async id=>(await import("/mastery.mjs")).legendary[id],legendary.id);

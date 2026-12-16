@@ -1,0 +1,49 @@
+// Generated runs with real profile settlement. "ranks" isolates difficulty from unlocks.
+import * as E from '../public/engine.mjs';
+import * as P from '../public/profile.mjs';
+import * as G from '../public/progression.mjs';
+import {chooseShot} from './balance-expedition.mjs';
+import {prepareSave} from '../public/vault.mjs';
+import assert from 'node:assert/strict';
+const mode=process.argv[2]||'ranks';
+const batch=Number(process.argv[3]||0);
+const profile=P.normalize();
+for(let i=0;i<(mode==='ranks'?176:36);i++){
+ const hero=mode==='ranks'?E.heroes[i%8].id:'ember',world=mode==='ranks'?(i%8+batch)%5:Math.min(i%5,profile.unlockedWorld);
+ const path=Math.floor(i/8)%2,rank=mode==='ranks'?Math.floor(i/16):0;
+ const d=G.affinity(hero,path),seed=mode==='ranks'?7919*(i%8+1)+batch*1031:43973+i*7919;
+ const p=mode==='ranks'?P.normalize():profile;
+ const options=G.options(p,hero,world);
+ if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
+ let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades});
+ let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
+ const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
+ for(let n=0;!['won','lost'].includes(s.phase);n++){
+  assert.ok(n<500);
+  if(s.phase==='play'){
+   const a=chooseShot(E,s,mode==='novice'?'novice':'greedy',rand);
+   if(a?.swap)E.swap(s);
+   if(!a?.match)for(const b of E.ammoTypes)if(s.ammo[b.id]&&E.arm(s,b.id))break;
+   if(s.boss)bossShots++;
+   const r=E.shoot(s,a?.x??180,a?.y??100);assert.ok(r);
+   if(r.attack)attacks++;if(r.banks)banks++;drops+=r.dropped;
+  }else{
+   menus++;
+   if(s.phase==='draft')assert.ok(E.choose(s,s.offers.find(k=>d.ids.includes(k))||s.offers[0]));
+   else if(s.phase==='route')assert.ok(E.chooseRoute(s,['trail','shop','elite','cache'].find(k=>s.routeOffers.includes(k))));
+   else if(s.phase==='shop')assert.ok(E.leaveShop(s));
+   else if(s.phase==='prepare')assert.ok(E.prepareFight(s,'reserve'));
+   else throw Error(s.phase);
+  }
+ }
+ const before=p.coins;
+ assert.ok(P.settle(p,s));assert.ok(!P.settle(p,s));
+ const earned=p.coins-before;
+ const buys=[];
+ if(mode!=='ranks'){
+  for(const a of E.heroes)if(!p.unlockedHeroes.includes(a.id)&&P.unlock(p,'hero',a.id))buys.push(a.id);
+  for(const a of E.perks)if(P.buyPerk(p,a.id))buys.push(a.id);
+  Object.assign(profile,prepareSave({profile:p,run:null}).profile);
+ }
+ console.log(JSON.stringify({i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
+}
