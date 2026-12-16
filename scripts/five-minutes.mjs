@@ -9,9 +9,9 @@ for(const power of ['fire','bank','wild'])for(const think of [900,1800,3000])for
  const p=P.normalize(),hero='ember';
  let rng=71,time=0,menu=0,blocked=0,shots=0,continues=0,dropAt=null,powerAt=null,firstBoss=null,nextAt=null;
  const random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
- let s=E.start(71,'intro',hero,0,0,{introRules:3,routes:true});
+ let s=E.start(71,'intro',hero,0,0,{introRules:3,styleRules:1,routes:true});
  const phases={};
- const expedition=(seed,world)=>E.start(seed,'expedition',hero,0,world,{flowRules:1,openingRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:G.options(p,hero,world),companion:p.companion,perks:p.upgrades});
+ const expedition=(seed,world)=>E.start(seed,'expedition',hero,0,world,{firstPower:continues===0?power:null,styleRules:1,flowRules:1,openingRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:G.options(p,hero,world),companion:p.companion,perks:p.upgrades});
  while(time<300000){
   if(s.phase==='intro-next'){assert.ok(E.continueIntro(s));continue}
   if(s.phase==='play'){

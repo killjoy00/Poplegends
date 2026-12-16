@@ -227,6 +227,42 @@ export function guardianResponse(s,sources,struck,gone){
     if(b.color===o.palette[o.active]&&gone.has(k))hit=loose.slice().reverse().find(t=>!local(t)&&t.color===b.color);
     break;
   }
+  if(s.styleRules===1){
+   // The opening move can create a shortcut even in a fast fight. Keep
+   // the second hit local to the puzzle and never recurse through splash.
+   switch(s.boss.id){
+    case "thorn":
+     if(b.guardRole==="root"&&gone.has(k))hit??=loose.find(t=>local(t)&&t.r<b.r);
+     break;
+    case "slime":
+     if(b.guardRole==="shell")hit??=candidates.find(t=>sameLane(t)&&t.guardRole==="weak");
+     break;
+    case "snow":
+     if(!gone.has(k)&&b.type==="normal")hit=candidates.find(t=>t.type==="ice"&&t.color===b.color);
+     break;
+    case "dragon":
+     if(!threatenedBands(s).includes(group)&&gone.has(k))hit??=loose.find(t=>threatenedBands(s).includes(band(t))&&t.tether);
+     break;
+    case "forge":
+     if(b.guardRole==="vent"&&gone.has(k)&&paths.some(p=>!p.banks))hit??=loose.find(t=>local(t)&&t.tether);
+     break;
+    case "golem":
+     if(group===o.active&&gone.has(k))hit??=candidates.find(t=>t.guardBand!==group);
+     break;
+    case "manta":
+     if(paths.some(p=>p.banks&&windPierces(s,p))&&gone.has(k))hit??=loose.find(t=>local(t)&&t.tether);
+     break;
+    case "roc":
+     if(b.guardRole==="pylon"&&gone.has(k))hit??=loose.find(t=>!local(t)&&t.tether);
+     break;
+    case "mirror":
+     if(group===o.active&&gone.has(k))hit??=candidates.find(t=>t.guardBand!==group&&t.r===b.r);
+     break;
+    case "sorcerer":
+     if(b.color===o.palette[o.active]&&gone.has(k))hit??=candidates.find(t=>t.color===b.color);
+     break;
+   }
+  }
   if(hit)return [key(hit)];
  }
  return [];

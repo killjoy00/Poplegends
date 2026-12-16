@@ -29,7 +29,7 @@ const results=[];
 for(let i=1;i<=10;i++){
  const seed=7919*i+1009,world=(i-1)%5;
  for(const {id:hero} of E.heroes){
-  let s=E.start(seed,"expedition",hero,0,world,{openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
+  let s=E.start(seed,"expedition",hero,0,world,{openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
    guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,
    progression:G.options(P.normalize(),hero,world),companion:"moth"});
   const turns=[];

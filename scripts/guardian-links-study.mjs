@@ -10,7 +10,7 @@ function encounter(world,id,hero,seed,version,path){
  const progression=G.options(P.normalize(),hero,world);
  if(path!==undefined)Object.assign(progression,{path,tier:3});
  const s=E.start(seed,"expedition",hero,0,world,{
-  flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
+  styleRules:version,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
   guardianPressureRules:1,guardianPlanRules:1,guardianFormationRules:1,
   guardianAmmoRules:1,heroDraftRules:1,expeditionTactics:version,
   progression,companion:"moth"
