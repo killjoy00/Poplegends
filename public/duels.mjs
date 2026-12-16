@@ -66,7 +66,7 @@ export const heroFeats=Object.freeze({
  rook:{name:"Precision Salvo",desc:"Clear bubbles with a bank-shot echo volley.",title:"Clockwork Master"}
 });
 export function earnedFeat(id,r,{streak=0,misses=0}={}){
- const m=count(r,"matched"),clear=m+count(r,"extra")+count(r,"dropped")>0,echo=(r?.projectiles||[]).slice(1);
+ const m=r?.matchSize??count(r,"matched"),clear=m+count(r,"extra")+count(r,"dropped")>0,echo=(r?.projectiles||[]).slice(1);
  if(!clear)return false;
  switch(id){
   case"ember":return m>0&&streak>0&&streak%3===0;

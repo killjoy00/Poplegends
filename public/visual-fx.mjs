@@ -19,7 +19,7 @@ export function feedback(result,streak=0){if(!result)return null;const matched=r
  if(total>=12)return {title:"Big cascade",subtitle:"+"+(result.points||0)+" points · "+total+" bubbles",kind:"epic"};
  if(dropped>=4)return {title:""+dropped+" dropped",subtitle:"+"+(result.points||0)+" points · "+dropped+" dropped",kind:"gold"};
  if(streak>=3&&matched)return {title:"COMBO ×"+streak,subtitle:"+"+(result.points||0)+" points",kind:"gold"};
- if(matched>=3)return {title:"+"+(result.points||0),subtitle:result.banks?"Bank-shot match":matched+" matched",kind:"normal"};
+ if(matched>=3)return {title:"+"+(result.points||0),subtitle:result.banks?"Bank-shot match":(result.matchSize??matched)+" matched",kind:"normal"};
  if(cracked)return {title:"ARMOR BROKEN",subtitle:cracked+" protective layers cracked",kind:"normal"};return null;
 }
 function circle(c,x,y,r,fill,stroke,width=1){c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}}

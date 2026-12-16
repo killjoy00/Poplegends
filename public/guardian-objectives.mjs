@@ -36,7 +36,7 @@ function designateNode(s,group,role,type,neighbors){
  const local=ordered(wards(s).filter(b=>band(b)===group)),old=local[0];if(!old)return;
  const candidates=ordered(cells(s).filter(b=>band(b)===group&&!b.goal&&!b.tether&&b.type==="normal"&&neighbors(b.r,b.c).some(([r,c])=>!s.board[r+":"+c])));
  candidates.sort((a,z)=>{const score=b=>neighbors(b.r,b.c).filter(([r,c])=>s.board[r+":"+c]?.color===b.color).length*5+Math.min(8,b.r);return score(z)-score(a)||z.r-a.r||a.c-z.c;});
- const node=candidates[0]||old;
+ const node=s.expeditionTactics===1&&s.boss.stage===1?old:candidates[0]||old;
  if(node!==old){delete old.goal;delete old.guardRole;delete old.guardBand;old.type="normal";node.goal="seals";}
  node.type=type;resetRole(node,role,group);
 }
@@ -144,4 +144,90 @@ export function objectiveView(s){
   case "sorcerer":summary="Open: "+textColor(o.palette[o.active])+" · "+remaining+" left";break;
  }
  return {title:d.title,summary,detail,remaining};
+}
+
+// Give the opening shield a playable pair in each lane. Keep the core layouts,
+// support colors, objective count, attack cadence and RNG sequence intact.
+export function linkShieldPairs(s,neighbors){
+ const o=objectiveState(s);
+ if(!o||o.phase!==1||s.expeditionTactics!==1)return;
+ for(let i=0;i<3;i++){
+  const group=ordered(wards(s).filter(b=>band(b)===i));
+  const node=group.find(b=>["root","vent","pylon","shell"].includes(b.guardRole))||group[0];
+  if(!node)continue;
+  const near=neighbors(node.r,node.c).map(([r,c])=>s.board[r+":"+c]).filter(b=>b&&!b.tether&&band(b)===i);
+  if(near.some(b=>b.color===node.color))continue;
+  const mate=ordered(near.filter(b=>!b.goal&&b.type==="normal"))[0];
+  if(mate)mate.color=node.color;
+ }
+}
+
+// Only a matched projectile can start a response. Splash damage and dropped
+// wards never trigger another response. Resolve through the ordinary strike
+// queue so protection, detachment, points and special bubbles stay consistent.
+export function guardianResponse(s,sources,struck,gone){
+ const o=objectiveState(s);
+ if(!o||s.expeditionTactics!==1)return [];
+ const pool=ordered(cells(s).filter(b=>!struck.has(key(b))));
+ const candidates=pool.filter(b=>b.goal==="seals");
+ const loose=pool.filter(b=>!b.goal&&b.type==="normal");
+ for(const [k,paths] of sources){
+  const b=s.board[k];
+  if(!b?.guardRole)continue;
+  const group=b.guardBand,local=t=>band(t)===band(b);
+  const sameLane=t=>t.guardBand===group;
+  let hit;
+  switch(s.boss.id){
+   case "thorn":
+    if(b.guardRole==="root"&&gone.has(k)){
+     // Prune one cross-section of the column, leaving a clean drop.
+     const support=loose.filter(t=>local(t)&&t.tether);
+     if(support.length)return support.filter(t=>t.r===support[0].r).map(key);
+     hit=loose.find(t=>local(t)&&t.r<b.r);
+    }
+    break;
+   case "slime":
+    if(b.guardRole==="shell")hit=candidates.find(t=>sameLane(t)&&t.guardRole==="weak"&&armored(t));
+    break;
+   case "snow":
+    if(gone.has(k))hit=candidates.find(t=>t.type==="ice"&&local(t))||candidates.find(t=>t.type==="ice"&&t.color===b.color);
+    break;
+   case "dragon":
+    if(!threatenedBands(s).includes(group)&&gone.has(k))
+     hit=candidates.find(t=>threatenedBands(s).includes(t.guardBand)&&armored(t));
+    break;
+   case "forge":
+    if(b.guardRole==="vent"&&gone.has(k)&&paths.some(p=>!p.banks))
+     hit=candidates.find(t=>sameLane(t)&&t.guardRole==="furnace");
+    break;
+   case "golem":
+    if(group===o.active&&gone.has(k)){
+     const gears=unique(candidates.map(t=>t.guardBand)).sort();
+     hit=candidates.find(t=>t.guardBand===next(gears,group)&&t.guardBand!==group&&armored(t));
+    }
+    break;
+   case "manta":
+    if(paths.some(p=>p.banks&&windPierces(s,p))&&gone.has(k))
+     hit=candidates.find(t=>sameLane(t)&&armored(t));
+    break;
+   case "roc":
+    if(b.guardRole==="pylon"&&gone.has(k)){
+     // Ground a charged lane first, otherwise arc across the same row.
+     hit=pool.find(t=>t.type==="charge"&&!t.goal&&!local(t))||
+      loose.find(t=>!local(t)&&t.r===b.r)||loose.find(t=>!local(t)&&t.color===b.color);
+    }
+    break;
+   case "mirror":
+    if(group===o.active&&gone.has(k)){
+     const opposite=s.board[b.r+":"+(8-b.r%2-b.c)];
+     if(opposite&&!struck.has(key(opposite))&&half(opposite)!==group)hit=opposite;
+    }
+    break;
+   case "sorcerer":
+    if(b.color===o.palette[o.active]&&gone.has(k))hit=loose.slice().reverse().find(t=>!local(t)&&t.color===b.color);
+    break;
+  }
+  if(hit)return [key(hit)];
+ }
+ return [];
 }
