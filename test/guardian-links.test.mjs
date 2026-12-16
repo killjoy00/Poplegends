@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
 import * as P from "../public/profile.mjs";
 import * as G from "../public/progression.mjs";
-import {guardianResponse} from "../public/guardian-objectives.mjs";
 
 const opts={routes:true,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
  guardianPlanRules:1,guardianFormationRules:1,guardianAmmoRules:1,guardianPressureRules:1,
@@ -50,15 +49,14 @@ for(const [id,seed,swap,angle] of [
  if(id==="thorn")assert.ok(result.dropped>baseline.dropped);
 });
 
-test("Snow needs a follow-up match on a thawed jewel before ice can spread the break",()=>{
- const s=fight("snow",1),ice=Object.values(s.board).filter(b=>b.guardRole==="ice");
- const b=ice[0],k=E.key(b.r,b.c),sources=new Map([[k,[{banks:0}]]]),struck=new Set([k]);
- assert.deepEqual(guardianResponse(s,sources,struck,new Set()),[]);
- b.type="normal";
- const [hit]=guardianResponse(s,sources,struck,new Set([k]));
- assert.equal(s.board[hit].type,"ice");
- assert.equal(s.board[hit].guardBand,b.guardBand);
- assert.deepEqual(guardianResponse(s,new Map(),struck,new Set([k])),[]);
+test("Snow spreads a thaw only on the follow-up shot",()=>{
+ const s=fight("snow",1),before=structuredClone(s);delete before.expeditionTactics;
+ const first=fire(s,-68);
+ assert.ok(first.cracked>0);
+ assert.deepEqual(first,fire(before,-68));
+ const next=fire(s,-68),baseline=fire(before,-68);
+ assert.equal(next.cracked,baseline.cracked+1);
+ assert.equal(next.matched,baseline.matched);
 });
 
 test("Pip's pair activates bank effects and never a miss refund",()=>{
@@ -81,4 +79,22 @@ test("Rook and Tansy still launch the second bubble at the far left limit",()=>{
   assert.deepEqual(before.projectiles[0].slot,after.projectiles[0].slot);
   assert.notDeepEqual(after.projectiles[1].slot,after.projectiles[0].slot);
  }
+});
+
+test("Combo Bloom follows the third shot's lane while Familiar clears the global low edge",()=>{
+ const s=E.start(8,"expedition","lumi",0,0,opts);
+ function extras(build,streak=2,modern=true){
+  const t=structuredClone(s);
+  t.streak=streak;
+  if(!modern)delete t.expeditionTactics;
+  Object.assign(t.build,build);
+  const shot=fire(t,-58);
+  assert.equal(shot.matched,4);
+  return shot.removed.filter(b=>b.depth===1&&!b.fall).map(b=>[b.r,b.c]);
+ }
+ assert.deepEqual(extras({combo:1},1),[]);
+ assert.deepEqual(extras({combo:1},2,false),[[6,0]]);
+ assert.deepEqual(extras({combo:1}),[[6,6]]);
+ assert.deepEqual(extras({familiar:1}),[[6,0],[6,1]]);
+ assert.deepEqual(extras({combo:1,familiar:1}),[[6,6],[6,0],[6,1]]);
 });

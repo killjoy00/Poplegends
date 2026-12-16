@@ -982,7 +982,16 @@ const E=(function engine(){
    }
    if(path.banks){const beforeBank=struck.size;target(around,rank(s,"bank"));if(introV3&&s.introPower==="bank")introPowerHit+=struck.size-beforeBank;}
    if(cluster.size>=5)target(adjacentKeys(s,around),rank(s,"void")*2+rank(s,"eclipse")*4);
-   if(s.streak%3===0)target(low,rank(s,"combo")+rank(s,"familiar")*2);
+   if(s.streak%3===0){
+    const bloom=rank(s,"combo"),familiar=rank(s,"familiar")*2;
+    if(s.expeditionTactics===1&&bloom){
+     // The third shot steers Bloom toward the low edge of its lane.
+     // Familiar still clears the lowest remaining bubbles across the board.
+     const lane=low.filter(j=>Math.floor(s.board[j].c/3)===Math.floor(c/3));
+     target([...lane,...low.filter(j=>Math.floor(s.board[j].c/3)!==Math.floor(c/3))],bloom);
+     target(low,familiar);
+    }else target(low,bloom+familiar);
+   }
    if(rank(s,"inferno"))target(adjacentKeys(s,around),6);
    if(rank(s,"tempest"))target(low,4);
    if(rank(s,"firestorm"))target(adjacentKeys(s,[...gone]),7);
