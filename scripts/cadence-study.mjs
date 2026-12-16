@@ -1,5 +1,5 @@
 // Compare speed and motion locks over the same 600 actual traces.
-// Constants represent nominal speed, not downloaded games or measured video frames.
+// Default comparisons use source constants. Extra arguments are measured diameters/sec.
 // Frozen Bubble Android e83c55320e120f12a64ff79ab18b3c8bcd916ea9:
 // two 8px moves per 40ms update, 32px grid. BubbleFun
 // 74f787b6c591212a1e2158789379683f2e06c5fa: 810px/s and a 21px radius.
@@ -20,8 +20,10 @@ for(let seed=1;seed<=20;seed++){
  }
 }
 const q=(xs,p)=>xs.sort((a,b)=>a-b)[Math.floor(p*(xs.length-1))];
-for(const speed of [2*8/40,810/1000,1.55,1.85,2.05])for(const lock of [32,64,96]){
- const velocity=speed<=1?speed*40/(speed===.4?32:42):speed;
- const times=samples.map(s=>(speed===1.85?s.travel:s.distance/velocity)+s.seat+(s.lock===64?lock:s.lock));
+const extra=process.argv.slice(2).map(Number);
+for(const rate of [2*8/0.04/32,810/42,38.75,46.25,51.25,...extra])for(const lock of [32,64,96]){
+ assert.ok(Number.isFinite(rate)&&rate>0);
+ const velocity=rate/25;
+ const times=samples.map(s=>(rate===46.25?s.travel:s.distance/velocity)+s.seat+(s.lock===64?lock:s.lock));
  console.log(JSON.stringify({diametersPerSecond:velocity*25,lock,median:q(times,.5),p95:q(times,.95),crossingFramesAt60Hz:40*60/1000/velocity}));
 }

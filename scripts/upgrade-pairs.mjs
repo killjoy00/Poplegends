@@ -31,3 +31,24 @@ for(const a of stock.values()){
  }
  console.log(JSON.stringify(stats));
 }
+
+// Optional five-way split. Run with --pairs 0 through --pairs 4.
+// Interaction counts additional clears beyond both individual contributions.
+// Shared targets can reduce this measure even for useful combinations.
+if(process.argv[2]==='--pairs'){
+ const shard=Number(process.argv[3]);
+ assert.ok(Number.isInteger(shard)&&shard>=0&&shard<5);
+ const normal=E.abilities.filter(a=>!a.requires&&!a.legendary).map(a=>a.id);
+ const scores=ids=>samples.map(([state,p])=>{
+  const s=structuredClone(state);s.build=Object.fromEntries(ids.map(id=>[id,1]));
+  const r=E.shoot(s,p.x,p.y);
+  assert.ok(r.removed.length===new Set(r.removed.map(b=>b.r+':'+b.c)).size);
+  return r.removed.length;
+ });
+ const base=scores([]),single=normal.map(k=>scores([k]));
+ for(let i=shard;i<normal.length;i+=5)for(let j=i+1;j<normal.length;j++){
+  const both=scores([normal[i],normal[j]]);
+  const marginal=both.map((x,t)=>x-single[i][t]-single[j][t]+base[t]);
+  console.log(JSON.stringify({a:normal[i],b:normal[j],total:both.reduce((n,b,t)=>n+b-base[t],0),interaction:marginal.reduce((n,b)=>n+b,0),better:marginal.filter(v=>v>0).length,worse:marginal.filter(v=>v<0).length}));
+ }
+}

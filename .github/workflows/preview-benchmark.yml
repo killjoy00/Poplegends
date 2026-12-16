@@ -1,0 +1,17 @@
+name: Store preview motion study
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["scripts/store-previews.py", ".github/workflows/preview-benchmark.yml"]
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install opencv-python-headless==4.11.0.86 numpy==2.2.6
+      - run: python scripts/store-previews.py
