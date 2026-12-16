@@ -82,7 +82,7 @@ export function rules(s){
  return list;
 }
 function events(s,r){
- const m=r.matched,p=s.progression,heat=r.momentum?.before??s.momentum;
+ const m=r.matchSize??r.matched,p=s.progression,heat=r.momentum?.before??s.momentum;
  const bombs=r.reactions?.filter(v=>v.kind==="bomb").length||0;
  const broken={};
  for(const b of r.removed||[])if(roles[b.guardRole])broken[b.guardRole]=true;

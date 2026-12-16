@@ -166,14 +166,15 @@ export function resolve(s,r,ammo){
  if(r.matched&&s.momentum===10&&active(s,"Momentum"))m.shield=true;
  if(drop(r)&&awake(s,"thorn"))m.anchor=true;
  if(r.cracked&&awake(s,"slime"))m.shell=true;
- if(triple(r)&&awake(s,"mirror"))m.mirror=true;
+ const match=r.matchSize?{...r,matched:r.matchSize}:r;
+ if(triple(match)&&awake(s,"mirror"))m.mirror=true;
  if(awake(s,"sorcerer")&&new Set(r.removed.map(b=>b.color)).size>=3)m.prism=true;
  if(r.special==="rainbow"&&r.matched&&holds(s,"prismchip"))m.echo=true;
  if(r.dropped>=6&&active(s,"Cascade"))m.fall=true;
  if(r.finish&&s.route==="treasury")m.discount=(m.discount||0)+Math.floor(r.finish.gold/2);
  if(r.finish?.gold>=10&&holds(s,"giltpurse"))m.lesson=true;
- m.triple=triple(r);
- if(!pathFor(s)||!goals[s.hero][p.path][1](r,s))return;
+ m.triple=triple(match);
+ if(!pathFor(s)||!goals[s.hero][p.path][1](match,s))return;
  m.hits++;
  if(!m.stages.includes(s.wave))m.stages.push(s.wave);
  const [evolution,guardian,shot]=pairing(s);
