@@ -128,3 +128,15 @@ test("each awakened relic has a distinct additional effect requiring ownership",
   run();assert.deepEqual(m.counts,{});s.relics=[a.id];run();assert.equal(Object.keys(m.counts).length,1,a.id);
  }
 });
+
+test("Pip's two-bubble bank earns Ricochet mastery once, but not Sharpshooter",()=>{
+ for(const path of [0,1]){
+  const s=start(8,"pip",{path,tier:1});
+  const result=E.shoot(s,E.OX+Math.tan(-70*Math.PI/180)*100,E.OY-100);
+  assert.ok(result.banks>0);
+  assert.equal(result.matched,2);
+  assert.equal(result.heroFeat,"pip");
+  assert.equal(s.progression.mastery.hits,path===0?1:0);
+  assert.deepEqual(s.progression.mastery.stages,path===0?[1]:[]);
+ }
+});
