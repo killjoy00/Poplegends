@@ -6,13 +6,13 @@ import * as P from "../public/profile.mjs";
 import * as G from "../public/progression.mjs";
 import {chooseShot} from "./balance-expedition.mjs";
 
-function encounter(world,id,hero,seed,version,path){
+function encounter(world,id,hero,seed,path){
  const progression=G.options(P.normalize(),hero,world);
  if(path!==undefined)Object.assign(progression,{path,tier:3});
  const s=E.start(seed,"expedition",hero,0,world,{
-  styleRules:version,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
+  styleRules:1,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
   guardianPressureRules:1,guardianPlanRules:1,guardianFormationRules:1,
-  guardianAmmoRules:1,heroDraftRules:1,expeditionTactics:version,
+  guardianAmmoRules:1,heroDraftRules:1,expeditionTactics:1,
   progression,companion:"moth"
  });
  if(s.plannedGuardian!==id)return null;
@@ -39,6 +39,7 @@ function options(s){
 }
 
 function play(s,allowAmmo=true){
+ let responses=0,firstResponse=null;
  let shots=0,core=0,attacks=0;
  const phases=[1,2].map(()=>({shots:0,triples:0,triggers:0,wards:0}));
  while(s.phase==="play"&&shots<125){
@@ -49,6 +50,7 @@ function play(s,allowAmmo=true){
   const preview=E.inspectVolley(s,E.volleyPaths(s,x,y));
   const shot=E.shoot(s,x,y);
   assert.ok(shot);
+  if(shot.guardianMove){assert.equal(shot.guardianMove,s.boss.id);responses++;firstResponse??=shots+1;}
   if(!allowAmmo)assert.equal(shot.matchSize??shot.matched,preview.match);
   stage.shots++;
   if(preview.match===3)stage.triples++;
@@ -66,28 +68,27 @@ function play(s,allowAmmo=true){
   }
  }
  assert.ok(["won","lost"].includes(s.phase),s.phase);
- return {shots,core,attacks,phases,outcome:s.phase,mastery:s.progression.mastery.hits,triggers:s.progression.triggers};
+ return {responses,firstResponse,shots,core,attacks,phases,outcome:s.phase,mastery:s.progression.mastery.hits,triggers:s.progression.triggers};
 }
 
 const openings=[],fights=[],ordinaryShots=[];
 for(const [world,guardians] of E.guardians.entries())for(const {id} of guardians)for(const {id:hero} of E.heroes){
  const seeds=[];
  for(let seed=1;seeds.length<4&&seed<=100;seed++){
-  const old=encounter(world,id,hero,seed,0);
-  if(!old)continue;
+  const entry=encounter(world,id,hero,seed);
+  if(!entry)continue;
   seeds.push(seed);
-  openings.push({id,hero,seed,before:options(old),after:options(encounter(world,id,hero,seed,1))});
+  openings.push({id,hero,seed,targets:options(entry)});
  }
  assert.equal(seeds.length,4);
- for(const path of [0,1]){
-  const entry=encounter(world,id,hero,seeds[0],1,path);
-  ordinaryShots.push({id,hero,path,...play(structuredClone(entry),false)});
-  fights.push({id,hero,path,...play(entry)});
+ for(const seed of seeds)for(const path of [0,1]){
+  const entry=encounter(world,id,hero,seed,path);
+  ordinaryShots.push({id,hero,seed,path,...play(structuredClone(entry),false)});
+  fights.push({id,hero,seed,path,...play(entry)});
  }
 }
-const summary={};
-for(const version of ["before","after"])summary[version]={
- reachable:openings.filter(o=>o[version]>0).length,
- multiple:openings.filter(o=>o[version]>1).length
+const summary={
+ reachable:openings.filter(o=>o.targets>0).length,
+ multiple:openings.filter(o=>o.targets>1).length
 };
 console.log(JSON.stringify({summary,openings,fights,ordinaryShots}));

@@ -6,11 +6,11 @@ export const moves={
  ember:["Match 5+ to blast the outer ring","Every third match plants a bomb"],
  lumi:["Every third match creates a prism","Crack a shell to strike another"],
  volt:["Match 5+ to strike high bubbles of that color","Bank to hit the far wall"],
- pip:["Bank to cut a high support","Triples cut the top of the column"],
- moss:["Every third match plants a magnet","Drop 4+ to cut high supports on the next match"],
- nyx:["Drop 4+ to sweep low bubbles on the next match","Match 5+ to blast upward"],
- tansy:["Triples leave a prism","Every third match plants lightning"],
- rook:["Bank to hit the reflected column","Triples sweep along the row"]
+ pip:["Bank to cut a high support","First match and triples cut the top of the column"],
+ moss:["Every third match plants a magnet","Cut high supports on your first match and after dropping 4+"],
+ nyx:["Sweep low bubbles on your first match and after dropping 4+","Match 5+ to blast upward"],
+ tansy:["First match and triples leave a prism","Every third match plants lightning"],
+ rook:["Bank to hit the reflected column","First match and triples sweep along the row"]
 };
 export const goals={
  ember:[["Match six or more",r=>r.matched>=6],["Detonate a board bomb",r=>r.reactions?.some(b=>b.kind==="bomb")]],
@@ -127,25 +127,30 @@ export function strike(s,r,pools,target,used,col){
  const banked=r.banks>0,double=r.banks>=2,third=s.streak%3===0;
  // A path changes the shape of a shot even before its ammo reward is due.
  // All follow-ups use the shared strike queue, so shells and wards still count once.
- if(s.styleRules===1&&pathFor(s)){
+ if(s.styleRules===1&&r.matched>=2&&pathFor(s)){
   const label=pathFor(s)[0],clean=keys=>keys.filter(k=>live(k)&&!b(k).goal&&b(k).type==="normal");
+  const precise=!m.opened||triple(r);
+  m.opened=true;
   switch(s.hero+"-"+s.progression.path){
    case "ember-0": if(r.matched>=5)hit(label,ring,2);break;
    case "ember-1": if(third)paint(label,clean(ring),"bomb",1);break;
    case "lumi-0": if(third)paint(label,clean(low),"prism",1);break;
-   case "lumi-1": if(r.cracked)hit(label,shell.length?shell.concat(high.filter(k=>b(k).c===col)):near,1);break;
+   case "lumi-1": if(r.cracked)hit(label,shell.concat(high.filter(k=>b(k).c===col),near),1);break;
    case "volt-0": if(r.matched>=5)hit(label,pools.chain,2);break;
    case "volt-1": if(banked)hit(label,sides.filter(k=>col<4?b(k).c>4:b(k).c<4),1);break;
    case "pip-0": if(banked)hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),1);break;
-   case "pip-1": if(triple(r))hit(label,high.filter(k=>b(k).c===col),1);break;
+   case "pip-1": if(precise)hit(label,high.filter(k=>b(k).c===col),1);break;
    case "moss-0": if(third)paint(label,clean(near),"magnet",1);break;
    case "moss-1": if(m.canopy){hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),2);m.canopy=false;}break;
    case "nyx-0": if(m.undertow){hit(label,low,3);m.undertow=false;}break;
    case "nyx-1": if(r.matched>=5)hit(label,ring.filter(k=>b(k).r<r.row),2);break;
-   case "tansy-0": if(triple(r))paint(label,clean(near),"prism",1);break;
+   case "tansy-0": if(precise)paint(label,clean(near.concat(ring)),"prism",1);break;
    case "tansy-1": if(third)paint(label,clean(low),"charge",1);break;
    case "rook-0": if(banked)hit(label,echo,2);break;
-   case "rook-1": if(triple(r))hit(label,low.filter(k=>b(k).r===r.row),2);break;
+   case "rook-1": if(precise){
+    const row=[r.row,r.row-1].find(i=>low.some(k=>live(k)&&b(k).r===i));
+    hit(label,low.filter(k=>b(k).r===row),2);
+   };break;
   }
  }
  if(m.echo){hit("Echo blast",ring,6);m.echo=false;}
@@ -203,7 +208,7 @@ export function resolve(s,r,ammo){
  }
  if(drop(r)&&awake(s,"thorn"))m.anchor=true;
  if(r.cracked&&awake(s,"slime"))m.shell=true;
- const match=r.matchSize?{...r,matched:r.matchSize}:r;
+ const match=r.matchSize!=null?{...r,matched:r.matchSize}:r;
  if(triple(match)&&awake(s,"mirror"))m.mirror=true;
  if(awake(s,"sorcerer")&&new Set(r.removed.map(b=>b.color)).size>=3)m.prism=true;
  if(r.special==="rainbow"&&r.matched&&holds(s,"prismchip"))m.echo=true;
