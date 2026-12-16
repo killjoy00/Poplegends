@@ -7,10 +7,15 @@ import {prepareSave} from '../public/vault.mjs';
 import assert from 'node:assert/strict';
 const mode=process.argv[2]||'ranks';
 const batch=Number(process.argv[3]||0);
+// node scripts/run-depth.mjs ranks 0 specialty (repeat batches 0 through 4).
+// Compare path 1 with the same hero, rank and batch from the generic run.
+const specialty=process.argv[4]==='specialty';
+if(specialty)assert.equal(mode,'ranks');
 const profile=P.normalize();
 for(let i=0;i<(mode==='ranks'?176:36);i++){
  const hero=mode==='ranks'?E.heroes[i%8].id:'ember',world=mode==='ranks'?(i%8+batch)%5:Math.min(i%5,profile.unlockedWorld);
  const path=Math.floor(i/8)%2,rank=mode==='ranks'?Math.floor(i/16):0;
+ if(specialty&&(!path||!['rook','pip','tansy'].includes(hero)))continue;
  const d=G.affinity(hero,path),seed=mode==='ranks'?7919*(i%8+1)+batch*1031:43973+i*7919;
  const p=mode==='ranks'?P.normalize():profile;
  const options=G.options(p,hero,world);
@@ -21,7 +26,20 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
  for(let n=0;!['won','lost'].includes(s.phase);n++){
   assert.ok(n<500);
   if(s.phase==='play'){
-   const a=chooseShot(E,s,mode==='novice'?'novice':'greedy',rand);
+   let a=chooseShot(E,s,mode==='novice'?'novice':'greedy',rand);
+   if(specialty){
+    const preferred={rook:'pierce',pip:'homing',tansy:'split'}[hero];
+    if(s.ammo[preferred]&&a?.match<6)E.arm(s,preferred);
+    if(!s.armed&&hero!=='tansy'&&a?.match<5){
+     outer:for(const swap of [false,true]){
+      const t=swap?{...s,current:s.next,next:s.current}:s;
+      for(let j=0;j<33;j++){
+       const x=E.OX+Math.tan((j-16)*.07375)*70,y=E.OY-70;
+       if(E.inspectVolley(t,E.volleyPaths(t,x,y)).match===3){a={x,y,swap,match:3};break outer}
+      }
+     }
+    }
+   }
    if(a?.swap)E.swap(s);
    if(!a?.match)for(const b of E.ammoTypes)if(s.ammo[b.id]&&E.arm(s,b.id))break;
    if(s.boss)bossShots++;
