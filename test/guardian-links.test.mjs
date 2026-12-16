@@ -1,0 +1,84 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as E from "../public/engine.mjs";
+import * as P from "../public/profile.mjs";
+import * as G from "../public/progression.mjs";
+import {guardianResponse} from "../public/guardian-objectives.mjs";
+
+const opts={routes:true,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
+ guardianPlanRules:1,guardianFormationRules:1,guardianAmmoRules:1,guardianPressureRules:1,
+ heroDraftRules:1,companion:"moth"};
+function fight(id,seed,version=1){
+ const w=E.guardians.findIndex(a=>a.some(g=>g.id===id));
+ const s=E.start(seed,"expedition","ember",0,w,{...opts,expeditionTactics:version,progression:G.options(P.normalize(),"ember",w)});
+ s.wave=4;s.phase="draft";s.offers=["focus"];
+ assert.ok(E.choose(s,"focus")&&E.prepareFight(s,"reserve"));
+ assert.equal(s.boss.id,id);
+ return s;
+}
+const fire=(s,angle)=>E.shoot(s,E.OX+Math.tan(angle*Math.PI/180)*100,E.OY-100);
+
+test("shield openings retain sizes, objective budgets and attack timing",()=>{
+ for(const [i,{id}] of E.guardians.flat().entries()){
+  const seed=i%2+1,s=fight(id,seed),old=fight(id,seed,0);
+  assert.deepEqual(Object.keys(s.board),Object.keys(old.board));
+  assert.deepEqual(s.goal,old.goal);
+  assert.equal(s.boss.countdown,old.boss.countdown);
+  assert.equal(s.rng,old.rng);
+  assert.equal(E.migrate(JSON.parse(JSON.stringify(old))).expeditionTactics,undefined);
+  assert.equal(E.migrate(JSON.parse(JSON.stringify(s))).expeditionTactics,1);
+ }
+ for(const mode of ["intro","daily","popocalypse"])
+  assert.equal(E.start(8,mode,"ember",0,0,opts).expeditionTactics,undefined);
+ assert.equal(E.start(8,"expedition","ember",0,0,{...opts,campaign:true}).expeditionTactics,undefined);
+});
+
+// Same board and ammo, only the matched guardian response differs.
+for(const [id,seed,swap,angle] of [
+ ["thorn",1,false,-68],["slime",2,true,-38],["dragon",2,false,-38],
+ ["forge",1,false,4],["golem",2,true,-68],["manta",1,false,40],
+ ["roc",2,false,-28],["mirror",1,false,-68],["sorcerer",2,false,-38]
+])test(id+" responds to a real aimed match",()=>{
+ const s=fight(id,seed);if(swap)assert.ok(E.swap(s));
+ const before=structuredClone(s);delete before.expeditionTactics;
+ const saved=E.migrate(JSON.parse(JSON.stringify(s)));
+ const result=fire(s,angle),baseline=fire(before,angle);
+ assert.deepEqual(fire(saved,angle),result);
+ assert.equal(result.matched,baseline.matched);
+ assert.ok(result.cracked>baseline.cracked||result.extra>baseline.extra);
+ assert.equal(new Set(result.removed.map(b=>E.key(b.r,b.c))).size,result.removed.length);
+ if(id==="thorn")assert.ok(result.dropped>baseline.dropped);
+});
+
+test("Snow needs a follow-up match on a thawed jewel before ice can spread the break",()=>{
+ const s=fight("snow",1),ice=Object.values(s.board).filter(b=>b.guardRole==="ice");
+ const b=ice[0],k=E.key(b.r,b.c),sources=new Map([[k,[{banks:0}]]]),struck=new Set([k]);
+ assert.deepEqual(guardianResponse(s,sources,struck,new Set()),[]);
+ b.type="normal";
+ const [hit]=guardianResponse(s,sources,struck,new Set([k]));
+ assert.equal(s.board[hit].type,"ice");
+ assert.equal(s.board[hit].guardBand,b.guardBand);
+ assert.deepEqual(guardianResponse(s,new Map(),struck,new Set([k])),[]);
+});
+
+test("Pip's pair activates bank effects and never a miss refund",()=>{
+ const a=E.start(8,"expedition","pip",0,0,{...opts,signatureUnlocked:true});
+ const b=structuredClone(a);a.build.coolhead=1;a.build.ricochetgold=1;
+ const shot=fire(a,-70);fire(b,-70);
+ assert.equal(shot.matched,2);assert.ok(shot.banks);
+ assert.equal(a.energy,b.energy);assert.equal(a.ammo.split,1);
+ assert.equal(a.gold,b.gold+3);
+});
+
+test("Rook and Tansy still launch the second bubble at the far left limit",()=>{
+ for(const id of ["rook","tansy"]){
+  const s=E.start(8,"expedition",id,0,0,opts);
+  if(id==="tansy")s.totalShots=2;
+  const old=structuredClone(s);delete old.expeditionTactics;
+  const before=fire(old,-68),after=fire(s,-68);
+  assert.equal(before.projectiles.length,1);
+  assert.equal(after.projectiles.length,2);
+  assert.deepEqual(before.projectiles[0].slot,after.projectiles[0].slot);
+  assert.notDeepEqual(after.projectiles[1].slot,after.projectiles[0].slot);
+ }
+});
