@@ -3,16 +3,16 @@
 const C={R:"rose",G:"gold",M:"mint",S:"sky",V:"violet"};
 export const introPowers=["fire","bank","wild"];
 export const introChapters=[
- {name:"Wake the lanterns",hint:"Slide left or right on Ember's launcher, then release. Match three."},
- {name:"The tangled glade",hint:"Find a route around the hanging colors. Bank shots can open new angles."},
- {name:"The suspended grove",hint:"Cut the supports above the hanging grove. Look for the open side."},
- {name:"The living canopy",hint:"New rows arrive. Keep matching to build Frenzy."},
- {name:"Thorn Warden",hint:"Clear the vines. Match when the Warden warns to interrupt its attack."}
+ {name:"Wake the lanterns",hint:"Slide left or right. Release to match three."},
+ {name:"The tangled glade",hint:"Bounce off a wall to reach around a group."},
+ {name:"The suspended grove",hint:"Pop the bubbles holding up the group."},
+ {name:"The living canopy",hint:"Keep matching to build Frenzy."},
+ {name:"Thorn Warden",hint:"Clear the vines."}
 ];
 export const introPowerCopy={
- fire:{name:"Ember Burst",detail:"Every match ignites two nearby bubbles.",hint:"Match beside other colors to ignite them."},
- bank:{name:"Ricochet Rune",detail:"Bank-shot matches strike one extra bubble and earn bonus points.",hint:"Use a wall bounce to strike a neighboring bubble."},
- wild:{name:"Prism Shot",detail:"Starts charged. Every third shot adapts to the color it touches.",hint:"When Prism is charged, aim at any matching pocket."}
+ fire:{name:"Ember Burst",detail:"Every match ignites two nearby bubbles."},
+ bank:{name:"Ricochet Rune",detail:"Bank-shot matches strike one extra bubble and earn bonus points."},
+ wild:{name:"Prism Shot",detail:"Starts charged. Every third shot adapts to the color it touches."}
 };
 // Dots are empty hexes. All formations are attached to the roof, never scenery.
 // Wave 3 uses the previously validated v2 hanging cluster.

@@ -17,7 +17,6 @@ async function resume(page,before){
  await page.locator("#home").waitFor({state:"visible"});
  assert.deepEqual(snap((await saved(page)).run),snap(before),"camp preserved saved intro");
  await page.getByRole("button",{name:"Continue",exact:true}).tap();
- await page.getByRole("button",{name:"Resume tutorial",exact:true}).tap();
  await page.locator("#canvas").waitFor({state:"visible"});
  assert.deepEqual(snap((await saved(page)).run),snap(before),"resume preserved board, ammo, RNG, rules and progression");
 }

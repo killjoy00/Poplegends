@@ -230,3 +230,15 @@ jobs:
           name: ${{ matrix.variant == 'qa' && 'pop-legends-ios-intro-v3-qa-simulator' || 'pop-legends-ios-simulator' }}
           path: pop-legends-ios-simulator.zip
           if-no-files-found: error
+
+  shot-parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node scripts/shot-parity.mjs

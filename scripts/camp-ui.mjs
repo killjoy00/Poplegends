@@ -30,6 +30,7 @@ try{
    p.on("dialog",d=>d.accept());assert.deepEqual((await saved(p)).run,baseline);
   }
   await p.getByRole("button",{name:"More modes & help",exact:true}).click();
+  assert.equal(await p.locator("#choices button").filter({hasText:/Daily Challenge|Popocalypse/}).count(),0);
   assert.ok(await p.getByRole("button",{name:/Daily Event/}).isVisible());
   assert.ok(await p.getByRole("button",{name:"How to play",exact:true}).isVisible());
   await p.getByRole("button",{name:"Close",exact:true}).click();

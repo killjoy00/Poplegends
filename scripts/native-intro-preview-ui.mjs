@@ -32,7 +32,6 @@ try{
  await build();await oldPage.reload();await oldPage.locator("#home").waitFor({state:"visible"});
  assert.equal((await saved(oldPage)).run.introRules,2);
  await oldPage.getByRole("button",{name:"Continue",exact:true}).tap();
- await oldPage.getByRole("button",{name:"Resume tutorial",exact:true}).tap();
  await oldPage.locator("#canvas").waitFor({state:"visible"});
  const resumed=(await saved(oldPage)).run;
  assert.deepEqual(resumed.board,original.board);assert.equal(resumed.rng,original.rng);assert.equal(resumed.introRules,2);
