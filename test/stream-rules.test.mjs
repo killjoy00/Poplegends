@@ -35,3 +35,37 @@ test("Frost Ward covers misses while Lullaby delays scheduled arrivals",()=>{
  b.feedRemaining=0;
  assert.equal(E.limit(b),E.limit(a));
 });
+test("stage previews follow the active feed rules and upgrades",()=>{
+ for(const s of [start(),start(2),start(0,0)]){
+  s.build.lullaby=1;
+  const preview=E.arcadePlan(s,2);
+  s.phase="draft";s.offers=["fire"];assert.ok(E.choose(s,"fire"));
+  assert.equal(s.feedAt,preview.interval);
+ }
+});
+test("Bounty pays once before preparation, including a saved double guardian",()=>{
+ function finish(s){
+  assert.ok(E.prepareFight(s,"reserve"));
+  s.boss.stage=2;s.mechanisms=[];
+  s.board=Object.fromEntries([3,4].map(c=>[E.key(0,c),{r:0,c,color:"rose",type:"normal"}]));
+  s.current="rose";E.shoot(s,E.OX,E.OY-100);
+ }
+ for(const rules of [0,1]){
+  const a=start(9,rules),b=start(9,rules);
+  for(const s of [a,b]){
+   s.wave=4;s.phase="draft";s.offers=["bounty","focus"];
+   assert.ok(E.choose(s,s===a?"bounty":"focus"));
+  }
+  function check(x,y,n){
+   assert.equal(x.gold-y.gold,n*10);
+   assert.equal((x.ammo.bomb||0)-(y.ammo.bomb||0),n);
+  }
+  check(a,b,rules);
+  const [x,y]=[a,b].map(run=>prepareSave({run,profile:P.normalize()}).run);
+  check(x,y,rules);
+  finish(x);finish(y);
+  assert.equal(x.phase,"prepare");check(x,y,rules);
+  finish(x);finish(y);
+  assert.equal(x.phase,"won");check(x,y,1);
+ }
+});

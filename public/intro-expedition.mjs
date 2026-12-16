@@ -6,7 +6,7 @@ export const introChapters=[
  {name:"Wake the lanterns",hint:"Slide left or right. Release to match three."},
  {name:"The tangled glade",hint:"Bounce off a wall to reach around a group."},
  {name:"The suspended grove",hint:"Pop the bubbles holding up the group."},
- {name:"The living canopy",hint:"Match in a row to build Frenzy."},
+ {name:"The living canopy",hint:"Keep matching to build Frenzy."},
  {name:"Thorn Warden",hint:"Clear the vines."}
 ];
 export const introPowerCopy={

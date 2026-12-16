@@ -396,7 +396,7 @@ function merchantStock(){
   if(!v)continue;
   const title=(item.tier?item.tier+" · ":p?.deep&&item.kind==="ability"&&!v.legendary?Techniques.rarity(v)+" · ":"")+(item.kind==="sell"?"Sell ":v.legendary?"Legendary · ":"")+v.name;
   const price=item.sold?"Sold":(item.cost<0?"+"+(-item.cost):item.cost)+" gold";
-  const detail=item.kind==="ability"?[v.desc,E.buildHint(s,v.id)].filter(Boolean).join(" "):item.kind==="sell"?"Lose this relic for the rest of the run.":item.kind==="relic"?relicText(v,!item.tier):v.desc;
+  const detail=item.kind==="ability"?[upgradeText(v),E.buildHint(s,v.id)].filter(Boolean).join(" "):item.kind==="sell"?"Lose this relic for the rest of the run.":item.kind==="relic"?relicText(v,!item.tier):v.desc;
   stock.append(button(title+" · "+price,detail,()=>buy(i),"choice",item.sold||item.cost>s.gold||item.kind==="ammo"&&s.ammo[item.id]>=9));
  }
  if(s.route!=="workshop"&&p.deep){
@@ -629,29 +629,39 @@ function showRibbon(label,title,symbol){
 }
 function selectAction(){save();close();gateFX=[];pendingTarget=null;particles=[];landing=null;promptText="";sync();render();showPhase();}
 const coreUpgradeContext={
- fire:["Blast 2 extra neighboring bubbles per rank.","Useful for opening crowded pockets."],
- storm:["Strike 1 additional matching-color bubble per rank.","Useful when matching through several layers."],
- bank:["Strike 1 extra adjacent bubble and earn 25 points per rank on bank matches.","Useful when reaching around hanging groups."],
- combo:["Every third consecutive match strikes an extra low bubble per rank.","Useful if you are keeping a streak going."],
- void:["A match of five or more strikes up to 2 nearby bubbles per rank.","Useful for clearing wider groups."],
- familiar:["Every third consecutive match strikes up to 2 low bubbles per rank.","Useful for cleaning up a crowded bottom edge."],
- cinder:["Bank-shot matches strike 1 low bubble per rank.","Useful when shooting around obstacles."],
- chainlink:["Every third consecutive match strikes 2 same-color bubbles per rank.","Useful for building consistent matching streaks."],
- gravity:["Large matches strike 2 low bubbles per rank.","Useful when the board is getting crowded."],
- frost:["Adds one miss to the normal row allowance per rank.","Useful for taking more setup shots; timed feeds still arrive."],
- anchor:["Dropping four bubbles lifts the board 8 units per rank, where offset allows.","Useful when guardian attacks push the board down."],
- shell:["Strikes bypass armor, ice, chains and seals.","Useful against protective shells and guardian wards."],
- glacierstep:["Every third consecutive match removes one miss per rank.","Useful for managing pressure between matches."],
- windward:["Bank matches lift the board 5 units per rank, where offset allows.","Useful when a guardian advances the board."],
- coolhead:["Misses lift the board 3 units per rank, where offset allows.","Useful against board-advancing attacks."],
- lullaby:["Adds one miss to the normal row allowance per rank.","Useful for planning difficult bank shots."],
- treasure:["Dropped bubbles earn 5 extra points per rank.","Useful if you like cutting off hanging groups."],
- focus:["Matches earn 3 extra points per matched bubble per rank.","Useful for steady scoring throughout the adventure."],
- precision:["Exact three-bubble matches earn 18 points and 1 gold per rank.","Useful when making small, accurate matches."],
- rebound:["Bank-shot matches strike 2 matching bubbles per rank.","Useful when playing the walls."],
- goldleaf:["Dropping four or more bubbles earns 3 extra gold per rank.","Useful if you plan to spend gold on optional detours."],
- jackpot:["Six-bubble matches earn 45 extra points per rank.","Useful when aiming for large matches."]
+ fire:"Matches hit two neighboring bubbles per rank.",
+ storm:"Matches hit one more bubble of that color per rank.",
+ bank:"Bank matches hit a neighbor and earn 25 points per rank.",
+ combo:"Every third straight match hits a low bubble per rank.",
+ void:"Match 5+ to hit two nearby bubbles per rank.",
+ familiar:"Every third straight match hits two low bubbles per rank.",
+ cinder:"Bank matches hit one low bubble per rank.",
+ chainlink:"Every third straight match hits two more of that color per rank.",
+ gravity:"Match 5+ to hit two low bubbles per rank.",
+ frost:"One extra miss per rank.",
+ shell:"Strikes bypass armor, ice, chains and seals.",
+ glacierstep:"Every third straight match removes one miss per rank.",
+ lullaby:"One extra miss per rank.",
+ treasure:"Each dropped bubble earns 5 extra points per rank.",
+ focus:"Each matched bubble earns 3 extra points per rank.",
+ precision:"Match exactly three for 18 points and 1 gold per rank.",
+ rebound:"Bank matches hit two more of that color per rank.",
+ goldleaf:"Drop 4+ to earn 3 gold and create two coins per rank.",
+ jackpot:"Match 6+ for 45 extra points per rank."
 };
+function upgradeText(a){
+ if(s.streamRules===1){
+  if(a.id==="bounty")return "Start the guardian fight with 10 extra gold and a bomb per rank.";
+  if(a.id==="lullaby")return "One extra shot between row pairs per rank. After the last pair, one extra miss per rank.";
+  if(a.id==="combo")return "Every third straight match hits one low bubble per rank, starting in that lane.";
+ }
+ if(E.flowExpedition(s)){
+  if(a.id==="anchor")return "Drop 4+ to slow incoming rows or lift the board in a guardian fight.";
+  if(a.id==="windward")return "Bank matches slow incoming rows or lift the board in a guardian fight.";
+  if(a.id==="coolhead")return s.signatureUnlocked?"Misses slow incoming rows and charge your signature.":"Misses slow incoming rows.";
+ }
+ return coreUpgradeContext[a.id]||a.desc;
+}
 function summaryMetrics(values){
  const box=element("div",undefined,"expedition-metrics");
  for(const [label,value] of values){const item=element("div");item.append(element("strong",String(value)),element("small",label));box.append(item);}return box;
@@ -683,7 +693,10 @@ function showCoreDraft(){
  // A choice is only a preview until the player explicitly confirms it.
  let selected=null;const cards=[];let banishButton=null,keepButton=null;const updateTools=()=>{if(banishButton)banishButton.disabled=!selected||!E.canBanishUpgrade(s,selected);if(keepButton)keepButton.disabled=!selected||!E.canKeepUpgrade(s,selected);};
  const confirm=button("Select an upgrade to continue",null,()=>{if(selected&&s.phase==="draft"&&(s.offers.includes(selected)?E.choose(s,selected):E.chooseCheckpointRelic(s,selected))){A.cue("draft");selectAction();revealUpgrade(selected);}},"primary expedition-confirm",true);
- for(const [i,id] of s.offers.entries()){const a=E.abilities.find(x=>x.id===id),old=s.build[id]||0,detail=E.flowExpedition(s)&&["anchor","windward","coolhead"].includes(id)?[coreUpgradeContext[id][0].replace(/lifts the board|lift the board/,"earn pressure relief").replace(/, where offset allows/,""),"Lift effects accumulate into up to two extra shots before each feed; they lift the ceiling in guardian fights."]:coreUpgradeContext[id]||[a.desc,""];const b=decorated(button(a.name+" · "+(old?"Rank "+old+" → "+(old+1):"New power"),detail[0],()=>{selected=id;for(const card of cards)card.setAttribute("aria-pressed",String(card.dataset.upgrade===id));confirm.disabled=false;confirm.querySelector("strong").textContent="Confirm "+a.name;updateTools();},"choice expedition-upgrade"),V.iconFor(a));b.dataset.upgrade=id;b.setAttribute("aria-pressed","false");b.append(element("small",s.progression?.deep?Techniques.rarity(a).toUpperCase():a.legendary?"LEGENDARY":s.progression?"UPGRADE":(["OFFENSE","CONTROL","TACTICS / SCORE"][i]||"UPGRADE"),"upgrade-role"),element("small",s.progression?(s.progression.mastery&&rankTip(id))||E.buildHint(s,id)||detail[1]:detail[1],"upgrade-context"));if(s.forgeDraft?.reserved?.from===s.wave&&s.forgeDraft.reserved.id===id){b.disabled=true;b.append(element("small","Kept for next checkpoint","upgrade-context"));}cards.push(b);$("choices").append(b);}
+ for(const [i,id] of s.offers.entries()){const a=E.abilities.find(x=>x.id===id),old=s.build[id]||0,detail=upgradeText(a);const b=decorated(button(a.name+" · "+(old?"Rank "+old+" → "+(old+1):"New power"),detail,()=>{selected=id;for(const card of cards)card.setAttribute("aria-pressed",String(card.dataset.upgrade===id));confirm.disabled=false;confirm.querySelector("strong").textContent="Confirm "+a.name;updateTools();},"choice expedition-upgrade"),V.iconFor(a));b.dataset.upgrade=id;b.setAttribute("aria-pressed","false");b.append(element("small",s.progression?.deep?Techniques.rarity(a).toUpperCase():a.legendary?"LEGENDARY":s.progression?"UPGRADE":(["OFFENSE","CONTROL","TACTICS / SCORE"][i]||"UPGRADE"),"upgrade-role"));
+  const link=s.progression&&((s.progression.mastery&&rankTip(id))||E.buildHint(s,id));
+  if(link)b.append(element("small",link,"upgrade-context"));
+  if(s.forgeDraft?.reserved?.from===s.wave&&s.forgeDraft.reserved.id===id){b.disabled=true;b.append(element("small","Kept for next checkpoint","upgrade-context"));}cards.push(b);$("choices").append(b);}
  for(const id of s.checkpointRelics||[]){const r=E.relics.find(x=>x.id===id);if(!r)continue;const b=decorated(button(r.name+" · Relic",relicText(r),()=>{selected=id;for(const card of cards)card.setAttribute("aria-pressed",String(card.dataset.upgrade===id));confirm.disabled=false;confirm.querySelector("strong").textContent="Confirm "+r.name;updateTools();},"choice expedition-upgrade"),V.iconFor(r));b.dataset.upgrade=id;b.setAttribute("aria-pressed","false");b.append(element("small",r.guardian?"GUARDIAN BLUEPRINT":"RELIC ALTAR","upgrade-role"));cards.push(b);$("choices").append(b);}
  $("modalActions").append(confirm);
  const tool=s.forgeDraft;if(tool){const kept=tool.reserved;if(kept&&[kept.from,kept.until].includes(s.wave))$("choices").append(element("p",(kept.from===s.wave?"Kept for next checkpoint: ":"Blueprint returned: ")+(E.abilities.find(a=>a.id===kept.id)?.name||kept.id),"note"));if(tool.notice?.wave===s.wave)$("choices").append(element("p",tool.notice.text,"note"));if(tool.banishLeft){banishButton=button("Banish selected (1 left)",null,()=>{if(selected&&E.banishUpgrade(s,selected)){save();showPhase();}},"secondary",true);$("modalActions").append(banishButton);}if(tool.keepLeft&&s.wave<4){keepButton=button("Keep selected for next checkpoint",null,()=>{if(selected&&E.keepUpgrade(s,selected)){save();showPhase();}},"secondary",true);$("modalActions").append(keepButton);}}
@@ -795,7 +808,7 @@ function showCloud(){modal("SAVE TRANSFER","Keep your progress","Export an encry
  }));
 }catch{$("choices").append(element("p","Recovery storage unavailable."));}
 const endpoint=element("input"),code=element("input");endpoint.type="url";endpoint.placeholder="HTTPS sync server URL";endpoint.value=store.get("pop-cloud-url","");code.type="text";code.placeholder="Recovery code";code.value=store.get("pop-cloud-code","");code.autocomplete="off";const msg=element("p","","note");$("choices").append(endpoint,code,msg,button("Generate recovery code",null,()=>{code.value=C.newCode();},"secondary"));const report=fn=>async()=>{try{const result=await fn();msg.textContent=result||"Done.";}catch(e){msg.textContent=e.message||"Transfer failed."}};function settings(){store.set("pop-cloud-url",endpoint.value.trim());store.set("pop-cloud-code",code.value.trim());}action("Export encrypted backup",report(async()=>{const envelope=await C.encryptSave({profile,run:s,savedAt:Date.now()},code.value);const b=new Blob([JSON.stringify(envelope)],{type:"application/json"}),link=document.createElement("a");link.href=URL.createObjectURL(b);link.download="pop-legends-backup.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);settings();return "Encrypted backup exported. Keep the recovery code separately.";}));const input=element("input");input.type="file";input.accept=".json,application/json";$("choices").append(input);action("Restore backup file",report(async()=>{const file=input.files[0];if(!file||file.size>2000000)throw Error("Choose a valid backup under 2 MB.");const value=await C.decryptSave(JSON.parse(await file.text()),code.value);const canceled=restoreProgress(value);if(!canceled)settings();return canceled;}));action("Upload encrypted cloud save",report(async()=>{settings();const result=await C.upload(endpoint.value,code.value,{profile,run:s,savedAt:Date.now()});return "Cloud revision "+result.revision+" saved.";}));action("Restore cloud save",report(async()=>{const value=await C.download(endpoint.value,code.value);const canceled=restoreProgress(value);if(!canceled)settings();return canceled;}));action("Back",showSettings);}
-function showBuild(){if(busy)return;modal("POWERS","Powers & relics",E.launchers.find(x=>x.id===s.launcher)?.name||"Sprig Launcher");$("choices").append(button("Return to game",null,()=>{close();showPhase();},"primary pause-return"));for(const a of E.archetypes){const n=E.archetypeRank(s,a.id);if(n){const e=element("div",undefined,"entry");e.append(element("b",a.name+" · "+(n>=3?"Active":n+"/3")),element("small",a.desc));$("choices").append(e);}}for(const [id,n] of Object.entries(s.build)){const a=E.abilities.find(x=>x.id===id);if(a&&n)$("choices").append(element("p",a.name+" "+n+" — "+a.desc));}if(s.cataclysm){$("choices").append(element("h3","Reality mutations"));for(const id of s.cataclysm.mutations){const m=E.mutations.find(a=>a.id===id);$("choices").append(element("p",m.name+" — "+m.desc));}$("choices").append(element("p",s.cataclysm.eruptions+" eruptions · Largest volley "+s.cataclysm.largestVolley+" · Largest cascade "+s.cataclysm.chainRecord));}if(s.routes)action("Expedition map",showJourney);if(s.progression)action("Build guide",()=>buildGuide(showBuild));const gate=(s.mechanisms||[]).find(m=>!m.used);if(gate)$("choices").append(element("p",E.mechanisms.find(m=>m.id===gate.id).desc,"note"));if(s.cataclysm)$("choices").append(element("p",E.currentCalamity(s).desc,"note"));const evolutions=E.abilities.filter(a=>a.requires&&!s.build[a.id]&&Object.keys(a.requires).some(id=>s.build[id])).slice(0,8);if(evolutions.length){$("choices").append(element("h3","Next evolutions"));for(const a of evolutions){const e=element("div",undefined,"entry evolution-path");e.append(icon(V.iconFor(a)),element("b",a.name),element("small",Object.entries(a.requires).map(([id,n])=>E.abilities.find(v=>v.id===id).name+" "+Math.min(n,s.build[id]||0)+"/"+n).join(" · ")));$("choices").append(e);}}if(E.availablePowers(s).length)action("Equip active spells",showSpellbook);for(const id of s.relics){const a=E.relics.find(x=>x.id===id);if(a)$("choices").append(element("p","◈ "+a.name+" — "+relicText(a)));}}
+function showBuild(){if(busy)return;modal("POWERS","Powers & relics",E.launchers.find(x=>x.id===s.launcher)?.name||"Sprig Launcher");$("choices").append(button("Return to game",null,()=>{close();showPhase();},"primary pause-return"));for(const a of E.archetypes){const n=E.archetypeRank(s,a.id);if(n){const e=element("div",undefined,"entry");e.append(element("b",a.name+" · "+(n>=3?"Active":n+"/3")),element("small",a.desc));$("choices").append(e);}}for(const [id,n] of Object.entries(s.build)){const a=E.abilities.find(x=>x.id===id);if(a&&n)$("choices").append(element("p",a.name+" "+n+" — "+(E.coreExpedition(s)?upgradeText(a):a.desc)));}if(s.cataclysm){$("choices").append(element("h3","Reality mutations"));for(const id of s.cataclysm.mutations){const m=E.mutations.find(a=>a.id===id);$("choices").append(element("p",m.name+" — "+m.desc));}$("choices").append(element("p",s.cataclysm.eruptions+" eruptions · Largest volley "+s.cataclysm.largestVolley+" · Largest cascade "+s.cataclysm.chainRecord));}if(s.routes)action("Expedition map",showJourney);if(s.progression)action("Build guide",()=>buildGuide(showBuild));const gate=(s.mechanisms||[]).find(m=>!m.used);if(gate)$("choices").append(element("p",E.mechanisms.find(m=>m.id===gate.id).desc,"note"));if(s.cataclysm)$("choices").append(element("p",E.currentCalamity(s).desc,"note"));const evolutions=E.abilities.filter(a=>a.requires&&!s.build[a.id]&&Object.keys(a.requires).some(id=>s.build[id])).slice(0,8);if(evolutions.length){$("choices").append(element("h3","Next evolutions"));for(const a of evolutions){const e=element("div",undefined,"entry evolution-path");e.append(icon(V.iconFor(a)),element("b",a.name),element("small",Object.entries(a.requires).map(([id,n])=>E.abilities.find(v=>v.id===id).name+" "+Math.min(n,s.build[id]||0)+"/"+n).join(" · ")));$("choices").append(e);}}if(E.availablePowers(s).length)action("Equip active spells",showSpellbook);for(const id of s.relics){const a=E.relics.find(x=>x.id===id);if(a)$("choices").append(element("p","◈ "+a.name+" — "+relicText(a)));}}
 function merchantPicture(world){const img=element("img",undefined,"merchant-picture");img.src=Adventure.merchantArt(world);img.alt=Adventure.merchantNames[world]||"";return img;}
 function makeJourneyMap(history,wave,end){const map=element("div",undefined,"journey-map");for(const n of Adventure.journeyMap(history,wave,end)){const node=element("div",undefined,"journey-node "+n.state);const name=n.id==="guardian"?"Guardian":n.id==="crossroads"?"Stage":E.routes.find(r=>r.id===n.id)?.name||"Trail";node.append(element("span",Adventure.routeSymbols[n.id]||"✦","journey-gem"),element("small",n.wave+" · "+name));node.title=n.choice||name;map.append(node);}return map;}
 function showJourney(){if(busy||!s?.routes)return;modal("EXPEDITION MAP",E.worldOf(s).name,"Your route through the world. Detours are optional.","world-"+E.worldOf(s).id);if(E.canOpenRoute(s))action("Choose optional detour",()=>{if(E.openRoute(s)){save();showPhase();}},"primary");$("choices").append(makeJourneyMap(s.routeHistory,s.wave,5));if(E.legendExpedition(s)){for(let i=1;i<=5;i++){const chapter=E.journeyChapter(s,i);$("choices").append(element("p",(i===s.wave?"▶ ":"")+i+". "+chapter.name+" · "+chapter.description,"note"));}}for(const r of s.routeHistory||[])if(r.choice)$("choices").append(element("p","Encounter "+r.wave+": "+r.choice,"note"));action("Return to board",()=>{close();showPhase();});}

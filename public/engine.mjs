@@ -101,7 +101,7 @@ const E=(function engine(){
  function cells(s){return Object.values(s.board);}
  function rank(s,k){return s.build[k]||0;}
  function perk(s,k){return s.perks?.[k]||0;}
- function modifiers(s){const out=[];for(const a of abilities){const r=rank(s,a.id);if(r)for(const e of a.effects||[])out.push({...e,n:e.op==="adapt"?e.n:e.n*r});}for(const id of s.relics||[]){const a=relics.find(a=>a.id===id);if(a)out.push(...a.effects);}const l=launchers.find(a=>a.id===s.launcher);if(l)out.push(...l.effects);return out;}
+ function modifiers(s){const out=[];for(const a of abilities){if(a.id==="bounty"&&s.streamRules===1)continue;const r=rank(s,a.id);if(r)for(const e of a.effects||[])out.push({...e,n:e.op==="adapt"?e.n:e.n*r});}for(const id of s.relics||[]){const a=relics.find(a=>a.id===id);if(a)out.push(...a.effects);}const l=launchers.find(a=>a.id===s.launcher);if(l)out.push(...l.effects);return out;}
  function totalMod(s,op){return modifiers(s).filter(e=>e.op===op).reduce((n,e)=>n+e.n,0);}
  function active(e,c){if(c.event==="bomb"||c.event==="charged")return e.when===c.event;if(c.event==="clear"||c.event==="bossClear")return e.when==="clear"||e.when===c.event;if(["bomb","charged","clear","bossClear"].includes(e.when))return false;const match=c.size>=3||c.bankedPair===true;switch(e.when){case"match":return match;case"large":return c.size>=5;case"huge":return c.size>=6;case"exact":return c.size===3;case"bank":return match&&c.banks>0;case"multibank":return match&&c.banks>1;case"boss":return match&&c.boss;case"third":return match&&c.streak%3===0;case"second":return match&&c.streak%2===0;case"streak":return match&&c.streak>=3;case"opening":return match&&c.shot<=3;case"edge":return match&&(c.c<=1||c.c>=7);case"high":return match&&c.r<=1;case"gold":case"rose":return match&&c.color===e.when;case"miss":return !match;case"drop":return c.dropped>=4;case"bomb":return c.event==="bomb";case"charged":return c.event==="charged";case"clear":return c.event==="clear"||c.event==="bossClear";case"bossClear":return c.event==="bossClear";default:return false;}}
  function applyValue(s,e,c){const n=e.n;switch(e.op){case"ammo":addAmmo(s,e.target||"rainbow",n);break;case"chargeEnergy":if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),s.energy+n);break;case"transmute":{const a=cells(s).filter(b=>b.type==="normal").sort((a,b)=>b.r-a.r||a.c-b.c);for(const b of a.slice(0,n))b.type=e.target||"bomb";break;}case"lift":flowLift(s,n);break;case"gold":s.gold+=n;break;case"score":c.points+=n;break;case"hoard":c.points+=Math.min(2000,s.gold*n);break;case"delay":if(s.boss)s.boss.countdown=Math.min(12,s.boss.countdown+n);break;case"relief":s.shots=Math.max(0,s.shots-n);break;}}
@@ -212,10 +212,10 @@ const E=(function engine(){
  function legendPattern(s,wave){const stage=Math.max(1,Math.min(4,wave)),world=s.world||0,variant=((s.formationSeed>>>0)+Math.floor((stage-1)/2)+world)&1;return legendPatterns[world*8+(stage-1)*2+variant];}
  function journeyChapter(s,wave=s.wave){const [name,description]=journeyChapters[Math.min(4,Math.max(0,wave-1))];const [mechanic,lesson]=worldLessons[s.world||0];return {name,description,mechanic,lesson};}
  function cascadeReward(dropped){const n=Math.max(0,Number(dropped)||0);return {tier:n>=25?4:n>=15?3:n>=9?2:n>=5?1:0,misses:n>=15?3:n>=9?2:n>=5?1:0,lift:n>=25?24:n>=15?18:n>=9?12:n>=5?8:0,title:n>=25?"LEGENDARY COLLAPSE":n>=15?"MEGA CASCADE":n>=9?"HUGE DROP":n>=5?"CASCADE":""};}
- function arcadePlan(s,wave=s.wave){if(flowExpedition(s)&&wave<5){const p=flowPlan(s.world,wave);return {name:p.name,support:false,identity:"Mixed pockets · finite incoming stream",feed:"Paired rows",hazard:arcadeWorlds[s.world].hazard,supply:p.batches,interval:p.interval-Number(s.progression?.rank>=2),push:0};}const w=arcadeWorlds[s.world]||arcadeWorlds[0],i=Math.max(0,Math.min(3,wave-1));return {name:legendExpedition(s)?legendPattern(s,wave).name:arcadePatterns[w.patterns[i]].name,support:legendExpedition(s)&&!!legendPattern(s,wave).support,identity:legendExpedition(s)?worldLessons[s.world||0][1]:w.identity,feed:w.feed,hazard:w.hazard,supply:[5,6,6,7][i],interval:arcadeExpedition(s)?[8,7,6,5][i]:i<2?7:6,push:arcadeExpedition(s)?[22,27,32,36][i]+s.world*2:30+s.world*3};}
- function feedInterval(s){
+ function arcadePlan(s,wave=s.wave){if(flowExpedition(s)&&wave<5){const p=flowPlan(s.world,wave);return {name:p.name,support:false,identity:"Mixed pockets · finite incoming stream",feed:"Paired rows",hazard:arcadeWorlds[s.world].hazard,supply:p.batches,interval:feedInterval(s,wave),push:0};}const w=arcadeWorlds[s.world]||arcadeWorlds[0],i=Math.max(0,Math.min(3,wave-1));return {name:legendExpedition(s)?legendPattern(s,wave).name:arcadePatterns[w.patterns[i]].name,support:legendExpedition(s)&&!!legendPattern(s,wave).support,identity:legendExpedition(s)?worldLessons[s.world||0][1]:w.identity,feed:w.feed,hazard:w.hazard,supply:[5,6,6,7][i],interval:arcadeExpedition(s)?[8,7,6,5][i]:i<2?7:6,push:arcadeExpedition(s)?[22,27,32,36][i]+s.world*2:30+s.world*3};}
+ function feedInterval(s,wave=s.wave){
   if(!flowExpedition(s))return arcadePlan(s).interval;
-  const base=flowPlan(s.world,s.wave).interval-Number(s.progression?.rank>=2);
+  const base=flowPlan(s.world,wave).interval-Number(s.progression?.rank>=2);
   if(s.streamRules!==1)return base;
   // Standard stages allow one more shot per scheduled pair. Early clears still feed immediately.
   return base+Number(!s.progression?.rank)+rank(s,"lullaby");
@@ -809,7 +809,15 @@ const E=(function engine(){
   p.prep=null;p.progress=0;if(p.mastery)M.gate(s);s.phase="prepare";return true;
  }
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
- function advance(s){s.wave++;s.section=1;if(coreExpedition(s)&&!s.campaign&&s.wave===5&&s.reserveChamber==="ready"){addAmmo(s,"pierce");addAmmo(s,"rainbow");s.reserveChamber="delivered";}fill(s);refreshPowers(s);recordRoute(s,s.boss?"guardian":"trail");if(s.routes&&!s.boss&&s.wave>1){s.routeOffers=["trail"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);s.routeOffers.push("mystery");
+ function advance(s){
+  s.wave++;s.section=1;
+  // Pay once on entry, before preparation. The second guardian and resumed
+  // fights do not advance the wave, so neither can pay the bounty again.
+  if(s.streamRules===1&&s.wave===5&&rank(s,"bounty")){
+   for(const effect of abilities.find(a=>a.id==="bounty").effects)
+    applyValue(s,{...effect,n:effect.n*rank(s,"bounty")},{});
+  }
+  if(coreExpedition(s)&&!s.campaign&&s.wave===5&&s.reserveChamber==="ready"){addAmmo(s,"pierce");addAmmo(s,"rainbow");s.reserveChamber="delivered";}fill(s);refreshPowers(s);recordRoute(s,s.boss?"guardian":"trail");if(s.routes&&!s.boss&&s.wave>1){s.routeOffers=["trail"];const pool=["elite","cache","shop"];while(s.routeOffers.length<3)s.routeOffers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);s.routeOffers.push("mystery");
    if(s.progression){
     const hard=s.progression.rank>=5;
     s.routeOffers=[hard?"elite":"trail","shop",s.wave===2?"cache":s.wave===3?"mystery":hard?"cache":"elite"];
