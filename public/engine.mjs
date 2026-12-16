@@ -128,6 +128,20 @@ const E=(function engine(){
   if(s.wave<=5&&!([2,3].includes(s.introRules)&&s.wave===3)){const colors=["rose","gold","mint","sky","violet"];for(let lane=0;lane<3;lane++){const c=[0,3,6][lane],r=s.wave===3&&lane<2?4:2,base=s.board[key(r-1,c)]?.color||s.board[key(0,c)]?.color||"rose",v=colors[(colors.indexOf(base)+2+lane)%colors.length];row(r,[c,c+1],v);row(r+1,[c],v);const v2=colors[(colors.indexOf(v)+1)%colors.length];if(s.wave!==3||lane===2){row(r+2,[c,c+1],v2);row(r+3,[c],v2);}}}
   if([2,3].includes(s.introRules)&&s.wave===3){s.board={};row(0,[0,1],"rose");row(1,[0,1],"rose");row(2,[0,1],"gold");row(3,[0,1,2],"gold");row(4,[0,1,2,3],"mint");row(5,[0,1,2,3],"sky");row(6,[0,1,2,3,4],"violet");row(7,[0,1,2,3],"mint");}
   if(s.introRules===3){const board=authoredIntroBoard(s.wave);if(board){s.board={};for(const b of board)s.board[key(b.r,b.c)]=b;}
+   if(s.styleRules===1&&s.wave===1){
+    // Two hanging fruit clusters share a broad gold stem. The outer rose
+    // groups remain independent, giving the queued shot a clear purpose.
+    s.board={};
+    row(0,[0,1,7,8],"rose");row(1,[0,7],"rose");
+    row(0,[4],"gold");row(1,[3,4],"gold");row(2,[3,4,5],"gold");
+    row(3,[3,4],"gold");row(4,[4],"gold");
+    for(const side of [0,1]){
+     const color=side?"sky":"mint";
+     row(3,side?[5,6]:[1,2],color);
+     row(4,side?[6,7]:[1,2],color);
+     row(5,side?[6,7]:[0,1],color);
+    }
+   }
    s.momentum??=0;s.introRestored??=0;s.introFeedRemaining=s.wave===4?2:0;s.introFeedAt=4;
   }
   s.offset=0;s.shots=0;s.streak=0;s.encounterShots=0;s.last=null;s.phase="play";s.offers=[];s.boss=null;s.route=null;s.routeOffers=[];s.dryShots=0;s.armed=null;
@@ -137,7 +151,12 @@ const E=(function engine(){
   if(s.wave===5){s.armed="bomb";s.boss={id:"thorn",name:"Thorn Warden",kind:"vine",attack:"Grows two exposed vine bubbles",countdown:s.introRules===3?3:12,attacks:0,initial:cells(s).length,phase:1};}
  }
  function continueIntro(s){if(s.mode!=="intro"||s.phase!=="intro-next"||s.wave>=5)return false;advance(s);return true;}
- function guide(s){if(s.mode!=="intro"||s.phase!=="play")return null;const options=[];for(let y=75;y<=498;y+=35)for(let x=4;x<=356;x+=11){const t=trace(s,x,y);if(!t.slot)continue;const read=inspectShot(s,t);if(read.match>=3||s.armed&&read.kind==="special"){let drop=0;if(([2,3].includes(s.introRules)&&s.wave===3||s.introRules===3&&s.wave===1)&&read.match>=3){const gone=new Set(read.cluster.map(b=>key(b.r,b.c))),reach=component(s,cells(s).filter(b=>b.r===0&&!gone.has(key(b.r,b.c))).map(b=>key(b.r,b.c)),b=>!gone.has(key(b.r,b.c)));drop=cells(s).length-gone.size-reach.size;}options.push({x,y,n:read.match,banks:t.banks,drop,adapted:t.color!==s.current});}}if(!options.length)return null;const prefer=s.wave===2&&s.encounterShots===0;const v3=s.introRules===3;options.sort((a,b)=>(v3&&s.wave===1?b.drop-a.drop:0)||(v3&&s.wave>=4&&s.build.wild?Number(b.adapted)-Number(a.adapted):0)||(prefer||v3&&s.wave>=4&&s.build.bank?Number(b.banks>0)-Number(a.banks>0):Number(a.banks>0)-Number(b.banks>0))||([2,3].includes(s.introRules)&&s.wave===3?b.drop-a.drop:0)||b.n-a.n||a.banks-b.banks);const {adapted,...aim}=options[0];return aim;}
+ function guide(s){if(s.mode!=="intro"||s.phase!=="play")return null;
+  if(s.styleRules===1&&s.wave===1&&!s.encounterShots&&s.current==="gold"){
+   const shot=trace(s,OX,OY-100),read=inspectShot(s,shot);
+   if(read.match>=3)return {x:OX,y:OY-100,n:read.match,banks:0,drop:projectedDrop(s,read,[shot])};
+  }
+  const options=[];for(let y=75;y<=498;y+=35)for(let x=4;x<=356;x+=11){const t=trace(s,x,y);if(!t.slot)continue;const read=inspectShot(s,t);if(read.match>=3||s.armed&&read.kind==="special"){let drop=0;if(([2,3].includes(s.introRules)&&s.wave===3||s.introRules===3&&s.wave===1)&&read.match>=3){const gone=new Set(read.cluster.map(b=>key(b.r,b.c))),reach=component(s,cells(s).filter(b=>b.r===0&&!gone.has(key(b.r,b.c))).map(b=>key(b.r,b.c)),b=>!gone.has(key(b.r,b.c)));drop=cells(s).length-gone.size-reach.size;}options.push({x,y,n:read.match,banks:t.banks,drop,adapted:t.color!==s.current});}}if(!options.length)return null;const prefer=s.wave===2&&s.encounterShots===0;const v3=s.introRules===3;options.sort((a,b)=>(v3&&s.wave===1?b.drop-a.drop:0)||(v3&&s.wave>=4&&s.build.wild?Number(b.adapted)-Number(a.adapted):0)||(prefer||v3&&s.wave>=4&&s.build.bank?Number(b.banks>0)-Number(a.banks>0):Number(a.banks>0)-Number(b.banks>0))||([2,3].includes(s.introRules)&&s.wave===3?b.drop-a.drop:0)||b.n-a.n||a.banks-b.banks);const {adapted,...aim}=options[0];return aim;}
 
  function worldOf(s){return worlds[s.mode==="popocalypse"?Math.floor((s.wave-1)/5)%worlds.length:s.world]||worlds[0];}
  function coreExpedition(s){return s.mode==="expedition"&&!s.campaign&&([2,3,4].includes(s.expeditionRules)||Number.isFinite(s.feedRemaining));}
@@ -151,7 +170,7 @@ const E=(function engine(){
  function flowLift(s,n){if(!flowExpedition(s)){s.offset=Math.max(0,s.offset-n);return;}if(!n)return;const charge=(s.flowRelief||0)+n;if(expeditionSupply(s)){const extra=Math.min(2-(s.flowDelay||0),Math.floor(charge/8));s.flowRelief=charge%8;if(extra>0){s.flowDelay=(s.flowDelay||0)+extra;s.feedAt+=extra;}}else{s.shots=Math.max(0,s.shots-Math.floor(charge/16));s.flowRelief=charge%16;}}
  // Only select among existing formations and legal colors. Do not change a visible bubble.
  function specialtyOpening(s){
-  return s.openingRules===1&&s.wave===1&&!s.progression?.rank&&["nyx","moss"].includes(s.hero);
+  return s.openingRules===1&&s.wave===1&&!s.progression?.rank&&(s.styleRules===1||["nyx","moss"].includes(s.hero));
  }
  function flowBoard(s,palette,idx){
   const seed=s.formationSeed>>>0,plan=flowPlan(idx,s.wave);s.layout="classic";s.portals=[];s.supportColor=null;s.supportSide=0;const shape=s.formationRules===2?formationPlan(idx,s.wave):null;s.boardTitle=shape?.name||plan.name;s.stageIdentity=shape?.identity||"Mixed color pockets · sustain the stream";
@@ -173,6 +192,11 @@ const E=(function engine(){
   for(let i=0;i<s.wave-1&&normal.length;i++){seedHaz=(Math.imul(seedHaz,1664525)+1013904223)>>>0;const b=normal.splice(seedHaz%normal.length,1)[0];b.type=hazard;}
   if(s.wave===2||s.wave===4){const goal=s.wave===2?"rescue":"treasure",type=goal==="rescue"?"captive":"treasure",targets=cells(s).filter(b=>b.r>=2&&b.type==="normal");for(let i=0;i<3&&targets.length;i++){seedHaz=(Math.imul(seedHaz,1664525)+1013904223)>>>0;const b=targets.splice(seedHaz%targets.length,1)[0];b.type=type;b.goal=goal;}}
   if(s.progression?.rank>=1)for(const b of cells(s).filter(b=>b.type==="normal").sort((a,b)=>b.r-a.r).slice(0,2))b.type="armor";
+  if(s.styleRules===1&&s.wave===1&&s.hero==="lumi"&&s.progression?.path===1){
+   // Give Ice Cutter a shell it can actually reach in a plain first world.
+   const edge=cells(s).filter(b=>b.type==="normal"&&neighbors(b.r,b.c).some(([r,c])=>s.board[key(r,c)]?.color===b.color)).sort((a,b)=>b.r-a.r);
+   if(edge.length)edge[0].type="ice";
+  }
   s.flowReserve=reserveRows(seed,idx,s.wave,palette,s.board);
   if(s.progression?.rank>=6)for(const pair of s.flowReserve){
    const b=pair.find(v=>v.type==="normal")||pair[0];b.type="chain";
@@ -186,9 +210,13 @@ const E=(function engine(){
   const finishing=!expeditionSupply(s),matchable=Object.values(surface.matches).some(n=>n>0);
   // In the finite tail, paired ammunition makes a reachable singleton a fair
   // two-shot setup. It never alters the already committed current bubble.
-  const offer=opportunities?.size&&!opportunities.has(s.current)?[...opportunities]:palette;
-  const pair=finishing&&!matchable&&surface.counts[s.current]>0;
-  s.next=pair?drawFlowColor(s,{counts:{[s.current]:surface.counts[s.current]},matches:{}},palette):drawFlowColor(s,surface,offer,s.current,finishing||(s.dryShots>=1||s.streamRules===1&&!s.progression?.rank)&&!surface.matches[s.current]||!surface.counts[s.current]);
+  const urgent=s.styleRules===1&&!s.progression?.rank&&!s.boss&&surface.lowMatches?.length;
+  const offer=urgent&&!surface.lowMatches.includes(s.current)?surface.lowMatches:
+   opportunities?.size&&!opportunities.has(s.current)?[...opportunities]:palette;
+  // Five-color boards benefit from a viable swap before the first miss.
+  const rescue=s.styleRules===1&&!s.progression?.rank&&!s.boss&&(s.dryShots>0||s.world>=3);
+  const pair=(finishing||rescue)&&!matchable&&surface.counts[s.current]>0;
+  s.next=pair?drawFlowColor(s,{counts:{[s.current]:surface.counts[s.current]},matches:{}},palette):drawFlowColor(s,surface,offer,s.current,finishing||rescue||(s.dryShots>=1||s.streamRules===1&&!s.progression?.rank)&&!surface.matches[s.current]||!surface.counts[s.current]);
  }
  // Four distinct stage silhouettes per world; patterns have intentional lanes and hanging pockets.
  const arcadePatterns=[
@@ -227,7 +255,9 @@ const E=(function engine(){
   const base=flowPlan(s.world,wave).interval-Number(s.progression?.rank>=2);
   if(s.streamRules!==1)return base;
   // Standard stages allow one more shot per scheduled pair. Early clears still feed immediately.
-  return base+Number(!s.progression?.rank)+rank(s,"lullaby");
+  // The last two worlds add colors and denser formations. Preserve
+  // their puzzles while allowing another setup shot between row pairs.
+  return base+Number(!s.progression?.rank)+Number(s.styleRules===1&&!s.progression?.rank&&s.world>=3)+rank(s,"lullaby");
  }
  // A finite stream gives each stage a beginning, sustained middle and clean finish.
  function expeditionSupply(s){return coreExpedition(s)&&!s.boss?Math.max(0,s.feedRemaining||0):0;}
@@ -370,7 +400,11 @@ const E=(function engine(){
   // miss protection when the supply runs out or there is no timed stream.
   const timed=s.streamRules===1&&flowExpedition(s)&&expeditionSupply(s);
   const budget=totalMod(s,"budget")-(timed?rank(s,"lullaby"):0);
-  const base=s.mode==="popocalypse"?Math.max(2,6-Math.floor((s.wave-1)/5)):Math.max(3,6-Math.floor(s.world/2));return base-Number(s.progression?.rank>=8)+Math.min(4,rank(s,"frost"))+Math.min(4,budget)+(s.heroSkills?.tempo||0)+(s.mode==="intro"?8:0)+Math.min(3,Math.ceil((totalMod(s,"descent")+perk(s,"resolve")*2)/8));}
+  // Standard five-color boards share the same allowance. The final
+  // world already adds tighter pockets, while duels keep their own limits.
+  const minimum=s.styleRules===1&&flowExpedition(s)&&!s.progression?.rank&&!s.boss?5:3;
+  const base=s.mode==="popocalypse"?Math.max(2,6-Math.floor((s.wave-1)/5)):Math.max(minimum,6-Math.floor(s.world/2));
+  return base-Number(s.progression?.rank>=8)+Math.min(4,rank(s,"frost"))+Math.min(4,budget)+(s.heroSkills?.tempo||0)+(s.mode==="intro"?8:0)+Math.min(3,Math.ceil((totalMod(s,"descent")+perk(s,"resolve")*2)/8));}
  function bossPeriod(s){return Math.max(3,5-Math.floor(s.wave/15));}
  function standardMode(mode){return ["daily","daily-modifier","intro"].includes(mode);}
  function addAmmo(s,id,n=1){if(ammoTypes.some(a=>a.id===id))s.ammo[id]=Math.min(9,(s.ammo[id]||0)+n);}
@@ -467,7 +501,14 @@ const E=(function engine(){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
   const h=heroes.find(x=>x.id===hero)||heroes[0],w=Math.max(0,Math.min(4,Math.floor(world)||0));
   const s={version:3,rng:Number(seed)>>>0,mode,hero:h.id,world:w,wave:1,score:0,shots:0,totalShots:0,clears:0,streak:0,bestCombo:0,bossWins:0,build:{[h.ability]:1},phase:"play",offers:[],mastery:Math.max(0,Math.min(3,Math.floor(mastery)||0)),last:null};
-  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true&&!opts.campaign;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);if(!standard){for(const id of ["bomb","rainbow","split"].slice(0,perk(s,"fieldkit")))addAmmo(s,id);if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),perk(s,"spark"));}s.companion=!standard&&companions.some(c=>c.id===opts.companion)?opts.companion:null;s.rescued=0;s.powerSlots=[];s.powerCharge={};s.powerCasts=0;s.routeHistory=[];s.mechanisms=[];s.cataclysm=mode==="popocalypse"?{energy:0,eruptions:0,mutations:[],offers:[],calamity:null,largestVolley:0,chainRecord:0,eruptionReady:false}:null;s.shooterRules=5;refreshPowers(s);s.campaign=mode==="expedition"&&opts.campaign===true?h.id:null;if(mode==="expedition"&&!s.campaign&&![2,3].includes(opts.expeditionRules)&&Array.isArray(opts.blueprintRelics)){const crafted=relics.filter(a=>a.guardian&&opts.blueprintRelics.includes(a.id)).map(a=>a.id);if(crafted.length)s.blueprintRelics=crafted;}if(mode==="expedition"&&!s.campaign&&Array.isArray(opts.forgeUnlocks)){if(opts.forgeUnlocks.includes("secondwind"))s.secondWind="ready";if(![2,3].includes(opts.expeditionRules)){const banish=opts.forgeUnlocks.includes("banishment"),keep=opts.forgeUnlocks.includes("blueprintkeeper");if(banish||keep)s.forgeDraft={banishLeft:Number(banish),keepLeft:Number(keep),banished:[],reserved:null};if(opts.forgeUnlocks.includes("relicaltar"))s.relicAltar="ready";if(opts.forgeUnlocks.includes("reservechamber"))s.reserveChamber="ready";if(opts.forgeUnlocks.includes("alchemistbench"))s.alchemistBench="ready";if(opts.forgeUnlocks.includes("relicreforging"))s.relicReforging={offer:null,used:false};if(opts.forgeUnlocks.includes("spellwright"))s.spellwright="ready";if(opts.forgeUnlocks.includes("expeditioncontracts")&&opts.duelRules===4&&contractChoices.some(c=>c.id===opts.contractId))s.contractId=opts.contractId;}}s.section=1;s.checkpointRelics=[];if(mode==="expedition"&&!s.campaign){s.expeditionRules=[2,3].includes(opts.expeditionRules)?opts.expeditionRules:4;if(legendExpedition(s)){s.formationSeed=Number(seed)>>>0;if(opts.feedRules!==0){s.feedRules=1;if(opts.flowRules===FLOW_VERSION){s.flowRules=FLOW_VERSION;if(opts.finaleRules===1){s.finaleRules=1;s.momentum=0;}if(opts.formationRules===2)s.formationRules=2;}}}}if(mode==="intro"&&opts.introRules!==1)s.introRules=opts.introRules===3?3:2;if((opts.duelRules===true||[2,3,4].includes(opts.duelRules))&&!standard){s.heroFeatRules=1;s.heroFeats=0;if(legendExpedition(s)){s.duelRules=opts.duelRules===true?1:opts.duelRules;s.duelCounters=0;}}if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPressureRules===1)s.guardianPressureRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianAmmoRules===1)s.guardianAmmoRules=1;if(s.expeditionRules===4&&mode==="expedition"&&!s.campaign&&opts.heroDraftRules===1)s.heroDraftRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianFormationRules===1)s.guardianFormationRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPlanRules===1)s.plannedGuardian=guardians[w][Math.imul((Number(seed)>>>0)^0x9e3779b9,0x85ebca6b)>>>31].id;if(s.plannedGuardian&&s.guardianFormationRules===1&&opts.expeditionTactics!==0)s.expeditionTactics=1;initProgress(s,opts.progression);if(s.expeditionTactics===1&&flowExpedition(s)&&opts.streamRules!==0)s.streamRules=1;if(s.streamRules===1&&opts.openingRules===1)s.openingRules=1;if(s.spellwright==="ready")refreshPowers(s);fill(s);recordRoute(s,s.boss?"guardian":"trail");return s;
+  const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true&&!opts.campaign;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);if(!standard){for(const id of ["bomb","rainbow","split"].slice(0,perk(s,"fieldkit")))addAmmo(s,id);if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),perk(s,"spark"));}s.companion=!standard&&companions.some(c=>c.id===opts.companion)?opts.companion:null;s.rescued=0;s.powerSlots=[];s.powerCharge={};s.powerCasts=0;s.routeHistory=[];s.mechanisms=[];s.cataclysm=mode==="popocalypse"?{energy:0,eruptions:0,mutations:[],offers:[],calamity:null,largestVolley:0,chainRecord:0,eruptionReady:false}:null;s.shooterRules=5;refreshPowers(s);s.campaign=mode==="expedition"&&opts.campaign===true?h.id:null;if(mode==="expedition"&&!s.campaign&&![2,3].includes(opts.expeditionRules)&&Array.isArray(opts.blueprintRelics)){const crafted=relics.filter(a=>a.guardian&&opts.blueprintRelics.includes(a.id)).map(a=>a.id);if(crafted.length)s.blueprintRelics=crafted;}if(mode==="expedition"&&!s.campaign&&Array.isArray(opts.forgeUnlocks)){if(opts.forgeUnlocks.includes("secondwind"))s.secondWind="ready";if(![2,3].includes(opts.expeditionRules)){const banish=opts.forgeUnlocks.includes("banishment"),keep=opts.forgeUnlocks.includes("blueprintkeeper");if(banish||keep)s.forgeDraft={banishLeft:Number(banish),keepLeft:Number(keep),banished:[],reserved:null};if(opts.forgeUnlocks.includes("relicaltar"))s.relicAltar="ready";if(opts.forgeUnlocks.includes("reservechamber"))s.reserveChamber="ready";if(opts.forgeUnlocks.includes("alchemistbench"))s.alchemistBench="ready";if(opts.forgeUnlocks.includes("relicreforging"))s.relicReforging={offer:null,used:false};if(opts.forgeUnlocks.includes("spellwright"))s.spellwright="ready";if(opts.forgeUnlocks.includes("expeditioncontracts")&&opts.duelRules===4&&contractChoices.some(c=>c.id===opts.contractId))s.contractId=opts.contractId;}}s.section=1;s.checkpointRelics=[];if(mode==="expedition"&&!s.campaign){s.expeditionRules=[2,3].includes(opts.expeditionRules)?opts.expeditionRules:4;if(legendExpedition(s)){s.formationSeed=Number(seed)>>>0;if(opts.feedRules!==0){s.feedRules=1;if(opts.flowRules===FLOW_VERSION){s.flowRules=FLOW_VERSION;if(opts.finaleRules===1){s.finaleRules=1;s.momentum=0;}if(opts.formationRules===2)s.formationRules=2;}}}}if(mode==="intro"&&opts.introRules!==1)s.introRules=opts.introRules===3?3:2;if((opts.duelRules===true||[2,3,4].includes(opts.duelRules))&&!standard){s.heroFeatRules=1;s.heroFeats=0;if(legendExpedition(s)){s.duelRules=opts.duelRules===true?1:opts.duelRules;s.duelCounters=0;}}if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPressureRules===1)s.guardianPressureRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianAmmoRules===1)s.guardianAmmoRules=1;if(s.expeditionRules===4&&mode==="expedition"&&!s.campaign&&opts.heroDraftRules===1)s.heroDraftRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianFormationRules===1)s.guardianFormationRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPlanRules===1)s.plannedGuardian=guardians[w][Math.imul((Number(seed)>>>0)^0x9e3779b9,0x85ebca6b)>>>31].id;if(s.plannedGuardian&&s.guardianFormationRules===1&&opts.expeditionTactics!==0)s.expeditionTactics=1;initProgress(s,opts.progression);if(s.expeditionTactics===1&&flowExpedition(s)&&opts.streamRules!==0)s.streamRules=1;if(s.streamRules===1&&opts.openingRules===1)s.openingRules=1;if(opts.styleRules===1&&(s.openingRules===1||s.introRules===3)){
+   s.styleRules=1;
+   if(s.openingRules===1&&!s.progression?.rank&&["bank","wild","fire"].includes(opts.firstPower)){
+    s.build[opts.firstPower]=Math.min(5,(s.build[opts.firstPower]||0)+1);
+    s.firstPower=opts.firstPower;
+   }
+  }
+  if(s.spellwright==="ready")refreshPowers(s);fill(s);recordRoute(s,s.boss?"guardian":"trail");return s;
  }
  function migrate(s){if(!s||![1,2,3].includes(s.version)||!s.board||!s.build)return null;if(s.version===1){s.world=0;s.boss=null;s.bossWins=0;s.encounterShots=0;for(const b of cells(s))b.type="normal";}if(s.version<3){s.version=3;s.perks={};s.launcher="sprig";s.routes=false;s.relics=[];s.gold=0;s.rerolls=0;s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;if(s.boss){s.boss.initial=cells(s).length;s.boss.phase=1;}}if(!s.ammo)initAdvanced(s);s.section??=1;s.checkpointRelics??=[];if(s.shooterRules!==5){s.shots=0;s.shooterRules=5;}s.rowSeed??=s.rng;s.rowArrivals??=0;if(flowExpedition(s)){if(!Array.isArray(s.flowReserve)||!Number.isInteger(s.flowCursor)||s.flowCursor<0||s.flowCursor>s.flowReserve.length||s.feedRemaining!==s.flowReserve.length-s.flowCursor||!Number.isFinite(s.flowBudget)||!Number.isFinite(s.flowAmmoSeed)||!s.flowReserve.every(p=>Array.isArray(p)&&p.length===17))return null;s.flowRelief??=0;}return s;}
  function direction(x,y){const dx=x-OX,dy=Math.min(-70,y-OY),len=Math.hypot(dx,dy);return {dx:dx/len,dy:dy/len};}
@@ -574,25 +615,35 @@ const E=(function engine(){
   function take(x,y){const p=tracePrecise(s,x,y,true);if(p.slot)slots.set(key(...p.slot),p.slot);}
   for(let i=0;i<=32;i++){const a=-1.19+i*2.38/32;take(OX+Math.tan(a)*70,OY-70);}
   // Prefer lanes a thumb can reasonably hit. Do not count a pixel gap as an opening.
-  const lanes=new Set();
+  const lanes=new Set(),banks=new Set();
   if(opportunities)for(let degrees=-68;degrees<=68;degrees+=4){
    const t=trace(s,OX+Math.tan(degrees*Math.PI/180)*100,OY-100);
-   if(t.slot)lanes.add(key(...t.slot));
+   if(t.slot){lanes.add(key(...t.slot));if(t.banks)banks.add(key(...t.slot));}
   }
   const exposed=new Map();for(const b of cells(s))for(const n of neighbors(b.r,b.c)){const k=key(...n);if(!s.board[k])exposed.set(k,n);}
   for(const [r,c] of exposed.values()){const p=center(r,c,s.offset);if(p.y<OY-70)take(p.x,p.y);}
-  const counts={},matches={};for(const [r,c] of slots.values()){
+  const counts={},matches={},lowMatches=new Set();for(const [r,c] of slots.values()){
    const by=new Map();for(const [a,b] of neighbors(r,c)){const v=s.board[key(a,b)];if(v&&v.type!=="stone"){const colors=v.type==="prism"?activePalette(s):[v.color];for(const color of colors){if(!by.has(color))by.set(color,[]);by.get(color).push(key(a,b));}}}
    for(const [color,starts] of by){counts[color]=(counts[color]||0)+1;const group=component(s,starts,b=>matching(b,color));if(group.size>=2)matches[color]=(matches[color]||0)+1;
+    if(s.styleRules===1&&group.size>=2&&center(r,c,s.offset).y+R>=DANGER-ROW*3)lowMatches.add(color);
     if(opportunities&&lanes.has(key(r,c))&&group.size>=2&&!opportunities.has(color)){
-     if(s.hero==="nyx"&&group.size>=4)opportunities.add(color);
-     if(s.hero==="moss"){
+     const style=s.styleRules===1,alt=s.progression?.path===1;
+     const bank=banks.has(key(r,c));
+     if(style){
+      if(["pip","rook"].includes(s.hero)&&(alt?group.size===2:bank))opportunities.add(color);
+      if(s.hero==="volt"&&(s.progression?.path===0?group.size>=4:bank))opportunities.add(color);
+      if(s.hero==="ember"&&group.size>=(alt?2:4))opportunities.add(color);
+      if(s.hero==="tansy"&&(alt||group.size===2))opportunities.add(color);
+      if(s.hero==="lumi"&&group.size>=2)opportunities.add(color);
+     }
+     if(s.hero==="nyx"&&(!style||s.progression?.path!==0)&&group.size>=4)opportunities.add(color);
+     if(s.hero==="moss"||style&&s.hero==="nyx"&&s.progression?.path===0){
       const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),b=>!group.has(key(b.r,b.c)));
       if(cells(s).length-group.size-anchored.size>=3)opportunities.add(color);
      }
     }}
   }
-  return {counts,matches,slots:slots.size};
+  return {counts,matches,slots:slots.size,...(s.styleRules===1?{lowMatches:[...lowMatches]}:{})};
  }
  function drawSurfaceColor(s,surface,avoid=null,preferMatch=false){
   const reachable=Object.entries(surface.counts),matching=reachable.filter(([c])=>surface.matches[c]>0),entries=preferMatch&&matching.length?matching:reachable;if(!entries.length){const all=[...new Set(cells(s).map(b=>b.color))];return all.length?all[Math.floor(rand(s)*all.length)]:COLORS[0];}
@@ -675,6 +726,16 @@ const E=(function engine(){
   const ready=missing.filter(id=>links.some(a=>a.requires[id]&&Object.entries(a.requires).every(([k,v])=>rank(s,k)+Number(k===id)>=v)));
   const rare=pool.filter(id=>abilities.find(a=>a.id===id).legendary);
   if(ready.length)return pick(ready);
+  if(s.styleRules===1&&s.progression?.mastery){
+   // Prefer the next ingredient of the equipped path once the build has
+   // started. Tracked recipes and immediate evolutions retain priority.
+   const recipe=M.pairing(s)?.[0];
+   if(recipe&&!rank(s,recipe)&&s.wave>=2){
+    const ingredients=recipeNeeds(s,recipe);
+    const progress=ingredients.filter(id=>pool.includes(id)&&coreDraftEligible(s,id));
+    if(progress.length&&ingredients.every(id=>!s.progression.removed.includes(id)&&!s.forgeDraft?.banished.includes(id)))return pick(progress);
+   }
+  }
   if(related?.length&&depth(s.build,d)<5&&rand(s)<.55)return pick(related);
   if(rare.length&&(s.wave===4||rand(s)<.35))return pick(rare);
   if(missing.length&&rand(s)<.65)return pick(missing);
@@ -1054,6 +1115,9 @@ const E=(function engine(){
    }
    function target(list,n,via=null){for(const j of list.filter(j=>!struck.has(j)).slice(0,n))strike(j,via);}
    if(cluster.size>=need||volley.some(t=>component(s,[key(...t.slot)],b=>matching(b,t.color)).size>=threshold(s,t)))for(const j of cluster)strike(j);else for(const t of volley)if(special&&special!=="rainbow"||t.mechanismAmmo)strike(key(...t.slot));if(eruption){for(const t of volley)strike(key(...t.slot));}matched=gone.size;depth=1;for(const h of mechanismHits.filter(h=>h.id==="lantern"))for(const b of h.targets)strike(key(b.r,b.c));
+   if(routeSpecific&&s.styleRules===1){
+    for(const j of guardianResponse(s,sources,struck,gone))strike(j);
+   }
    const around=adjacentKeys(s,cluster);if(eruption){const targets=cells(s).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(targets,24+Math.min(24,s.wave));s.offset=Math.max(0,s.offset-(hasMutation(s,"timefracture")?80:35));if(s.boss&&hasMutation(s,"timefracture"))s.boss.countdown+=4;addAmmo(s,"split",2);reactionEvents.push({kind:"bomb",r,c,depth:1});}if(cat&&volley.length>=4){for(const t of volley){const j=key(...t.slot);strike(j);target(adjacentKeys(s,[j]),4);}}if(cat&&(calamity==="singularity"||hasMutation(s,"gravitymouth"))&&cluster.size>=4)target(cells(s).sort((a,b)=>b.r-a.r).map(b=>key(b.r,b.c)),10);target(around.filter(j=>s.board[j]?.type==="stone"),around.length);const beforeFire=struck.size;target(around,rank(s,"fire")*2);if(introV3&&s.introPower==="fire")introPowerHit+=struck.size-beforeFire;if(special==="bomb"){target(around,6);target(adjacentKeys(s,around),sig?14:8);}for(const t of volley.slice(1).filter(t=>t.mechanismAmmo==="bomb")){const j=key(...t.slot),ring=adjacentKeys(s,[j]);strike(j);target(ring,6);target(adjacentKeys(s,ring),8);}if(special==="pierce")target(cells(s).filter(b=>b.c===c||sig&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),sig?18:10,path);if(special==="split")target(cells(s).filter(b=>Math.abs(b.r-r)<=1).sort((a,b)=>Math.abs(a.c-c)-Math.abs(b.c-c)).map(b=>key(b.r,b.c)),sig?12:6);if(special==="homing")target(cells(s).filter(b=>b.color===v).map(b=>key(b.r,b.c)),sig?8:3);if(sig&&s.hero==="nyx")target(cells(s).sort((a,b)=>Math.hypot(b.r-r,b.c-c)-Math.hypot(a.r-r,a.c-c)).map(b=>key(b.r,b.c)),10);
    const same=cells(s).filter(b=>b.color===v).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(same,rank(s,"storm"));
    const low=cells(s).sort((a,b)=>b.r-a.r||a.c-b.c).map(b=>key(b.r,b.c));
@@ -1068,7 +1132,7 @@ const E=(function engine(){
      thaw:low.filter(j=>s.board[j].type==="ice"),void:low.slice().reverse(),
      sides:low.filter(j=>s.board[j].c===0||s.board[j].c===8-s.board[j].r%2)
     };
-    const event={matched:matchSize||matched,banks:path.banks,special};
+    const event={matched:matchSize||matched,banks:path.banks,special,cracked,row:r};
     if(s.progression.mastery)M.strike(s,event,pools,target,struck,c);
     T.volley(s,event,pools,target,struck);
    }
@@ -1116,7 +1180,7 @@ const E=(function engine(){
     const hot=around.find(j=>!struck.has(j)&&s.board[j]?.type==="normal"&&!s.board[j].goal);
     if(hot){strike(hot);reactionEvents.push({kind:"frenzy",r:s.board[hot].r,c:s.board[hot].c,depth:1});}
    }
-   if(routeSpecific&&s.expeditionTactics===1)for(const j of guardianResponse(s,sources,struck,gone))strike(j);
+   if(routeSpecific&&s.expeditionTactics===1&&!s.styleRules)for(const j of guardianResponse(s,sources,struck,gone))strike(j);
    // A board cell is struck at most once per shot; each queued reaction has an explicit propagation depth.
    for(let i=0;i<queue.length;i++){const j=queue[i],b=s.board[j];depth=(depths.get(j)||0)+1;if(["bomb","charge","magnet","prism","stone"].includes(b.type))reactionEvents.push({kind:b.type,r:b.r,c:b.c,depth});
     if(b.type==="bomb"){target(adjacentKeys(s,[j]),6);if(hasMutation(s,"phoenixarmy"))target(adjacentKeys(s,adjacentKeys(s,[j])),12);}if(s.event==="fireworks"||s.overdrive>=5&&b.type==="charge")target(adjacentKeys(s,adjacentKeys(s,[j])),Math.min(8,2+s.chaosLevel));
@@ -1161,7 +1225,14 @@ const E=(function engine(){
    if(s.wave===4)bankFinish(s,s.last);
   }
   if(s.progression?.mastery&&s.shots>missesBefore)M.protect(s,s.last);
-  if(coreExpedition(s)){s.stageBest=Math.max(s.stageBest||0,removed.length);if(flowExpedition(s)){s.flowPlaced+=volley.length;const reason=flowDue(s);if(reason){s.shots=0;s.last.rowArrival={...insertRows(s,incoming),reason};}}else if(!cells(s).length&&expeditionSupply(s)){s.shots=0;s.last.rowArrival=insertRows(s,incoming);}}
+  if(coreExpedition(s)){s.stageBest=Math.max(s.stageBest||0,removed.length);if(flowExpedition(s)){s.flowPlaced+=volley.length;// Give a threatened board a chance to cut a low branch. The visible
+   // feed clock gains a shot, with the same two-shot cap as control effects.
+   if(s.styleRules===1&&!s.progression?.rank&&!s.boss&&s.route!=="elite"&&
+      expeditionSupply(s)&&s.encounterShots>=s.feedAt&&s.flowDelay<2&&
+      cells(s).some(b=>center(b.r+2,b.c,s.offset).y+R>=DANGER-ROW)){
+    flowLift(s,8);
+   }
+   const reason=flowDue(s);if(reason){s.shots=0;s.last.rowArrival={...insertRows(s,incoming),reason};}}else if(!cells(s).length&&expeditionSupply(s)){s.shots=0;s.last.rowArrival=insertRows(s,incoming);}}
   if(s.finaleRules===1&&coreExpedition(s)){
    resolveMomentum(s,s.last);
    if(flowExpedition(s))bankFinish(s,s.last);
@@ -1212,7 +1283,11 @@ const E=(function engine(){
  }
  const contractChoices=Object.freeze([Object.freeze({id:"guardian",name:"Guardian Hunter",desc:"Win after interrupting at least two guardian attacks.",stat:"duelCounters",goal:2,reward:30}),Object.freeze({id:"bank",name:"Ricochet Artist",desc:"Win after banking at least twelve times.",stat:"totalBanks",goal:12,reward:25}),Object.freeze({id:"cascade",name:"Cascade Artist",desc:"Win with a single drop of at least fifteen bubbles.",stat:"bestDrop",goal:15,reward:25})]);
  function contractProgress(s){if(!s?.contractId||!coreExpedition(s)||s.campaign||s.duelRules!==4)return null;const c=contractChoices.find(v=>v.id===s.contractId);if(!c)return null;const value=Math.max(0,Math.min(c.goal,Number.isFinite(s[c.stat])?Math.floor(s[c.stat]):0));return {...c,value,earned:value>=c.goal&&s.phase==="won"&&s.bossWins>0};}
- function reward(s){const contract=contractProgress(s);return Math.max(1,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2)+(contract?.earned?contract.reward:0);}
+ function reward(s){const contract=contractProgress(s);
+  // A completed stage has a floor even on a low-scoring loss. No payout
+  // for restarting, and no change to score-based wins or ranked rewards.
+  const floor=s.styleRules===1&&s.mode==="expedition"&&!s.progression?.rank&&s.phase==="lost"?Math.min(4,s.stageResults?.length||0)*8:0;
+  return Math.max(1,floor,Math.floor(s.score/180)+(s.wave-1)*3+(s.phase==="won"?15:0)+s.bossWins*5+perk(s,"salvage")*2)+(contract?.earned?contract.reward:0);}
  return {W,H,R,ROW,OX,OY,DANGER,serviceOptions,service,trackRecipe,recipeNeeds,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation};
 })();
 export const {W,H,R,ROW,OX,OY,DANGER,serviceOptions,service,trackRecipe,recipeNeeds,studyOptions,study,prepareFight,buildHint,canSpendGold,spendGold,COLORS,abilities,heroes,heroCampaigns,archetypes,archetypeRank,introLessons,continueIntro,previewRows,guardianStatus,guardianPressureLimit,guardianTargets,prepareDuelWarning,setupGuardianObjectives,coreExpedition,arcadeExpedition,legendExpedition,fixedFeed,flowExpedition,legendPatterns,journeyChapter,cascadeReward,projectedDrop,arcadePlan,expeditionProgress,expeditionSummary,sectionCount,continueBoard,canOpenRoute,openRoute,chooseCheckpointRelic,boardPatterns,companions,activePowers,availablePowers,equipPower,castPower,mechanisms,mechanismOpen,mysteries,currentMystery,chooseMystery,worlds,specials,objectives,formations,relics,launchers,perks,guardians,routes,key,center,neighbors,start,migrate,worldOf,trace,volleyPaths,inspectVolley,inspectShot,shotSurface,shoot,swap,choose,limit,reward,eligible,chooseRoute,chooseRelic,buy,leaveShop,reroll,canBanishUpgrade,banishUpgrade,canKeepUpgrade,keepUpgrade,canTransmuteAmmo,transmuteAmmo,canReforgeRelic,reforgeRelic,contractChoices,contractProgress,daily,dailySeed,guide,signatures,signatureCost,activate,ammoTypes,arm,heroSkills,dailyModifiers,dailyModifier,chaosEvents,calamities,mutations,currentCalamity,chooseMutation}=E;

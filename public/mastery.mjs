@@ -2,6 +2,16 @@
 import {affinity,depth,disciplines,pathFor} from "./progression.mjs";
 
 export const fresh=()=>({hits:0,stages:[],counts:{},routes:[],echo:false,fall:false,shield:false,guard:false});
+export const moves={
+ ember:["Match 5+ to blast the outer ring","Every third match plants a bomb"],
+ lumi:["Every third match creates a prism","Crack a shell to strike another"],
+ volt:["Match 5+ to strike high bubbles of that color","Bank to hit the far wall"],
+ pip:["Bank to cut a high support","Triples cut the top of the column"],
+ moss:["Every third match plants a magnet","Drop 4+ to cut high supports on the next match"],
+ nyx:["Drop 4+ to sweep low bubbles on the next match","Match 5+ to blast upward"],
+ tansy:["Triples leave a prism","Every third match plants lightning"],
+ rook:["Bank to hit the reflected column","Triples sweep along the row"]
+};
 export const goals={
  ember:[["Match six or more",r=>r.matched>=6],["Detonate a board bomb",r=>r.reactions?.some(b=>b.kind==="bomb")]],
  lumi:[["Make three straight matches",streak],["Crack ice or armor",r=>r.cracked>0]],
@@ -115,6 +125,29 @@ export function strike(s,r,pools,target,used,col){
   if(list.length)tally(m,label);
  };
  const banked=r.banks>0,double=r.banks>=2,third=s.streak%3===0;
+ // A path changes the shape of a shot even before its ammo reward is due.
+ // All follow-ups use the shared strike queue, so shells and wards still count once.
+ if(s.styleRules===1&&pathFor(s)){
+  const label=pathFor(s)[0],clean=keys=>keys.filter(k=>live(k)&&!b(k).goal&&b(k).type==="normal");
+  switch(s.hero+"-"+s.progression.path){
+   case "ember-0": if(r.matched>=5)hit(label,ring,2);break;
+   case "ember-1": if(third)paint(label,clean(ring),"bomb",1);break;
+   case "lumi-0": if(third)paint(label,clean(low),"prism",1);break;
+   case "lumi-1": if(r.cracked)hit(label,shell.length?shell.concat(high.filter(k=>b(k).c===col)):near,1);break;
+   case "volt-0": if(r.matched>=5)hit(label,pools.chain,2);break;
+   case "volt-1": if(banked)hit(label,sides.filter(k=>col<4?b(k).c>4:b(k).c<4),1);break;
+   case "pip-0": if(banked)hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),1);break;
+   case "pip-1": if(triple(r))hit(label,high.filter(k=>b(k).c===col),1);break;
+   case "moss-0": if(third)paint(label,clean(near),"magnet",1);break;
+   case "moss-1": if(m.canopy){hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),2);m.canopy=false;}break;
+   case "nyx-0": if(m.undertow){hit(label,low,3);m.undertow=false;}break;
+   case "nyx-1": if(r.matched>=5)hit(label,ring.filter(k=>b(k).r<r.row),2);break;
+   case "tansy-0": if(triple(r))paint(label,clean(near),"prism",1);break;
+   case "tansy-1": if(third)paint(label,clean(low),"charge",1);break;
+   case "rook-0": if(banked)hit(label,echo,2);break;
+   case "rook-1": if(triple(r))hit(label,low.filter(k=>b(k).r===r.row),2);break;
+  }
+ }
  if(m.echo){hit("Echo blast",ring,6);m.echo=false;}
  if(m.fall&&active(s,"Cascade")){hit("Cascade",high,4);m.fall=false;}
  if(m.anchor){hit("Root Heart",high,1);m.anchor=false;}
@@ -164,6 +197,10 @@ export function resolve(s,r,ammo){
  if(r.protectedBy==="Momentum")s.momentum=r.momentum.level=10;
  if(r.protectedBy)r.technique=r.protectedBy+" · Miss protected";
  if(r.matched&&s.momentum===10&&active(s,"Momentum"))m.shield=true;
+ if(s.styleRules===1&&drop(r)){
+  if(s.hero==="moss"&&p.path===1)m.canopy=true;
+  if(s.hero==="nyx"&&p.path===0)m.undertow=true;
+ }
  if(drop(r)&&awake(s,"thorn"))m.anchor=true;
  if(r.cracked&&awake(s,"slime"))m.shell=true;
  const match=r.matchSize?{...r,matched:r.matchSize}:r;

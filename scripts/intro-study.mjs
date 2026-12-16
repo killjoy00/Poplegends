@@ -139,7 +139,7 @@ try{
      if(policy!=="novice-with-misses"){await page.getByRole("button",{name:/Unlock Field Kit/}).click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(after.profile.coins,0);assert.equal(after.profile.upgrades.fieldkit,1);assert.equal(await page.getByRole("button",{name:/Unlock Field Kit/}).count(),0);report.upgrade=true;await page.screenshot({path:out+"/"+policy+"-upgraded.png"});}}
     if(version===3){await requireReachable(page,"#modalActions button",2);await page.getByRole("button",{name:"Play your first Expedition",exact:true}).tap();}else await page.getByRole("button",{name:"Play your first Expedition",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run?.mode==="expedition");
-    if(version===3){const next=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);assert.ok(report.invitedBoard.includes(next.boardTitle));assert.equal(next.ammo.bomb||0,report.upgrade?1:0);}
+    if(version===3){const next=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);assert.ok(report.invitedBoard.includes(next.boardTitle));assert.equal(next.firstPower,report.power);assert.ok(next.build[report.power]>=1);assert.equal(next.ammo.bomb||0,report.upgrade?1:0);}
     report.nextExpeditionVerified=true;
     await page.waitForTimeout(2000);
     await page.screenshot({path:out+"/"+policy+"-next-expedition.png"});

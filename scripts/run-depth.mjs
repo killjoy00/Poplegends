@@ -11,22 +11,25 @@ const batch=Number(process.argv[3]||0);
 // Compare path 1 with the same hero, rank and batch from the generic run.
 const specialty=process.argv[4]==='specialty';
 if(specialty)assert.equal(mode,'ranks');
+// Vary the shopping strategy, unlock order and active hero across accounts.
+const career=mode==='career';
 const profile=P.normalize();
 for(let i=0;i<(mode==='ranks'?176:36);i++){
- const hero=mode==='ranks'?E.heroes[i%8].id:'ember',world=mode==='ranks'?(i%8+batch)%5:Math.min(i%5,profile.unlockedWorld);
+ const hero=mode==='ranks'?E.heroes[i%8].id:career?profile.unlockedHeroes[Math.floor(i/3)%profile.unlockedHeroes.length]:'ember',world=mode==='ranks'?(i%8+batch)%5:Math.min(i%5,profile.unlockedWorld);
  const path=Math.floor(i/8)%2,rank=mode==='ranks'?Math.floor(i/16):0;
  if(specialty&&(!path||!['rook','pip','tansy'].includes(hero)))continue;
- const d=G.affinity(hero,path),seed=mode==='ranks'?7919*(i%8+1)+batch*1031:43973+i*7919;
+ const d=G.affinity(hero,path),seed=mode==='ranks'?7919*(i%8+1)+batch*1031+rank*104729:43973+i*7919+batch*1031;
  const p=mode==='ranks'?P.normalize():profile;
  const options=G.options(p,hero,world);
+ if(career&&options.tier)options.path=(batch+Math.floor(i/3))%2;
  if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
- let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades});
- let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
+ let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades});
+ let firstMove=null,heroMoves=0,firstGuardianMove=null;let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
  const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  for(let n=0;!['won','lost'].includes(s.phase);n++){
   assert.ok(n<500);
   if(s.phase==='play'){
-   let a=chooseShot(E,s,mode==='novice'?'novice':'greedy',rand);
+   let a=chooseShot(E,s,mode==='novice'||career&&batch%2?'novice':'greedy',rand);
    if(specialty){
     const preferred={rook:'pierce',pip:'homing',tansy:'split'}[hero];
     if(s.ammo[preferred]&&a?.match<6)E.arm(s,preferred);
@@ -44,13 +47,23 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
    if(!a?.match)for(const b of E.ammoTypes)if(s.ammo[b.id]&&E.arm(s,b.id))break;
    if(s.boss)bossShots++;
    const r=E.shoot(s,a?.x??180,a?.y??100);assert.ok(r);
+   const count=s.progression.mastery.counts[G.pathFor(s)?.[0]]||0;
+   if(count>heroMoves){firstMove??=s.totalShots;if(s.boss)firstGuardianMove??=bossShots;heroMoves=count;}
    if(r.attack)attacks++;if(r.banks)banks++;drops+=r.dropped;
   }else{
    menus++;
    if(s.phase==='draft')assert.ok(E.choose(s,s.offers.find(k=>d.ids.includes(k))||s.offers[0]));
-   else if(s.phase==='route')assert.ok(E.chooseRoute(s,['trail','shop','elite','cache'].find(k=>s.routeOffers.includes(k))));
-   else if(s.phase==='shop')assert.ok(E.leaveShop(s));
-   else if(s.phase==='prepare')assert.ok(E.prepareFight(s,'reserve'));
+   else if(s.phase==='route')assert.ok(E.chooseRoute(s,(career?['shop','workshop','cache','elite','trail']:['trail','shop','elite','cache']).find(k=>s.routeOffers.includes(k))));
+   else if(s.phase==='relic')assert.ok(E.chooseRelic(s,s.relicOffers[0]));
+   else if(s.phase==='shop'){
+    if(career){
+     if(s.route==='workshop'&&E.studyOptions(s).length)assert.ok(E.study(s,E.studyOptions(s)[0]));
+     const index=s.shop.findIndex(item=>item.cost<=s.gold&&item.kind===(batch%2?'ability':'relic'));
+     if(index>=0)E.buy(s,index);
+    }
+    assert.ok(E.leaveShop(s));
+   }
+   else if(s.phase==='prepare')assert.ok(career&&E.prepareFight(s,'tactic')||E.prepareFight(s,'reserve'));
    else throw Error(s.phase);
   }
  }
@@ -59,9 +72,10 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
  const earned=p.coins-before;
  const buys=[];
  if(mode!=='ranks'){
-  for(const a of E.heroes)if(!p.unlockedHeroes.includes(a.id)&&P.unlock(p,'hero',a.id))buys.push(a.id);
-  for(const a of E.perks)if(P.buyPerk(p,a.id))buys.push(a.id);
+  const heroes=()=>{for(const a of E.heroes)if(!p.unlockedHeroes.includes(a.id)&&P.unlock(p,'hero',a.id))buys.push(a.id);};
+  const perks=()=>{for(const a of E.perks)if(P.buyPerk(p,a.id))buys.push(a.id);};
+  if(career&&batch>=2){perks();heroes()}else{heroes();perks()}
   Object.assign(profile,prepareSave({profile:p,run:null}).profile);
  }
- console.log(JSON.stringify({i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
+ console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
 }

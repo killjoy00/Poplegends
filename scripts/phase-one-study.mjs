@@ -6,14 +6,14 @@ import {chooseShot,chooseUpgrade} from "./balance-expedition.mjs";
 import assert from "node:assert/strict";
 const n=Number(process.argv[2]||10);
 for(const policy of ["novice","greedy"]){
- for(let world=0;world<5;world++){
+ for(let world=Number(process.argv[4]||0);world<5;world++){
   const losses=[0,0,0,0,0],shots=[0,0,0,0,0],misses=[0,0,0,0,0];
   for(let i=0;i<n;i++){
-   const hero=E.heroes[i%8].id,seed=1009+7919*i+world;
+   const hero=E.heroes[i%8].id,seed=Number(process.argv[3]||1009)+7919*i+world;
    let rand=seed;
    const random=()=>((rand=(Math.imul(rand,1664525)+1013904223)>>>0)/4294967296);
    const profile=P.normalize();
-   const s=E.start(seed,"expedition",hero,0,world,{routes:true,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
+   const s=E.start(seed,"expedition",hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
     guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,
     progression:G.options(profile,hero,world),companion:profile.companion});
    for(let turn=0;turn<500&&!["won","lost"].includes(s.phase);turn++){
