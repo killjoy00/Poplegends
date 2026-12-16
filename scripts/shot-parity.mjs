@@ -12,25 +12,26 @@ try{
   try{
    const rows=[];
    for(const [width,height] of [[320,568],[390,844],[768,1024]]){
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
-    await page.addInitScript(()=>localStorage.removeItem("pop-save-v3"));
+    let page;
     for(const dx of [44,0,-2,2,-8,8,-60,60,-84,84]){
-    await page.goto("http://127.0.0.1:3058/");
-    const canvas=page.locator("#canvas");
-    await canvas.waitFor({state:"visible"});
-    const rect=await canvas.boundingBox();
-    // Exercise a real captured pointer through the UI before sampling engine snapshots.
-    const x=rect.x+rect.width/2,y=rect.y+rect.height*568/620;
-    await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y);
-    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
-    const preview=await canvas.getAttribute("data-aim-cell");
-    await page.mouse.up();
-    assert.match(preview,/^\d+:\d+$/);
-    assert.equal(await canvas.getAttribute("data-shot-cell"),preview);
-    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3"))?.run.totalShots===1);
-    const slot=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.projectiles[0].slot);
-    assert.equal(slot.join(":"),preview);
-    if(dx===0)assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.dropped),12);
+     if(page)await page.close();
+     page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+     await page.goto("http://127.0.0.1:3058/");
+     const canvas=page.locator("#canvas");
+     await canvas.waitFor({state:"visible"});
+     const rect=await canvas.boundingBox();
+     // Exercise a real captured pointer through the UI before sampling engine snapshots.
+     const x=rect.x+rect.width/2,y=rect.y+rect.height*568/620;
+     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y);
+     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+     const preview=await canvas.getAttribute("data-aim-cell");
+     await page.mouse.up();
+     assert.match(preview,/^\d+:\d+$/);
+     assert.equal(await canvas.getAttribute("data-shot-cell"),preview);
+     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3"))?.run.totalShots===1);
+     const slot=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.projectiles[0].slot);
+     assert.equal(slot.join(":"),preview);
+     if(dx===0)assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.dropped),12);
     }
     const rect=await page.locator("#canvas").boundingBox();
     rows.push(...await page.evaluate(async w=>{

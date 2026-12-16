@@ -400,7 +400,11 @@ const E=(function engine(){
   // miss protection when the supply runs out or there is no timed stream.
   const timed=s.streamRules===1&&flowExpedition(s)&&expeditionSupply(s);
   const budget=totalMod(s,"budget")-(timed?rank(s,"lullaby"):0);
-  const base=s.mode==="popocalypse"?Math.max(2,6-Math.floor((s.wave-1)/5)):Math.max(3,6-Math.floor(s.world/2));return base-Number(s.progression?.rank>=8)+Math.min(4,rank(s,"frost"))+Math.min(4,budget)+(s.heroSkills?.tempo||0)+(s.mode==="intro"?8:0)+Math.min(3,Math.ceil((totalMod(s,"descent")+perk(s,"resolve")*2)/8));}
+  // Standard five-color boards share the same allowance. The final
+  // world already adds tighter pockets, while duels keep their own limits.
+  const minimum=s.styleRules===1&&flowExpedition(s)&&!s.progression?.rank&&!s.boss?5:3;
+  const base=s.mode==="popocalypse"?Math.max(2,6-Math.floor((s.wave-1)/5)):Math.max(minimum,6-Math.floor(s.world/2));
+  return base-Number(s.progression?.rank>=8)+Math.min(4,rank(s,"frost"))+Math.min(4,budget)+(s.heroSkills?.tempo||0)+(s.mode==="intro"?8:0)+Math.min(3,Math.ceil((totalMod(s,"descent")+perk(s,"resolve")*2)/8));}
  function bossPeriod(s){return Math.max(3,5-Math.floor(s.wave/15));}
  function standardMode(mode){return ["daily","daily-modifier","intro"].includes(mode);}
  function addAmmo(s,id,n=1){if(ammoTypes.some(a=>a.id===id))s.ammo[id]=Math.min(9,(s.ammo[id]||0)+n);}

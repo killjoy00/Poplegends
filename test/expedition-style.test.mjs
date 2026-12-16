@@ -85,6 +85,30 @@ test('the new opening logic preserves prior rules and the last two worlds keep r
   const progression={...G.options(P.normalize(),'ember',4),rank};
   const run=styleRules=>E.start(71,'expedition','ember',0,4,{...rules,styleRules,progression});
   assert.equal(run(1).feedAt-run(0).feedAt,rank?0:1);
+  assert.equal(E.limit(run(1))-E.limit(run(0)),rank?0:1);
   const legacy=run(0);assert.equal(E.migrate(structuredClone(legacy)).styleRules,undefined);
  }
+});
+test('fine steering reduces accidental changes in landing cell and wall bounces',()=>{
+ const stats=[];
+ for(const precision of [false,true]){
+  let slots=0,banks=0;
+  for(let i=0;i<100;i++){
+   const s=E.start(i*7919+7,"expedition","ember",0,i%5,{flowRules:1,formationRules:2});
+   for(let angle=-64;angle<=64;angle+=4){
+    const aim=dx=>{
+     const p=aimGesture(LAUNCHER,LAUNCHER,{baseAngle:angle*Math.PI/180,launcherCssDx:dx,precision});
+     return E.trace(s,p.x,p.y);
+    };
+    const start=aim(0);
+    for(const dx of [-2,-1,1,2]){
+     const end=aim(dx);
+     slots+=Number(start.slot?.join()!==end.slot?.join());
+     banks+=Number(start.banks!==end.banks);
+    }
+   }
+  }
+  stats.push({slots,banks});
+ }
+ assert.ok(stats[1].slots<stats[0].slots&&stats[1].banks<stats[0].banks);
 });

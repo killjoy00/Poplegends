@@ -24,7 +24,7 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
  if(career&&options.tier)options.path=(batch+Math.floor(i/3))%2;
  if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
  let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades});
- let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
+ let firstMove=null,heroMoves=0,firstGuardianMove=null;let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
  const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  for(let n=0;!['won','lost'].includes(s.phase);n++){
   assert.ok(n<500);
@@ -47,6 +47,8 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
    if(!a?.match)for(const b of E.ammoTypes)if(s.ammo[b.id]&&E.arm(s,b.id))break;
    if(s.boss)bossShots++;
    const r=E.shoot(s,a?.x??180,a?.y??100);assert.ok(r);
+   const count=s.progression.mastery.counts[G.pathFor(s)?.[0]]||0;
+   if(count>heroMoves){firstMove??=s.totalShots;if(s.boss)firstGuardianMove??=bossShots;heroMoves=count;}
    if(r.attack)attacks++;if(r.banks)banks++;drops+=r.dropped;
   }else{
    menus++;
@@ -75,5 +77,5 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
   if(career&&batch>=2){perks();heroes()}else{heroes();perks()}
   Object.assign(profile,prepareSave({profile:p,run:null}).profile);
  }
- console.log(JSON.stringify({i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
+ console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
 }
