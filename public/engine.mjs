@@ -582,6 +582,7 @@ const E=(function engine(){
   if(o.deep&&o.masteryRules===1){
    const p=s.progression;
    p.mastery=M.fresh();
+   if(s.expeditionTactics===1&&s.heroDraftRules===1&&affinity(s.hero,p.path))p.pathDraft=1;
    p.partner=relics.find(a=>a.guardian&&a.guardian===M.pairing(s)?.[1])?.id||null;
   }
   evolve(s);
@@ -863,6 +864,32 @@ const E=(function engine(){
  function banishUpgrade(s,id){if(!canBanishUpgrade(s,id))return false;const pool=draftReplacements(s,id),replacement=pool[Math.floor(rand(s)*pool.length)],tool=s.forgeDraft;tool.banishLeft--;tool.banished.push(id);if(s.progression?.target&&recipeNeeds(s,s.progression.target).includes(id))s.progression.target=null;s.offers[s.offers.indexOf(id)]=replacement;tool.notice={wave:s.wave,text:(abilities.find(a=>a.id===id)?.name||id)+" banished for this expedition."};return true;}
  function canKeepUpgrade(s,id){return activeDraftTools(s)&&s.forgeDraft.keepLeft>0&&s.wave<4&&s.offers.includes(id)&&coreDraftEligible(s,id)&&s.offers.some(k=>k!==id&&coreDraftEligible(s,k));}
  function keepUpgrade(s,id){if(!canKeepUpgrade(s,id))return false;const tool=s.forgeDraft;tool.keepLeft--;tool.reserved={id,rank:rank(s,id),from:s.wave,until:s.wave+1};return true;}
+ // A starter can occupy the only slot in the path's group twice in a row.
+ // Preserve the starter, reserved blueprints and explicit tracking. Use a
+ // different slot for the chosen path only at the opening or a deadline.
+ function supportPath(s,groups,reserved){
+  const p=s.progression;
+  if(p?.pathDraft!==1||p.target)return;
+  const d=affinity(s.hero,p.path);
+  if(!d||s.offers.some(id=>d.ids.includes(id)))return;
+  const need=3-depth(s.build,d),left=5-s.wave;
+  if(need<=0||need>left||(s.wave!==1&&need<left))return;
+  const pool=groups.flat().filter(id=>d.ids.includes(id)&&coreDraftEligible(s,id));
+  if(!pool.length)return;
+  const starter=heroes.find(h=>h.id===s.hero).ability;
+  const slots=s.offers.map((id,i)=>({id,i})).filter(({id})=>id!==reserved&&!(s.wave<=2&&id===starter));
+  if(!slots.length)return;
+  // Prefer to leave an evolution finisher or legendary on the table.
+  const finishes=id=>abilities.some(a=>a.requires?.[id]&&!rank(s,a.id)&&
+   Object.entries(a.requires).every(([k,n])=>rank(s,k)+Number(k===id)>=n));
+  const normal=slots.filter(({id})=>!finishes(id)&&!abilities.find(a=>a.id===id).legendary);
+  const choices=normal.length?normal:slots;
+  const seed=flowSeed(s.rng,s.world,s.wave,0x50415448);
+  const chosen=pool[seed%pool.length];
+  const group=groups.find(g=>g.includes(chosen));
+  const slot=choices.find(({id})=>group.includes(id))||choices[(seed>>>16)%choices.length];
+  s.offers[slot.i]=chosen;
+ }
  function draft(s){if(coreExpedition(s)){
   if(s.wave===1&&s.relicAltar==="ready"){s.relicAltar="offered";const pool=relics.filter(a=>!a.guardian&&!s.relics.includes(a.id)&&(!s.progression?.mastery||T.relicTier(a.id)==="Common"));if(pool.length)s.checkpointRelics=[pool[Math.floor(rand(s)*pool.length)].id];}
   if(s.wave===2&&s.blueprintRelics?.length&&!s.blueprintOffered){s.blueprintOffered=true;const pool=s.blueprintRelics.filter(id=>relicAllowed(s,id)&&!s.relics.includes(id));if(pool.length)s.checkpointRelics=[pool.includes(s.progression?.preferred)?s.progression.preferred:pool[Math.floor(rand(s)*pool.length)]];}
@@ -884,6 +911,7 @@ const E=(function engine(){
    const i=s.offers.findIndex(id=>id!==reservation?.id);
    if(k&&i>=0&&!s.offers.includes(k))s.offers[i]=k;
   }
+  supportPath(s,groups,reservation?.id);
   if(s.offers.length||s.checkpointRelics?.length){s.phase="draft";s.draftRemaining=1;}else advance(s);return;
  }if(s.mode==="popocalypse")s.draftRemaining=1;if(s.mode==="intro"){s.offers=s.introRules===3?["fire","bank","wild"]:["fire","storm","frost"];s.phase="draft";return;}const pool=abilities.filter(a=>!a.legendary&&eligible(s,a)).map(a=>a.id);s.offers=[];const evo=pool.filter(k=>abilities.find(a=>a.id===k).requires);const rare=abilities.filter(a=>a.legendary&&eligible(s,a));if(rare.length&&(s.last?.bossDefeated||s.wave>=3&&rand(s)<.12)){s.offers.push(rare[Math.floor(rand(s)*rare.length)].id);}
   if(evo.length){const k=evo[Math.floor(rand(s)*evo.length)];s.offers.push(k);pool.splice(pool.indexOf(k),1);}
