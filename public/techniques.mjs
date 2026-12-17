@@ -87,7 +87,7 @@ function events(s,r){
  const broken={};
  for(const b of r.removed||[])if(roles[b.guardRole])broken[b.guardRole]=true;
  return {...broken,large:m>=5,six:m>=6,third:m&&s.streak%3===0,fourth:m&&s.streak%4===0,
-  crack:r.cracked,burn:bombs,fire:bombs>=2,charge:r.reactions?.some(v=>v.kind==="charge"),
+  crack:r.cracked||r.cut,burn:bombs,fire:bombs>=2,charge:r.reactions?.some(v=>v.kind==="charge"),
   hot:m&&heat>=7,full:m&&heat===10,hotBank:m&&r.banks&&heat>=7,bank:m&&r.banks,
   double:m&&r.banks>=2,exact:m===3,drop:r.dropped>=4,bigDrop:r.dropped>=6,fall:r.dropped>=8,
   smallDrop:r.dropped>0&&r.dropped<=3,finish:r.finish,special:m&&r.special,

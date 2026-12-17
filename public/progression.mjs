@@ -15,14 +15,14 @@ export const trials=[
  "Standard expedition",
  "Armor on two exposed bubbles per board",
  "Incoming pairs arrive one shot sooner",
- "Guardians recharge attacks faster",
+ "Faster attacks. Counter as the core opens.",
  "Two upgrade offers per checkpoint",
  "Armored elite crossings replace the easy trail",
  "One chained bubble in each incoming pair",
  "Merchant stocks just one relic",
  "One fewer miss allowed",
  "Defeat both guardians in succession",
- "Both guardians surge after two quiet shots"
+ "Surges after two quiet shots. Up to two rows of descent carry over."
 ];
 export function tier(level){return levels.filter(n=>level>=n).length;}
 export function pathFor(s){return paths[s.hero]?.[s.progression?.path];}
@@ -98,6 +98,7 @@ export function normalizeProgress(p,heroes,guardians){
    const m=old.marks?.[g.id];
    q.marks[g.id]={counter:m?.counter===true,crest:m?.crest===true};
    if(m?.counter===true&&Array.isArray(old.attuned)&&old.attuned.includes(g.id))q.attuned.push(g.id);
+   if(m?.paid===true)q.marks[g.id].paid=true;
   }
  }
  if(p.craftedGuardianRelics.includes(old.preferred))q.preferred=old.preferred;
