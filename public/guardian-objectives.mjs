@@ -85,7 +85,7 @@ export function objectiveAfterShot(s,result,{power=false}={}){
  if(id==="thorn"||id==="roc"){const role=id==="thorn"?"root":"pylon",n=gone(role).length;if(n){o.disabled+=n;progress=true;event=n+(id==="thorn"?" root anchor":" lightning pylon")+(n===1?" severed":"s severed");}}
  if(id==="slime"){for(const group of unique([...gone("shell").map(b=>b.guardBand),...wards(s).filter(b=>b.guardRole==="shell"&&b.type!==(phase===2?"chain":"armor")).map(b=>b.guardBand)])){if(!o.opened.includes(group)){o.opened.push(group);progress=true;event="Shell cracked · weak jewels exposed";}}}
  if(id==="snow"){for(const b of roles(s,"ice")){if(b.type==="ice")continue;if(b.guardRefrozen&&!b.guardSecondThaw){b.guardSecondThaw=true;progress=true;event="Ice thawed · stays open";}else if(!b.guardThawUntil){b.guardThawUntil=s.totalShots+(phase===2?1:2);progress=true;event="Ice thawed · finish the match";}else if(s.totalShots>=b.guardThawUntil&&!b.guardRefrozen){b.type="ice";b.guardRefrozen=true;if(!progress)event="Ice refroze · next thaw stays open";}}}
- if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=!power&&phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
+ if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=!o.engaged&&(!power&&phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0);delete o.engaged;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
  if(id==="sorcerer"){const available=unique(wards(s).map(b=>o.palette.indexOf(b.color)).filter(i=>i>=0)).sort((a,b)=>a-b);if(available.length&&(!power&&phase===2||broken.length||!available.includes(o.active)))o.active=next(available,o.active);}
  if(id==="manta"&&phase===2&&!power)o.active=1-o.active;
  if(event)result.guardianObjective={id,event,progress};
@@ -334,7 +334,15 @@ export function playGuardian(s,sources,struck,gone,neighbors,cracks){
   }
   case "golem":{
    const gear=group.find(b=>b.guardBand===o.active&&gone.has(key(b)));
-   if(!gear)break;
+   if(!gear){
+    const closed=group.find(b=>b.guardRole==="gear");
+    if(s.encounterRules&&closed){
+     o.active=closed.guardBand;
+     pair(rest.find(b=>b.guardRole==="gear"&&b.guardBand===o.active));
+     o.engaged=true;
+    }
+    break;
+   }
    const teeth=rest.filter(b=>b.guardRole==="gear"&&b.guardBand!==o.active);
    const lane=next(unique(teeth.map(b=>b.guardBand)).sort(),o.active);
    const tooth=teeth.find(b=>b.guardBand===lane);
@@ -386,4 +394,91 @@ export function playGuardian(s,sources,struck,gone,neighbors,cracks){
   }
  }
  return [];
+}
+
+// Rows follow the staggered grid. Capitals are objectives, digits are their
+// matching colors (A=0 ... E=4). A gap is a playable channel, never a wall.
+export const arenas={
+ // Three independent stems unfold into a forked canopy.
+ thorn:[
+  ["00.11.22.","0..1..2.","00.11.22.","11.22.00","B1.C2.A0.","1B.22.0A","...C2....","...2C..."],
+  ["00..11.22","0..11..2","11.2C2.00","B1.22.0A","1B..1..A0","...1B...","...B1...."]],
+ // A single mass splits into two separate lobes.
+ slime:[
+  ["..00111..",".001122.","001122200","11B22C00","1B22C00A1",".22C00A.","..2C0A..."],
+  ["00.....22","001..122","0A11.12C2","11B..B22","1B22.2C00",".2C..0A.",".22..00.."]],
+ // Shatter the long icicles before splitting the frozen arch.
+ snow:[
+  ["001122330","11223300","B1.22.3D3","11.2C.33","22.33.00.","2C.3D.0A","...00....","...0A..."],
+  ["001122330","0A1122D3","11.22..33","1B....33","22.....0A","2C....00","22....11."]],
+ // The open side of the sweep passes from a diagonal ridge to twin wings.
+ dragon:[
+  ["00.......","011.....","11B22....","1B2C33..","..22D300.","...33A00",".....0A11","......1B"],
+  ["00..11.22","00.11.22","1B11222C2","11.C2.33","2C..3..D3","...3D...","...00...."]],
+ // Three chimneys feed a long horizontal grate.
+ forge:[
+  ["00..11.22","00..1.22","11..22.33","11.22.33","B122C233D","1B22C33D",".22C33D.."],
+  ["..0011...","..0112..",".112233..","1B2C3D00","11223300A","2C33D0A1","...00...."]],
+ // Two interlocking gears then a narrow spindle and a wide base.
+ golem:[
+  [".01..23..","011.233.","0A12.3D00","11B22300",".223D00A.","..2C300.","...33...."],
+  ["..01.23..","..1123..","...B2C...","...23...","..22D30..",".2C330A.","11B2200A1","11.22.00"]],
+ // Banks enter through the empty flanks, then through the hollow center.
+ manta:[
+  ["...001...","..0011..",".112233..","11B2C33D","B1.22.3D3","...44...","...4E...."],
+  ["001...233","011..223","11B..2C33","1B....3D","22....44E","2C....44"]],
+ // A staggered ladder becomes a lightning bolt.
+ roc:[
+  ["00.11.22.","00.11.22","A0.22.3D3","11.2C.33","1B.33....","22.3D...","2C......."],
+  ["...001122","..0011C2",".11B22...","1B2233..","..2C3344.","...3D4E4","....00...","...0A..."]],
+ // Symmetric panels then a single hourglass with a shared neck.
+ mirror:[
+  ["00.111.00","00.11.00","11.222.11","11.22.11","2C.3D3.C2","22.33.22","3D.....D3","33....33"],
+  ["001121100","0A1221A0",".11B2B11.","..2332..","...3D3...","..3443..",".44E0E44."]],
+ // Interleaved bands unravel into a color spiral.
+ sorcerer:[
+  ["001122334",".1122334","..2C33E44",".223344.","1B33D44..","113344..","..4E00A..","...00A.."],
+  ["001122334","0A....34","11.2233E4","1B.2C.44","22.33.00A","2C....00",".334411B.",".33D441."]]
+};
+
+export function layArena(s,palette){
+ const {id,stage}=s.boss,rows=arenas[id][stage-1];
+ const shift=(s.world+(s.formationSeed>>>8))%palette.length;
+ s.board={};
+ for(const [r,row] of rows.entries())for(const [c,ch] of [...row].entries()){
+  if(ch===".")continue;
+  const ward=ch>="A",n=ward?ch.charCodeAt(0)-65:Number(ch);
+  // Keep horizontal pockets but stagger vertical joins on the broad boards.
+  const step=({slime:1,dragon:2,forge:1,golem:1,manta:2,roc:2})[id]||0;
+  const b={r,c,color:palette[(n+shift+step*r)%palette.length],type:ward?"seal":"normal"};
+  if(ward)b.goal="seals";
+  if(stage===1)b.chunk=band(b)+1;
+  if(id==="thorn"&&stage===1&&r<3)b.tether=true;
+  if(id==="roc"&&!ward&&r===2)b.type="charge";
+  if(id==="mirror"&&!ward&&r===2&&c===4)b.type="prism";
+  s.board[key(b)]=b;
+ }
+}
+
+// A direct break, unlike a dropped ward, leaves a weakness in the next board.
+// Resolve it before drawing the new ammo so no visible shot is replaced.
+export function inheritBreak(s,opening,neighbors){
+ const o=objectiveState(s);
+ if(!opening||!o)return;
+ const {lane,color,left,bank}=opening;
+ const targets=ordered(wards(s)),local=targets.filter(b=>band(b)===lane);
+ const node=local[0]||targets[0];
+ const around=b=>neighbors(b.r,b.c).map(([r,c])=>s.board[r+":"+c]).filter(t=>t&&!t.goal&&t.type==="normal");
+ switch(s.boss.id){
+  case "thorn": for(const b of local.filter(b=>b.guardRole==="root"))b.type="magnet";break;
+  case "slime": o.opened.push(lane);for(const b of local)b.type="normal";break;
+  case "snow": for(const b of targets.filter(b=>b.color===color)){b.type="normal";b.guardSecondThaw=true;b.guardRefrozen=true;}break;
+  case "dragon": o.active=(lane+1)%3;break;
+  case "forge": for(const b of local.filter(b=>b.guardRole==="vent"))b.type=bank?"charge":"bomb";break;
+  case "golem": o.active=node.guardBand;for(const b of around(node))b.color=node.color;break;
+  case "manta": o.active=left?0:1;break;
+  case "roc": for(const b of targets.filter(t=>t.guardRole==="pylon"))b.color=color;break;
+  case "mirror": o.active=left?1:0;break;
+  case "sorcerer": o.active=Math.max(0,o.palette.indexOf(color));for(const b of around(node))b.type="prism";break;
+ }
 }

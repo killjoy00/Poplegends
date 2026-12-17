@@ -14,11 +14,28 @@ export function setExpeditionContract(p,id){if(!p.forgeUnlocks?.includes("expedi
 export function buyPerk(p,id){const u=perks.find(a=>a.id===id);if(!u)return false;const n=p.upgrades[id]||0,cost=u.cost*(n+1);if(n>=u.max||p.coins<cost)return false;p.coins-=cost;p.upgrades[id]=n+1;if(id==="focus")p.mastery=n+1;return true;}
 export function craftGuardianRelic(p,id){const a=relics.find(v=>v.id===id&&v.guardian);if(!a||!p.discoveredGuardianBlueprints?.includes(a.guardian)||p.craftedGuardianRelics?.includes(id)||p.coins<a.recipeCost)return false;p.coins-=a.recipeCost;(p.craftedGuardianRelics??=[]).push(id);return true;}
 export function recordDiscoveries(p,s){if(s.mode==="expedition"&&!s.campaign&&s.duelRules===4&&s.phase==="won"&&s.last?.bossDefeated&&s.bossWins>0&&relics.some(a=>a.guardian&&a.guardian===s.boss?.id)){const list=p.discoveredGuardianBlueprints??=[];if(!list.includes(s.boss.id)){list.push(s.boss.id);s.blueprintDiscovered=s.boss.id;}}for(const a of abilities)if(a.requires&&s.build[a.id]&&!p.discovered.includes(a.id))p.discovered.push(a.id);for(const id of s.relics||[])if(relics.some(a=>a.id===id)&&!p.foundRelics.includes(id))p.foundRelics.push(id);}
-export function settle(p,s){if(!s||!["won","lost"].includes(s.phase)||s.settled||s.paid)return null;recordDiscoveries(p,s);if(s.progression){if(!p.progress)normalizeProgress(p,heroes,guardians);awardProgress(p,s);}let amount=0;if(s.mode==="intro"){if(s.phase==="won"&&!p.introDone){p.introDone=true;if(s.styleRules===1&&["fire","bank","wild"].includes(s.introPower))p.bloomPower=s.introPower;amount=s.introRules===3?28:20;}}else if(s.mode==="daily"||s.mode==="daily-modifier"){const records=s.mode==="daily"?p.daily:p.dailyModifiers,previous=records[s.day]||{score:0,attempts:0,won:false};records[s.day]={score:Math.max(previous.score,s.score),attempts:previous.attempts+1,won:previous.won||s.phase==="won"};for(const k of Object.keys(records).sort().slice(0,Math.max(0,Object.keys(records).length-120)))delete records[k];}else{amount=reward(s);p.runs++;p.totalClears+=s.clears;p.rescued=(p.rescued||0)+(s.rescued||0);p.bosses+=s.bossWins;p.heroXP[s.hero]=(p.heroXP[s.hero]||0)+Math.max(5,Math.floor(s.score/100))+s.bossWins*10;// Clearing a standard world with a new hero opens both paths immediately,
+export function settle(p,s){if(!s||!["won","lost"].includes(s.phase)||s.settled||s.paid)return null;recordDiscoveries(p,s);if(s.progression){if(!p.progress)normalizeProgress(p,heroes,guardians);awardProgress(p,s);}let amount=0;if(s.mode==="intro"){if(s.phase==="won"&&!p.introDone){p.introDone=true;if(s.styleRules===1&&["fire","bank","wild"].includes(s.introPower))p.bloomPower=s.introPower;amount=s.introRules===3?28:20;}}else if(s.mode==="daily"||s.mode==="daily-modifier"){const records=s.mode==="daily"?p.daily:p.dailyModifiers,previous=records[s.day]||{score:0,attempts:0,won:false};records[s.day]={score:Math.max(previous.score,s.score),attempts:previous.attempts+1,won:previous.won||s.phase==="won"};for(const k of Object.keys(records).sort().slice(0,Math.max(0,Object.keys(records).length-120)))delete records[k];}else{amount=reward(s);p.runs++;p.totalClears+=s.clears;p.rescued=(p.rescued||0)+(s.rescued||0);p.bosses+=s.bossWins;const xp=s.encounterRules?
+ (s.phase==="won"?100+5*s.progression.rank:Math.max(5,(s.stageResults?.length||0)*15)):
+ Math.max(5,Math.floor(s.score/100))+s.bossWins*10;
+ p.heroXP[s.hero]=(p.heroXP[s.hero]||0)+xp;// Clearing a standard world with a new hero opens both paths immediately,
  // even for low-score builds that win by detaching rather than farming points.
  if(s.styleRules===1&&s.mode==="expedition"&&!s.campaign&&s.phase==="won"&&s.last?.bossDefeated)
  {
   p.heroXP[s.hero]=Math.max(100,p.heroXP[s.hero]);
+  if(s.encounterRules){
+   const q=p.progress;
+   if(q.paths[s.hero]==null)q.paths[s.hero]=0;
+   // A first Ascension victory against a guardian earns its blueprint
+   // outright. If already crafted, credit the same price once instead.
+   for(const {id} of s.progression.defeats){
+    if(!s.progression.rank||!q.marks[id]?.crest||q.marks[id].paid)continue;
+    const relic=relics.find(r=>r.guardian===id);
+    if(!relic)continue;
+    q.marks[id].paid=true;
+    if(p.craftedGuardianRelics.includes(relic.id))amount+=relic.recipeCost;
+    else{p.craftedGuardianRelics.push(relic.id);(s.crafted??=[]).push(relic.name);}
+   }
+  }
   if(!p.signatureHeroes.includes(s.hero)){
    p.signatureHeroes.push(s.hero);
    s.newSignature=signatures.find(a=>a.id===s.hero)?.name;
@@ -32,6 +49,7 @@ export function settle(p,s){if(!s||!["won","lost"].includes(s.phase)||s.settled|
   }
  }
  const hs=p.heroStats[s.hero];if(hs){hs.runs++;hs.clears+=s.clears;hs.bosses+=s.bossWins;hs.banks+=s.totalBanks||0;hs.specials+=s.specialShots||0;hs.cascade=Math.max(hs.cascade,s.maxCascade||0);if(s.phase==="won")hs.wins++;if(s.heroFeatRules===1)hs.feats=finite(hs.feats)+finite(s.heroFeats);if([1,2,3,4].includes(s.duelRules))hs.counters=finite(hs.counters)+finite(s.duelCounters);}if(s.mode==="popocalypse"){p.best=Math.max(p.best,s.wave-1);p.bestScore=Math.max(p.bestScore,s.score);}if(s.mode==="expedition"&&s.phase==="won"){p.wins++;if(s.campaign){p.campaigns[s.campaign]={completed:true,best:Math.max(p.campaigns[s.campaign]?.best||0,s.score)};if(!p.costumes[s.hero].includes("verdant"))p.costumes[s.hero].push("verdant");}else p.unlockedWorld=Math.max(p.unlockedWorld,Math.min(4,s.world+1));}}p.history??=[];p.history.unshift({...recordRun(p,s),...(s.progression?{...(s.progression.mastery?{masteryReport:{text:masteryText(s)||"No path selected",counts:{...s.progression.mastery.counts}}}:{}),ascension:s.progression.rank,heroPath:s.progression.path,ledger:s.progression.ledger.map(x=>({...x}))}:{}),mode:s.campaign?"hero-story":s.mode,hero:s.hero,world:s.world,campaign:s.campaign||null,companion:s.companion||null,won:s.phase==="won",score:s.score,wave:s.wave,clears:s.clears,bosses:s.bossWins,build:{...s.build},relics:[...(s.relics||[])],cataclysm:s.cataclysm?{...s.cataclysm,mutations:[...s.cataclysm.mutations],offers:[]}:null,powerCasts:s.powerCasts||0,heroFeats:s.heroFeatRules===1?finite(s.heroFeats):0,duelCounters:[1,2,3,4].includes(s.duelRules)?finite(s.duelCounters):0,rescued:s.rescued||0,routeHistory:(s.routeHistory||[]).map(r=>({...r})),day:s.day||null,...(s.contractId?{contract:contractProgress(s)}:{}),expedition:s.mode==="expedition"&&!s.campaign?expeditionSummary(s):null});p.history=p.history.slice(0,30);p.coins+=amount;s.paid=amount;s.settled=true;const awards=[];
+ for(const name of s.crafted||[])awards.push(name+" crafted");
  if(s.recruited)awards.push(s.recruited+" joined");
  if(s.newSignature)awards.push(s.newSignature+" unlocked");
  for(const m of milestones)if(m.test(p)&&!p.achievements.includes(m.id)){p.achievements.push(m.id);awards.push(m.name);}s.awards=awards;return {amount,awards};}
@@ -42,8 +60,15 @@ export function heroLevel(p,id){return 1+Math.floor((p.heroXP[id]||0)/100);}
 export function heroQuests(p,id){const [stat,target,desc]=questTargets[id]||questTargets.ember,hs=p.heroStats[id]||{};return [{id:id+":initiate",name:"Apprentice of the Art",desc:"Reach mastery level 2",value:heroLevel(p,id),target:2,reward:20,signature:true},{id:id+":legend",name:"A Legend in the Making",desc,value:hs[stat]||0,target,reward:35,costume:"verdant"},{id:id+":specialist",name:heroFeats[id]?.name||"Specialist",desc:"Perform your mastery feat 10 times",value:finite(hs.feats),target:10,reward:25},{id:id+":virtuoso",name:heroFeats[id]?.title||"Virtuoso",desc:"Perform your mastery feat 50 times",value:finite(hs.feats),target:50,reward:50,title:true}].map(q=>({...q,claimed:p.heroQuestClaims.includes(q.id)}));}
 export function heroTitle(p,id){return p.heroQuestClaims.includes(id+":virtuoso")?heroFeats[id]?.title||"":"";}
 export function claimQuest(p,id,qid){if(!p.unlockedHeroes.includes(id))return false;const q=heroQuests(p,id).find(v=>v.id===qid);if(!q||q.claimed||q.value<q.target)return false;p.heroQuestClaims.push(q.id);p.coins+=q.reward;if(q.signature&&!p.signatureHeroes.includes(id))p.signatureHeroes.push(id);if(q.costume&&!p.costumes[id].includes(q.costume))p.costumes[id].push(q.costume);return true;}
-export function buyHeroSkill(p,id,k){const sk=heroSkills.find(v=>v.id===k),tree=p.heroTree[id];if(!sk||!tree||!p.unlockedHeroes.includes(id)||heroLevel(p,id)<sk.level||k==="power"&&!p.signatureHeroes.includes(id))return false;const n=tree[k]||0,cost=sk.cost*(n+1);if(n>=sk.max||p.coins<cost)return false;p.coins-=cost;tree[k]=n+1;return true;}
+// Former purchases are permanent floors. Mastery now supplies the rest
+// without a second purchase tree or a second balance to keep in sync.
+export function talents(p,id){
+ const level=heroLevel(p,id),owned=p.heroTree[id]||{};
+ return Object.fromEntries(heroSkills.map(k=>[k.id,Math.max(owned[k.id]||0,
+  Math.max(0,Math.min(k.max,1+Math.floor((level-k.level)/2))))]));
+}
 export function equipCostume(p,id,k){const a=costumeCatalog.find(v=>v.id===k);if(!a||!p.unlockedHeroes.includes(id)||a.premium&&!p.royalCloaks)return false;const owned=p.costumes[id];if(!owned.includes(k)){if(a.premium){if(!p.royalCloaks)return false;}else if(a.stamps){if(p.cosmeticStamps<a.stamps)return false;p.cosmeticStamps-=a.stamps;}else{if(a.quest||p.coins<a.cost)return false;p.coins-=a.cost;}owned.push(k);}p.equippedCostumes[id]=k;return true;}
 
 export function companionUnlocked(p,id){if(id==="moth")return true;if(id==="frostling")return !!p.campaigns?.lumi?.completed;if(id==="clockling")return !!p.campaigns?.rook?.completed;if(id==="orbitling")return !!p.campaigns?.nyx?.completed;if(id==="wisp")return (p.rescued||0)>=6;return false;}
 export function equipCompanion(p,id){if(id!==null&&(!companions.some(c=>c.id===id)||!companionUnlocked(p,id)))return false;p.companion=id;return true;}
+export function buyHeroSkill(p,id,k){const sk=heroSkills.find(v=>v.id===k),tree=p.heroTree[id];if(!sk||!tree||!p.unlockedHeroes.includes(id)||heroLevel(p,id)<sk.level||k==="power"&&!p.signatureHeroes.includes(id))return false;const n=tree[k]||0,cost=sk.cost*(n+1);if(n>=sk.max||p.coins<cost)return false;p.coins-=cost;tree[k]=n+1;return true;}

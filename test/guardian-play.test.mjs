@@ -118,6 +118,8 @@ test('A Forge bomb on a setup shot is a real pop but contributes no color match'
  const s=E.start(7,'expedition',hero,0,world,{styleRules:1,openingRules:1,flowRules:1,formationRules:2,
   duelRules:4,finaleRules:1,routes:true,guardianPressureRules:1,guardianPlanRules:1,guardianFormationRules:1,
   guardianAmmoRules:1,heroDraftRules:1,progression,companion:'moth'});
+ // Replay the original saved layout where this regression occurred.
+ delete s.encounterRules;
  s.wave=4;s.phase='draft';s.offers=['focus'];
  assert.ok(E.choose(s,'focus')&&E.prepareFight(s,'reserve'));
  assert.equal(s.boss.id,'forge');

@@ -14,7 +14,7 @@ export const moves={
 };
 export const goals={
  ember:[["Match six or more",r=>r.matched>=6],["Detonate a board bomb",r=>r.reactions?.some(b=>b.kind==="bomb")]],
- lumi:[["Make three straight matches",streak],["Crack ice or armor",r=>r.cracked>0]],
+ lumi:[["Make three straight matches",streak],["Crack ice or armor",r=>r.cracked>0||!!r.cut]],
  volt:[["Match five or more",r=>r.matched>=5],["Bank a match of four or more",r=>r.banks&&r.matched>=4]],
  pip:[["Bank a match",r=>r.banks>0&&r.matched>=2],["Match exactly three",triple]],
  moss:[["Make three straight matches",streak],["Drop four or more",drop]],

@@ -23,7 +23,7 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
  const options=G.options(p,hero,world);
  if(career&&options.tier)options.path=(batch+Math.floor(i/3))%2;
  if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
- let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:p.heroTree[hero]});
+ let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
  let firstMove=null,heroMoves=0,firstGuardianMove=null;let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
  const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  for(let n=0;!['won','lost'].includes(s.phase);n++){
@@ -85,7 +85,7 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
   const heroes=()=>{for(const a of E.heroes)if(!p.unlockedHeroes.includes(a.id)&&P.unlock(p,'hero',a.id))buys.push(a.id);};
   const perks=()=>{for(const a of E.perks)if(P.buyPerk(p,a.id))buys.push(a.id);};
   if(career&&batch>=2){perks();heroes()}else{heroes();perks()}
-  if(career)for(const skill of E.heroSkills)if(P.buyHeroSkill(p,hero,skill.id))buys.push(skill.id);
+  if(career)for(const cap of P.forgeCapabilities)if(P.buyCapability(p,cap.id)){buys.push(cap.id);break;}
   Object.assign(profile,prepareSave({profile:p,run:null}).profile);
  }
  console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));

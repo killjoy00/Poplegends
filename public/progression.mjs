@@ -98,6 +98,7 @@ export function normalizeProgress(p,heroes,guardians){
    const m=old.marks?.[g.id];
    q.marks[g.id]={counter:m?.counter===true,crest:m?.crest===true};
    if(m?.counter===true&&Array.isArray(old.attuned)&&old.attuned.includes(g.id))q.attuned.push(g.id);
+   if(m?.paid===true)q.marks[g.id].paid=true;
   }
  }
  if(p.craftedGuardianRelics.includes(old.preferred))q.preferred=old.preferred;
