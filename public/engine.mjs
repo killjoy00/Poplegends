@@ -369,6 +369,9 @@ const E=(function engine(){
   boss.initial=cells(s).length;s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};boss.attack=guardianAttackLabel(boss);s.last.coreExposed=true;setupGuardianObjectives(s);
   if(s.encounterRules===1){
    inheritBreak(s,boss.opening,neighbors);
+   // Open the Ascension core with an immediate, counterable threat. The
+   // warning below is selected after the inherited weakness and ammo.
+   if(s.progression.rank>=3)boss.countdown=1;
    if(!s.progression.rank&&boss.opening&&s.world===2){
     // Give the player room to use the vent or gear they exposed.
     boss.countdown++;s.offset=Math.max(0,s.offset-ROW);
@@ -973,7 +976,15 @@ const E=(function engine(){
   p.countersAtStart=s.duelCounters||0;
   const result=s.last,start=s.stageStart,best=s.stageBest;
   s.plannedGuardian=guardians[s.world].find(g=>g.id!==s.boss.id).id;
+  // At the summit, keeping the first board high buys room for the
+  // second fight. Never carry enough descent to start in danger.
+  const pressure=s.encounterRules&&p.rank===10?Math.min(2*ROW,s.offset):0;
   fill(s);s.stageStart=start;s.stageBest=best;s.last=result;
+  if(pressure){
+   const bottom=Math.max(...cells(s).map(b=>center(b.r,b.c,0).y+R));
+   s.offset=Math.max(0,Math.min(pressure,DANGER-bottom-ROW));
+   prepareDuelWarning(s);
+  }
   result.nextGuardian=s.boss.name;result.stageCleared=2;
   p.prep=null;p.progress=0;if(p.mastery)M.gate(s);s.phase="prepare";return true;
  }
@@ -1430,7 +1441,7 @@ const E=(function engine(){
   }
   if(flowExpedition(s)&&!expeditionSupply(s)&&s.shots>=limit(s)+2){s.phase="lost";s.last.pressureLoss=true;return s.last;}
   if(!flowExpedition(s)&&!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked||introV3&&s.wave===4&&!incoming.length){s.offset+=ROW-(s.styleRules===1?3*rank(s,"deepfreeze"):0);s.last.ceilingDrop=true;}else {s.last.rowArrival=insertRows(s,incoming);if(introV3&&s.wave===4&&s.last.rowArrival){s.introFeedRemaining--;s.introFeedAt=s.encounterShots+4;}}}
-  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.mastery)M.interrupt(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}if(introWarning&&matched>0){s.boss.countdown=4;s.last.counter={id:"thorn-intro",name:"Vine surge",rule:"match"};}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
+  s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.mastery)M.interrupt(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}if(introWarning&&matched>0){s.boss.countdown=4;s.last.counter={id:"thorn-intro",name:"Vine surge",rule:"match"};}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world-(s.encounterRules?perk(s,"resolve"):0)+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){
    // A genuine descent, not a full board, blocked shot or exhausted miss budget.
    // Persist consumption before returning the result. Never recreate it on resume.

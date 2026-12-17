@@ -99,3 +99,44 @@ test('every hero can earn full talents without spending, and a new crest crafts 
  assert.deepEqual(s.crafted,[relic.name]);
  assert.equal(P.settle(p,s),null);
 });
+test('every Forge rank charges the displayed price, with no partial purchases',()=>{
+ for(const u of E.perks){
+  const p=P.normalize();
+  for(let n=0;n<u.max;n++){
+   p.coins=P.perkPrice(u,n)-1;
+   assert.equal(P.buyPerk(p,u.id),false);
+   p.coins++;
+   assert.ok(P.buyPerk(p,u.id));assert.equal(p.coins,0);
+  }
+ }
+});
+test('Permafrost delays the opening and Ascension 3 gives a counter immediately on core entry',()=>{
+ function duel(rank,cold){
+  const s=start();s.progression.rank=rank;
+  s.wave=4;s.phase='draft';s.offers=['fire'];s.build.permafrost=cold;
+  assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+  return s;
+ }
+ for(const rank of [0,2,3,10]){
+  const s=duel(rank,1);
+  assert.equal(s.boss.countdown,duel(rank,0).boss.countdown+1);
+  s.board={'0:3':{r:0,c:3,color:'rose',type:'seal',goal:'seals'},'0:4':{r:0,c:4,color:'rose',type:'normal'}};
+  s.goal={kind:'seals',target:1,done:0};s.current=s.next='rose';s.build={shell:1};s.mechanisms=[];
+  assert.ok(E.shoot(s,E.OX,90).coreExposed);
+  assert.equal(s.boss.countdown===1,rank>=3);
+  if(rank>=3)assert.ok(s.boss.warningRule||s.boss.warningTargets?.length);
+ }
+});
+test('only the summit carries descent across guardians and leaves a safe opening',()=>{
+ for(const rank of [9,10]){
+  const s=start();s.progression.rank=rank;s.wave=4;s.phase='draft';s.offers=['fire'];
+  assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+  for(let i=0;i<2;i++){
+   s.board={'0:3':{r:0,c:3,color:'rose',type:'seal',goal:'seals'},'0:4':{r:0,c:4,color:'rose',type:'normal'}};
+   s.goal={kind:'seals',target:1,done:0};s.current=s.next='rose';s.build={shell:1};s.offset=3*E.ROW;
+   E.shoot(s,E.OX,90);
+  }
+  assert.equal(s.phase,'prepare');assert.equal(s.offset,rank===10?2*E.ROW:0);
+  assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
+ }
+});

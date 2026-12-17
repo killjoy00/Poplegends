@@ -464,7 +464,7 @@ function companionPanel(parent=panel,refresh=home){const shelter=element("sectio
 function forgePanel(){
  campHeading("Forge","Permanent upgrades");
  const total=E.perks.reduce((n,u)=>n+(profile.upgrades[u.id]||0),0),max=E.perks.reduce((n,u)=>n+u.max,0),summary=card("section-card forge-feature");summary.append(icon("forge"));const body=element("div");body.append(element("span","PERMANENT PROGRESSION","camp-eyebrow"),element("h2",total+" / "+max+" ranks"),element("p","Applies to new runs.","note"));const track=element("div",undefined,"progress"),fill=element("i");fill.style.width=100*total/max+"%";track.append(fill);body.append(track);summary.append(body);
- for(const [label,ids] of [["Combat",["arsenal","fieldkit","spark","countercraft","ward","resolve"]],["Rewards",["fortune","salvage","market"]],["Training",["opening","focus","reroll"]]]){head(label);const list=element("div",undefined,"forge-list");for(const u of ids.map(id=>E.perks.find(v=>v.id===id))){const rank=profile.upgrades[u.id]||0,cost=u.cost*(rank+1),maxed=rank===u.max;const b=decorated(button(u.name,u.desc,()=>forgeDetail(u.id),"item upgrade-item"),V.iconFor(u));const meter=element("div",undefined,"rank-meter");for(let i=0;i<u.max;i++)meter.append(element("i",undefined,i<rank?"filled":""));const footer=element("div",undefined,"forge-item-footer");footer.append(element("span","Rank "+rank+"/"+u.max),meter,element("strong",maxed?"Max rank":cost+" ◈","forge-cost"));b.append(footer);list.append(b);}panel.append(list);}
+ for(const [label,ids] of [["Combat",["arsenal","fieldkit","spark","countercraft","ward","resolve"]],["Rewards",["fortune","salvage","market"]],["Training",["opening","focus","reroll"]]]){head(label);const list=element("div",undefined,"forge-list");for(const u of ids.map(id=>E.perks.find(v=>v.id===id))){const rank=profile.upgrades[u.id]||0,cost=P.perkPrice(u,rank),maxed=rank===u.max;const b=decorated(button(u.name,u.desc,()=>forgeDetail(u.id),"item upgrade-item"),V.iconFor(u));const meter=element("div",undefined,"rank-meter");for(let i=0;i<u.max;i++)meter.append(element("i",undefined,i<rank?"filled":""));const footer=element("div",undefined,"forge-item-footer");footer.append(element("span","Rank "+rank+"/"+u.max),meter,element("strong",maxed?"Max rank":cost+" ◈","forge-cost"));b.append(footer);list.append(b);}panel.append(list);}
  const unlocks=element("div",undefined,"forge-list");for(const u of P.forgeCapabilities){const owned=profile.forgeUnlocks.includes(u.id);unlocks.append(decorated(button(u.name,owned?"Unlocked · Applies to new expeditions":u.desc,()=>forgeCapabilityDetail(u.id),"item"),"forge"));}unlocks.append(decorated(button("Guardian Blueprints",profile.craftedGuardianRelics.length+" / 10 crafted · Defeat guardians to discover recipes",guardianBlueprintLibrary,"item"),"forge"));campGroup("Capabilities",profile.forgeUnlocks.length+" unlocked").append(unlocks);
 
 }
@@ -489,7 +489,7 @@ function forgeEffect(id,n){
   case "spark":return unlocked?Math.min(cap,n)+"/"+cap+" starting signature charge":"0 starting charge · Signature locked (up to "+Math.min(cap,n)+" after unlock)";
   case "countercraft":return n*6+" extra ceiling-lift units per successful guardian counter (limited by current descent)";
   case "fortune":return 12+5*n+" starting shop gold";
-  case "resolve":return 2*n+" descent resistance toward the capped miss allowance";
+  case "resolve":return n+" less descent per guardian attack · +"+Math.ceil(n/4)+" miss allowance";
   case "opening":return "+"+8*n+" points on scoring shots in the first three encounter shots";
   case "ward":return n+" extra shots before the first guardian attack";
   case "salvage":return "+"+2*n+" moonstones at run settlement";
@@ -501,7 +501,7 @@ function forgeEffect(id,n){
  }
 }
 function forgeDetail(id){
- const u=E.perks.find(v=>v.id===id);if(!u)return;const rank=profile.upgrades[id]||0,next=Math.min(u.max,rank+1),cost=u.cost*(rank+1),maxed=rank>=u.max;
+ const u=E.perks.find(v=>v.id===id);if(!u)return;const rank=profile.upgrades[id]||0,next=Math.min(u.max,rank+1),cost=P.perkPrice(u,rank),maxed=rank>=u.max;
  modal("FORGE",u.name,u.desc);const c=$("choices");c.append(element("h3","Current · Rank "+rank),element("p",forgeEffect(id,rank),"note"));
  if(!maxed)c.append(element("h3","Next · Rank "+next),element("p",forgeEffect(id,next),"note"));
  c.append(element("p",status()?"Your saved adventure is unchanged. Purchases apply to new adventures.":"Applies when starting a new adventure. Standardized Daily is unchanged.","note"),element("p",profile.coins+" moonstones available","note"));

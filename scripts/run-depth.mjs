@@ -12,18 +12,20 @@ const batch=Number(process.argv[3]||0);
 const specialty=process.argv[4]==='specialty';
 if(specialty)assert.equal(mode,'ranks');
 // Vary the shopping strategy, unlock order and active hero across accounts.
-const career=mode==='career';
+const climb=mode==='climb',career=mode==='career'||climb;
 const profile=P.normalize();
-for(let i=0;i<(mode==='ranks'?176:36);i++){
+for(let i=0;i<(mode==='ranks'?176:climb?65:36);i++){
  const hero=mode==='ranks'?E.heroes[i%8].id:career?profile.unlockedHeroes[i%profile.unlockedHeroes.length]:'ember',world=mode==='ranks'?(i%8+batch)%5:Math.min(i%5,profile.unlockedWorld);
- const path=Math.floor(i/8)%2,rank=mode==='ranks'?Math.floor(i/16):0;
+ const path=Math.floor(i/8)%2,rank=mode==='ranks'?Math.floor(i/16):climb?G.rankOptions(profile,world).max:0;
 
- const d=G.affinity(hero,path),seed=mode==='ranks'?7919*(i%8+1)+batch*1031+rank*104729:43973+i*7919+batch*1031;
+ const seed=mode==='ranks'?7919*(i%8+1)+batch*1031+rank*104729:43973+i*7919+batch*1031;
  const p=mode==='ranks'?P.normalize():profile;
+ if(climb)p.progress.selected[world]=rank;
  const options=G.options(p,hero,world);
  if(career&&options.tier)options.path=(batch+Math.floor(i/3))%2;
  if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
- let s=E.start(seed,'expedition',hero,0,world,{routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
+ const d=G.affinity(hero,options.path??path);
+ let s=E.start(seed,'expedition',hero,p.upgrades.focus,world,{forgeUnlocks:p.forgeUnlocks,blueprintRelics:p.craftedGuardianRelics,routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
  let firstMove=null,heroMoves=0,firstGuardianMove=null;let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
  const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  for(let n=0;!['won','lost'].includes(s.phase);n++){
@@ -88,5 +90,5 @@ for(let i=0;i<(mode==='ranks'?176:36);i++){
   if(career)for(const cap of P.forgeCapabilities)if(P.buyCapability(p,cap.id)){buys.push(cap.id);break;}
   Object.assign(profile,prepareSave({profile:p,run:null}).profile);
  }
- console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
+ console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path:options.path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,best:p.progress.best,crafted:p.craftedGuardianRelics.length,counters:s.duelCounters||0,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));
 }
