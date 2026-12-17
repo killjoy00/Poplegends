@@ -46,8 +46,9 @@ export function initGuardianObjectives(s,neighbors){
  const id=s.boss.id,phase=s.boss.stage,initial=wards(s).length;
  const o=s.boss.objective={phase,heat:0,active:0,opened:[],disabled:0};
  for(const b of wards(s))resetRole(b,({thorn:"ward",slime:"weak",snow:"ice",dragon:"frost",forge:"furnace",golem:"gear",manta:"wind",roc:"ward",mirror:"image",sorcerer:"barrier"})[id],id==="mirror"?half(b):band(b));
- if(["thorn","forge","roc"].includes(id))for(let i=0;i<3;i++)designateNode(s,i,({thorn:"root",forge:"vent",roc:"pylon"})[id],id==="roc"?"charge":"normal",neighbors);
+ if(["thorn","forge","roc"].includes(id))for(let i=0;i<3;i++)designateNode(s,i,({thorn:"root",forge:"vent",roc:"pylon"})[id],id==="roc"&&!singleArena(s)?"charge":"normal",neighbors);
  if(id==="slime")for(let i=0;i<3;i++){const b=ordered(wards(s).filter(b=>band(b)===i))[0];if(b){resetRole(b,"shell",i);b.type=phase===2?"chain":"armor";}}
+ if(id==="roc"&&singleArena(s)){const first=ordered(roles(s,"pylon"))[0];if(first)first.type="charge";}
  if(id==="snow")for(const b of wards(s))b.type="ice";
  if(id==="golem")o.active=unique(wards(s).map(b=>b.guardBand)).sort()[0]??0;
  if(id==="mirror")o.active=unique(wards(s).map(b=>b.guardBand)).sort()[0]??0;
@@ -60,7 +61,7 @@ const liveNode=(s,role,group)=>roles(s,role).some(b=>b.guardBand===group);
 export function threatenedBands(s){const o=objectiveState(s);return o&&s.boss.id==="dragon"?(o.phase===2?[o.active,(o.active+1)%3]:[o.active]):[];}
 export function windWall(s){const o=objectiveState(s);return o&&s.boss.id==="manta"?sides[o.active]:null;}
 const firstWall=p=>p?.bankPoints?.length?(p.bankPoints[0].x<180?"left":"right"):null;
-export function windPierces(s,path){const o=objectiveState(s);return !!o&&s.boss.id==="manta"&&!!path&&(path.ammo==="pierce"||path.banks>0&&(o.phase===1||path.banks>=2||firstWall(path)===windWall(s)));}
+export function windPierces(s,path){const o=objectiveState(s);return !!o&&s.boss.id==="manta"&&!!path&&(path.ammo==="pierce"||path.banks>0&&(o.phase===1&&!singleArena(s)||path.banks>=2||firstWall(path)===windWall(s)));}
 // The same read-only rule is called from shot forecast and real strike. We
 // only remove ordinary armor protection, never force an additional hit.
 export function objectiveProtection(s,b,path,base){
@@ -87,7 +88,7 @@ export function objectiveAfterShot(s,result,{power=false}={}){
  if(id==="snow"){for(const b of roles(s,"ice")){if(b.type==="ice")continue;if(b.guardRefrozen&&!b.guardSecondThaw){b.guardSecondThaw=true;progress=true;event="Ice thawed · stays open";}else if(!b.guardThawUntil){b.guardThawUntil=s.totalShots+(phase===2?1:2);progress=true;event="Ice thawed · finish the match";}else if(s.totalShots>=b.guardThawUntil&&!b.guardRefrozen){b.type="ice";b.guardRefrozen=true;if(!progress)event="Ice refroze · next thaw stays open";}}}
  if(id==="golem"||id==="mirror"){const available=unique(wards(s).map(b=>b.guardBand)).sort();const rotate=!o.engaged&&(!power&&phase===2||id==="golem"&&broken.some(b=>b.guardBand===o.active)||id==="mirror"&&result.matched>0);delete o.engaged;if(available.length&&(rotate||!available.includes(o.active))){const before=o.active;o.active=next(available,o.active);if(before!==o.active&&!event)event=id==="golem"?"Next gear group exposed":"Mirror image shifted";}}
  if(id==="sorcerer"){const available=unique(wards(s).map(b=>o.palette.indexOf(b.color)).filter(i=>i>=0)).sort((a,b)=>a-b);if(available.length&&(!power&&phase===2||broken.length||!available.includes(o.active)))o.active=next(available,o.active);}
- if(id==="manta"&&phase===2&&!power)o.active=1-o.active;
+ if(id==="manta"&&(phase===2||singleArena(s))&&!power)o.active=1-o.active;
  if(event)result.guardianObjective={id,event,progress};
  return event;
 }
@@ -131,7 +132,7 @@ export function objectiveMarker(s,b){const o=objectiveState(s);if(!o||!b.guardRo
  }}
 export function objectiveView(s){
  const o=objectiveState(s);if(!o)return null;const id=s.boss.id,d=guardianObjectives[id],remaining=wards(s).length;
- let summary=d.title,detail=d.phases[o.phase-1];
+ let summary=d.title,detail=d.phases[singleArena(s)&&id==="manta"?1:o.phase-1];
  switch(id){
   case "thorn":summary="Roots "+roles(s,"root").length+" · wards "+remaining;break;
   case "slime":summary="Shells "+roles(s,"shell").filter(b=>["chain","armor"].includes(b.type)).length+" · wards "+remaining;break;
@@ -139,7 +140,7 @@ export function objectiveView(s){
   case "dragon":summary="Frost "+threatenedBands(s).map(i=>labels[i]).join(" + ")+" · "+remaining+" left";break;
   case "forge":summary="Vents "+roles(s,"vent").length+" · heat "+o.heat+"/3 · "+remaining+" left";break;
   case "golem":summary="Open gear: "+labels[o.active]+" · "+remaining+" left";break;
-  case "manta":summary=(o.phase===2?"Bank "+windWall(s)+" wall":"Bank to pierce")+" · "+remaining+" left";break;
+  case "manta":summary=(o.phase===2||singleArena(s)?"Bank "+windWall(s)+" wall":"Bank to pierce")+" · "+remaining+" left";break;
   case "roc":summary="Pylons "+roles(s,"pylon").length+" · "+remaining+" left";break;
   case "mirror":summary="Open image: "+sides[o.active]+" · "+remaining+" left";break;
   case "sorcerer":summary="Open: "+textColor(o.palette[o.active])+" · "+remaining+" left";break;
@@ -364,7 +365,7 @@ export function playGuardian(s,sources,struck,gone,neighbors,cracks){
   }
   case "roc":{
    const pylon=linked("pylon")||group.find(b=>b.type==="charge"&&gone.has(key(b)));
-   if(!pylon)break;
+   if(!pylon||singleArena(s))break;
    // Ground the nearest charged conductor on another island. Leave a
    // live charge on a survivor for the next shot instead of auto-clearing it.
    const remote=rest.filter(b=>band(b)!==band(pylon));
@@ -442,7 +443,7 @@ export const arenas={
 };
 
 export function layArena(s,palette){
- const {id,stage}=s.boss,rows=arenas[id][stage-1];
+ const {id,stage}=s.boss,rows=singleArena(s)?continuous[id]:arenas[id][stage-1];
  const shift=(s.world+(s.formationSeed>>>8))%palette.length;
  s.board={};
  for(const [r,row] of rows.entries())for(const [c,ch] of [...row].entries()){
@@ -454,7 +455,7 @@ export function layArena(s,palette){
   if(ward)b.goal="seals";
   if(stage===1)b.chunk=band(b)+1;
   if(id==="thorn"&&stage===1&&r<3)b.tether=true;
-  if(id==="roc"&&!ward&&r===2)b.type="charge";
+  if(id==="roc"&&!singleArena(s)&&!ward&&r===2)b.type="charge";
   if(id==="mirror"&&!ward&&r===2&&c===4)b.type="prism";
   s.board[key(b)]=b;
  }
@@ -481,4 +482,125 @@ export function inheritBreak(s,opening,neighbors){
   case "mirror": o.active=left?1:0;break;
   case "sorcerer": o.active=Math.max(0,o.palette.indexOf(color));for(const b of around(node))b.type="prism";break;
  }
+}
+
+// These fights resolve on the original board. A hole stays open, so the
+// player can line up the next shot before the current bubbles finish falling.
+const continuous={
+ snow:["001122330","0A1122D3","11.2C2.33","1B.22.33","22.33.00.","2C.3D.0A","...00....","...0A..."],
+ forge:["00..11.22","0A..1.2C","11..22.33","11.2C.33","B122C233D","1B22C33D",".22C33D..","..22B3.."],
+ manta:["001...233","011..223","11B..2C33","1B....3D","22.....44","2C....44","33D...4E4",".33..44."],
+ roc:["00.11.22.","0A.11.2C","11.22.33.","1B.2C.33","22.33.4E4","2C.3D.44","33.44....","3D......"],
+ mirror:["00.111.00","0A.11.A0","11.222.11","1B.22.B1","2C.3D3.C2","22.33.22","3D.....D3","33....33"]
+};
+export function continuousFight(id){return !!continuous[id];}
+export function singleArena(s){return !!(s.encounterRules&&s.fightRules&&continuous[s.boss?.id]);}
+
+// React to how the shot was played, including a match away from a ward.
+// Changes use existing bubble properties, with no additional meters.
+export function exchange(s,sources,struck,gone,neighbors){
+ const o=objectiveState(s);
+ if(!s.encounterRules||!s.fightRules||!o)return [];
+ const hits=ordered([...sources.keys()].map(k=>s.board[k]).filter(b=>b&&!b.launched));
+ if(!hits.length)return [];
+ const hit=hits.find(b=>b.guardRole)||hits[0],lane=band(hit);
+ const live=ordered(cells(s).filter(b=>!struck.has(key(b))));
+ const nodes=live.filter(b=>b.guardRole);
+ const near=b=>neighbors(b.r,b.c).map(rc=>s.board[rc.join(":")]).filter(t=>t&&!struck.has(key(t)));
+ const swap=(b,type)=>{if(b)b.type=type;};
+ const normal=live.filter(b=>!b.goal&&b.type==="normal");
+ switch(s.boss.id){
+  case "thorn":{
+   // Let a side branch grow across an uncut stem. Severing its root
+   // cuts that lane immediately, even if the other two still stand.
+   const root=nodes.find(b=>b.guardRole==="root"&&band(b)!==lane);
+   if(root)for(const t of near(root).filter(t=>!t.goal&&t.type==="normal").slice(0,2))t.color=root.color;
+   if(o.phase===2&&hits.some(b=>b.guardRole==="root"))return normal.filter(b=>b.r<=2&&band(b)===lane).map(key);
+   break;
+  }
+  case "slime":{
+   // A shell splits off a lobe. A match in that lobe squeezes a pair
+   // of its color onto the other side of the gap.
+   if(o.phase===2){
+    const bud=nodes.find(b=>half(b)!==half(hit));
+    if(bud){bud.color=hit.color;for(const b of near(bud).filter(t=>!t.goal).slice(0,1))b.color=hit.color;}
+   }else if(!hits.some(b=>b.guardRole==="shell")){
+    const b=nodes.find(t=>t.guardRole==="shell"&&band(t)===lane);
+    if(b) b.color=hit.color;
+   }
+   break;
+  }
+  case "snow":{
+   // A detached icicle or a thawed jewel breaks the arch above it.
+   const thaw=hits.find(b=>b.guardRole==="ice"&&gone.has(key(b)));
+   if(thaw)return live.filter(b=>band(b)===band(thaw)&&b.r<thaw.r).map(key);
+   swap(nodes.find(b=>b.type==="ice"&&b.color===hit.color),"normal");
+   break;
+  }
+  case "dragon":{
+   // The tail freezes behind the sweep. A hit on the wing breaks
+   // the ice in the opposite wing.
+   if(o.phase===2&&hits.some(b=>b.guardRole&&gone.has(key(b))))
+    return live.filter(b=>half(b)!==half(hit)&&b.type==="ice").map(key);
+   swap(normal.find(b=>band(b)===o.active),"ice");break;
+  }
+  case "forge":{
+   // Each vent primes the next chimney. A cold shot between vents
+   // builds heat that can be discharged across the grate with a bank.
+   const vents=nodes.filter(b=>b.guardRole==="vent");
+   if(hits.some(b=>b.guardRole==="vent"&&gone.has(key(b)))){
+    swap(vents[0],"bomb");
+    return live.filter(b=>band(b)===lane&&b.r< hit.r&&b.r<=2).map(key);
+   }
+   swap(normal.find(b=>band(b)===lane),"charge");break;
+  }
+  case "golem":{
+   // A meshing tooth drags the next pair into alignment.
+   const rim=normal.filter(b=>band(b)===o.active);
+   if(rim.length>1){const last=rim.at(-1).color;for(let i=rim.length-1;i;i--)rim[i].color=rim[i-1].color;rim[0].color=last;}
+   break;
+  }
+  case "manta":{
+   const bank=[...sources.values()].flat().find(p=>p.banks);
+   if(!bank){swap(normal.find(b=>half(b)===o.active),"prism");break;}
+   const side=firstWall(bank)==="left"?0:1;
+   // Ride the current across the gap and set up the return bank.
+   if(side===o.active||bank.banks>=2){
+    const wing=nodes.find(b=>half(b)!==side);
+    if(wing){wing.color=hit.color;wing.type="normal";}
+    return live.filter(b=>half(b)!==side&&b.color===hit.color).slice(0,2).map(key);
+   }
+   break;
+  }
+  case "roc":{
+   // Live circuits jump between islands. Directly grounding a pylon
+   // sends the bolt up its own supports instead of into the next lane.
+   const pole=hits.find(b=>b.guardRole==="pylon"&&gone.has(key(b)));
+   const next=nodes.find(b=>b.guardRole==="pylon"&&band(b)!==lane);
+   if(next){
+    for(const b of nodes.filter(t=>t.guardRole==="pylon"))b.type="normal";
+    next.type="charge";
+    const mate=near(next).find(b=>!b.goal);
+    if(mate)mate.color=next.color;
+   }
+   if(pole)return live.filter(b=>band(b)===band(pole)&&b.r<pole.r).slice(0,1).map(key);
+   break;
+  }
+  case "mirror":{
+   // The central prism shatters both panels along a reflected row.
+   if(hits.some(b=>b.type==="prism"))return nodes.filter(b=>b.r===nodes[0]?.r).map(key);
+   for(const b of hits){
+    const twin=s.board[b.r+":"+(8-b.r%2-b.c)];
+    if(twin&&!struck.has(key(twin))&&half(b)!==o.active)swap(twin,"prism");
+   }
+   break;
+  }
+  case "sorcerer":{
+   // Dissolve the current color into wild bubbles before the next spell.
+   const hue=o.palette[o.active];
+   if(hits.some(b=>b.color===hue))for(const b of normal.filter(b=>b.color===hue).slice(0,2))b.type="prism";
+   else swap(normal.find(b=>b.color===hue),"charge");
+  }
+ }
+ return [];
 }

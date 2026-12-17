@@ -74,7 +74,8 @@ function play(s,allowAmmo=true){
 const openings=[],fights=[],ordinaryShots=[];
 for(const [world,guardians] of E.guardians.entries())for(const {id} of guardians)for(const {id:hero} of E.heroes){
  const seeds=[];
- for(let seed=1;seeds.length<4&&seed<=100;seed++){
+ for(let i=1;seeds.length<4&&i<=100;i++){
+  const seed=Math.imul(i,0x9e3779b1)>>>0;
   const entry=encounter(world,id,hero,seed);
   if(!entry)continue;
   seeds.push(seed);

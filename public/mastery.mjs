@@ -4,12 +4,12 @@ import {affinity,depth,disciplines,pathFor} from "./progression.mjs";
 export const fresh=()=>({hits:0,stages:[],counts:{},routes:[],echo:false,fall:false,shield:false,guard:false});
 export const moves={
  ember:["Match 5+ to blast the outer ring","Every third match plants a bomb"],
- lumi:["Every third match sweeps low bubbles and leaves a prism","Break a shell to cut through its column"],
+ lumi:["Every third match sweeps low bubbles and leaves a prism","Triples cut up the column. Break a shell for a deeper cut"],
  volt:["Match 5+ to strike high bubbles of that color","Bank to hit the far wall"],
  pip:["Bank to cut a high support","First match and triples cut down the column"],
  moss:["Every third match plants a magnet","Cut high supports on your first match and after dropping 4+"],
- nyx:["Sweep low bubbles on your first match and after dropping 4+","Match 5+ to blast upward"],
- tansy:["First match and triples plant bursting prisms","Every third match plants lightning"],
+ nyx:["Pull the lowest color on your first match and after dropping 4+","Match 5+ to blast upward"],
+ tansy:["Triples plant prisms. Wild shots burst them","Every third match plants lightning. Wild shots discharge it"],
  rook:["Bank to hit the reflected column","First match and triples sweep along the row"]
 };
 export const goals={
@@ -147,6 +147,10 @@ export function strike(s,r,pools,target,used,col){
     }
     break;
    case "lumi-1":
+    if(s.fightRules&&!r.cracked&&triple(r)){
+     // Precision provides a line on boards with no exposed armor.
+     hit(label,high.filter(k=>b(k).c===col),2);
+    }
     if(r.cracked){
      const spine=high.filter(k=>b(k).c===col);
      if(s.encounterRules)hit(label,[...new Set(spine.concat(shell,near))],4);
@@ -157,9 +161,22 @@ export function strike(s,r,pools,target,used,col){
    case "volt-1": if(banked)hit(label,sides.filter(k=>col<4?b(k).c>4:b(k).c<4),1);break;
    case "pip-0": if(banked)hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),1);break;
    case "pip-1": if(precise)hit(label,high.filter(k=>b(k).c===col),s.encounterRules?4:1);break;
-   case "moss-0": if(third)paint(label,clean(near),"magnet",1);break;
+   case "moss-0": if(third){
+    const seeds=clean(near);
+    if(s.fightRules&&s.build.wildgrove){
+     const root=seeds[0];
+     if(root)for(const k of clean(low).filter(k=>Math.abs(b(k).c-b(root).c)<=1).slice(0,4))b(k).color=b(root).color;
+    }
+    paint(label,seeds,"magnet",1);
+   }break;
    case "moss-1": if(m.canopy){hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),2);m.canopy=false;}break;
-   case "nyx-0": if(m.undertow){hit(label,low,3);m.undertow=false;}break;
+   case "nyx-0": if(m.undertow){
+    // Pull an entire low pocket into reach after a drop.
+    const tail=low.find(live);
+    if(s.fightRules&&tail)hit(label,low.filter(k=>b(k).color===b(tail).color),5);
+    else hit(label,low,3);
+    m.undertow=false;
+   }break;
    case "nyx-1": if(r.matched>=5)hit(label,ring.filter(k=>b(k).r<r.row),2);break;
    case "tansy-0": if(precise)paint(label,clean([...new Set(near.concat(ring))]),"prism",s.encounterRules?2:1);break;
    case "tansy-1": if(third)paint(label,clean(low),"charge",1);break;

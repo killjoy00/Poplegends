@@ -80,7 +80,7 @@ test('mastery honors old purchases and the first crest pays exactly once across 
  for(let i=0;i<2;i++){
   const s=start();s.progression.rank=1;s.progression.defeats=[{id:'thorn',counters:0}];
   s.last={bossDefeated:true};s.phase='won';
-  assert.equal(P.settle(p,s).amount,E.reward(s)+(i?0:relic.recipeCost));
+  assert.equal(P.settle(p,s).amount,E.reward(s)+(i?0:relic.recipeCost+20));
   p=P.normalize(JSON.parse(JSON.stringify(p)));
  }
  assert.equal(p.progress.paths.ember,0);
@@ -94,7 +94,7 @@ test('every hero can earn full talents without spending, and a new crest crafts 
  const relic=E.relics.find(r=>r.guardian==='thorn');
  const s=start();s.progression.rank=1;s.progression.defeats=[{id:'thorn',counters:0}];
  s.last={bossDefeated:true};s.phase='won';
- assert.equal(P.settle(p,s).amount,E.reward(s));
+ assert.equal(P.settle(p,s).amount,E.reward(s)+20);
  assert.ok(p.craftedGuardianRelics.includes(relic.id));
  assert.deepEqual(s.crafted,[relic.name]);
  assert.equal(P.settle(p,s),null);
@@ -136,7 +136,102 @@ test('only the summit carries descent across guardians and leaves a safe opening
    s.goal={kind:'seals',target:1,done:0};s.current=s.next='rose';s.build={shell:1};s.offset=3*E.ROW;
    E.shoot(s,E.OX,90);
   }
-  assert.equal(s.phase,'prepare');assert.equal(s.offset,rank===10?2*E.ROW:0);
+  assert.equal(s.phase,'prepare');assert.equal(s.offset,(rank===10?2:1.5)*E.ROW);
   assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
  }
+});
+test('a full wallet cannot skip recruitment, and the choice survives a reload',()=>{
+ let p=P.normalize({coins:10000});
+ assert.ok(P.selectRecruit(p,'rook'));assert.equal(P.selectRecruit(p,'ember'),false);
+ p=P.normalize(JSON.parse(JSON.stringify(p)));
+ for(const [world,n] of [[0,4],[0,4],[1,5],[2,6],[3,7],[4,8]]){
+  const s=start();s.world=world;s.last={bossDefeated:true};s.phase='won';
+  s.progression.defeats=[{id:E.guardians[world][0].id,counters:0}];
+  assert.ok(P.settle(p,s));assert.ok(p.unlockedHeroes.includes('rook'));
+  for(const {id} of E.heroes)assert.equal(P.unlock(p,'hero',id),false);
+  assert.equal(p.unlockedHeroes.length,n);
+  p=P.normalize(JSON.parse(JSON.stringify(p)));
+ }
+});
+test('stamps discount only the costume and cannot be spent twice',()=>{
+ const p=P.normalize({coins:74,cosmeticStamps:2});
+ assert.equal(P.equipCostume(p,'ember','festival'),false);
+ assert.equal(p.cosmeticStamps,2);p.coins++;
+ assert.ok(P.equipCostume(p,'ember','festival'));
+ assert.equal(p.cosmeticStamps,0);assert.equal(p.coins,0);
+ assert.ok(P.equipCostume(p,'ember','festival'));
+ assert.equal(P.equipCostume(p,'lumi','festival'),false);
+});
+test('Bloomwood hands off to Slime and a short first supply, then a cache choice',()=>{
+ const first=start('ember',0,{firstPower:'wild'});
+ assert.equal(first.plannedGuardian,'slime');assert.equal(first.flowReserve.length,2);
+ const second=start('ember',0,{journey:2});
+ second.goal={kind:'rescue',target:1,done:1};second.feedRemaining=0;
+ E.shoot(second,E.OX,100);E.choose(second,second.offers[0]);
+ assert.deepEqual(second.routeOffers,['trail','cache']);
+ assert.ok(start().flowReserve.length>first.flowReserve.length);
+});
+test('single-board arenas keep all goals connected and persist through saves',()=>{
+ for(const [world,list] of E.guardians.entries())for(const {id} of list){
+  const s=start();s.world=world;s.plannedGuardian=id;s.wave=4;s.phase='draft';s.offers=['fire'];
+  assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+  assert.equal(s.boss.id,id);
+  const single=['snow','forge','manta','roc','mirror'].includes(id);
+  assert.equal(s.boss.stages,single?1:2);
+  const q=Object.values(s.board).filter(b=>!b.r),seen=new Set(q);
+  for(const b of q)for(const rc of E.neighbors(b.r,b.c)){
+   const t=s.board[rc.join(':')];if(t&&!seen.has(t)){seen.add(t);q.push(t);}
+  }
+  assert.equal(q.length,Object.keys(s.board).length);
+  assert.equal(q.filter(b=>b.guardRole).length,s.goal.target);
+  assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))).board,s.board);
+ }
+});
+test('a real vine match removes its stem and drops the fruit in the tutorial',()=>{
+ const s=E.start(71,'intro','ember',0,0,{introRules:3,styleRules:1});
+ s.wave=4;s.phase='intro-next';assert.ok(E.continueIntro(s));
+ assert.equal(s.boss.id,'thorn');
+ s.current='gold';s.armed=null;
+ const shot=E.shoot(s,E.OX,E.OY-100);
+ assert.ok(shot.removed.some(b=>b.vine===3));
+ assert.ok(shot.removed.some(b=>b.r===0&&b.c===3));
+ assert.ok(shot.removed.some(b=>b.fall&&b.r>=3));
+ assert.ok(Object.values(s.board).some(b=>b.vine===0));
+});
+test('the introductory power keeps one detour and two draft choices through Slime',()=>{
+ for(const firstPower of ['bank','wild','fire']){
+  const s=start('ember',0,{firstPower});
+  for(let wave=1;wave<=4;wave++){
+   s.goal={kind:'rescue',target:1,done:1};s.feedRemaining=0;E.shoot(s,E.OX,100);
+   assert.equal(s.offers.length,2);assert.ok(E.choose(s,s.offers[0]));
+   if(wave===2)assert.ok(E.chooseRoute(s,'trail'));
+   else assert.equal(s.phase,wave===4?'prepare':'play');
+  }
+  assert.equal(s.boss.id,'slime');
+ }
+});
+test('both double fights reward targeted ward matches',()=>{
+ for(const rank of [9,10]){
+ const s=start();s.progression.rank=rank;s.world=3;s.wave=4;s.phase='draft';s.offers=['fire'];s.plannedGuardian='manta';
+ assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+ const costs=[];
+ for(let n=-60;n<=60;n+=2){
+  const copy=structuredClone(s),x=E.OX+Math.tan(n*Math.PI/180)*100;
+  const read=E.inspectVolley(copy,E.volleyPaths(copy,x,E.OY-100));
+  const aimed=read.match&&read.cluster.some(b=>copy.board[E.key(b.r,b.c)]?.guardRole);
+  const r=E.shoot(copy,x,E.OY-100);
+  if(!r||r.guardianSurge||r.attack||r.counter||copy.phase!=='play'||r.dropped>=4)continue;
+  if(!read.match||aimed)costs[aimed?1:0]=(copy.offset-s.offset)/E.ROW;
+ }
+ assert.ok(Math.abs(costs[0]-(rank===10?3.5:3))<1e-6);
+ assert.ok(Math.abs(costs[1]-(rank===10?2.5:2))<1e-6);
+ }
+});
+test('story victories never skip the second expedition route',()=>{
+ const p=P.normalize({wins:5});
+ assert.equal(P.nextExpedition(p),1);
+ p.records.worlds[0].wins++;
+ assert.equal(start('ember',0,{journey:P.nextExpedition(p)}).secondTrip,true);
+ p.records.worlds[1].wins++;
+ assert.ok(!start('ember',0,{journey:P.nextExpedition(p)}).secondTrip);
 });

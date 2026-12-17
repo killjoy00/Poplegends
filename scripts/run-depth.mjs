@@ -84,10 +84,12 @@ for(let i=0;i<(mode==='ranks'?176:climb?65:36);i++){
  const earned=p.coins-before;
  const buys=[];
  if(mode!=='ranks'){
-  const heroes=()=>{for(const a of E.heroes)if(!p.unlockedHeroes.includes(a.id)&&P.unlock(p,'hero',a.id))buys.push(a.id);};
+  const pick=E.heroes.filter(a=>!p.unlockedHeroes.includes(a.id));
+  if(career&&pick.length)P.selectRecruit(p,pick[batch%pick.length].id);
   const perks=()=>{for(const a of E.perks)if(P.buyPerk(p,a.id))buys.push(a.id);};
-  if(career&&batch>=2){perks();heroes()}else{heroes();perks()}
+  if(!career||batch<2)perks();
   if(career)for(const cap of P.forgeCapabilities)if(P.buyCapability(p,cap.id)){buys.push(cap.id);break;}
+  if(career&&batch>=2)perks();
   Object.assign(profile,prepareSave({profile:p,run:null}).profile);
  }
  console.log(JSON.stringify({firstMove,heroMoves,firstGuardianMove,i,batch,rank,path:options.path,hero,world,won:s.phase==='won',wave:s.wave,shots:s.totalShots,bossShots,attacks,banks,drops,menus,earned,buys,best:p.progress.best,crafted:p.craftedGuardianRelics.length,counters:s.duelCounters||0,balance:p.coins,xp:p.heroXP[hero],worlds:p.unlockedWorld+1,heroes:p.unlockedHeroes.length,build:s.build}));

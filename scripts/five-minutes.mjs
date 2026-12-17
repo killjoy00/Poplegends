@@ -13,7 +13,7 @@ for(const free of [false,true])for(const power of ['fire','bank','wild'])for(con
  const random=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  let s=E.start(71,'intro',hero,0,0,{introRules:3,styleRules:1,routes:true});
  const phases={};
- const expedition=(seed,world)=>E.start(seed,'expedition',hero,0,world,{firstPower:p.bloomPower,styleRules:1,flowRules:1,openingRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:G.options(p,hero,world),companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
+ const expedition=(seed,world)=>E.start(seed,'expedition',hero,0,world,{firstPower:p.bloomPower,journey:P.nextExpedition(p),styleRules:1,flowRules:1,openingRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:G.options(p,hero,world),companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
  while(time<300000){
   if(s.phase==='intro-next'){assert.ok(E.continueIntro(s));continue}
   if(s.phase==='play'){
