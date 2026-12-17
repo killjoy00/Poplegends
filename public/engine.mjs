@@ -152,6 +152,19 @@ const E=(function engine(){
      row(5,side?[6,7]:[0,1],color);
     }
    }
+   if(s.styleRules===1&&s.wave===5){
+    // Three fruiting vines. A color match at the root snips the stem,
+    // just as it will in the full Thorn fight. The first bomb can open
+    // a side channel or cut through the center.
+    s.board={};
+    for(const [c,hue,fruit] of [[0,"rose","sky"],[3,"gold","mint"],[6,"mint","violet"]]){
+     row(0,[c,c+1],hue);add(1,c,hue);
+     row(2,[c,c+1],hue);
+     row(3,[c,c+1],fruit);row(4,[c,c+1],fruit);
+     row(5,[c,c+1],hue);
+     for(const b of [s.board[key(5,c)],s.board[key(5,c+1)]])b.vine=c;
+    }
+   }
    s.momentum??=0;s.introRestored??=0;s.introFeedRemaining=s.wave===4?2:0;s.introFeedAt=4;
   }
   s.offset=0;s.shots=0;s.streak=0;s.encounterShots=0;s.last=null;s.phase="play";s.offers=[];s.boss=null;s.route=null;s.routeOffers=[];s.dryShots=0;s.armed=null;
@@ -339,8 +352,9 @@ const E=(function engine(){
     s.board[key(r,c)]={r,c,color,type:ward?"seal":r===4&&dc===1?phaseTypes[idx]:"normal",chunk:chunk+1,...(r<3?{tether:true}:{}),...(ward?{goal:"seals"}:{})};
    }
   }
+  if(s.fightRules&&s.encounterRules&&s.progression.rank===9)s.offset=ROW*1.5;
   if(s.fightRules&&s.encounterRules&&s.progression.rank===10){
-   s.offset=ROW*2;
+   s.offset=ROW*2.5;
    // Armor the exposed supports, leaving all special nodes intact.
    for(const lane of [0,1,2]){
     const edge=cells(s).filter(b=>Math.floor(b.c/3)===lane&&!b.goal&&b.type==="normal").sort((a,b)=>b.r-a.r)[0];
@@ -1008,6 +1022,9 @@ const E=(function engine(){
   if(pressure||s.fightRules&&p.rank===10){
    const bottom=Math.max(...cells(s).map(b=>center(b.r,b.c,0).y+R));
    s.offset=Math.max(0,Math.min(pressure,DANGER-bottom-ROW));
+   // The second guardian joins a fight already in progress. Ward still
+   // protects the first opening. Preparation can delay the second.
+   if(s.fightRules)s.boss.countdown=1;
    prepareDuelWarning(s);
   }
   result.nextGuardian=s.boss.name;result.stageCleared=2;
@@ -1036,7 +1053,7 @@ const E=(function engine(){
      s.progression.prize=pool?.length&&s.routeOffers.includes("elite")?pool[Math.floor(rand(s)*pool.length)]:null;
     }
     s.phase="route";
-    if(s.firstPower&&s.wave===2&&s.routeOffers.includes("trail"))chooseRoute(s,"trail");
+    if(s.firstPower&&(s.wave===2||s.fightRules&&s.wave===4)&&s.routeOffers.includes("trail"))chooseRoute(s,"trail");
    }
   }
   if(s.progression&&s.boss){
@@ -1152,6 +1169,13 @@ const E=(function engine(){
    if(s.firstPower&&s.wave===1&&!s.progression.target&&!s.forgeDraft){
     const first=[s.firstPower,"fire","bank","frost","storm"].filter((k,i,a)=>a.indexOf(k)===i&&coreDraftEligible(s,k));
     s.offers=first.slice(0,2);
+   }else if(s.firstPower&&s.fightRules&&!s.progression.target&&!s.forgeDraft&&s.offers.length>2){
+    // Offer the carry-over power or a recipe ingredient alongside a
+    // different option. Never trade away an explicitly tracked recipe.
+    const wants=abilities.filter(a=>a.requires?.[s.firstPower]&&!rank(s,a.id)).flatMap(a=>recipeNeeds(s,a.id));
+    const lead=s.offers.find(id=>wants.includes(id))||s.offers[0];
+    const other=s.offers.find(id=>id!==lead&&!wants.includes(id))||s.offers.find(id=>id!==lead);
+    s.offers=[lead,other].filter(Boolean);
    }
   }
   if(s.offers.length||s.checkpointRelics?.length){s.phase="draft";s.draftRemaining=1;}else advance(s);return;
@@ -1254,7 +1278,7 @@ const E=(function engine(){
      const p=matchedPaths[0];
      s.boss.opening={lane:Math.floor(b.c/3),color:b.color,bank:p.banks>0,left:p.banks?p.bankPoints[0].x<OX:b.c<4};
     }
-    if(s.fightRules&&s.progression.rank===10&&routeSpecific&&b.guardRole&&matchedPaths?.length)s.boss.aimed=true;
+    if(s.fightRules&&s.progression.rank>=9&&routeSpecific&&b.guardRole&&matchedPaths?.length)s.boss.aimed=true;
     // Summit wards resist a stray blast once. Direct color groups,
     // shots through an exposed lane and detaching supports still work.
     const glancing=s.fightRules&&routeSpecific&&s.progression.rank===10&&
@@ -1268,6 +1292,12 @@ const E=(function engine(){
    }
    function target(list,n,via=null){for(const j of list.filter(j=>!struck.has(j)).slice(0,n))strike(j,via);}
    if(cluster.size>=need||volley.some(t=>component(s,[key(...t.slot)],b=>matching(b,t.color)).size>=threshold(s,t)))for(const j of cluster)strike(j);else for(const t of volley)if(special&&special!=="rainbow"||t.mechanismAmmo)strike(key(...t.slot));if(eruption){for(const t of volley)strike(key(...t.slot));}matched=gone.size;depth=1;for(const h of mechanismHits.filter(h=>h.id==="lantern"))for(const b of h.targets)strike(key(b.r,b.c));
+   if(introV3&&s.wave===5&&s.styleRules===1){
+    for(const j of sources.keys()){
+     const stem=s.board[j]?.vine;
+     if(stem!=null)target([key(0,stem),key(0,stem+1)],2);
+    }
+   }
    if(routeSpecific&&s.styleRules===1){
     const o=objectiveState(s),before=o.dynamic&&cells(s).map(b=>[b,b.type,b.color]),active=o.active,n=struck.size;
     for(const j of playGuardian(s,sources,struck,gone,neighbors,reactionEvents.filter(e=>e.kind==="crack")))strike(j);
@@ -1324,7 +1354,30 @@ const E=(function engine(){
     }
     for(const ray of rays)target(ray,rank(s,"flare"));
    }
+   if(s.fightRules&&s.hero==="tansy"&&s.progression.path!=null&&path.wild){
+    // Prism links rainbow pockets, Catalyst detonates planted charges.
+    if(s.progression.path===0)target(low.filter(k=>s.board[k].type==="prism"),2);
+    else{
+     const charge=low.find(k=>s.board[k].type==="charge"&&!struck.has(k));
+     if(charge)strike(charge);
+     else target(same.slice().reverse(),2);
+    }
+   }
    if(s.fightRules){
+    // An enabler should work without waiting for a second lucky draft.
+    const seedType=(kind,count)=>{
+     const stock=low.filter(j=>!struck.has(j)&&!s.board[j].goal&&s.board[j].type==="normal");
+     for(const j of stock.slice(0,count))s.board[j].type=kind;
+    };
+    if(rank(s,"blastsmith")&&matchSize===3&&!cells(s).some(b=>b.type==="bomb"))
+     seedType("bomb",1);
+    if(rank(s,"firefly")&&s.streak===2&&!cells(s).some(b=>b.type==="charge"))
+     seedType("charge",rank(s,"firefly"));
+    if(s.boss&&rank(s,"magma"))
+     target(low.filter(j=>["chain","seal"].includes(s.board[j].type)),rank(s,"magma"));
+    if(rank(s,"darkmatter")&&matchSize>=5&&!low.some(j=>!struck.has(j)&&["armor","ice"].includes(s.board[j].type)))
+     target(low.slice().reverse().filter(j=>s.board[j].c===c),rank(s,"darkmatter"));
+    if(rank(s,"glacierstep")&&s.streak%3===0&&s.shots===0)flowLift(s,rank(s,"glacierstep")*8);
     // Turn score and shop income into usable effects after the last shop.
     if(s.boss&&matchSize===3&&rank(s,"precision"))target(low.filter(j=>s.board[j].goal),rank(s,"precision"));
     if(s.boss&&rank(s,"mint")&&s.streak%3===0)addAmmo(s,"rainbow");
@@ -1507,7 +1560,7 @@ const E=(function engine(){
   // Use the same descent, danger line and rescue rules as ordinary attacks.
   if(s.encounterRules&&s.fightRules&&s.boss&&s.progression.rank>=8){
    const summit=s.progression.rank===10;
-   const step=ROW*(summit?(s.boss.aimed?2:3):s.progression.rank===9?1.5:.5);
+   const step=ROW*(summit?(s.boss.aimed?2.5:3.5):s.progression.rank===9?(s.boss.aimed?2:3):.5);
    delete s.boss.aimed;delete s.boss.lift;
    s.offset=Math.max(0,s.offset+(s.last.counter?-ROW:step));
   }

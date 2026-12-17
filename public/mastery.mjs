@@ -9,7 +9,7 @@ export const moves={
  pip:["Bank to cut a high support","First match and triples cut down the column"],
  moss:["Every third match plants a magnet","Cut high supports on your first match and after dropping 4+"],
  nyx:["Pull the lowest color on your first match and after dropping 4+","Match 5+ to blast upward"],
- tansy:["First match and triples plant bursting prisms","Every third match plants lightning"],
+ tansy:["Triples plant prisms. Wild shots burst them","Every third match plants lightning. Wild shots discharge it"],
  rook:["Bank to hit the reflected column","First match and triples sweep along the row"]
 };
 export const goals={

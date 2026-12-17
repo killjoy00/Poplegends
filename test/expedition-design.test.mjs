@@ -136,7 +136,7 @@ test('only the summit carries descent across guardians and leaves a safe opening
    s.goal={kind:'seals',target:1,done:0};s.current=s.next='rose';s.build={shell:1};s.offset=3*E.ROW;
    E.shoot(s,E.OX,90);
   }
-  assert.equal(s.phase,'prepare');assert.equal(s.offset,rank===10?2*E.ROW:0);
+  assert.equal(s.phase,'prepare');assert.equal(s.offset,(rank===10?2:1.5)*E.ROW);
   assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
  }
 });
@@ -185,5 +185,45 @@ test('single-board arenas keep all goals connected and persist through saves',()
   assert.equal(q.length,Object.keys(s.board).length);
   assert.equal(q.filter(b=>b.guardRole).length,s.goal.target);
   assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))).board,s.board);
+ }
+});
+test('a real vine match removes its stem and drops the fruit in the tutorial',()=>{
+ const s=E.start(71,'intro','ember',0,0,{introRules:3,styleRules:1});
+ s.wave=4;s.phase='intro-next';assert.ok(E.continueIntro(s));
+ assert.equal(s.boss.id,'thorn');
+ s.current='gold';s.armed=null;
+ const shot=E.shoot(s,E.OX,E.OY-100);
+ assert.ok(shot.removed.some(b=>b.vine===3));
+ assert.ok(shot.removed.some(b=>b.r===0&&b.c===3));
+ assert.ok(shot.removed.some(b=>b.fall&&b.r>=3));
+ assert.ok(Object.values(s.board).some(b=>b.vine===0));
+});
+test('the introductory power keeps one detour and two draft choices through Slime',()=>{
+ for(const firstPower of ['bank','wild','fire']){
+  const s=start('ember',0,{firstPower});
+  for(let wave=1;wave<=4;wave++){
+   s.goal={kind:'rescue',target:1,done:1};s.feedRemaining=0;E.shoot(s,E.OX,100);
+   assert.equal(s.offers.length,2);assert.ok(E.choose(s,s.offers[0]));
+   if(wave===2)assert.ok(E.chooseRoute(s,'trail'));
+   else assert.equal(s.phase,wave===4?'prepare':'play');
+  }
+  assert.equal(s.boss.id,'slime');
+ }
+});
+test('both double fights reward targeted ward matches',()=>{
+ for(const rank of [9,10]){
+ const s=start();s.progression.rank=rank;s.world=3;s.wave=4;s.phase='draft';s.offers=['fire'];s.plannedGuardian='manta';
+ assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+ const costs=[];
+ for(let n=-60;n<=60;n+=2){
+  const copy=structuredClone(s),x=E.OX+Math.tan(n*Math.PI/180)*100;
+  const read=E.inspectVolley(copy,E.volleyPaths(copy,x,E.OY-100));
+  const aimed=read.match&&read.cluster.some(b=>copy.board[E.key(b.r,b.c)]?.guardRole);
+  const r=E.shoot(copy,x,E.OY-100);
+  if(!r||r.guardianSurge||r.attack||r.counter||copy.phase!=='play'||r.dropped>=4)continue;
+  if(!read.match||aimed)costs[aimed?1:0]=(copy.offset-s.offset)/E.ROW;
+ }
+ assert.ok(Math.abs(costs[0]-(rank===10?3.5:3))<1e-6);
+ assert.ok(Math.abs(costs[1]-(rank===10?2.5:2))<1e-6);
  }
 });

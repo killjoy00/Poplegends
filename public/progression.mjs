@@ -21,8 +21,8 @@ export const trials=[
  "One chained bubble in each incoming pair",
  "Merchant stocks just one relic",
  "One fewer miss. Guardian boards descend each shot.",
- "Defeat both guardians. 1½ rows descend per shot.",
- "Armored supports. Hit wards to slow descent from three rows to two. Counter to lift."
+ "Defeat both guardians. Match wards to slow descent.",
+ "Armored supports. Descent carries over. Counter to lift."
 ];
 export function tier(level){return levels.filter(n=>level>=n).length;}
 export function pathFor(s){return paths[s.hero]?.[s.progression?.path];}

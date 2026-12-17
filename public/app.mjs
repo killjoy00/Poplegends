@@ -687,6 +687,11 @@ const coreUpgradeContext={
 function upgradeText(a){
  if(s.encounterRules){
   const details={
+   firefly:"A second match seeds lightning. Longer streaks strike charges.",
+   blastsmith:"Triples plant a bomb if none remain. Bombs strike low bubbles.",
+   magma:"Guardian matches hit armor, chains and seals.",
+   darkmatter:"Large matches hit armor or cut supports above your shot.",
+   glacierstep:"Every third match restores misses or slows the board.",
    fire:s.firstPower?"Hit two neighbors, plus one per extra rank.":"Hit two neighbors. Extra ranks spread on 5+ or every third match.",
    storm:"Arc to the same color. Banks or 5+ extend the chain per rank.",
    glacier:"Triples and matches of 5+ sweep the row above. Large matches also lift.",
@@ -824,7 +829,18 @@ function showCoreResult(){
   tile.append(icon(V.iconFor(r)),element("strong","Blueprint discovered: "+r.name),element("small",r.desc+" · Craft it in the Forge."));
   $("choices").prepend(tile);
  }}
- for(const award of s.awards||[])$("choices").append(element("p","✦ "+award));
+ for(const award of s.awards||[]){
+  if(s.fightRules&&s.recruited&&award===s.recruited+" joined"){
+   const recruit=E.heroes.find(h=>h.name===s.recruited);
+   if(recruit){
+    const equip=button(award,profile.hero===recruit.id?"Equipped":"Equip "+recruit.name,()=>{
+     profile.hero=recruit.id;save();equip.disabled=true;equip.querySelector("small").textContent="Equipped";
+    },"choice",profile.hero===recruit.id);
+    $("choices").append(equip);continue;
+   }
+  }
+  $("choices").append(element("p","✦ "+award));
+ }
  const next=world+1,again=()=>{profile.world=world;s=null;begin("expedition");};
  if(won&&next<E.worlds.length&&profile.unlockedWorld>=next)action("Next world · "+E.worlds[next].name,()=>{profile.world=next;s=null;begin("expedition");},"primary");
  action(won?"Play this world again":"Try again",again,won&&next<E.worlds.length?"secondary":"primary");action("Return to camp",()=>{s=null;tab="play";home();});A.cue(won?"win":"loss",1,{guardian:s.boss?.id,stage:s.boss?.stage});
