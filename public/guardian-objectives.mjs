@@ -52,6 +52,7 @@ export function initGuardianObjectives(s,neighbors){
  if(id==="golem")o.active=unique(wards(s).map(b=>b.guardBand)).sort()[0]??0;
  if(id==="mirror")o.active=unique(wards(s).map(b=>b.guardBand)).sort()[0]??0;
  if(id==="sorcerer"){o.palette=unique(wards(s).map(b=>b.color)).sort();o.active=0;}
+ if(s.styleRules===1&&s.expeditionTactics===1)o.dynamic=true;
  o.initial=initial;
  return o;
 }
@@ -264,6 +265,125 @@ export function guardianResponse(s,sources,struck,gone){
    }
   }
   if(hit)return [key(hit)];
+ }
+ return [];
+}
+
+// Resolve one deliberate match before hero splash. Only the projectile's own
+// group can start a move. Returning keys keeps damage in the usual strike queue.
+export function playGuardian(s,sources,struck,gone,neighbors,cracks){
+ const o=objectiveState(s);
+ if(!o||!o.dynamic)return guardianResponse(s,sources,struck,gone);
+ const group=ordered([...sources.keys()].map(k=>s.board[k]).filter(b=>b&&!b.launched));
+ if(!group.length)return [];
+ const rest=ordered(cells(s).filter(b=>!struck.has(key(b))));
+ const adjacent=b=>neighbors(b.r,b.c).map(([r,c])=>s.board[r+":"+c]).filter(t=>t&&!struck.has(key(t)));
+ const linked=role=>group.find(b=>b.guardRole===role&&gone.has(key(b)));
+ const touched=b=>group.some(t=>band(t)===band(b));
+ const loose=b=>!b.goal&&b.type==="normal";
+ const pair=b=>{
+  if(!b)return;
+  const choices=adjacent(b).filter(loose);
+  if(choices.length&&!choices.some(t=>t.color===b.color))choices[0].color=b.color;
+ };
+ switch(s.boss.id){
+  case "thorn":{
+   const root=linked("root");
+   if(!root)break;
+   // Cut the narrowest surviving stem. At the core, cut above the root.
+   const stem=rest.filter(b=>band(b)===band(root)&&b.r<root.r&&(o.phase===1?b.tether:loose(b)));
+   const row=stem.find(b=>b.r===1&&b.tether)??stem[0];
+   return stem.filter(b=>b.r===row?.r).map(key);
+  }
+  case "slime":{
+   // Split a shell to pool its color around the soft center. A second
+   // match can scoop it up, even if the first hit only dented the shell.
+   const shell=group.find(b=>b.guardRole==="shell");
+   if(!shell)break;
+   const center=rest.find(b=>b.guardRole==="weak"&&band(b)===band(shell))??s.board[key(shell)];
+   if(center&&!gone.has(key(center))){
+    for(const b of adjacent(center).filter(loose).slice(0,2))b.color=center.color;
+    if(armored(center)&&center!==shell)center.type="normal";
+   }
+   break;
+  }
+  case "snow":{
+   // A crack travels through matching ice. Finishing a thawed jewel
+   // instead breaks the ice around it, regardless of color.
+   const ice=group.find(b=>b.guardRole==="ice"||cracks.some(c=>key(c)===key(b)));
+   if(!ice)break;
+   const targets=gone.has(key(ice))?group.flatMap(adjacent):rest.filter(b=>b.color===ice.color);
+   return unique(targets.filter(b=>b.type==="ice").map(key)).slice(0,3);
+  }
+  case "dragon":{
+   // Flank the breath to thaw the threatened side and draw the sweep
+   // toward the shot. On a warning turn the announced attack owns rotation.
+   const flank=group.find(b=>!threatenedBands(s).includes(band(b)));
+   if(!flank||s.boss.countdown<=1)break;
+   const frozen=rest.filter(b=>threatenedBands(s).includes(band(b))&&armored(b));
+   o.active=band(flank);
+   for(const b of frozen.slice(0,o.phase))b.type="normal";
+   break;
+  }
+  case "forge":{
+   const vent=linked("vent");
+   if(!vent)break;
+   // A straight shot exhausts up the chimney. A bank vents sideways.
+   const bank=sources.get(key(vent)).some(p=>p.banks);
+   return rest.filter(b=>bank?b.r===vent.r:b.c===vent.c&&b.r<vent.r).slice(0,3).map(key);
+  }
+  case "golem":{
+   const gear=group.find(b=>b.guardBand===o.active&&gone.has(key(b)));
+   if(!gear)break;
+   const teeth=rest.filter(b=>b.guardRole==="gear"&&b.guardBand!==o.active);
+   const lane=next(unique(teeth.map(b=>b.guardBand)).sort(),o.active);
+   const tooth=teeth.find(b=>b.guardBand===lane);
+   if(tooth){pair(tooth);tooth.type="normal";}
+   break;
+  }
+  case "manta":{
+   // The wall the projectile came from determines the direction of the gust.
+   const path=[...sources.values()].flat().find(p=>p.banks&&windPierces(s,p));
+   if(!path){
+    // A head-on match builds a pocket for a return bank on the open side.
+    const wing=rest.find(b=>b.guardRole==="wind"&&half(b)===o.active);
+    pair(wing);
+    break;
+   }
+   const fromLeft=firstWall(path)==="left";
+   const row=group.find(b=>rest.some(t=>t.r===b.r));
+   return rest.filter(b=>b.r===row?.r).sort((a,b)=>fromLeft?a.c-b.c:b.c-a.c).slice(0,2).map(key);
+  }
+  case "roc":{
+   const pylon=linked("pylon")||group.find(b=>b.type==="charge"&&gone.has(key(b)));
+   if(!pylon)break;
+   // Ground the nearest charged conductor on another island. Leave a
+   // live charge on a survivor for the next shot instead of auto-clearing it.
+   const remote=rest.filter(b=>band(b)!==band(pylon));
+   const conductor=remote.find(b=>b.type==="charge"&&!b.goal);
+   const relay=remote.find(b=>loose(b)&&(!conductor||band(b)!==band(conductor)));
+   if(relay){relay.type="charge";pair(relay);}
+   return conductor?[key(conductor)]:[];
+  }
+  case "mirror":{
+   // Reflect the actual matched silhouette, including odd-row offsets.
+   const center=group.find(b=>Math.abs(b.c-(8-b.r%2)/2)<=.5);
+   if(center){
+    const wings=rest.filter(b=>b.r===center.r&&Math.abs(b.c-4)>=2);
+    if(wings.length>=2)return [key(wings[0]),key(wings.at(-1))];
+   }
+   return group.filter(b=>half(b)===o.active).map(b=>b.r+":"+(8-b.r%2-b.c))
+    .filter(k=>s.board[k]&&!struck.has(k)).slice(0,4);
+  }
+  case "sorcerer":{
+   const hue=o.palette[o.active];
+   if(group.some(b=>b.color===hue)){
+    return rest.filter(b=>b.guardRole==="barrier"&&b.color===hue&&!touched(b)).slice(0,2).map(key);
+   }
+   // Off-color matches transmute the exposed edge into the barrier color.
+   for(const b of [...new Set(group.flatMap(adjacent))].filter(loose).slice(0,2))b.color=hue;
+   break;
+  }
  }
  return [];
 }

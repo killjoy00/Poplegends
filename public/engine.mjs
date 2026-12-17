@@ -5,7 +5,7 @@ import {affinity,awakened,disciplineEffects,depth,disciplines} from "./progressi
 import {bankFinish,resolveMomentum,REROLL_PRICE} from "./finale.mjs";
 // Deterministic simulation, shared across both mobile targets.
 import {guardianIntent,countersIntent,earnedFeat} from './duels.mjs';
-import {linkShieldPairs,guardianResponse,initGuardianObjectives,objectiveState,objectiveProtection,objectiveAfterShot,objectiveAfterCounter,objectiveAttack,objectiveView,threatenedBands} from './guardian-objectives.mjs';
+import {linkShieldPairs,guardianResponse,playGuardian,initGuardianObjectives,objectiveState,objectiveProtection,objectiveAfterShot,objectiveAfterCounter,objectiveAttack,objectiveView,threatenedBands} from './guardian-objectives.mjs';
 import {FLOW_VERSION,flowSeed,flowPlan,formationPlan,openingBoard,reserveRows,drawFlowColor} from "./flow-director.mjs";
 const E=(function engine(){
  const W=360,H=620,R=20,ROW=Math.sqrt(3)*R,OX=180,OY=568,DANGER=515,COLORS=["rose","gold","mint","sky","violet"];
@@ -101,7 +101,7 @@ const E=(function engine(){
  function cells(s){return Object.values(s.board);}
  function rank(s,k){return s.build[k]||0;}
  function perk(s,k){return s.perks?.[k]||0;}
- function modifiers(s){const out=[];for(const a of abilities){if(a.id==="bounty"&&s.streamRules===1)continue;const r=rank(s,a.id);if(r)for(const e of a.effects||[])out.push({...e,n:e.op==="adapt"?e.n:e.n*r});}for(const id of s.relics||[]){const a=relics.find(a=>a.id===id);if(a)out.push(...a.effects);}const l=launchers.find(a=>a.id===s.launcher);if(l)out.push(...l.effects);return out;}
+ function modifiers(s){const out=[];for(const a of abilities){if(a.id==="bounty"&&s.streamRules===1||a.id==="flare"&&s.styleRules===1)continue;const r=rank(s,a.id);if(r)for(const e of a.effects||[])out.push({...e,n:e.op==="adapt"?e.n:e.n*r});}for(const id of s.relics||[]){const a=relics.find(a=>a.id===id);if(a)out.push(...a.effects);}const l=launchers.find(a=>a.id===s.launcher);if(l)out.push(...l.effects);return out;}
  function totalMod(s,op){return modifiers(s).filter(e=>e.op===op).reduce((n,e)=>n+e.n,0);}
  function active(e,c){if(c.event==="bomb"||c.event==="charged")return e.when===c.event;if(c.event==="clear"||c.event==="bossClear")return e.when==="clear"||e.when===c.event;if(["bomb","charged","clear","bossClear"].includes(e.when))return false;const match=c.size>=3||c.bankedPair===true;switch(e.when){case"match":return match;case"large":return c.size>=5;case"huge":return c.size>=6;case"exact":return c.size===3;case"bank":return match&&c.banks>0;case"multibank":return match&&c.banks>1;case"boss":return match&&c.boss;case"third":return match&&c.streak%3===0;case"second":return match&&c.streak%2===0;case"streak":return match&&c.streak>=3;case"opening":return match&&c.shot<=3;case"edge":return match&&(c.c<=1||c.c>=7);case"high":return match&&c.r<=1;case"gold":case"rose":return match&&c.color===e.when;case"miss":return !match;case"drop":return c.dropped>=4;case"bomb":return c.event==="bomb";case"charged":return c.event==="charged";case"clear":return c.event==="clear"||c.event==="bossClear";case"bossClear":return c.event==="bossClear";default:return false;}}
  function applyValue(s,e,c){const n=e.n;switch(e.op){case"ammo":addAmmo(s,e.target||"rainbow",n);break;case"chargeEnergy":if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),s.energy+n);break;case"transmute":{const a=cells(s).filter(b=>b.type==="normal").sort((a,b)=>b.r-a.r||a.c-b.c);for(const b of a.slice(0,n))b.type=e.target||"bomb";break;}case"lift":flowLift(s,n);break;case"gold":s.gold+=n;break;case"score":c.points+=n;break;case"hoard":c.points+=Math.min(2000,s.gold*n);break;case"delay":if(s.boss)s.boss.countdown=Math.min(12,s.boss.countdown+n);break;case"relief":s.shots=Math.max(0,s.shots-n);break;}}
@@ -170,7 +170,7 @@ const E=(function engine(){
  function flowLift(s,n){if(!flowExpedition(s)){s.offset=Math.max(0,s.offset-n);return;}if(!n)return;const charge=(s.flowRelief||0)+n;if(expeditionSupply(s)){const extra=Math.min(2-(s.flowDelay||0),Math.floor(charge/8));s.flowRelief=charge%8;if(extra>0){s.flowDelay=(s.flowDelay||0)+extra;s.feedAt+=extra;}}else{s.shots=Math.max(0,s.shots-Math.floor(charge/16));s.flowRelief=charge%16;}}
  // Only select among existing formations and legal colors. Do not change a visible bubble.
  function specialtyOpening(s){
-  return s.openingRules===1&&s.wave===1&&!s.progression?.rank&&(s.styleRules===1||["nyx","moss"].includes(s.hero));
+  return s.openingRules===1&&s.wave===1&&(!s.progression?.rank||s.styleRules===1&&s.progression?.path!=null)&&(s.styleRules===1||["nyx","moss"].includes(s.hero));
  }
  function flowBoard(s,palette,idx){
   const seed=s.formationSeed>>>0,plan=flowPlan(idx,s.wave);s.layout="classic";s.portals=[];s.supportColor=null;s.supportSide=0;const shape=s.formationRules===2?formationPlan(idx,s.wave):null;s.boardTitle=shape?.name||plan.name;s.stageIdentity=shape?.identity||"Mixed color pockets · sustain the stream";
@@ -192,11 +192,6 @@ const E=(function engine(){
   for(let i=0;i<s.wave-1&&normal.length;i++){seedHaz=(Math.imul(seedHaz,1664525)+1013904223)>>>0;const b=normal.splice(seedHaz%normal.length,1)[0];b.type=hazard;}
   if(s.wave===2||s.wave===4){const goal=s.wave===2?"rescue":"treasure",type=goal==="rescue"?"captive":"treasure",targets=cells(s).filter(b=>b.r>=2&&b.type==="normal");for(let i=0;i<3&&targets.length;i++){seedHaz=(Math.imul(seedHaz,1664525)+1013904223)>>>0;const b=targets.splice(seedHaz%targets.length,1)[0];b.type=type;b.goal=goal;}}
   if(s.progression?.rank>=1)for(const b of cells(s).filter(b=>b.type==="normal").sort((a,b)=>b.r-a.r).slice(0,2))b.type="armor";
-  if(s.styleRules===1&&s.wave===1&&s.hero==="lumi"&&s.progression?.path===1){
-   // Give Ice Cutter a shell it can actually reach in a plain first world.
-   const edge=cells(s).filter(b=>b.type==="normal"&&neighbors(b.r,b.c).some(([r,c])=>s.board[key(r,c)]?.color===b.color)).sort((a,b)=>b.r-a.r);
-   if(edge.length)edge[0].type="ice";
-  }
   s.flowReserve=reserveRows(seed,idx,s.wave,palette,s.board);
   if(s.progression?.rank>=6)for(const pair of s.flowReserve){
    const b=pair.find(v=>v.type==="normal")||pair[0];b.type="chain";
@@ -308,7 +303,15 @@ const E=(function engine(){
    const bodyColor=palette[(palette.indexOf(tether)+1)%palette.length];
    const depth=plan?plan.depths[chunk]:7;
    for(let r=0;r<depth;r++)for(let dc=0;dc<2;dc++){
-    const c=c0+dc;if(!valid(r,c))continue;
+    let c=c0+dc;
+    if(s.styleRules===1&&s.expeditionTactics===1){
+     // Stagger the two sides on the hex grid so both wings reflect exactly.
+     if(s.boss.id==="mirror"&&chunk===2)c=8-r%2-dc;
+     if(s.boss.id==="thorn"&&r===1&&dc===1)continue;
+     if(s.boss.id==="manta"&&chunk!==1&&r<3&&dc===0)continue;
+     if(s.boss.id==="forge"&&r===2&&dc===0)continue;
+    }
+    if(!valid(r,c))continue;
     const ward=r===depth-2&&dc===0||r===depth-1&&dc===1;
     const dual=s.guardianFormationRules===1&&s.boss.id==="golem";
     const color=r<3?(dual&&dc===1?bodyColor:tether):r===3||r===4?bodyColor:palette[(chunk+r+dc)%palette.length];
@@ -316,6 +319,12 @@ const E=(function engine(){
    }
   }
   s.boss.chunked=true;s.boss.stages=2;if(plan){s.boss.arcade=true;s.boss.countdown=duelPeriod(s)+perk(s,"ward")+totalMod(s,"bossStart");s.boss.style=plan.style;}s.boss.attack=guardianAttackLabel(s.boss);s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};setupGuardianObjectives(s);linkShieldPairs(s,neighbors);
+  if(objectiveState(s)?.dynamic&&s.boss.id==="mirror"){
+   for(const b of cells(s).filter(b=>b.c<2)){
+    const twin=s.board[key(b.r,8-b.r%2-b.c)];
+    if(twin)twin.color=b.color;
+   }
+  }
  }
  // Guard profiles differentiate attack cadence, pressure and core silhouettes without adding mechanics outside the shooter.
  const arcadeGuardians={
@@ -343,7 +352,7 @@ const E=(function engine(){
    for(let i=0;i<3;i++){const band=cells(s).filter(b=>Math.min(2,Math.floor(b.c/3))===i).sort((a,b)=>a.r-b.r||a.c-b.c);for(const b of [band[Math.floor(band.length*.12)],band[Math.floor(band.length*.42)],band[Math.floor(band.length*.78)]])if(b){b.goal="seals";b.type="seal";}}
   }
   boss.initial=cells(s).length;s.goal={kind:"seals",target:cells(s).filter(b=>b.goal==="seals").length,done:0};boss.attack=guardianAttackLabel(boss);s.last.coreExposed=true;setupGuardianObjectives(s);
-  const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);if(s.duelRules===4)prepareDuelWarning(s);
+  const surface=shotSurface(s);s.current=drawSurfaceColor(s,surface,null,true);s.next=drawSurfaceColor(s,surface,s.current,true);shieldColors(s,surface);if(s.duelRules===4)prepareDuelWarning(s);
  }
  function expeditionProgress(s){
   if(!coreExpedition(s))return null;
@@ -495,7 +504,19 @@ const E=(function engine(){
   if(boss&&!coreExpedition(s)){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
   const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:flowExpedition(s)?s.flowReserve.length:arcadePlan(s).supply;s.feedAt=feedInterval(s);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const openingColors=specialtyOpening(s)?new Set():null;
-  const surface=shotSurface(s,openingColors);if(flowExpedition(s)){s.current=drawFlowColor(s,surface,openingColors?.size?[...openingColors]:activePalette(s),null,true);s.next=drawFlowColor(s,surface,activePalette(s),s.current,true);}else{s.current=drawSurfaceColor(s,surface);if(legendExpedition(s)&&!s.boss&&s.supportColor&&surface.counts[s.supportColor])s.current=s.supportColor;s.next=drawSurfaceColor(s,surface,s.current);}if(s.duelRules===4&&s.boss?.chunked)prepareDuelWarning(s);
+  const surface=shotSurface(s,openingColors);if(flowExpedition(s)){s.current=drawFlowColor(s,surface,openingColors?.size?[...openingColors]:activePalette(s),null,true);s.next=drawFlowColor(s,surface,activePalette(s),s.current,true);}else{s.current=drawSurfaceColor(s,surface);if(legendExpedition(s)&&!s.boss&&s.supportColor&&surface.counts[s.supportColor])s.current=s.supportColor;s.next=drawSurfaceColor(s,surface,s.current);shieldColors(s,surface);}
+  if(s.styleRules===1&&s.wave===1&&s.hero==="lumi"&&s.progression?.path===1){
+   // Put the ice on an actual opening match. Leave ranked armor intact.
+   let target=null,size=0;
+   for(let i=-16;i<=16;i++){
+    const path=trace(s,OX+Math.tan(i*.07375)*70,OY-70),read=inspectShot(s,path);
+    if(read.match<=size)continue;
+    const edge=read.cluster.map(b=>s.board[key(b.r,b.c)]).find(b=>b.type==="normal");
+    if(edge){target=edge;size=read.match;}
+   }
+   if(target)target.type="ice";
+  }
+  if(s.duelRules===4&&s.boss?.chunked)prepareDuelWarning(s);
  }
  function start(seed,mode="expedition",hero="ember",mastery=0,world=0,opts={}){
   if(!["expedition","popocalypse","daily","daily-modifier","intro"].includes(mode))throw Error("Unknown mode");
@@ -503,6 +524,11 @@ const E=(function engine(){
   const s={version:3,rng:Number(seed)>>>0,mode,hero:h.id,world:w,wave:1,score:0,shots:0,totalShots:0,clears:0,streak:0,bestCombo:0,bossWins:0,build:{[h.ability]:1},phase:"play",offers:[],mastery:Math.max(0,Math.min(3,Math.floor(mastery)||0)),last:null};
   const standard=standardMode(mode);s.perks={};for(const p of perks)s.perks[p.id]=standard?0:Math.max(0,Math.min(p.max,Math.floor(opts.perks?.[p.id])||0));s.launcher=!standard&&launchers.some(a=>a.id===opts.launcher)?opts.launcher:"sprig";s.routes=!standard&&mode==="expedition"&&opts.routes===true&&!opts.campaign;s.relics=[];s.gold=standard?0:12+perk(s,"fortune")*5;s.rerolls=perk(s,"reroll");s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;s.build[h.ability]=standard&&mode==="intro"?0:Math.min(5,1+perk(s,"arsenal"));if(!standard&&(s.mastery||perk(s,"focus")))s.build.focus=Math.max(s.mastery,perk(s,"focus"));if(mode==="intro")s.build={};initAdvanced(s,opts);if(!standard){for(const id of ["bomb","rainbow","split"].slice(0,perk(s,"fieldkit")))addAmmo(s,id);if(s.signatureUnlocked)s.energy=Math.min(signatureCost(s),perk(s,"spark"));}s.companion=!standard&&companions.some(c=>c.id===opts.companion)?opts.companion:null;s.rescued=0;s.powerSlots=[];s.powerCharge={};s.powerCasts=0;s.routeHistory=[];s.mechanisms=[];s.cataclysm=mode==="popocalypse"?{energy:0,eruptions:0,mutations:[],offers:[],calamity:null,largestVolley:0,chainRecord:0,eruptionReady:false}:null;s.shooterRules=5;refreshPowers(s);s.campaign=mode==="expedition"&&opts.campaign===true?h.id:null;if(mode==="expedition"&&!s.campaign&&![2,3].includes(opts.expeditionRules)&&Array.isArray(opts.blueprintRelics)){const crafted=relics.filter(a=>a.guardian&&opts.blueprintRelics.includes(a.id)).map(a=>a.id);if(crafted.length)s.blueprintRelics=crafted;}if(mode==="expedition"&&!s.campaign&&Array.isArray(opts.forgeUnlocks)){if(opts.forgeUnlocks.includes("secondwind"))s.secondWind="ready";if(![2,3].includes(opts.expeditionRules)){const banish=opts.forgeUnlocks.includes("banishment"),keep=opts.forgeUnlocks.includes("blueprintkeeper");if(banish||keep)s.forgeDraft={banishLeft:Number(banish),keepLeft:Number(keep),banished:[],reserved:null};if(opts.forgeUnlocks.includes("relicaltar"))s.relicAltar="ready";if(opts.forgeUnlocks.includes("reservechamber"))s.reserveChamber="ready";if(opts.forgeUnlocks.includes("alchemistbench"))s.alchemistBench="ready";if(opts.forgeUnlocks.includes("relicreforging"))s.relicReforging={offer:null,used:false};if(opts.forgeUnlocks.includes("spellwright"))s.spellwright="ready";if(opts.forgeUnlocks.includes("expeditioncontracts")&&opts.duelRules===4&&contractChoices.some(c=>c.id===opts.contractId))s.contractId=opts.contractId;}}s.section=1;s.checkpointRelics=[];if(mode==="expedition"&&!s.campaign){s.expeditionRules=[2,3].includes(opts.expeditionRules)?opts.expeditionRules:4;if(legendExpedition(s)){s.formationSeed=Number(seed)>>>0;if(opts.feedRules!==0){s.feedRules=1;if(opts.flowRules===FLOW_VERSION){s.flowRules=FLOW_VERSION;if(opts.finaleRules===1){s.finaleRules=1;s.momentum=0;}if(opts.formationRules===2)s.formationRules=2;}}}}if(mode==="intro"&&opts.introRules!==1)s.introRules=opts.introRules===3?3:2;if((opts.duelRules===true||[2,3,4].includes(opts.duelRules))&&!standard){s.heroFeatRules=1;s.heroFeats=0;if(legendExpedition(s)){s.duelRules=opts.duelRules===true?1:opts.duelRules;s.duelCounters=0;}}if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPressureRules===1)s.guardianPressureRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianAmmoRules===1)s.guardianAmmoRules=1;if(s.expeditionRules===4&&mode==="expedition"&&!s.campaign&&opts.heroDraftRules===1)s.heroDraftRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianFormationRules===1)s.guardianFormationRules=1;if(s.duelRules===4&&mode==="expedition"&&!s.campaign&&opts.guardianPlanRules===1)s.plannedGuardian=guardians[w][Math.imul((Number(seed)>>>0)^0x9e3779b9,0x85ebca6b)>>>31].id;if(s.plannedGuardian&&s.guardianFormationRules===1&&opts.expeditionTactics!==0)s.expeditionTactics=1;initProgress(s,opts.progression);if(s.expeditionTactics===1&&flowExpedition(s)&&opts.streamRules!==0)s.streamRules=1;if(s.streamRules===1&&opts.openingRules===1)s.openingRules=1;if(opts.styleRules===1&&(s.openingRules===1||s.introRules===3)){
    s.styleRules=1;
+   const p=s.progression;
+   if(p?.mastery&&p.path!=null){
+    if(s.hero==="moss"&&p.path===1)p.mastery.canopy=true;
+    if(s.hero==="nyx"&&p.path===0)p.mastery.undertow=true;
+   }
    if(s.openingRules===1&&!s.progression?.rank&&["bank","wild","fire"].includes(opts.firstPower)){
     s.build[opts.firstPower]=Math.min(5,(s.build[opts.firstPower]||0)+1);
     s.firstPower=opts.firstPower;
@@ -563,7 +589,8 @@ const E=(function engine(){
   }else if(ceiling)for(let c=0;c<9;c++)add(0,c);
   const open=[...candidates.values()].map(slot=>{const p=center(...slot,s.offset);return {slot,d:distance2(p.x,p.y,px,py)};}).filter(v=>v.d<=(R*2.2)**2).sort((a,b)=>a.d-b.d||a.slot[0]-b.slot[0]||a.slot[1]-b.slot[1]);
   if(geometryOnly)return {slot:open[0]?.slot||null};
-  const wild=hasMutation(s,"prismengine")||(rank(s,"legend_prism")>0&&(s.totalShots+1)%3===0)||(s.mode==="intro"&&s.introRules===3?introPrismReady(s):rank(s,"wild")>0&&(s.totalShots+1)%Math.max(2,6-rank(s,"wild"))===0)||modifiers(s).some(e=>e.op==="adapt"&&(s.totalShots+1)%Math.max(2,e.n)===0);
+  const afterBank=s.styleRules===1&&rank(s,"trickster")>0&&s.last?.banks>0&&s.last?.matched>0;
+  const wild=!!afterBank||hasMutation(s,"prismengine")||(rank(s,"legend_prism")>0&&(s.totalShots+1)%3===0)||(s.mode==="intro"&&s.introRules===3?introPrismReady(s):s.firstPower==="wild"?(s.encounterShots%3===0||s.encounterShots<rank(s,"wild")||rank(s,"wild")>=4&&s.encounterShots%2===0):rank(s,"wild")>0&&(s.totalShots+1)%Math.max(2,6-rank(s,"wild"))===0)||modifiers(s).some(e=>e.op==="adapt"&&(s.totalShots+1)%Math.max(2,e.n)===0);
   const mechanismAmmo=used.has("forge")&&!s.armed?"bomb":null;return {points,banks,bankPoints,mechanismHits,mechanismAmmo,slot:open[0]?.slot||null,color:(wild||s.armed==="rainbow"||used.has("mirror"))&&contact?contact.color:s.current,wild,warped,ammo:s.armed||mechanismAmmo||null,contact:contact?{r:contact.r,c:contact.c}:null};
  }
  function trace(s,x,y){return tracePrecise(s,x,y);}
@@ -644,6 +671,33 @@ const E=(function engine(){
     }}
   }
   return {counts,matches,slots:slots.size,...(s.styleRules===1?{lowMatches:[...lowMatches]}:{})};
+ }
+ // Offer two different ways into the shield when the board supports it.
+ // Use the real launcher, including bank-only routes and the active hero.
+ function shieldColors(s,surface){
+  if(!objectiveState(s)?.dynamic)return;
+  const choices=[];
+  for(const color of Object.keys(surface.matches)){
+   const t={...s,current:color};
+   let best=0;
+   for(let a=-68;a<=68;a+=4){
+    const p=trace(t,OX+Math.tan(a*Math.PI/180)*100,OY-100);
+    const read=inspectShot(t,p);
+    if(!read.match)continue;
+    for(const cell of read.cluster){
+     const b=s.board[key(cell.r,cell.c)];
+     if(!b?.guardRole)continue;
+     const signature=["shell","pylon","vent","root"].includes(b.guardRole)||
+      b.guardRole==="wind"&&p.banks||["gear","image"].includes(b.guardRole)&&b.guardBand===s.boss.objective.active;
+     best=Math.max(best,signature?2:1);
+    }
+    if(best===2)break;
+   }
+   if(best)choices.push({color,best});
+  }
+  choices.sort((a,b)=>b.best-a.best||Number(b.color===s.current)-Number(a.color===s.current));
+  if(choices.length)s.current=choices[0].color;
+  if(choices.length>1)s.next=choices[1].color;
  }
  function drawSurfaceColor(s,surface,avoid=null,preferMatch=false){
   const reachable=Object.entries(surface.counts),matching=reachable.filter(([c])=>surface.matches[c]>0),entries=preferMatch&&matching.length?matching:reachable;if(!entries.length){const all=[...new Set(cells(s).map(b=>b.color))];return all.length?all[Math.floor(rand(s)*all.length)]:COLORS[0];}
@@ -915,6 +969,7 @@ const E=(function engine(){
      s.progression.prize=pool?.length&&s.routeOffers.includes("elite")?pool[Math.floor(rand(s)*pool.length)]:null;
     }
     s.phase="route";
+    if(s.firstPower&&s.wave===2&&s.routeOffers.includes("trail"))chooseRoute(s,"trail");
    }
   }
   if(s.progression&&s.boss){
@@ -1116,7 +1171,10 @@ const E=(function engine(){
    function target(list,n,via=null){for(const j of list.filter(j=>!struck.has(j)).slice(0,n))strike(j,via);}
    if(cluster.size>=need||volley.some(t=>component(s,[key(...t.slot)],b=>matching(b,t.color)).size>=threshold(s,t)))for(const j of cluster)strike(j);else for(const t of volley)if(special&&special!=="rainbow"||t.mechanismAmmo)strike(key(...t.slot));if(eruption){for(const t of volley)strike(key(...t.slot));}matched=gone.size;depth=1;for(const h of mechanismHits.filter(h=>h.id==="lantern"))for(const b of h.targets)strike(key(b.r,b.c));
    if(routeSpecific&&s.styleRules===1){
-    for(const j of guardianResponse(s,sources,struck,gone))strike(j);
+    const o=objectiveState(s),before=o.dynamic&&cells(s).map(b=>[b,b.type,b.color]),active=o.active,n=struck.size;
+    for(const j of playGuardian(s,sources,struck,gone,neighbors,reactionEvents.filter(e=>e.kind==="crack")))strike(j);
+    if(before&&(n!==struck.size||active!==o.active||before.some(([b,type,color])=>b.type!==type||b.color!==color)))
+     cxt.response=s.boss.id;
    }
    const around=adjacentKeys(s,cluster);if(eruption){const targets=cells(s).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(targets,24+Math.min(24,s.wave));s.offset=Math.max(0,s.offset-(hasMutation(s,"timefracture")?80:35));if(s.boss&&hasMutation(s,"timefracture"))s.boss.countdown+=4;addAmmo(s,"split",2);reactionEvents.push({kind:"bomb",r,c,depth:1});}if(cat&&volley.length>=4){for(const t of volley){const j=key(...t.slot);strike(j);target(adjacentKeys(s,[j]),4);}}if(cat&&(calamity==="singularity"||hasMutation(s,"gravitymouth"))&&cluster.size>=4)target(cells(s).sort((a,b)=>b.r-a.r).map(b=>key(b.r,b.c)),10);target(around.filter(j=>s.board[j]?.type==="stone"),around.length);const beforeFire=struck.size;target(around,rank(s,"fire")*2);if(introV3&&s.introPower==="fire")introPowerHit+=struck.size-beforeFire;if(special==="bomb"){target(around,6);target(adjacentKeys(s,around),sig?14:8);}for(const t of volley.slice(1).filter(t=>t.mechanismAmmo==="bomb")){const j=key(...t.slot),ring=adjacentKeys(s,[j]);strike(j);target(ring,6);target(adjacentKeys(s,ring),8);}if(special==="pierce")target(cells(s).filter(b=>b.c===c||sig&&Math.abs(b.c-c)<=1).map(b=>key(b.r,b.c)),sig?18:10,path);if(special==="split")target(cells(s).filter(b=>Math.abs(b.r-r)<=1).sort((a,b)=>Math.abs(a.c-c)-Math.abs(b.c-c)).map(b=>key(b.r,b.c)),sig?12:6);if(special==="homing")target(cells(s).filter(b=>b.color===v).map(b=>key(b.r,b.c)),sig?8:3);if(sig&&s.hero==="nyx")target(cells(s).sort((a,b)=>Math.hypot(b.r-r,b.c-c)-Math.hypot(a.r-r,a.c-c)).map(b=>key(b.r,b.c)),10);
    const same=cells(s).filter(b=>b.color===v).sort((a,b)=>Math.hypot(a.r-r,a.c-c)-Math.hypot(b.r-r,b.c-c)).map(b=>key(b.r,b.c));target(same,rank(s,"storm"));
@@ -1132,7 +1190,7 @@ const E=(function engine(){
      thaw:low.filter(j=>s.board[j].type==="ice"),void:low.slice().reverse(),
      sides:low.filter(j=>s.board[j].c===0||s.board[j].c===8-s.board[j].r%2)
     };
-    const event={matched:matchSize||matched,banks:path.banks,special,cracked,row:r};
+    const event={matched:s.styleRules===1&&s.expeditionTactics===1?matchSize:matchSize||matched,banks:path.banks,special,cracked,row:r};
     if(s.progression.mastery)M.strike(s,event,pools,target,struck,c);
     T.volley(s,event,pools,target,struck);
    }
@@ -1155,6 +1213,15 @@ const E=(function engine(){
       target(live,familiar-cut.length);
      }
     }else target(low,bloom+familiar);
+   }
+   if(s.styleRules===1&&matchSize>=5&&rank(s,"flare")){
+    // Climb the two diagonals above the impact on the staggered board.
+    const rays=[[],[]],origin=2*c+r%2;
+    for(let row=r-1;row>=0;row--)for(const i of [0,1]){
+     const j=key(row,(origin+(i?1:-1)*(r-row)-row%2)/2);
+     if(s.board[j])rays[i].push(j);
+    }
+    for(const ray of rays)target(ray,rank(s,"flare"));
    }
    if(rank(s,"inferno"))target(adjacentKeys(s,around),6);
    if(rank(s,"tempest"))target(low,4);
@@ -1208,12 +1275,14 @@ const E=(function engine(){
     if(dropped>=3&&rank(s,"treasure"))s.gold+=Math.floor(dropped/3)*rank(s,"treasure");
     if(matchSize>=6&&rank(s,"jackpot"))applyValue(s,{op:"transmute",target:"coin",n:rank(s,"jackpot")},cxt);
    }
+   if(s.styleRules===1&&rank(s,"prospect")&&v==="gold"&&!cells(s).some(b=>b.type==="coin"))
+    applyValue(s,{op:"transmute",target:"coin",n:1},cxt);
    if(rank(s,"glacier")&&cluster.size>=5)flowLift(s,18);
    points=(matched+extra)*10+dropped*(20+rank(s,"treasure")*5)+s.streak*5+matched*rank(s,"focus")*3+(path.banks?rank(s,"bank")*25:0)+bonus+cracked*3;
    cxt.dropped=dropped;cxt.points=points+(s.encounterShots<=3?perk(s,"opening")*8:0);s.gold+=Math.floor((matched+extra+dropped)/6);for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);points=cxt.points;const total=matched+extra+dropped;s.maxCascade=Math.max(s.maxCascade,total);if(cat){cat.chainRecord=Math.max(cat.chainRecord,total);cat.energy=Math.min(12,cat.energy+Math.max(1,Math.floor(total/3)));cat.eruptionReady=cat.energy>=12;}if(s.mode==="popocalypse"&&s.wave>=2){s.overdrive=Math.min(12,s.overdrive+Math.floor(total/5));points=Math.floor(points*(1+s.chaosLevel*.20+s.overdrive*.12+(s.event==="gold"?.75:0)));if(total>=5)addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.overdrive>=10){addAmmo(s,"bomb",2);s.offset=Math.max(0,s.offset-20);s.overdrive=3;}}else if(!standardMode(s.mode)&&total>=7&&!(s.guardianAmmoRules===1&&objectiveState(s)&&special))addAmmo(s,ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.modifier==="bank"&&path.banks)addAmmo(s,"split");s.score+=points;s.clears+=total;
   }else{s.streak=0;const hit=path.contact&&s.board[key(path.contact.r,path.contact.c)];if(hit?.type==="stone"){hit.type="normal";cracked++;points=3;s.score+=3;reactionEvents.push({kind:"crack",r:hit.r,c:hit.c,depth:0});}if(!cracked&&!mechanismHits.some(h=>h.id==="thaw"&&h.targets.length))s.shots++;for(const e of mods)if(e.op!=="strike"&&active(e,cxt))applyValue(s,e,cxt);}
   if(s.relics.includes("guardian_stormpylon")&&reactionEvents.some(v=>v.kind==="charge"))addAmmo(s,"pierce");if(s.relics.includes("guardian_voidprism")&&new Set(removed.map(b=>b.color)).size>=3)addAmmo(s,"bomb");
-  const wardDamage=s.boss?removed.filter(b=>b.goal==="seals").length:0;goalProgress(s,removed);s.last={wardDamage,matched,...(matchSize&&matchSize!==matched?{matchSize}:{}),dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig,reactions:reactionEvents,chainDepth:Math.max(0,...depths.values()),eruption,mechanismHits,companionAction,projectiles:volley.map(t=>({slot:t.slot,color:t.color,banks:t.banks,source:t.source||"launcher"})),...(routeSpecific?{guardianRouteHits}: {})};objectiveAfterShot(s,s.last);
+  const wardDamage=s.boss?removed.filter(b=>b.goal==="seals").length:0;goalProgress(s,removed);s.last={wardDamage,matched,...((matchSize||s.styleRules===1&&s.expeditionTactics===1)&&matchSize!==matched?{matchSize}:{}),dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig,reactions:reactionEvents,chainDepth:Math.max(0,...depths.values()),eruption,mechanismHits,companionAction,projectiles:volley.map(t=>({slot:t.slot,color:t.color,banks:t.banks,source:t.source||"launcher"})),...(routeSpecific?{guardianRouteHits}: {}),...(cxt.response?{guardianMove:cxt.response}:{})};objectiveAfterShot(s,s.last);
   if(s.heroFeatRules===1&&earnedFeat(s.hero,s.last,{streak:s.streak,misses:missesBefore})){s.heroFeats=(s.heroFeats||0)+1;s.last.heroFeat=s.hero;if(s.signatureUnlocked&&!sig)s.energy=Math.min(signatureCost(s),s.energy+1);}
   if(legendExpedition(s)||[2,3].includes(s.introRules)){const cascade=cascadeReward(dropped);s.bestDrop=Math.max(s.bestDrop||0,dropped);if(cascade.tier)s.last.cascade={...cascade,dropped,...(cascadeRelief||{missesRecovered:0,ceilingLift:0})};}
   if(introV3){
@@ -1267,7 +1336,7 @@ const E=(function engine(){
   }
   if(flowExpedition(s)&&!expeditionSupply(s)&&(matched||cracked||extra||dropped))s.shots=Math.max(0,s.shots-1);
   if(flowExpedition(s)&&!expeditionSupply(s)&&s.shots>=limit(s)+2){s.phase="lost";s.last.pressureLoss=true;return s.last;}
-  if(!flowExpedition(s)&&!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked||introV3&&s.wave===4&&!incoming.length){s.offset+=ROW;s.last.ceilingDrop=true;}else {s.last.rowArrival=insertRows(s,incoming);if(introV3&&s.wave===4&&s.last.rowArrival){s.introFeedRemaining--;s.introFeedAt=s.encounterShots+4;}}}
+  if(!flowExpedition(s)&&!s.last.rowArrival&&(s.shots>=limit(s)||expeditionSupply(s)&&s.encounterShots>=(s.feedAt||feedInterval(s)))){s.shots=0;if(s.boss?.chunked||introV3&&s.wave===4&&!incoming.length){s.offset+=ROW-(s.styleRules===1?3*rank(s,"deepfreeze"):0);s.last.ceilingDrop=true;}else {s.last.rowArrival=insertRows(s,incoming);if(introV3&&s.wave===4&&s.last.rowArrival){s.introFeedRemaining--;s.introFeedAt=s.encounterShots+4;}}}
   s.motionChanges=[];s.last.formationShift=!coreExpedition(s)&&!s.last.rowArrival&&rotateBoard(s);if(s.mode==="popocalypse"&&s.wave>=2&&s.totalShots%2===0)addAmmo(s,s.event==="prism"?"rainbow":ammoTypes[(s.totalShots+s.wave)%ammoTypes.length].id);if(s.boss&&duel?.due&&s.boss.countdown<=1&&countersIntent(duel,s.last,s.streak)){s.boss.countdown=duelPeriod(s)+1;if(perk(s,"countercraft")||s.relics.includes("guardian_coolingcore"))s.offset=Math.max(0,s.offset-perk(s,"countercraft")*6-(s.relics.includes("guardian_coolingcore")?8:0));s.boss.warningTargets=null;if(s.duelRules>=3)delete s.boss.warningRule;s.duelCounters=(s.duelCounters||0)+1;s.last.counter={id:duel.id,name:duel.name,rule:duel.rule};objectiveAfterCounter(s);if(s.progression?.mastery)M.interrupt(s);if(s.progression?.deep)T.reward(s,s.last,addAmmo,true);}if(introWarning&&matched>0){s.boss.countdown=4;s.last.counter={id:"thorn-intro",name:"Vine surge",rule:"match"};}const beforeAttack=s.boss&&s.boss.countdown<=1?new Map(cells(s).map(b=>[key(b.r,b.c),b.color+":"+b.type])):null;s.last.attack=bossAttack(s,duel?.due?duel:null,announced);if(s.last.attack&&s.boss?.chunked)s.offset+=s.boss.arcade?arcadeGuardians[s.boss.id].push[s.boss.stage-1]+s.world+(s.duelRules>=2?12+6*(s.boss.stage-1):0):12+s.world*2;if(s.duelRules>=2&&s.boss?.chunked){const b=s.boss;const refined=s.guardianPressureRules===1&&!!objectiveState(s),wardCracked=refined&&s.last.reactions.some(v=>v.kind==="crack"&&s.board[key(v.r,v.c)]?.goal==="seals");b.pressure=wardDamage||s.last.guardianObjective?.progress||wardCracked||(!refined&&s.last.counter)?0:(b.pressure||0)+1;if(b.pressure>=guardianPressureLimit(s)){b.pressure=0;s.offset+=b.stage===2?30:22;s.last.guardianSurge=true;}}if(s.last.attack&&beforeAttack)s.last.attackCells=cells(s).filter(b=>beforeAttack.get(key(b.r,b.c))!==b.color+":"+b.type).map(b=>({r:b.r,c:b.c,type:b.type,color:b.color}));
   if(s.last.rowArrival?.overflow||cells(s).some(b=>center(b.r,b.c,s.offset).y+R>=DANGER)){
    // A genuine descent, not a full board, blocked shot or exhausted miss budget.
