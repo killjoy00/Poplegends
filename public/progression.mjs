@@ -20,9 +20,9 @@ export const trials=[
  "Armored elite crossings replace the easy trail",
  "One chained bubble in each incoming pair",
  "Merchant stocks just one relic",
- "One fewer miss allowed",
- "Defeat both guardians in succession",
- "Surges after two quiet shots. Up to two rows of descent carry over."
+ "One fewer miss. Guardian boards descend each shot.",
+ "Defeat both guardians. 1½ rows descend per shot.",
+ "Armored supports. Hit wards to slow descent from three rows to two. Counter to lift."
 ];
 export function tier(level){return levels.filter(n=>level>=n).length;}
 export function pathFor(s){return paths[s.hero]?.[s.progression?.path];}
@@ -97,7 +97,7 @@ export function normalizeProgress(p,heroes,guardians){
   for(const g of gs){
    const m=old.marks?.[g.id];
    q.marks[g.id]={counter:m?.counter===true,crest:m?.crest===true};
-   if(m?.counter===true&&Array.isArray(old.attuned)&&old.attuned.includes(g.id))q.attuned.push(g.id);
+   if(m?.counter===true)q.attuned.push(g.id);
    if(m?.paid===true)q.marks[g.id].paid=true;
   }
  }
@@ -121,7 +121,10 @@ export function awardProgress(p,s){
  for(const {id,counters,awakened} of x.defeats){
   if(!q.marks[id])continue;
   if(!p.discoveredGuardianBlueprints.includes(id))p.discoveredGuardianBlueprints.push(id);
-  if(awakened??(counters>=2))q.marks[id].counter=true;
+  if(awakened??(counters>=2)){
+   q.marks[id].counter=true;
+   if(!q.attuned.includes(id))q.attuned.push(id);
+  }
   if(x.rank>=1)q.marks[id].crest=true;
  }
 }

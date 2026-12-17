@@ -111,7 +111,7 @@ test('A first world clear recruits once even with an empty wallet',()=>{
   assert.equal(p.unlockedHeroes.length,id==='snow'?5:4);
  }
  assert.deepEqual(p.signatureHeroes,['ember']);
- assert.ok(P.claimQuest(p,'ember','ember:initiate'));assert.deepEqual(p.signatureHeroes,['ember']);
+ assert.ok(p.heroQuestClaims.includes('ember:initiate'));assert.equal(P.claimQuest(p,'ember','ember:initiate'),false);assert.deepEqual(p.signatureHeroes,['ember']);
 });
 test('A Forge bomb on a setup shot is a real pop but contributes no color match',()=>{
  const hero='tansy',world=2,progression={...G.options(P.normalize(),hero,world),path:1,tier:3};

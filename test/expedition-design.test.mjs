@@ -80,7 +80,7 @@ test('mastery honors old purchases and the first crest pays exactly once across 
  for(let i=0;i<2;i++){
   const s=start();s.progression.rank=1;s.progression.defeats=[{id:'thorn',counters:0}];
   s.last={bossDefeated:true};s.phase='won';
-  assert.equal(P.settle(p,s).amount,E.reward(s)+(i?0:relic.recipeCost));
+  assert.equal(P.settle(p,s).amount,E.reward(s)+(i?0:relic.recipeCost+20));
   p=P.normalize(JSON.parse(JSON.stringify(p)));
  }
  assert.equal(p.progress.paths.ember,0);
@@ -94,7 +94,7 @@ test('every hero can earn full talents without spending, and a new crest crafts 
  const relic=E.relics.find(r=>r.guardian==='thorn');
  const s=start();s.progression.rank=1;s.progression.defeats=[{id:'thorn',counters:0}];
  s.last={bossDefeated:true};s.phase='won';
- assert.equal(P.settle(p,s).amount,E.reward(s));
+ assert.equal(P.settle(p,s).amount,E.reward(s)+20);
  assert.ok(p.craftedGuardianRelics.includes(relic.id));
  assert.deepEqual(s.crafted,[relic.name]);
  assert.equal(P.settle(p,s),null);
@@ -138,5 +138,52 @@ test('only the summit carries descent across guardians and leaves a safe opening
   }
   assert.equal(s.phase,'prepare');assert.equal(s.offset,rank===10?2*E.ROW:0);
   assert.ok(Object.values(s.board).every(b=>E.center(b.r,b.c,s.offset).y+E.R<E.DANGER));
+ }
+});
+test('a full wallet cannot skip recruitment, and the choice survives a reload',()=>{
+ let p=P.normalize({coins:10000});
+ assert.ok(P.selectRecruit(p,'rook'));assert.equal(P.selectRecruit(p,'ember'),false);
+ p=P.normalize(JSON.parse(JSON.stringify(p)));
+ for(const [world,n] of [[0,4],[0,4],[1,5],[2,6],[3,7],[4,8]]){
+  const s=start();s.world=world;s.last={bossDefeated:true};s.phase='won';
+  s.progression.defeats=[{id:E.guardians[world][0].id,counters:0}];
+  assert.ok(P.settle(p,s));assert.ok(p.unlockedHeroes.includes('rook'));
+  for(const {id} of E.heroes)assert.equal(P.unlock(p,'hero',id),false);
+  assert.equal(p.unlockedHeroes.length,n);
+  p=P.normalize(JSON.parse(JSON.stringify(p)));
+ }
+});
+test('stamps discount only the costume and cannot be spent twice',()=>{
+ const p=P.normalize({coins:74,cosmeticStamps:2});
+ assert.equal(P.equipCostume(p,'ember','festival'),false);
+ assert.equal(p.cosmeticStamps,2);p.coins++;
+ assert.ok(P.equipCostume(p,'ember','festival'));
+ assert.equal(p.cosmeticStamps,0);assert.equal(p.coins,0);
+ assert.ok(P.equipCostume(p,'ember','festival'));
+ assert.equal(P.equipCostume(p,'lumi','festival'),false);
+});
+test('Bloomwood hands off to Slime and a short first supply, then a cache choice',()=>{
+ const first=start('ember',0,{firstPower:'wild'});
+ assert.equal(first.plannedGuardian,'slime');assert.equal(first.flowReserve.length,2);
+ const second=start('ember',0,{journey:2});
+ second.goal={kind:'rescue',target:1,done:1};second.feedRemaining=0;
+ E.shoot(second,E.OX,100);E.choose(second,second.offers[0]);
+ assert.deepEqual(second.routeOffers,['trail','cache']);
+ assert.ok(start().flowReserve.length>first.flowReserve.length);
+});
+test('single-board arenas keep all goals connected and persist through saves',()=>{
+ for(const [world,list] of E.guardians.entries())for(const {id} of list){
+  const s=start();s.world=world;s.plannedGuardian=id;s.wave=4;s.phase='draft';s.offers=['fire'];
+  assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
+  assert.equal(s.boss.id,id);
+  const single=['snow','forge','manta','roc','mirror'].includes(id);
+  assert.equal(s.boss.stages,single?1:2);
+  const q=Object.values(s.board).filter(b=>!b.r),seen=new Set(q);
+  for(const b of q)for(const rc of E.neighbors(b.r,b.c)){
+   const t=s.board[rc.join(':')];if(t&&!seen.has(t)){seen.add(t);q.push(t);}
+  }
+  assert.equal(q.length,Object.keys(s.board).length);
+  assert.equal(q.filter(b=>b.guardRole).length,s.goal.target);
+  assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))).board,s.board);
  }
 });
