@@ -1279,6 +1279,10 @@ const E=(function engine(){
     }
     for(const ray of rays)target(ray,rank(s,"flare"));
    }
+   if(s.encounterRules&&rank(s,"glacier")&&matchSize>=5){
+    const shelf=low.find(j=>!struck.has(j)&&s.board[j].r<r);
+    if(shelf)target(low.filter(j=>s.board[j].r===s.board[shelf].r),4);
+   }
    if(rank(s,"inferno")){
     if(!s.encounterRules)target(adjacentKeys(s,around),6);
     else if(matchSize>=5||s.streak%3===0)target(adjacentKeys(s,around),6);
@@ -1320,7 +1324,10 @@ const E=(function engine(){
     if(b.type==="bomb"){target(adjacentKeys(s,[j]),6);if(hasMutation(s,"phoenixarmy"))target(adjacentKeys(s,adjacentKeys(s,[j])),12);}if(s.event==="fireworks"||s.overdrive>=5&&b.type==="charge")target(adjacentKeys(s,adjacentKeys(s,[j])),Math.min(8,2+s.chaosLevel));
     if(b.type==="charge")target(cells(s).filter(t=>t.color===b.color).map(t=>key(t.r,t.c)),rank(s,"legend_thunder")||calamity==="storm"||hasMutation(s,"stormcrown")?cells(s).length:3);
     if(b.type==="magnet")target(cells(s).filter(t=>t.color===b.color&&Math.hypot(t.r-b.r,t.c-b.c)<=3).sort((a,z)=>Math.hypot(a.r-b.r,a.c-b.c)-Math.hypot(z.r-b.r,z.c-b.c)).map(t=>key(t.r,t.c)),6);
-    if(b.type==="prism"&&rank(s,"legend_prism"))target(adjacentKeys(s,[j]),6);
+    if(b.type==="prism"){
+     if(rank(s,"legend_prism"))target(adjacentKeys(s,[j]),6);
+     else if(s.encounterRules&&s.hero==="tansy"&&s.progression.path===0)target(adjacentKeys(s,[j]),3);
+    }
     if(b.type==="coin"||b.goal==="treasure"){bonus+=35;s.gold+=b.goal==="treasure"?5:2;}if(b.goal==="rescue")bonus+=25;
     if(b.type==="bomb"||b.type==="charge"){const ec={...cxt,event:b.type==="bomb"?"bomb":"charged",r:b.r,c:b.c,color:b.color};for(const e of mods)if(e.op==="strike"&&active(e,ec))target(selection(s,e,ec,[j],adjacentKeys(s,[j])),e.n);}
    }

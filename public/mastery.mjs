@@ -4,12 +4,12 @@ import {affinity,depth,disciplines,pathFor} from "./progression.mjs";
 export const fresh=()=>({hits:0,stages:[],counts:{},routes:[],echo:false,fall:false,shield:false,guard:false});
 export const moves={
  ember:["Match 5+ to blast the outer ring","Every third match plants a bomb"],
- lumi:["Every third match creates a prism","Crack a shell to strike another"],
+ lumi:["Every third match sweeps low bubbles and leaves a prism","Break a shell to cut through its column"],
  volt:["Match 5+ to strike high bubbles of that color","Bank to hit the far wall"],
- pip:["Bank to cut a high support","First match and triples cut the top of the column"],
+ pip:["Bank to cut a high support","First match and triples cut down the column"],
  moss:["Every third match plants a magnet","Cut high supports on your first match and after dropping 4+"],
  nyx:["Sweep low bubbles on your first match and after dropping 4+","Match 5+ to blast upward"],
- tansy:["First match and triples leave a prism","Every third match plants lightning"],
+ tansy:["First match and triples plant bursting prisms","Every third match plants lightning"],
  rook:["Bank to hit the reflected column","First match and triples sweep along the row"]
 };
 export const goals={
@@ -134,22 +134,39 @@ export function strike(s,r,pools,target,used,col){
   switch(s.hero+"-"+s.progression.path){
    case "ember-0": if(r.matched>=5)hit(label,ring,2);break;
    case "ember-1": if(third)paint(label,clean(ring),"bomb",1);break;
-   case "lumi-0": if(third)paint(label,clean(low),"prism",1);break;
-   case "lumi-1": if(r.cracked)hit(label,shell.concat(high.filter(k=>b(k).c===col),near),1);break;
+   case "lumi-0":
+    if(third){
+     // Clear across the low edge, leaving a matching bridge for the next shot.
+     if(s.encounterRules){
+      const targets=low.filter(live).slice(0,4);
+      if(targets.length)target(targets,targets.length);
+      const bridge=clean(low)[0];
+      if(bridge)b(bridge).type="prism";
+      if(targets.length||bridge)tally(m,label);
+     }else paint(label,clean(low),"prism",1);
+    }
+    break;
+   case "lumi-1":
+    if(r.cracked){
+     const spine=high.filter(k=>b(k).c===col);
+     if(s.encounterRules)hit(label,[...new Set(spine.concat(shell,near))],4);
+     else hit(label,shell.concat(spine,near),1);
+    }
+    break;
    case "volt-0": if(r.matched>=5)hit(label,pools.chain,2);break;
    case "volt-1": if(banked)hit(label,sides.filter(k=>col<4?b(k).c>4:b(k).c<4),1);break;
    case "pip-0": if(banked)hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),1);break;
-   case "pip-1": if(precise)hit(label,high.filter(k=>b(k).c===col),1);break;
+   case "pip-1": if(precise)hit(label,high.filter(k=>b(k).c===col),s.encounterRules?4:1);break;
    case "moss-0": if(third)paint(label,clean(near),"magnet",1);break;
    case "moss-1": if(m.canopy){hit(label,high.filter(k=>Math.abs(b(k).c-col)<=1),2);m.canopy=false;}break;
    case "nyx-0": if(m.undertow){hit(label,low,3);m.undertow=false;}break;
    case "nyx-1": if(r.matched>=5)hit(label,ring.filter(k=>b(k).r<r.row),2);break;
-   case "tansy-0": if(precise)paint(label,clean(near.concat(ring)),"prism",1);break;
+   case "tansy-0": if(precise)paint(label,clean([...new Set(near.concat(ring))]),"prism",s.encounterRules?2:1);break;
    case "tansy-1": if(third)paint(label,clean(low),"charge",1);break;
    case "rook-0": if(banked)hit(label,echo,2);break;
    case "rook-1": if(precise){
     const row=[r.row,r.row-1].find(i=>low.some(k=>live(k)&&b(k).r===i));
-    hit(label,low.filter(k=>b(k).r===row),2);
+    hit(label,low.filter(k=>b(k).r===row),s.encounterRules?9:2);
    };break;
   }
  }

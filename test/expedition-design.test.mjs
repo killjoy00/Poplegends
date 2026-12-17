@@ -85,3 +85,17 @@ test('mastery honors old purchases and the first crest pays exactly once across 
  }
  assert.equal(p.progress.paths.ember,0);
 });
+test('every hero can earn full talents without spending, and a new crest crafts once',()=>{
+ const p=P.normalize();
+ for(const {id} of E.heroes){
+  p.heroXP[id]=600;
+  assert.deepEqual(P.talents(p,id),{power:3,supply:3,tempo:2});
+ }
+ const relic=E.relics.find(r=>r.guardian==='thorn');
+ const s=start();s.progression.rank=1;s.progression.defeats=[{id:'thorn',counters:0}];
+ s.last={bossDefeated:true};s.phase='won';
+ assert.equal(P.settle(p,s).amount,E.reward(s));
+ assert.ok(p.craftedGuardianRelics.includes(relic.id));
+ assert.deepEqual(s.crafted,[relic.name]);
+ assert.equal(P.settle(p,s),null);
+});
