@@ -227,3 +227,11 @@ test('both double fights reward targeted ward matches',()=>{
  assert.ok(Math.abs(costs[1]-(rank===10?2.5:2))<1e-6);
  }
 });
+test('story victories never skip the second expedition route',()=>{
+ const p=P.normalize({wins:5});
+ assert.equal(P.nextExpedition(p),1);
+ p.records.worlds[0].wins++;
+ assert.equal(start('ember',0,{journey:P.nextExpedition(p)}).secondTrip,true);
+ p.records.worlds[1].wins++;
+ assert.ok(!start('ember',0,{journey:P.nextExpedition(p)}).secondTrip);
+});

@@ -103,4 +103,8 @@ export function equipCostume(p,id,k){const a=costumeCatalog.find(v=>v.id===k);if
 
 export function companionUnlocked(p,id){if(id==="moth")return true;if(id==="frostling")return !!p.campaigns?.lumi?.completed;if(id==="clockling")return !!p.campaigns?.rook?.completed;if(id==="orbitling")return !!p.campaigns?.nyx?.completed;if(id==="wisp")return (p.rescued||0)>=6;return false;}
 export function equipCompanion(p,id){if(id!==null&&(!companions.some(c=>c.id===id)||!companionUnlocked(p,id)))return false;p.companion=id;return true;}
-export function buyHeroSkill(p,id,k){const sk=heroSkills.find(v=>v.id===k),tree=p.heroTree[id];if(!sk||!tree||!p.unlockedHeroes.includes(id)||heroLevel(p,id)<sk.level||k==="power"&&!p.signatureHeroes.includes(id))return false;const n=tree[k]||0,cost=sk.cost*(n+1);if(n>=sk.max||p.coins<cost)return false;p.coins-=cost;tree[k]=n+1;return true;}
+
+// Hero stories count toward lifetime wins, but never skip the early routes.
+export function nextExpedition(p){
+ return 1+p.records.worlds.reduce((n,w)=>n+w.wins,0);
+}
