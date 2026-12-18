@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       intro_preview:
-        description: "Build isolated intro v3 QA packages (not release builds)"
+        description: "Build isolated Grove QA packages (not release builds)"
         type: boolean
         default: false
   pull_request:
@@ -175,7 +175,8 @@ jobs:
           test "$("$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest application-id "$apk")" = "$expected"
           html=$(unzip -p "$apk" assets/public/index.html)
           grep -Fq "<meta name=\"pop-intro-preview\" content=\"3\">" <<< "$html"
-          echo "Verified APK: $expected; intro v3"
+          grep -Fq '<meta name="pop-first-expedition" content="grove">' <<< "$html"
+          echo "Verified APK: $expected; Grove and guided v3"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.variant == 'qa' && 'pop-legends-android-intro-v3-qa' || 'pop-legends-android-debug' }}
@@ -223,7 +224,8 @@ jobs:
           if [ "$BUILD_VARIANT" = qa ]; then expected="$expected.qa"; fi
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist")" = "$expected"
           grep -Fq "<meta name=\"pop-intro-preview\" content=\"3\">" "$app/public/index.html"
-          echo "Verified simulator bundle: $expected; intro v3"
+          grep -Fq '<meta name="pop-first-expedition" content="grove">' "$app/public/index.html"
+          echo "Verified simulator bundle: $expected; Grove and guided v3"
       - run: ditto -c -k --sequesterRsrc --keepParent ios-build/Build/Products/Debug-iphonesimulator/App.app pop-legends-ios-simulator.zip
       - uses: actions/upload-artifact@v4
         with:
