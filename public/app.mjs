@@ -1,10 +1,11 @@
+import {training,gifts,milestones,prices} from "./investments.mjs";
 import * as M from "./mastery.mjs";
 import {introChapters,introPowerCopy,introRestoration,introPrismReady} from "./intro-expedition.mjs";
 import {paintBloomwood,paintIntroPower} from "./art/intro-bloomwood.mjs";
 import {paintGuardianPainting} from "./art/guardian-paintings.mjs";
 import * as Techniques from "./techniques.mjs";
 import * as G from "./progression.mjs";
-import {TARGET,REROLL_PRICE} from "./finale.mjs";
+import {TARGET} from "./finale.mjs";
 import {magnitude,shockwave,momentumArc,collectGold} from "./art/finale.mjs";
 import {guardianCast,guardianCrest,heroLight,biome,heroMarks,signatureImpact} from "./art/flourish.mjs";
 import {portraitBounds} from "./art/guardian-paintings.mjs";
@@ -157,9 +158,25 @@ function heroPanel(){
  campHeading("Heroes",profile.unlockedHeroes.length+" of "+E.heroes.length+" heroes unlocked");
  const h=E.heroes.find(v=>v.id===profile.hero),xp=profile.heroXP[h.id]||0,feature=card("section-card hero-feature");const stage=element("div",undefined,"hero-stage"),sprite=element("img",undefined,"hero-stage-actor");setHeroPortrait(sprite,h.id);sprite.alt="";const spark=element("span","✦","hero-magic-spark");spark.setAttribute("aria-hidden","true");stage.append(sprite,spark);feature.append(stage);const info=element("div",undefined,"hero-feature-info");info.append(element("span","EQUIPPED","camp-eyebrow"),element("h2",h.name),element("p",h.desc,"note"),element("strong","Mastery "+P.heroLevel(profile,h.id)));const bar=element("div",undefined,"progress"),fill=element("i");fill.style.width=xp%100+"%";bar.append(fill);info.append(bar,element("small",xp%100+" / 100 XP to next mastery"));feature.append(info);
  const grid=element("div",undefined,"cards camp-hero-roster");for(const hero of E.heroes){const owned=profile.unlockedHeroes.includes(hero.id),level=P.heroLevel(profile,hero.id);const b=button(hero.name,owned?(profile.hero===hero.id?"Equipped":"Mastery "+level):P.nextRecruit(profile)?.id===hero.id?"Next recruit":"Locked",()=>heroPreview(hero.id),"hero"+(profile.hero===hero.id?" selected":"")+(!owned?" locked":""));b.setAttribute("aria-pressed",String(profile.hero===hero.id));b.prepend(img(hero.id));const crest=icon(V.iconFor(E.abilities.find(a=>a.id===hero.ability)));crest.classList.add("hero-crest");b.append(crest);grid.append(b);}panel.append(grid);
- const management=element("div",undefined,"hero-management");management.append(button("Mastery & rewards","Paths, quests and story",()=>heroManagement(),"camp-menu-card"));panel.append(management);management.append(button("Equipment","Companions and launchers",heroEquipment,"camp-menu-card"));
+ const management=element("div",undefined,"hero-management");management.append(button("Mastery & rewards","Training, paths and quests",()=>heroManagement(),"camp-menu-card"));panel.append(management);management.append(button("Equipment","Companions and launchers",heroEquipment,"camp-menu-card"));
 }
-function heroEquipment(){modal("HERO","Equipment",E.heroes.find(v=>v.id===profile.hero).name);const equipment=campGroup("Companions","Choose a traveling partner",$("choices"),true);companionPanel(equipment,()=>{save();heroEquipment();});const launchers=campGroup("Launchers","Equip or unlock a launcher",$("choices"),true);const showcase=element("div",undefined,"section-card launcher-showcase");showcase.append(img("launcher-detail"),element("div","Choose your launcher.","note"));launchers.append(showcase);for(const l of E.launchers){const owned=profile.unlockedLaunchers.includes(l.id);launchers.append(decorated(button(l.name+(profile.launcher===l.id?" · Equipped":""),l.desc+(owned?"":" · "+l.cost+" ◈"),()=>{if(!owned){if(!confirm("Unlock "+l.name+"?")||!P.unlock(profile,"launcher",l.id))return;A.cue("evolve");}profile.launcher=l.id;save();heroEquipment();},"item"+(profile.launcher===l.id?" selected":""),!owned&&profile.coins<l.cost),l.id==="sprig"?"launcher":V.iconFor(l)));}action("Close",close);}
+function investmentPanel(kind,id,parent){
+ const isHero=kind==="hero",item=P.investment(profile,kind,id);
+ const name=(isHero?E.heroes:E.launchers).find(v=>v.id===id).name;
+ const body=campGroup(name+" training",item.level+" / 2 · "+profile.coins+" ◈",parent,true);
+ body.append(element("p","For new expeditions · "+profile.coins+" moonstones available","note"));
+ training[id].forEach((desc,i)=>{
+  const owned=i<item.level,price=prices[kind][i],locked=isHero&&P.heroLevel(profile,id)<2+i*2;
+  const label=owned?"Learned":(locked?"Mastery "+(2+i*2)+" · ":"")+price+" ◈";
+  body.append(button(name+" "+(i+1)+" · "+label,desc,()=>{
+   if(!confirm("Spend "+price+" moonstones on "+name+"?")||!P.buyInvestment(profile,kind,id))return;
+   A.cue("evolve");save();home();if(isHero)heroManagement();else heroEquipment();
+  },"choice",item.level!==i||!item.available));
+ });
+ if(isHero)body.append(element("h3",P.heroLevel(profile,id)>=4?"Team bonus active":"Team bonus at mastery 4"),
+  element("p",gifts[id]+" Once per expedition for every hero. No purchase needed.","note"));
+}
+function heroEquipment(){modal("HERO","Equipment",E.heroes.find(v=>v.id===profile.hero).name);investmentPanel("launcher",profile.launcher,$("choices"));const equipment=campGroup("Companions","Choose a traveling partner",$("choices"),true);companionPanel(equipment,()=>{save();heroEquipment();});const launchers=campGroup("Launchers","Equip or unlock a launcher",$("choices"),true);const showcase=element("div",undefined,"section-card launcher-showcase");showcase.append(img("launcher-detail"),element("div","Choose your launcher.","note"));launchers.append(showcase);for(const l of E.launchers){const owned=profile.unlockedLaunchers.includes(l.id);launchers.append(decorated(button(l.name+(profile.launcher===l.id?" · Equipped":""),l.desc+(owned?"":" · "+l.cost+" ◈"),()=>{if(!owned){if(!confirm("Unlock "+l.name+"?")||!P.unlock(profile,"launcher",l.id))return;A.cue("evolve");}profile.launcher=l.id;save();heroEquipment();},"item"+(profile.launcher===l.id?" selected":""),!owned&&profile.coins<l.cost),l.id==="sprig"?"launcher":V.iconFor(l)));}action("Close",close);}
 function showcase(id,costume,world,caption,victory=false){
  const stage=element("figure",undefined,"hero-showcase"),surface=element("canvas");
  stage.style.backgroundImage='linear-gradient(90deg,#12203120,#121728bc),url("'+campVista(world)+'")';
@@ -346,6 +363,19 @@ function buildGuide(back){
   const parent=$("choices"),p=s.progression;
   if(p.mastery){
    pathProgress();
+   if(s.training){
+    const t=s.training;
+    const entries=[[s.hero,t.hero],[s.launcher,t.launcher]];
+    const bonuses=E.perks.filter(u=>milestones[u.id]&&s.perks[u.id]===u.max);
+    const count=t.hero+t.launcher+t.team.length+bonuses.length;
+    if(count){
+     const list=campGroup("Expedition bonuses",count+" active · Training and team rewards",parent);
+     const line=(title,desc)=>list.append(element("h3",title),element("p",desc,"note"));
+     for(const [id,n] of entries)if(n)line([...E.heroes,...E.launchers].find(v=>v.id===id).name,training[id].slice(0,n).join(" "));
+     for(const id of t.team)line(E.heroes.find(h=>h.id===id).name+(t.used[id]?" · Used":" · Ready"),gifts[id]);
+     for(const u of bonuses)line(u.name,milestones[u.id]);
+    }
+   }
    const close=G.disciplines.filter(d=>G.depth(s.build,d)===4);
    if(close.length)strategyCard("One rank from a capstone",close.map(d=>d.name+" · "+M.capstones[d.name]).join(" / "));
   }
@@ -415,6 +445,7 @@ function merchantStock(){
  const stock=$("choices"),p=s.progression,free=s.route==="workshop"||p.mastery?.lesson===true;
  if(p.mastery&&!s.firstPower&&!s.secondTrip)recommendation([...s.shop,...E.studyOptions(s).map(id=>({id,kind:"study",cost:free?0:20}))]);
  if(s.progression.earned.length)strategyCard("Evolution unlocked",s.progression.earned.map(id=>E.abilities.find(a=>a.id===id)?.name).join(" + "));
+ if(!s.firstPower&&!s.secondTrip&&s.route==="shop")stock.append(element("p","Guardian reserve · 12 gold for piercing ammo, 18 to delay an attack or 20 for a signature before discounts.","note"));
  const buy=(i)=>{if(E.buy(s,i)){save();sync();A.cue("click");showPhase();}};
  for(const [i,item] of s.shop.entries()){
   const v=(item.kind==="ability"?E.abilities:item.kind==="ammo"?E.ammoTypes:E.relics).find(a=>a.id===item.id);
@@ -428,12 +459,23 @@ function merchantStock(){
   if(p.serviced===s.wave)strategyCard("Service complete",p.replacement?"New ability · "+E.abilities.find(a=>a.id===p.replacement)?.name:"Ranks duplicated");
   else{
    const section=campGroup("Ability services","Duplicate or replace",stock);
-   const apply=(id,kind)=>{if(E.service(s,id,kind)){save();sync();showPhase();}};
+   const apply=(id,kind,choice)=>{if(E.service(s,id,kind,choice)){save();sync();showPhase();}};
    for(const a of E.serviceOptions(s)){
     const n=s.build[a.id],next=Math.min(n*2,a.max||5);
-    if(next>n)section.append(button("Duplicate "+a.name+" · 40 gold","Rank "+n+" → "+next,()=>apply(a.id,"duplicate"),"choice",s.gold<40));
-    section.append(button("Remove "+a.name+" · 15 gold","Trade all "+n+" ranks for a new random basic or advanced power. Excluded this run. Earned evolutions stay.",()=>{
-     if(confirm("Replace "+a.name+" for the rest of this run?"))apply(a.id,"remove");
+    const cost=E.duplicatePrice(s,a.id);
+    if(next>n)section.append(button("Duplicate "+a.name+" · "+cost+" gold","Rank "+n+" → "+next,()=>apply(a.id,"duplicate"),"choice",s.gold<cost));
+    const offers=E.trades(s);
+    if(offers.length)section.append(button("Trade "+a.name+" · 15 gold","Preview replacements for all "+n+" ranks.",()=>{
+     const build={...s.build};delete build[a.id];
+     const preview={...s,build};
+     const broken=p.target&&E.recipeNeeds(preview,p.target).includes(a.id);
+     modal("MERCHANT","Trade "+a.name,"Lose all "+n+" ranks. This power leaves the pool. Earned evolutions stay."+(broken?" Tracking will stop.":""));
+     for(const d of G.disciplines.filter(d=>d.ids.includes(a.id)))$("choices").append(element("p",d.name+" · "+G.depth(s.build,d)+" → "+G.depth(build,d)+" before replacement","note"));
+     for(const id of offers){
+      const power=E.abilities.find(v=>v.id===id);
+      $("choices").append(button(power.name+" · 15 gold",[power.desc,E.buildHint(preview,id)].filter(Boolean).join(" "),()=>apply(a.id,"remove",id),"choice"));
+     }
+     action("Cancel",showPhase);
     },"choice",s.gold<15));
    }
   }
@@ -460,7 +502,7 @@ function routeSummary(){
  strategyCard(pathSummary(s),s.gold+" gold"+(x.discount?" Shop stock costs "+x.discount+" less.":""));
 }
 function refreshHero(){save();home();heroManagement();}
-function heroManagement(){modal("HERO","Mastery & rewards",E.heroes.find(v=>v.id===profile.hero).name,profile.hero);heroPaths($("choices"));heroProgression($("choices"));action("Close",close);}
+function heroManagement(){modal("HERO","Mastery & rewards",E.heroes.find(v=>v.id===profile.hero).name,profile.hero);investmentPanel("hero",profile.hero,$("choices"));heroPaths($("choices"));heroProgression($("choices"));action("Close",close);}
 function heroProgression(parent=panel){const id=profile.hero,h=E.heroes.find(v=>v.id===id),sig=E.signatures.find(v=>v.id===id),c=campGroup("Signature power",sig.name,parent,true);c.append(element("p",sig.desc,"note"),element("p",profile.signatureHeroes.includes(id)?"Unlocked · Charge with successful matches and mastery feats.":"Unlocks at mastery level 2.","note"));const feat=heroFeats[id],hs=profile.heroStats[id];const mastery=campGroup("Mastery feat",feat.name,parent,false);mastery.append(element("p",feat.desc,"talent-note"),element("p",(hs?.feats||0)+" feats · "+(hs?.counters||0)+" guardian counters"+(P.heroTitle(profile,id)?" · "+P.heroTitle(profile,id):""),"note"));const story=E.heroCampaigns.find(v=>v.id===id);const storyBody=campGroup("Hero story",story.title,parent);storyBody.append(element("p",story.story,"note"),decorated(button(story.title,profile.campaigns[id]?.completed?"Completed · Replay adventure":"Three chapters · Exclusive costume",()=>begin("expedition",true),"story-button"),"book"));
  const tasks=P.heroQuests(profile,id),ready=tasks.filter(q=>!q.claimed&&q.value>=q.target);
  if(ready.length)parent.prepend(button("Claim rewards · "+ready.reduce((n,q)=>n+q.reward,0)+" ◈",
@@ -477,7 +519,7 @@ function companionPanel(parent=panel,refresh=home){const shelter=element("sectio
 function forgePanel(){
  campHeading("Forge","Permanent upgrades");
  const total=E.perks.reduce((n,u)=>n+(profile.upgrades[u.id]||0),0),max=E.perks.reduce((n,u)=>n+u.max,0),summary=card("section-card forge-feature");summary.append(icon("forge"));const body=element("div");body.append(element("span","PERMANENT PROGRESSION","camp-eyebrow"),element("h2",total+" / "+max+" ranks"),element("p","Applies to new runs.","note"));const track=element("div",undefined,"progress"),fill=element("i");fill.style.width=100*total/max+"%";track.append(fill);body.append(track);summary.append(body);
- for(const [label,ids] of [["Combat",["arsenal","fieldkit","spark","countercraft","ward","resolve"]],["Rewards",["fortune","salvage","market"]],["Training",["opening","focus","reroll"]]]){head(label);const list=element("div",undefined,"forge-list");for(const u of ids.map(id=>E.perks.find(v=>v.id===id))){const rank=profile.upgrades[u.id]||0,cost=P.perkPrice(u,rank),maxed=rank===u.max;const b=decorated(button(u.name,u.desc,()=>forgeDetail(u.id),"item upgrade-item"),V.iconFor(u));const meter=element("div",undefined,"rank-meter");for(let i=0;i<u.max;i++)meter.append(element("i",undefined,i<rank?"filled":""));const footer=element("div",undefined,"forge-item-footer");footer.append(element("span","Rank "+rank+"/"+u.max),meter,element("strong",maxed?"Max rank":cost+" ◈","forge-cost"));b.append(footer);list.append(b);}panel.append(list);}
+ for(const [label,ids] of [["Combat",["arsenal","fieldkit","spark","countercraft","ward","resolve"]],["Rewards",["fortune","market"]],["Training",["opening","focus","reroll"]]]){head(label);const list=element("div",undefined,"forge-list");for(const u of ids.map(id=>E.perks.find(v=>v.id===id))){const rank=profile.upgrades[u.id]||0,cost=P.perkPrice(u,rank),maxed=rank===u.max;const b=decorated(button(u.name,u.desc,()=>forgeDetail(u.id),"item upgrade-item"),V.iconFor(u));const meter=element("div",undefined,"rank-meter");for(let i=0;i<u.max;i++)meter.append(element("i",undefined,i<rank?"filled":""));const footer=element("div",undefined,"forge-item-footer");footer.append(element("span","Rank "+rank+"/"+u.max),meter,element("strong",maxed?"Max rank":cost+" ◈","forge-cost"));b.append(footer);list.append(b);}panel.append(list);}
  const unlocks=element("div",undefined,"forge-list");for(const u of P.forgeCapabilities){const owned=profile.forgeUnlocks.includes(u.id);unlocks.append(decorated(button(u.name,owned?"Unlocked · Applies to new expeditions":u.desc,()=>forgeCapabilityDetail(u.id),"item"),"forge"));}unlocks.append(decorated(button("Guardian Blueprints",profile.craftedGuardianRelics.length+" / 10 crafted · Defeat guardians to discover recipes",guardianBlueprintLibrary,"item"),"forge"));campGroup("Capabilities",profile.forgeUnlocks.length+" unlocked").append(unlocks);
 
 }
@@ -503,9 +545,9 @@ function forgeEffect(id,n){
   case "resolve":return n+" less descent per guardian attack · +"+Math.ceil(n/4)+" miss allowance";
   case "opening":return "+"+8*n+" points on scoring shots in the first three encounter shots";
   case "ward":return n+" extra shots before the first guardian attack";
-  case "salvage":return "+"+2*n+" moonstones at run settlement";
+
   case "arsenal":return "Starting "+(E.abilities.find(v=>v.id===hero?.ability)?.name||"hero power")+" rank "+Math.min(5,1+n);
-  case "focus":return "Starting Match Mastery rank "+n+" (+"+3*n+" points per matched bubble from the Forge)";
+  case "focus":return "Starting Match Mastery rank "+n+" (+"+3*n+" points per matched bubble from the Forge). Exact triples also strike supports above the match.";
   case "reroll":return n+" free upgrade reroll"+(n===1?"":"s");
   case "market":return [22,35,60].map(x=>x-2*n).join(" / ")+" gold for common, rare and legendary relics · "+(16-n)+" for a new power · "+(18-n)+" to upgrade";
   default:return "Rank "+n;
@@ -515,6 +557,7 @@ function forgeDetail(id){
  const u=E.perks.find(v=>v.id===id);if(!u)return;const rank=profile.upgrades[id]||0,next=Math.min(u.max,rank+1),cost=P.perkPrice(u,rank),maxed=rank>=u.max;
  modal("FORGE",u.name,u.desc);const c=$("choices");c.append(element("h3","Current · Rank "+rank),element("p",forgeEffect(id,rank),"note"));
  if(!maxed)c.append(element("h3","Next · Rank "+next),element("p",forgeEffect(id,next),"note"));
+ if(milestones[id])c.append(element("h3","Expedition bonus · Rank "+u.max),element("p",milestones[id],"note"));
  c.append(element("p",status()?"Your saved adventure is unchanged. Purchases apply to new adventures.":"Applies when starting a new adventure. Standardized Daily is unchanged.","note"),element("p",profile.coins+" moonstones available","note"));
  if(!maxed)action("Purchase rank "+next+" · "+cost+" ◈",()=>{if(P.buyPerk(profile,id)){A.cue("evolve");close();home();}},"primary",profile.coins<cost);
  action("Close",close);
@@ -538,7 +581,7 @@ function journalPanel(){campHeading("Journal","Your adventures, discoveries and 
   legends.append(row);
  }
  const recent=campGroup("Recent adventures",profile.history.length+" recorded runs",panel,true);if(!profile.history.length)recent.append(element("p","Completed games appear here.","note"));for(const [i,r] of profile.history.entries()){const h=E.heroes.find(a=>a.id===r.hero),w=E.worlds[r.world];const b=button((r.won?"Victory":"Run ended")+" · "+(h?.name||r.hero), (r.campaign?"Hero story":r.mode==="daily-modifier"?"Daily event":r.mode)+" · "+(w?.name||"")+" · "+r.score.toLocaleString()+" pts",()=>showHistory(i),"item run-history");if(h)b.prepend(img(h.id));b.dataset.result=r.won?"victory":"ended";recent.append(b);}const builds=campGroup("Build paths","Power combinations");const paths=element("div",undefined,"journal-grid");for(const a of E.archetypes){const e=element("div",undefined,"entry");e.append(element("b",a.name),element("small",a.desc),element("small",a.powers.map(id=>E.abilities.find(v=>v.id===id)?.name).join(" · ")));paths.append(e);}builds.append(paths);const milestones=campGroup("Milestones",profile.achievements.length+" / "+P.milestones.length+" earned");for(const m of P.milestones){const e=element("div",undefined,"entry"+(!profile.achievements.includes(m.id)?" unknown":""));e.append(element("b",(profile.achievements.includes(m.id)?"✦ ":"◇ ")+m.name),element("small",m.desc));milestones.append(e);}const evolutions=campGroup("Evolution journal",profile.discovered.length+" / "+E.abilities.filter(a=>a.requires).length+" discovered");const eg=element("div",undefined,"journal-grid");for(const a of E.abilities.filter(a=>a.requires)){const e=element("div",undefined,"entry"+(!profile.discovered.includes(a.id)?" unknown":""));e.append(icon(V.iconFor(a)),element("b",a.name),element("small",Object.entries(a.requires).map(([id,n])=>E.abilities.find(x=>x.id===id).name+" "+n).join(" + ")));if(profile.discovered.includes(a.id))e.append(element("small",a.desc));eg.append(e);}evolutions.append(eg);const legendary=campGroup("Legendary powers","Rare run-defining abilities");const lg=element("div",undefined,"journal-grid");for(const a of E.abilities.filter(v=>v.legendary)){const e=element("div",undefined,"entry legendary");e.append(icon(V.iconFor(a)),element("b",a.name),element("small",a.desc));lg.append(e);}legendary.append(lg);const bestiary=campGroup("Bubble bestiary","Special bubble reference");const bg=element("div",undefined,"journal-grid");for(const [id,desc] of Object.entries(E.specials)){const e=element("div",undefined,"entry");const c=element("canvas",undefined,"bubble-sample");c.width=c.height=64;paintOrb(c.getContext("2d"),32,32,"mint",25,1,id);e.append(c,element("b",id[0].toUpperCase()+id.slice(1)),element("small",desc));bg.append(e);}bestiary.append(bg);const relics=campGroup("Relic collection",profile.foundRelics.length+" / "+E.relics.length+" discovered");const rg=element("div",undefined,"journal-grid");for(const a of E.relics){const known=profile.foundRelics.includes(a.id),e=element("div",undefined,"entry"+(!known?" unknown":""));e.append(icon(known?V.iconFor(a):"relic"),element("b",known?a.name:"Undiscovered"),element("small",known?a.desc:"Find during a run"));rg.append(e);}relics.append(rg);}
-function createAdventure(mode,campaign=false,setup=null,seedOverride=null,introRulesOverride=null){const hero=setup?.hero||profile.hero;const story=campaign?E.heroCampaigns.find(v=>v.id===profile.hero):null;const run=mode==="daily"||mode==="daily-modifier"?E.daily(day(),mode==="daily-modifier"):E.start(seedOverride??(mode==="intro"?71:Date.now()>>>0),mode,hero,profile.upgrades.focus,story?story.world:(setup?.world??profile.world),{campaign:!!story,introRules:introRulesOverride??(introPreview?3:2),routes:true,styleRules:1,firstPower:profile.bloomPower,journey:P.nextExpedition(profile),openingRules:1,flowRules:1,finaleRules:1,progression:G.options(profile,hero,setup?.world??profile.world),formationRules:2,duelRules:4,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,guardianFormationRules:1,guardianPlanRules:1,perks:profile.upgrades,forgeUnlocks:profile.forgeUnlocks,blueprintRelics:profile.craftedGuardianRelics,contractId:setup?setup.contractId:profile.expeditionContract,launcher:setup?.launcher||profile.launcher,signatureUnlocked:profile.signatureHeroes.includes(hero),heroSkills:P.talents(profile,hero),costume:setup?.costume||profile.equippedCostumes[hero],companion:setup?setup.companion:profile.companion});if(mode==="expedition"&&!campaign)run.startingSetup=equipment(run);return run;}
+function createAdventure(mode,campaign=false,setup=null,seedOverride=null,introRulesOverride=null){const hero=setup?.hero||profile.hero;const story=campaign?E.heroCampaigns.find(v=>v.id===profile.hero):null;const run=mode==="daily"||mode==="daily-modifier"?E.daily(day(),mode==="daily-modifier"):E.start(seedOverride??(mode==="intro"?71:Date.now()>>>0),mode,hero,profile.upgrades.focus,story?story.world:(setup?.world??profile.world),{campaign:!!story,introRules:introRulesOverride??(introPreview?3:2),routes:true,styleRules:1,firstPower:profile.bloomPower,journey:P.nextExpedition(profile),openingRules:1,flowRules:1,finaleRules:1,progression:G.options(profile,hero,setup?.world??profile.world),formationRules:2,duelRules:4,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,guardianFormationRules:1,guardianPlanRules:1,training:P.trainingOptions(profile),perks:profile.upgrades,forgeUnlocks:profile.forgeUnlocks,blueprintRelics:profile.craftedGuardianRelics,contractId:setup?setup.contractId:profile.expeditionContract,launcher:setup?.launcher||profile.launcher,signatureUnlocked:profile.signatureHeroes.includes(hero),heroSkills:P.talents(profile,hero),costume:setup?.costume||profile.equippedCostumes[hero],companion:setup?setup.companion:profile.companion});if(mode==="expedition"&&!campaign)run.startingSetup=equipment(run);return run;}
 function begin(mode,campaign=false,setup=null,seedOverride=null,introRulesOverride=null){if(status()&&!confirm("Replace your saved run?"))return;settle();A.unlock();s=createAdventure(mode,campaign,setup,seedOverride,introRulesOverride);if(s.firstPower)delete profile.bloomPower;if(isIntroV3())profile.welcomeSeen=true;promptText="";save();enter();if(mode==="intro"&&s.wave===1&&!profile.introDone&&!isIntroV3())storyIntro();}
 function storyIntro(){modal("THE FIRST SPARK","One shot can change everything","Aim, match three, bounce off the walls, and cut a hanging formation loose. Then face the Thorn Warden.","world-bloomwood");$("overlay").classList.add("story-scene","opening-story");const actor=element("img",undefined,"chapter-actor");setHeroScene(actor,s.hero);actor.alt="";$("choices").append(actor);function end(){profile.welcomeSeen=true;save();close();lastEncounter="";sync();render();}action("Start your adventure",end,"primary");action("Skip story",end);}
 
@@ -794,7 +837,7 @@ function showCoreDraft(){
  if(next===5&&s.reserveChamber==="ready")$("choices").append(element("p","Reserve Chamber will deliver Piercing + Rainbow.","note"));
  if(s.firstPower){pauseAction();return;}
  if(s.rerolls)action("Reroll ("+s.rerolls+" left)",()=>{if(E.reroll(s)){save();showPhase();}});
- else if(E.canSpendGold(s))action("Reroll upgrades · "+REROLL_PRICE+" gold",()=>{if(E.spendGold(s)){save();showPhase();}});
+ else if(E.canSpendGold(s))action("Reroll upgrades · "+E.rerollPrice(s)+" gold",()=>{if(E.spendGold(s)){save();showPhase();}});
  pauseAction();
 }
 function showCoreResult(){

@@ -12,7 +12,7 @@ async function tab(p,name){await p.locator("#tabs").getByRole("button",{name,exa
 async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow");for(const l of [p.locator("#playerProfile"),p.locator("#settings"),...await p.locator("#tabs button").all()]){const b=await l.boundingBox();assert.ok(b&&b.width>=36&&b.height>=40,"small touch target");assert.ok(b.x>=0&&b.x+b.width<=await p.evaluate(()=>innerWidth)+1);}}
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
- await mkdir("ui-preview",{recursive:true});browser=await chromium.launch({headless:true});
+ await mkdir("ui-preview",{recursive:true});browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
  const results=[];
  for(const viewport of [{width:390,height:844},{width:320,height:568},{width:820,height:1180}]){
   const ctx=await browser.newContext({viewport,isMobile:viewport.width<680,hasTouch:true,deviceScaleFactor:1,reducedMotion:"reduce"}),p=await ctx.newPage(),errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());await p.goto(url);
@@ -49,6 +49,16 @@ try{
   await p.locator('.hero-showcase canvas[data-painted-pip="true"]').waitFor();
   await p.screenshot({path:"ui-preview/camp-pip-painted-"+viewport.width+".png"});
   await p.getByRole("button",{name:"Close",exact:true}).click();
+  await p.getByRole("button",{name:/Mastery & rewards/}).click();
+  await p.getByRole("button",{name:/Lumi 1 · 45/}).click();
+  assert.equal((await saved(p)).profile.investments.lumi,1);
+  assert.ok(await p.getByRole("button",{name:/Lumi 2 · Mastery 4/}).isDisabled());
+  await p.getByRole("button",{name:"Close",exact:true}).click();
+  await p.getByRole("button",{name:/Equipment.*Companions/}).click();
+  await p.getByRole("button",{name:/Sprig Launcher 1 · 40/}).click();
+  assert.equal((await saved(p)).profile.investments.sprig,1);
+  assert.deepEqual((await saved(p)).run,baseline);
+  await p.getByRole("button",{name:"Close",exact:true}).click();
   const wallet=(await saved(p)).profile.coins;for(const tile of await p.locator(".camp-hero-roster .hero.locked").all()){assert.ok(await tile.isEnabled());await tile.click();assert.match(await p.locator("#choices").innerText(),/Signature/);assert.equal((await saved(p)).profile.coins,wallet);await p.getByRole("button",{name:"Close",exact:true}).click();}
   await p.locator(".camp-hero-roster .hero").first().click();assert.equal((await saved(p)).profile.hero,"lumi");await p.getByRole("button",{name:"Preview costumes",exact:true}).click();
   await p.getByRole("button",{name:"Sunburst",exact:true}).click();
@@ -57,7 +67,7 @@ try{
   await p.getByRole("button",{name:"Back to hero",exact:true}).click();
   assert.equal((await saved(p)).profile.coins,wallet);
   await p.getByRole("button",{name:"Equip Ember",exact:true}).click();assert.equal((await saved(p)).profile.hero,"ember");await p.getByRole("button",{name:/Equipment.*Companions/}).click();assert.ok(await p.getByText("Choose your launcher.",{exact:true}).isVisible());await p.getByRole("button",{name:"Close",exact:true}).click();
-  await tab(p,"Forge");assert.equal(await p.locator(".upgrade-item .rank-meter").count(),12);await shot(p,"forge-"+viewport.width);
+  await tab(p,"Forge");assert.equal(await p.locator(".upgrade-item .rank-meter").count(),11);await shot(p,"forge-"+viewport.width);
   const before=(await saved(p)).profile;const perk=await p.evaluate(async()=>{const E=await import("/engine.mjs");return E.perks.find(v=>v.id==="fieldkit");});await p.getByRole("button",{name:/Field Kit/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Field Kit");assert.ok(await p.getByText("+1 Bomb",{exact:true}).isVisible());assert.deepEqual((await saved(p)).profile,before,"inspection must not spend");await p.screenshot({path:"ui-preview/camp-forge-detail-"+viewport.width+".png"});await p.getByRole("button",{name:/Purchase rank 1/}).click();const after=(await saved(p)).profile;assert.equal(after.upgrades[perk.id],(before.upgrades[perk.id]||0)+1);assert.equal(after.coins,before.coins-perk.cost*((before.upgrades[perk.id]||0)+1));assert.deepEqual((await saved(p)).run,baseline,"Camp purchases must not mutate the saved run");
   await p.getByRole("button",{name:/First Spark/}).click();assert.match(await p.locator("#choices").innerText(),/Signature locked/);await p.getByRole("button",{name:"Close",exact:true}).click();assert.deepEqual((await saved(p)).profile,after);
   assert.equal(await p.getByRole("button",{name:/Second Wind/}).count(),0);

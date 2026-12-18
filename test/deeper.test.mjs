@@ -74,8 +74,8 @@ test("precision finishes discount stock, elite rewards follow the equipped path"
 test("merchant services are exclusive, capped, persist, and ban removed ranks",()=>{
  const s=start();cross(s,1);E.chooseRoute(s,"shop");s.gold=100;s.build={fire:2,storm:2};
  const copy=reload(s);assert.ok(E.service(copy,"fire","duplicate"));assert.equal(copy.build.fire,4);
- assert.equal(copy.build.inferno,1);assert.equal(copy.gold,60);assert.equal(E.service(reload(copy),"storm","remove"),false);
- assert.ok(E.service(s,"fire","remove"));assert.equal(s.gold,85);assert.ok(s.build[s.progression.replacement]);
+ assert.equal(copy.build.inferno,1);assert.equal(copy.gold,68);assert.equal(E.service(reload(copy),"storm","remove"),false);
+ assert.ok(E.service(s,"fire","remove",E.trades(s)[0]));assert.equal(s.gold,85);assert.ok(s.build[s.progression.replacement]);
  assert.ok(!E.studyOptions(s).includes("fire"));E.leaveShop(s);clear(s,2);
  assert.ok(!s.offers.includes("fire"));assert.ok(!E.trackRecipe(s,"inferno"));
 });

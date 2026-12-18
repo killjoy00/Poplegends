@@ -69,8 +69,8 @@ test("Expedition Contracts use snapshotted choice and real outcome, with exactly
  const p=P.normalize({coins:80});assert.equal(P.setExpeditionContract(p,"bank"),false);assert.ok(P.buyCapability(p,"expeditioncontracts"));assert.ok(P.setExpeditionContract(p,"bank"));assert.equal(p.coins,0);
  const opts={flowRules:1,duelRules:4,forgeUnlocks:p.forgeUnlocks,contractId:p.expeditionContract},s=E.start(71,"expedition","ember",0,0,opts);
  assert.ok(P.setExpeditionContract(p,"guardian"));assert.equal(s.contractId,"bank");assert.equal(E.contractProgress(s).value,0);
- s.totalBanks=12;s.wave=5;s.bossWins=1;s.phase="lost";const without=structuredClone(s);delete without.contractId;assert.equal(E.reward(s),E.reward(without));assert.equal(E.contractProgress(s).earned,false);
- s.phase=without.phase="won";assert.equal(E.reward(s),E.reward(without)+25);const earned=E.reward(s),saved=E.migrate(JSON.parse(JSON.stringify(s)));assert.equal(P.settle(p,saved).amount,earned);assert.equal(P.settle(p,saved),null);assert.equal(p.coins,earned);assert.equal(p.history[0].contract.id,"bank");assert.equal(p.history[0].contract.earned,true);
+ s.totalBanks=12;assert.equal(E.contractProgress(s).value,0);s.bankDrops=6;s.wave=5;s.bossWins=1;s.phase="lost";const without=structuredClone(s);delete without.contractId;assert.equal(E.reward(s),E.reward(without));assert.equal(E.contractProgress(s).earned,false);
+ s.phase=without.phase="won";assert.equal(E.reward(s),E.reward(without)+18);const earned=E.reward(s),saved=E.migrate(JSON.parse(JSON.stringify(s)));assert.equal(P.settle(p,saved).amount,earned);assert.equal(P.settle(p,saved),null);assert.equal(p.coins,earned);assert.equal(p.history[0].contract.id,"bank");assert.equal(p.history[0].contract.earned,true);
  assert.ok(P.setExpeditionContract(p,null));assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).expeditionContract,null);assert.equal(E.start(71,"expedition","ember",0,0,{...opts,contractId:null}).contractId,undefined);
 });
 test("New Forge capabilities cannot leak into older saved or standardized runs",()=>{
