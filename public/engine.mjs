@@ -1,3 +1,4 @@
+import {openings,lanterns,pickingHero,heroAt,lastBoard} from "./first-expedition.mjs";
 import * as M from "./mastery.mjs";
 import {authoredIntroBoard,introReserve,introFeedDue,introPrismReady,introCounterReady} from "./intro-expedition.mjs";
 import * as T from "./techniques.mjs";
@@ -84,7 +85,7 @@ const E=(function engine(){
  function chooseMutation(s,id){if(!apocalypse(s)||s.phase!=="mutation"||!s.cataclysm.offers.includes(id)||s.cataclysm.mutations.includes(id))return false;s.cataclysm.mutations.push(id);s.cataclysm.offers=[];advance(s);return true;}
  function mutationReward(s){const pool=mutations.filter(m=>!hasMutation(s,m.id));if(!pool.length){draft(s);return;}s.cataclysm.offers=[];while(pool.length&&s.cataclysm.offers.length<3)s.cataclysm.offers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0].id);s.phase="mutation";}
  function apocalypseSetup(s){if(!apocalypse(s))return;const c=s.cataclysm;c.calamity=calamities[(s.wave-1)%calamities.length].id;c.eruptionReady=c.energy>=12;const disaster=currentCalamity(s);addAmmo(s,disaster.ammo,3);for(const b of cells(s)){if(b.goal||b.r===0)continue;const n=(b.r*7+b.c*3+s.wave)%9;if(n<3)b.type=({meteor:"bomb",avalanche:"ice",singularity:"magnet",swarm:"prism",storm:"charge",mirror:"shift"})[c.calamity];}if(s.boss){s.boss.name="Cataclysm "+s.boss.name;s.boss.attack="Reality rupture";}}
- const heroInnate=s=>s.mode!=="intro"?s.hero:null;
+ const heroInnate=s=>s.mode!=="intro"&&!pickingHero(s)?s.hero:null;
  const matching=(b,color)=>!!b&&b.type!=="stone"&&(b.color===color||b.type==="prism");
  const threshold=(s,path)=>path.ammo==="rainbow"||heroInnate(s)==="pip"&&path.banks>0?2:3;
  const protection=(s,b,mods,path=null)=>{if(b.type==="stone")return false;const base=b.type==="chain"||b.type==="seal"?!rank(s,"shell")&&!mods.some(e=>e.op==="pierceArmor"):(b.type==="armor"||b.type==="ice")&&!rank(s,"shell")&&!mods.some(e=>e.op===(b.type==="ice"?"pierceIce":"pierceArmor"));return objectiveProtection(s,b,path,base);};
@@ -198,16 +199,19 @@ const E=(function engine(){
   }
   const charge=(s.flowRelief||0)+n;if(expeditionSupply(s)){const extra=Math.min(2-(s.flowDelay||0),Math.floor(charge/8));s.flowRelief=charge%8;if(extra>0){s.flowDelay=(s.flowDelay||0)+extra;s.feedAt+=extra;}}else{s.shots=Math.max(0,s.shots-Math.floor(charge/16));s.flowRelief=charge%16;}}
  // Only select among existing formations and legal colors. Do not change a visible bubble.
+ function practiceBank(s){return !!s.opening&&s.wave===2&&s.firstPower==="bank";}
  function specialtyOpening(s){
   return s.openingRules===1&&s.wave===1&&(!s.progression?.rank||s.styleRules===1&&s.progression?.path!=null)&&(s.styleRules===1||["nyx","moss"].includes(s.hero));
  }
  function flowBoard(s,palette,idx){
   delete s.tailRescue;
   const seed=s.formationSeed>>>0,plan=flowPlan(idx,s.wave);s.layout="classic";s.portals=[];s.supportColor=null;s.supportSide=0;const shape=s.formationRules===2?formationPlan(idx,s.wave):null;s.boardTitle=shape?.name||plan.name;s.stageIdentity=shape?.identity||"Mixed color pockets · sustain the stream";
-  const opening=specialtyOpening(s);
-  let best=null,score=-Infinity;
+  const fruit=pickingHero(s)&&s.wave===1;
+  const opening=specialtyOpening(s)||practiceBank(s);
+  let best=fruit?lanterns():null,score=-Infinity;
+  if(fruit){s.boardTitle="Twin lanterns";s.stageIdentity="Cut the stems to drop the fruit";}
   // Select among deterministic candidates using actual reachable slots, not a decorative mask alone.
-  for(let attempt=0;attempt<10;attempt++){
+  for(let attempt=0;!fruit&&attempt<10;attempt++){
    s.board=openingBoard(seed,idx,s.wave,palette,attempt,s.formationRules);const keep=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!keep.has(k))delete s.board[k];
    const opportunities=opening?new Set():null;
    const surface=shotSurface(s,opportunities),matching=Object.values(surface.matches).filter(n=>n>0).length;
@@ -225,7 +229,8 @@ const E=(function engine(){
   s.flowReserve=reserveRows(seed,idx,s.wave,palette,s.board);
   // Bloomwood already taught incoming pairs. Reach the first real draft
   // quickly, then add a pair per stage until the usual reserve is reached.
-  if(s.fightRules&&s.firstPower)s.flowReserve=s.flowReserve.slice(0,s.wave+1);
+  if(s.opening)s.flowReserve=s.flowReserve.slice(0,openings[s.opening].pairs[s.wave-1]);
+  else if(s.fightRules&&s.firstPower)s.flowReserve=s.flowReserve.slice(0,s.wave+1);
   if(s.progression?.rank>=6)for(const pair of s.flowReserve){
    const b=pair.find(v=>v.type==="normal")||pair[0];b.type="chain";
   }
@@ -277,7 +282,7 @@ const E=(function engine(){
  function legendPattern(s,wave){const stage=Math.max(1,Math.min(4,wave)),world=s.world||0,variant=((s.formationSeed>>>0)+Math.floor((stage-1)/2)+world)&1;return legendPatterns[world*8+(stage-1)*2+variant];}
  function journeyChapter(s,wave=s.wave){const [name,description]=journeyChapters[Math.min(4,Math.max(0,wave-1))];const [mechanic,lesson]=worldLessons[s.world||0];return {name,description,mechanic,lesson};}
  function cascadeReward(dropped){const n=Math.max(0,Number(dropped)||0);return {tier:n>=25?4:n>=15?3:n>=9?2:n>=5?1:0,misses:n>=15?3:n>=9?2:n>=5?1:0,lift:n>=25?24:n>=15?18:n>=9?12:n>=5?8:0,title:n>=25?"LEGENDARY COLLAPSE":n>=15?"MEGA CASCADE":n>=9?"HUGE DROP":n>=5?"CASCADE":""};}
- function arcadePlan(s,wave=s.wave){if(flowExpedition(s)&&wave<5){const p=flowPlan(s.world,wave);return {name:p.name,support:false,identity:"Mixed pockets · finite incoming stream",feed:"Paired rows",hazard:arcadeWorlds[s.world].hazard,supply:p.batches,interval:feedInterval(s,wave),push:0};}const w=arcadeWorlds[s.world]||arcadeWorlds[0],i=Math.max(0,Math.min(3,wave-1));return {name:legendExpedition(s)?legendPattern(s,wave).name:arcadePatterns[w.patterns[i]].name,support:legendExpedition(s)&&!!legendPattern(s,wave).support,identity:legendExpedition(s)?worldLessons[s.world||0][1]:w.identity,feed:w.feed,hazard:w.hazard,supply:[5,6,6,7][i],interval:arcadeExpedition(s)?[8,7,6,5][i]:i<2?7:6,push:arcadeExpedition(s)?[22,27,32,36][i]+s.world*2:30+s.world*3};}
+ function arcadePlan(s,wave=s.wave){if(flowExpedition(s)&&wave<5){const p=flowPlan(s.world,wave);return {name:p.name,support:false,identity:"Mixed pockets · finite incoming stream",feed:"Paired rows",hazard:arcadeWorlds[s.world].hazard,supply:openings[s.opening]?.pairs[wave-1]??p.batches,interval:feedInterval(s,wave),push:0};}const w=arcadeWorlds[s.world]||arcadeWorlds[0],i=Math.max(0,Math.min(3,wave-1));return {name:legendExpedition(s)?legendPattern(s,wave).name:arcadePatterns[w.patterns[i]].name,support:legendExpedition(s)&&!!legendPattern(s,wave).support,identity:legendExpedition(s)?worldLessons[s.world||0][1]:w.identity,feed:w.feed,hazard:w.hazard,supply:[5,6,6,7][i],interval:arcadeExpedition(s)?[8,7,6,5][i]:i<2?7:6,push:arcadeExpedition(s)?[22,27,32,36][i]+s.world*2:30+s.world*3};}
  function feedInterval(s,wave=s.wave){
   if(!flowExpedition(s))return arcadePlan(s).interval;
   const base=flowPlan(s.world,wave).interval-Number(s.progression?.rank>=2);
@@ -424,8 +429,8 @@ const E=(function engine(){
  }
  function expeditionSummary(s){
   const completed=(s.stageResults||[]).map(v=>({...v})),start=s.stageStart||{score:0,shots:0,clears:0};
-  const current={stage:s.wave,name:s.boss?.name||s.boardTitle||"Bubble stage",score:Math.max(0,s.score-start.score),shots:Math.max(0,s.totalShots-start.shots),bubbles:Math.max(0,s.clears-start.clears),largest:s.stageBest||0,rows:s.rowArrivals||0,complete:false};
-  return {completed,current:completed.some(v=>v.stage===s.wave)?null:current,upgrades:(s.upgradeHistory||[]).map(v=>({...v})),stages:s.campaign?3:5};
+  const current={stage:s.opening&&s.boss?lastBoard(s)+1:s.wave,name:s.boss?.name||s.boardTitle||"Bubble stage",score:Math.max(0,s.score-start.score),shots:Math.max(0,s.totalShots-start.shots),bubbles:Math.max(0,s.clears-start.clears),largest:s.stageBest||0,rows:s.rowArrivals||0,complete:false};
+  return {completed,current:completed.some(v=>v.stage===current.stage)?null:current,upgrades:(s.upgradeHistory||[]).map(v=>({...v})),stages:s.campaign?3:lastBoard(s)+1};
  }
  function recordExpeditionStage(s){
   if(!coreExpedition(s))return;
@@ -564,8 +569,15 @@ const E=(function engine(){
   {const anchored=component(s,cells(s).filter(b=>b.r===0).map(b=>key(b.r,b.c)),()=>true);for(const k of Object.keys(s.board))if(!anchored.has(k))delete s.board[k];}
   if(boss&&!coreExpedition(s)){const b=cells(s).at(-1);if(b)b.type=world.kind==="ice"?"ice":"armor";}
   if(s.boss)s.boss.initial=cells(s).length;
-  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:flowExpedition(s)?s.flowReserve.length:arcadePlan(s).supply;s.feedAt=feedInterval(s);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const openingColors=specialtyOpening(s)?new Set():null;
+  const story=heroCampaigns.find(v=>v.id===s.campaign);if(story&&!s.boss){const pool=cells(s).filter(b=>b.r>0&&!b.goal);for(const b of pool.slice(0,4))b.type=({ember:"bomb",lumi:"ice",volt:"charge",pip:"normal",moss:"normal",nyx:"magnet",tansy:"prism",rook:"chain"})[story.id];}if(coreExpedition(s)){if(!s.boss)s.goal={kind:"clear",target:0,done:0};s.feedRemaining=s.boss?0:flowExpedition(s)?s.flowReserve.length:arcadePlan(s).supply;s.feedAt=feedInterval(s);s.stageStart={score:s.score,shots:s.totalShots,clears:s.clears};s.stageBest=0;s.stageResults??=[];s.upgradeHistory??=[];}else configureGoal(s,s.mode==="expedition"&&(s.section||1)<sectionCount(s)?"clear":s.boss&&s.mode!=="intro"?"seals":story?story.chapters[s.wave-1]?.goal||"clear":s.wave===1?"clear":s.wave%5===2?"rescue":s.wave%5===4?"treasure":"clear",s.boss?Math.min(8,Math.max(4,Math.floor(cells(s).length/7))):s.mode==="expedition"?6:story?2:s.wave%5===2?3:4);s.motionChanges=[];s.dryShots=0;s.sectionInitial=cells(s).length;s.rowSeed=s.rng;s.rowArrivals=0;apocalypseSetup(s);setupMechanisms(s);const openingColors=specialtyOpening(s)||practiceBank(s)?new Set():null;
   const surface=shotSurface(s,openingColors);if(flowExpedition(s)){s.current=drawFlowColor(s,surface,openingColors?.size?[...openingColors]:activePalette(s),null,true);s.next=drawFlowColor(s,surface,activePalette(s),s.current,true);}else{s.current=drawSurfaceColor(s,surface);if(legendExpedition(s)&&!s.boss&&s.supportColor&&surface.counts[s.supportColor])s.current=s.supportColor;s.next=drawSurfaceColor(s,surface,s.current);shieldColors(s,surface);}
+  if(s.opening&&s.wave===2&&s.firstPower==="wild"){
+   // Contrast the first charged bubble with the most accessible groups.
+   // Pick from existing board colors before the launcher becomes visible.
+   const palette=activePalette(s).filter(c=>c!==s.next&&cells(s).some(b=>b.color===c));
+   if(palette.length)s.current=palette.sort((a,b)=>(surface.matches[a]||0)-(surface.matches[b]||0))[0];
+  }
+  if(pickingHero(s)){s.current="rose";s.next="gold";}
   if(s.styleRules===1&&s.wave===1&&s.hero==="lumi"&&s.progression?.path===1){
    // Put the ice on an actual opening match. Leave ranked armor intact.
    let target=null,size=0;
@@ -587,6 +599,11 @@ const E=(function engine(){
    s.styleRules=1;
    if(s.openingRules===1&&s.progression?.mastery){s.encounterRules=1;s.fightRules=1;}
    const p=s.progression;
+   if(s.fightRules&&!p.rank&&!p.tier&&s.world===0&&s.hero==="ember"&&!opts.firstPower&&Object.hasOwn(openings,opts.opening)){
+    s.opening=opts.opening;
+    s.plannedGuardian="thorn";
+    if(pickingHero(s))delete s.build.fire;
+   }
    if(s.fightRules&&!p.rank&&opts.journey===2)s.secondTrip=true;
    if(p?.mastery&&p.path!=null){
     if(s.hero==="moss"&&p.path===1)p.mastery.canopy=true;
@@ -600,7 +617,7 @@ const E=(function engine(){
   }
   if(s.spellwright==="ready")refreshPowers(s);fill(s);recordRoute(s,s.boss?"guardian":"trail");return s;
  }
- function migrate(s){if(!s||![1,2,3].includes(s.version)||!s.board||!s.build)return null;if(s.version===1){s.world=0;s.boss=null;s.bossWins=0;s.encounterShots=0;for(const b of cells(s))b.type="normal";}if(s.version<3){s.version=3;s.perks={};s.launcher="sprig";s.routes=false;s.relics=[];s.gold=0;s.rerolls=0;s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;if(s.boss){s.boss.initial=cells(s).length;s.boss.phase=1;}}if(!s.ammo)initAdvanced(s);s.section??=1;s.checkpointRelics??=[];if(s.shooterRules!==5){s.shots=0;s.shooterRules=5;}s.rowSeed??=s.rng;s.rowArrivals??=0;if(flowExpedition(s)){if(!Array.isArray(s.flowReserve)||!Number.isInteger(s.flowCursor)||s.flowCursor<0||s.flowCursor>s.flowReserve.length||s.feedRemaining!==s.flowReserve.length-s.flowCursor||!Number.isFinite(s.flowBudget)||!Number.isFinite(s.flowAmmoSeed)||!s.flowReserve.every(p=>Array.isArray(p)&&p.length===17))return null;s.flowRelief??=0;}return s;}
+ function migrate(s){if(s?.opening!=null&&(!Object.hasOwn(openings,s.opening)||s.mode!=="expedition"||s.world!==0||s.campaign||!s.fightRules))return null;if(!s||![1,2,3].includes(s.version)||!s.board||!s.build)return null;if(s.version===1){s.world=0;s.boss=null;s.bossWins=0;s.encounterShots=0;for(const b of cells(s))b.type="normal";}if(s.version<3){s.version=3;s.perks={};s.launcher="sprig";s.routes=false;s.relics=[];s.gold=0;s.rerolls=0;s.shop=[];s.relicOffers=[];s.totalMatches=0;s.routeOffers=[];s.route=null;if(s.boss){s.boss.initial=cells(s).length;s.boss.phase=1;}}if(!s.ammo)initAdvanced(s);s.section??=1;s.checkpointRelics??=[];if(s.shooterRules!==5){s.shots=0;s.shooterRules=5;}s.rowSeed??=s.rng;s.rowArrivals??=0;if(flowExpedition(s)){if(!Array.isArray(s.flowReserve)||!Number.isInteger(s.flowCursor)||s.flowCursor<0||s.flowCursor>s.flowReserve.length||s.feedRemaining!==s.flowReserve.length-s.flowCursor||!Number.isFinite(s.flowBudget)||!Number.isFinite(s.flowAmmoSeed)||!s.flowReserve.every(p=>Array.isArray(p)&&p.length===17))return null;s.flowRelief??=0;}return s;}
  function direction(x,y){const dx=x-OX,dy=Math.min(-70,y-OY),len=Math.hypot(dx,dy);return {dx:dx/len,dy:dy/len};}
  // Continuous ray contacts; discrete points are only for drawing. All modes share these rules.
  function layoutGap(layout,r,c,rows,idx){
@@ -720,6 +737,10 @@ const E=(function engine(){
     if(opportunities&&lanes.has(key(r,c))&&group.size>=2&&!opportunities.has(color)){
      const style=s.styleRules===1,alt=s.progression?.path===1;
      const bank=banks.has(key(r,c));
+     if(practiceBank(s)){
+      if(bank)opportunities.add(color);
+      continue;
+     }
      if(style){
       if(["pip","rook"].includes(s.hero)&&(alt?group.size===2:bank))opportunities.add(color);
       if(s.hero==="volt"&&(s.progression?.path===0?group.size>=4:bank))opportunities.add(color);
@@ -1032,7 +1053,8 @@ const E=(function engine(){
  }
  function eligible(s,a){return rank(s,a.id)<(a.max||5)&&Object.entries(a.requires||{}).every(([k,v])=>rank(s,k)>=v);}
  function advance(s){
-  s.wave++;s.section=1;
+  // Keep the engine's guardian index, and record only stages actually played.
+  s.wave=s.opening&&s.wave===lastBoard(s)?5:s.wave+1;s.section=1;
   // Pay once on entry, before preparation. The second guardian and resumed
   // fights do not advance the wave, so neither can pay the bounty again.
   if(s.streamRules===1&&s.wave===5&&rank(s,"bounty")){
@@ -1053,7 +1075,10 @@ const E=(function engine(){
      s.progression.prize=pool?.length&&s.routeOffers.includes("elite")?pool[Math.floor(rand(s)*pool.length)]:null;
     }
     s.phase="route";
-    if(s.firstPower&&(s.wave===2||s.fightRules&&s.wave===4)&&s.routeOffers.includes("trail"))chooseRoute(s,"trail");
+    if(s.opening){
+     s.routeOffers=["trail","shop"];
+     if(!openings[s.opening].shop||s.wave!==3)chooseRoute(s,"trail");
+    }else if(s.firstPower&&(s.wave===2||s.fightRules&&s.wave===4)&&s.routeOffers.includes("trail"))chooseRoute(s,"trail");
    }
   }
   if(s.progression&&s.boss){
@@ -1063,6 +1088,7 @@ const E=(function engine(){
     addAmmo(s,ammo,count);s.boss.countdown+=delay;
    }
    s.phase="prepare";
+   if(s.opening&&!openings[s.opening].shop)prepareFight(s,"reserve");
   }
  }
  function relicAllowed(s,id){const a=relics.find(v=>v.id===id);return !!a&&(!a.guardian||(s.mode==="expedition"&&!s.campaign&&s.blueprintRelics?.includes(id)));}
@@ -1178,13 +1204,17 @@ const E=(function engine(){
     s.offers=[lead,other].filter(Boolean);
    }
   }
+  if(s.opening){
+   const pool=s.wave===1?["fire","bank","wild"]:s.offers;
+   s.offers=pool.filter(id=>coreDraftEligible(s,id)).slice(0,s.wave===1?3:2);
+  }
   if(s.offers.length||s.checkpointRelics?.length){s.phase="draft";s.draftRemaining=1;}else advance(s);return;
  }if(s.mode==="popocalypse")s.draftRemaining=1;if(s.mode==="intro"){s.offers=s.introRules===3?["fire","bank","wild"]:["fire","storm","frost"];s.phase="draft";return;}const pool=abilities.filter(a=>!a.legendary&&eligible(s,a)).map(a=>a.id);s.offers=[];const evo=pool.filter(k=>abilities.find(a=>a.id===k).requires);const rare=abilities.filter(a=>a.legendary&&eligible(s,a));if(rare.length&&(s.last?.bossDefeated||s.wave>=3&&rand(s)<.12)){s.offers.push(rare[Math.floor(rand(s)*rare.length)].id);}
   if(evo.length){const k=evo[Math.floor(rand(s)*evo.length)];s.offers.push(k);pool.splice(pool.indexOf(k),1);}
   while(pool.length&&s.offers.length<(s.mode==="popocalypse"&&s.wave>=2?5:3))s.offers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0]);
   if(s.offers.length||s.checkpointRelics?.length)s.phase="draft";else {s.draftRemaining=0;advance(s);}
  }
- function choose(s,id){if(s.phase!=="draft"||!s.offers.includes(id))return false;const a=abilities.find(a=>a.id===id);if(!a||!eligible(s,a)||s.forgeDraft&&coreExpedition(s)&&!coreDraftEligible(s,id))return false;if(s.forgeDraft?.reserved&&s.wave>=s.forgeDraft.reserved.until)s.forgeDraft.reserved=null;s.build[id]=rank(s,id)+1;if(s.mode==="intro"&&s.introRules===3)s.introPower=id;evolve(s);if(coreExpedition(s)){s.upgradeHistory??=[];s.upgradeHistory.push({stage:s.wave,id,rank:s.build[id]});}s.checkpointRelics=[];refreshPowers(s);if(s.mode==="popocalypse"&&s.draftRemaining>1){s.draftRemaining--;draft(s);}else{s.draftRemaining=0;advance(s);}return true;}
+ function choose(s,id){if(s.phase!=="draft"||!s.offers.includes(id))return false;const a=abilities.find(a=>a.id===id);if(!a||!eligible(s,a)||s.forgeDraft&&coreExpedition(s)&&!coreDraftEligible(s,id))return false;if(s.forgeDraft?.reserved&&s.wave>=s.forgeDraft.reserved.until)s.forgeDraft.reserved=null;s.build[id]=rank(s,id)+1;if(s.opening&&s.wave===1)s.firstPower=id;if(s.mode==="intro"&&s.introRules===3)s.introPower=id;evolve(s);if(coreExpedition(s)){s.upgradeHistory??=[];s.upgradeHistory.push({stage:s.wave,id,rank:s.build[id]});}s.checkpointRelics=[];refreshPowers(s);if(s.mode==="popocalypse"&&s.draftRemaining>1){s.draftRemaining--;draft(s);}else{s.draftRemaining=0;advance(s);}return true;}
  function goldChoices(s){
   if(s.phase!=="draft"||s.finaleRules!==1||!flowExpedition(s)||s.rerolls||s.gold<REROLL_PRICE||s.paidReroll===s.wave)return [];
   return s.offers.map((id,i)=>({i,pool:coreDraftGroups(s).find(g=>g.includes(id))?.filter(k=>!s.offers.includes(k)&&coreDraftEligible(s,k))||[]}))
@@ -1263,6 +1293,13 @@ const E=(function engine(){
   if(s.phase!=="play"||!Number.isFinite(x)||!Number.isFinite(y))return null;
   const introWarning=introCounterReady(s),introV3=s.mode==="intro"&&s.introRules===3,originalAmmo=s.current;const duel=guardianIntent(s),missesBefore=s.shots,offsetBefore=s.offset,announced=s.boss?.countdown===1?objectiveAttack(s)?.targets.map(({r,c})=>({r,c}))??null:null;const incoming=previewRows(s),volley=volleyPaths(s,x,y),path=volley[0],special=s.armed||path.mechanismAmmo,sig=s.signatureActive;s.armed=null;s.signatureActive=false;s.totalShots++;s.encounterShots++;s.totalBanks+=volley.reduce((n,t)=>n+t.banks,0);if(special)s.specialShots++;
   if(!path.slot){s.phase="lost";s.last={matched:0,dropped:0,points:0,banks:path.banks,removed:[],cracked:0};return s.last;}
+  if(pickingHero(s)&&inspectShot(s,path).kind==="match"){
+   s.hero=heroAt(path.slot);
+   s.heroShot=s.totalShots;
+   if(s.startingSetup)s.startingSetup.hero=s.hero;
+   s.build[heroes.find(h=>h.id===s.hero).ability]=1;
+   refreshPowers(s);
+  }
   const [r,c]=path.slot,k=key(r,c),v=path.color,mechanismHits=[],cat=apocalypse(s)?s.cataclysm:null,calamity=currentCalamity(s)?.id,eruption=!!cat?.eruptionReady;if(cat){cat.largestVolley=Math.max(cat.largestVolley,volley.length);if(eruption){cat.energy=0;cat.eruptionReady=false;cat.eruptions++;}}for(const t of volley)for(const hit of t.mechanismHits||[]){const m=s.mechanisms?.find(a=>a.id===hit.id&&!a.used);if(!m)continue;m.used=true;mechanismHits.push({...hit,x:m.x,y:m.y,targets:mechanismEffect(s,hit.id,...t.slot)});}let companionAction=volley.some(t=>t.source==="companion")?"Cog launches an echo":null;s.board[k]={r,c,color:v,type:"normal"};for(const t of volley.slice(1)){const [a,b]=t.slot;s.board[key(a,b)]={r:a,c:b,color:t.color,type:"normal"};}
   if(s.finaleRules===1||introV3)for(const t of volley)s.board[key(...t.slot)].launched=true;
   const sources=matchSources(s,volley),cluster=new Set(sources.keys()),routeSpecific=!!objectiveState(s),guardianRouteHits=[];const primaryGroup=component(s,[k],b=>matching(b,v));if(!cluster.size)for(const j of primaryGroup)cluster.add(j);const mods=modifiers(s),cxt=context(s,path,r,c,v,cluster.size),need=threshold(s,path);let matched=0,dropped=0,extra=0,points=0,cracked=0,bonus=0,cascadeRelief=null,introPowerHit=0;const removed=[],gone=new Set(),struck=new Set(),queue=[],depths=new Map(),reactionEvents=[];let depth=0;
@@ -1486,6 +1523,7 @@ const E=(function engine(){
   const wardDamage=s.boss?removed.filter(b=>b.goal==="seals").length:0;goalProgress(s,removed);s.last={wardDamage,matched,...((matchSize||s.styleRules===1&&s.expeditionTactics===1)&&matchSize!==matched?{matchSize}:{}),dropped,extra,points,banks:path.banks,cracked,removed,attack:"",special,signature:sig,reactions:reactionEvents,chainDepth:Math.max(0,...depths.values()),eruption,mechanismHits,companionAction,projectiles:volley.map(t=>({slot:t.slot,color:t.color,banks:t.banks,source:t.source||"launcher"})),...(routeSpecific?{guardianRouteHits}: {}),...(cxt.response?{guardianMove:cxt.response}:{}),...(cxt.cut?{cut:true}:{})};objectiveAfterShot(s,s.last);
   if(s.heroFeatRules===1&&earnedFeat(s.hero,s.last,{streak:s.streak,misses:missesBefore})){s.heroFeats=(s.heroFeats||0)+1;s.last.heroFeat=s.hero;if(s.signatureUnlocked&&!sig)s.energy=Math.min(signatureCost(s),s.energy+1);}
   if(legendExpedition(s)||[2,3].includes(s.introRules)){const cascade=cascadeReward(dropped);s.bestDrop=Math.max(s.bestDrop||0,dropped);if(cascade.tier)s.last.cascade={...cascade,dropped,...(cascadeRelief||{missesRecovered:0,ceilingLift:0})};}
+  if(s.opening)s.introRestored=(s.introRestored||0)+removed.filter(b=>!b.launched).length;
   if(introV3){
    resolveMomentum(s,s.last);
    s.introRestored=(s.introRestored||0)+removed.filter(b=>!b.launched).length;
@@ -1583,7 +1621,7 @@ const E=(function engine(){
   // for restarting, and no change to score-based wins or ranked rewards.
   if(s.encounterRules){
    const win=s.phase==="won",rank=s.progression.rank;
-   const clears=win?5:Math.min(4,s.stageResults?.length||0);
+   const clears=win?lastBoard(s)+1:Math.min(4,s.stageResults?.length||0);
    // Pay for clearing stages first. A support cut yielding fewer points
    // shouldn't cost a build most of its progression.
    const score=Math.min(30,Math.floor(s.score/360));

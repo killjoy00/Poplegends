@@ -31,7 +31,16 @@ try{
      await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3"))?.run.totalShots===1);
      const slot=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.projectiles[0].slot);
      assert.equal(slot.join(":"),preview);
-     if(dx===0)assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.last.dropped),12);
+     if(dx===0||Math.abs(dx)===8){
+      const run=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);
+      assert.equal(run.opening,"grove");
+      if(dx===0)assert.equal(run.heroShot,undefined,"center miss leaves both heroes available");
+      else{
+       assert.equal(run.heroShot,1);
+       assert.equal(run.hero,dx<0?"ember":"volt");
+       assert.equal(run.last.dropped,dx<0?11:13);
+      }
+     }
     }
     const rect=await page.locator("#canvas").boundingBox();
     rows.push(...await page.evaluate(async w=>{

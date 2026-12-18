@@ -72,7 +72,7 @@ try{
     }
     requestAnimationFrame(frame);
    });
-   await page.goto(url+(version===2?"?introPreview=2":""));
+   await page.goto(url+"?introPreview="+version);
    if(version===2){await page.locator("#opening").waitFor({state:"visible"});
     assert.equal(await page.evaluate(()=>localStorage.getItem("pop-save-v3")===null||!JSON.parse(localStorage.getItem("pop-save-v3")).run),true);
     await page.getByRole("button",{name:"Begin adventure",exact:true}).click();
