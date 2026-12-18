@@ -1091,8 +1091,12 @@ $("startAdventure").onclick=()=>leaveOpening(true);$("enterCamp").onclick=()=>le
 
 
 $("tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b){A.unlock();chooseTab(b.dataset.tab);}});$("back").onclick=()=>{if(!busy)home();};$("boss").onclick=guardianHelp;$("boss").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();guardianHelp();}};$("playerProfile").onclick=()=>chooseTab("heroes");$("settings").onclick=showSettings;$("gameSettings").onclick=showSettings;$("inspect").onclick=showBuild;$("ammo").onclick=showAmmo;$("signature").onclick=()=>{if(!busy&&E.activate(s)){signatureAt=performance.now();director.cast(performance.now(),{hero:s.hero});A.cue("draft");save();sync();render();visualEvent({title:E.signatures.find(v=>v.id===s.hero).name.toUpperCase(),subtitle:"Signature shot armed",kind:"epic"});}};$("swap").onclick=swapAmmo;document.addEventListener("visibilitychange",()=>{if(document.hidden)save();else if(!playing&&lastDay!==day()){lastDay=day();home();}});A.configure(profile);refreshMotion();for(const b of $("tabs").querySelectorAll("button[data-tab]")){const old=b.querySelector("span");if(old)old.replaceWith(icon(({play:"play",worlds:"route",heroes:"hero",guardians:"guardian",forge:"forge",journal:"book"})[b.dataset.tab]));}window.addEventListener("resize",()=>{if(playing){if(pointer!==null)cancelAim();V.fitBoard(canvas,ctx,E.W,E.H,Math.min(window.devicePixelRatio||1,Studio.renderBudget(profile.quality,true).dpr));render();}});home();if(!profile.welcomeSeen&&!profile.introDone&&!status()){if(introPreview&&!s&&!profile.runs){
- const opening=new URLSearchParams(location.search).get("opening");
- if(Object.hasOwn(openings,opening))firstExpedition(opening);
+ // Only fresh installs use the packaged first Expedition. Explicit legacy
+ // previews still run the guided version for QA and rollback.
+ const requested=new URLSearchParams(location.search).get("opening");
+ const packaged=document.querySelector('meta[name="pop-first-expedition"]')?.content;
+ const opening=Object.hasOwn(openings,requested)?requested:packaged;
+ if(requestedIntro!=="3"&&Object.hasOwn(openings,opening))firstExpedition(opening);
  else begin("intro");
 }else showOpening();}
 

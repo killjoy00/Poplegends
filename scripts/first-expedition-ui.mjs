@@ -27,7 +27,7 @@ try{
  for(const [opening,width,height,hero] of [["grove",320,568,"volt"],["rush",390,844,"ember"],["trail",375,667,"ember"]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(url+"/?opening="+opening);
+  await page.goto(opening==="grove"?url:url+"/?opening="+opening);
   await page.locator("#canvas").waitFor({state:"visible"});
   const start=(await saved(page)).run;
   assert.equal(start.opening,opening);

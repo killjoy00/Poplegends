@@ -1,10 +1,10 @@
 # First five minutes in Bloomwood
 
-**Recommendation: test Grove first against v3.** The player's opening match picks a hero, cuts a support, and demonstrates that hero's attack. The first clear gives a choice of power. The next formation adds incoming rows. A real Thorn Warden win opens Frostpeak. A player who stops there has already made progress in the main game.
+**Grove is the default opening for new players.** The player's opening match picks a hero, cuts a support, and demonstrates that hero's attack. The first clear gives a choice of power. The next formation adds incoming rows. A real Thorn Warden win opens Frostpeak. A player who stops there has already made progress in the main game.
 
 ## Play the alternatives
 
-Run `npm run openings` and open the four printed URLs. Each uses a different localhost port so playing one cannot complete the others. Use a fresh browser profile for a new comparison. Revisits preserve the save on that port. Ordinary builds keep the v3 default. The query only applies at first launch.
+Run `npm run openings` and open the four printed URLs. Each uses a different localhost port so playing one cannot complete the others. Use a fresh browser profile for a new comparison. Revisits preserve the save on that port. Web and native builds start Grove without a query. Existing adventures resume with their saved rules and returning players enter Camp. The comparison URLs apply only to a fresh profile. For a guided build, set `POP_NATIVE_INTRO_PREVIEW` to `2` or `3`. This removes the Grove marker from the generated bundle and keeps the source unchanged.
 
 | Opening | First shot and power | Road to the Warden | Cost |
 | --- | --- | --- | --- |
