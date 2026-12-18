@@ -25,7 +25,7 @@ export const gifts={
 export const milestones={
  fortune:"First elite victory earns 8 extra gold.",
  resolve:"First drop of six on each board grants pressure relief.",
- opening:"First group of five in the opening three shots of each board earns a bomb.",
+ fieldkit:"First group of five in the opening three shots of each board earns a bomb.",
  ward:"Gain two more shots at each guardian transformation.",
  focus:"First streak of five per board earns a split bubble.",
  reroll:"First paid reroll costs 5 gold.",
@@ -77,7 +77,7 @@ export function afterShot(s,size,prism,ammo,lift){
  if(banks&&gift(s,"pip"))s.gold+=3;
  if(banks&&gift(s,"volt"))s.momentum=Math.min(10,(s.momentum||0)+1);
  if(prism&&gift(s,"tansy"))give("rainbow");
- if(s.perks.opening===5&&s.encounterShots<=3&&size>=5&&board("opening"))give("bomb");
+ if(s.perks.fieldkit===3&&s.encounterShots<=3&&size>=5&&board("opening"))give("bomb");
  if(s.perks.focus===3&&s.streak===5&&board("focus"))give("split");
  if(h)switch(s.hero){
   case "lumi":if(s.streak===4)relief();if(h===2&&s.streak===6)give("pierce");break;

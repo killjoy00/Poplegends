@@ -72,9 +72,9 @@ test('piercing ice still earns Ice Cutter credit',()=>{
  s.current='mint';const r=E.shoot(s,E.OX,100);
  assert.ok(r.cut);assert.equal(s.progression.mastery.hits,1);assert.ok(s.ammo.pierce);
 });
-test('mastery honors old purchases and the first crest pays exactly once across reloads',()=>{
- let p=P.normalize({heroTree:{ember:{tempo:2}},heroXP:{ember:100}});
- assert.deepEqual(P.talents(p,'ember'),{tempo:2,power:1,supply:1});
+test('mastery determines talents and the first crest pays exactly once across reloads',()=>{
+ let p=P.normalize({heroXP:{ember:100}});
+ assert.deepEqual(P.talents(p,'ember'),{tempo:0,power:1,supply:1});
  const relic=E.relics.find(r=>r.guardian==='thorn');
  p.discoveredGuardianBlueprints.push('thorn');p.craftedGuardianRelics.push(relic.id);
  for(let i=0;i<2;i++){
@@ -153,14 +153,18 @@ test('a full wallet cannot skip recruitment, and the choice survives a reload',(
   p=P.normalize(JSON.parse(JSON.stringify(p)));
  }
 });
-test('stamps discount only the costume and cannot be spent twice',()=>{
- const p=P.normalize({coins:74,cosmeticStamps:2});
+test('Festival is earned once from feats and never costs currency',()=>{
+ const p=P.normalize({coins:500});
  assert.equal(P.equipCostume(p,'ember','festival'),false);
- assert.equal(p.cosmeticStamps,2);p.coins++;
+ p.heroStats.ember.feats=10;
+ const s=start();s.phase='lost';
+ P.settle(p,s);
+ const balance=p.coins;
  assert.ok(P.equipCostume(p,'ember','festival'));
- assert.equal(p.cosmeticStamps,0);assert.equal(p.coins,0);
- assert.ok(P.equipCostume(p,'ember','festival'));
+ assert.equal(p.coins,balance);
  assert.equal(P.equipCostume(p,'lumi','festival'),false);
+ assert.ok(!p.costumes.ember.includes("verdant"));
+ assert.ok(s.awards.includes("Festival costume unlocked"));
 });
 test('Bloomwood hands off to Slime and a short first supply, then a cache choice',()=>{
  const first=start('ember',0,{firstPower:'wild'});

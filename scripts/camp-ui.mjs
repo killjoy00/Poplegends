@@ -29,10 +29,10 @@ try{
    p.removeAllListeners("dialog");p.once("dialog",cancel);await b.click();assert.ok(confirmed);
    p.on("dialog",d=>d.accept());assert.deepEqual((await saved(p)).run,baseline);
   }
-  await p.getByRole("button",{name:"More modes & help",exact:true}).click();
+  await p.getByRole("button",{name:"How to play",exact:true}).click();
   assert.equal(await p.locator("#choices button").filter({hasText:/Daily Challenge|Popocalypse/}).count(),0);
-  assert.ok(await p.getByRole("button",{name:/Daily Event/}).isVisible());
-  assert.ok(await p.getByRole("button",{name:"How to play",exact:true}).isVisible());
+  assert.equal(await p.getByRole("button",{name:/Daily Event/}).count(),0);
+  assert.ok(await p.getByRole("button",{name:"Replay guided expedition",exact:true}).isVisible());
   await p.getByRole("button",{name:"Close",exact:true}).click();
   await p.getByRole("button",{name:"Continue",exact:true}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Frostpeak");assert.equal(await p.locator(".camp-stage.done").count(),1);assert.equal(await p.locator(".camp-preview-guardians img").count(),2);assert.ok(await p.locator("#home").evaluate(el=>el.inert));await shot(p,"map-"+viewport.width);await p.getByRole("button",{name:"Back to camp",exact:true}).click();
   await tab(p,"Worlds");assert.equal(await p.locator(".world-gallery .world").count(),5);assert.equal(await p.locator(".world-gallery .world:disabled").count(),2);assert.equal(await p.locator(".world-feature-title h2").innerText(),"Bloomwood");assert.equal(await p.getByRole("button",{name:/Start Expedition|Launch adventure/}).count(),0);await p.locator(".world-gallery .world").nth(2).click();assert.equal(await p.locator(".world-feature-title h2").innerText(),"Cinderforge");assert.equal((await saved(p)).profile.world,2);await fit(p);await shot(p,"worlds-"+viewport.width);
@@ -67,7 +67,7 @@ try{
   await p.getByRole("button",{name:"Back to hero",exact:true}).click();
   assert.equal((await saved(p)).profile.coins,wallet);
   await p.getByRole("button",{name:"Equip Ember",exact:true}).click();assert.equal((await saved(p)).profile.hero,"ember");await p.getByRole("button",{name:/Equipment.*Companions/}).click();assert.ok(await p.getByText("Choose your launcher.",{exact:true}).isVisible());await p.getByRole("button",{name:"Close",exact:true}).click();
-  await tab(p,"Forge");assert.equal(await p.locator(".upgrade-item .rank-meter").count(),11);await shot(p,"forge-"+viewport.width);
+  await tab(p,"Forge");assert.equal(await p.locator(".upgrade-item .rank-meter").count(),10);await shot(p,"forge-"+viewport.width);
   const before=(await saved(p)).profile;const perk=await p.evaluate(async()=>{const E=await import("/engine.mjs");return E.perks.find(v=>v.id==="fieldkit");});await p.getByRole("button",{name:/Field Kit/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Field Kit");assert.ok(await p.getByText("+1 Bomb",{exact:true}).isVisible());assert.deepEqual((await saved(p)).profile,before,"inspection must not spend");await p.screenshot({path:"ui-preview/camp-forge-detail-"+viewport.width+".png"});await p.getByRole("button",{name:/Purchase rank 1/}).click();const after=(await saved(p)).profile;assert.equal(after.upgrades[perk.id],(before.upgrades[perk.id]||0)+1);assert.equal(after.coins,before.coins-perk.cost*((before.upgrades[perk.id]||0)+1));assert.deepEqual((await saved(p)).run,baseline,"Camp purchases must not mutate the saved run");
   await p.getByRole("button",{name:/First Spark/}).click();assert.match(await p.locator("#choices").innerText(),/Signature locked/);await p.getByRole("button",{name:"Close",exact:true}).click();assert.deepEqual((await saved(p)).profile,after);
   assert.equal(await p.getByRole("button",{name:/Second Wind/}).count(),0);

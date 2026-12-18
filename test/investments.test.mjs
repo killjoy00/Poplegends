@@ -95,8 +95,8 @@ test("the purchase budget excludes free recruits and earned mastery",()=>{
  const perks=sum(E.perks.flatMap(u=>Array.from({length:u.max},(_,i)=>P.perkPrice(u,i))));
  const training=E.heroes.length*sum(I.prices.hero)+E.launchers.length*sum(I.prices.launcher);
  const core=perks+training+sum([...P.forgeCapabilities,...E.launchers].map(v=>v.cost));
- assert.equal(core,6425);
- assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),6875);
+ assert.equal(core,6173);
+ assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),6623);
 });
 test("rare and legendary relics sell once, guardian relics never enter resale",()=>{
  const s=start();s.phase="route";s.routeOffers=["shop"];E.chooseRoute(s,"shop");
@@ -112,4 +112,25 @@ test("rare and legendary relics sell once, guardian relics never enter resale",(
   assert.ok(!E.buy(s,s.shop.indexOf(item)));
  }
  assert.equal(s.gold,gold+25);
+});
+
+test("Field Kit owns the opening bomb once per board, with no separate score track",()=>{
+ assert.ok(!E.perks.some(u=>u.id==="opening"));
+ assert.equal(new Set(E.abilities.map(a=>a.name)).size,E.abilities.length);
+ const s=start(P.normalize({upgrades:{fieldkit:3}})),ammo=[];
+ const hit=()=>{s.last={banks:0,dropped:0};I.afterShot(s,5,false,(_,id)=>ammo.push(id),()=>{});};
+ s.encounterShots=3;hit();hit();s.wave++;s.encounterShots=4;hit();
+ assert.deepEqual(ammo,["bomb"]);
+});
+test("story and endless progress pay eligible quests once without entering Heroes",()=>{
+ for(const mode of ["expedition","popocalypse"]){
+  const p=P.normalize({heroXP:{ember:99}});
+  const s=E.start(71,mode,"ember",0,0,mode==="expedition"?{campaign:true}:{});
+  s.phase="lost";const before=p.coins;
+  const receipt=P.settle(p,s);
+  assert.equal(p.coins-before,receipt.amount);
+  assert.ok(p.signatureHeroes.includes("ember"));
+  assert.equal(P.settle(p,s),null);
+  assert.equal(P.claimQuest(p,"ember","ember:initiate"),false);
+ }
 });

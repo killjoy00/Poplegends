@@ -24,7 +24,7 @@ export function prepareSave(value){
       }
     }
   }
-  for(const key of ["investments","heroStats","campaigns","heroTree","upgrades","daily","dailyModifiers"])
+  for(const key of ["investments","heroStats","campaigns","upgrades","daily"])
     if(p[key]!=null)check(object(p[key]));
   if(r!=null){
     check(object(r)&&[1,2,3].includes(r.version)&&object(r.board)&&object(r.build));

@@ -1,2 +1,2 @@
-// Public SDK keys and ad unit identifiers only; never put private API keys here.
-export default {adsEnabled:false,ios:{revenuecat:"",royalProduct:"",rewarded:""},android:{revenuecat:"",royalProduct:"",rewarded:""}};
+// Public SDK keys only; never put private API keys here.
+export default {ios:{revenuecat:"",royalProduct:""},android:{revenuecat:"",royalProduct:""}};

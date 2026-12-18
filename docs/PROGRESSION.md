@@ -2,6 +2,8 @@
 
 New standard expeditions snapshot the current hero path, mastery tier, preferred blueprint, awakened relics and selected world rank. Old runs, Daily, stories and Popocalypse retain their existing rules. There are four normal stages and a guardian stage.
 
+See the [menu and reward inventory](SIMPLIFICATION.md) for individual effects and consolidation decisions.
+
 ## Between stages
 
 - The build guide lists ten disciplines and all 21 recipes. Related ranks activate cumulative bonuses at 2, 3 and 5. Completing an evolution recipe grants its effect immediately, including chained evolutions. Later drafts and shops offer legendaries.
@@ -13,7 +15,7 @@ New standard expeditions snapshot the current hero path, mastery tier, preferred
 
 - Each distinct world victory recruits a hero until the roster is full. Moonstones pay for training, launchers, Forge upgrades, crafting and costumes. Specialization switches cost nothing.
 - Heroes → Mastery & rewards offers two paths per hero. Mastery 2, 4 and 6 each unlock a different technique. See the path card for its triggers and rewards.
-- Forge → Guardian Blueprints lets you prefer a crafted recipe for checkpoint two. Complete that guardian’s challenge and win the expedition to unlock awakening. Enabling it adds a guardian-specific opening loadout when carrying the corresponding relic. An ascended victory also earns a crest in Worlds.
+- Forge → Guardian Blueprints lets you prefer a crafted recipe for checkpoint two. Complete that guardian’s challenge and win the expedition to unlock awakening. Awakening automatically adds a guardian-specific opening loadout when carrying the corresponding relic. An ascended victory also earns a crest in Worlds.
 - Worlds → Ascension opens after a recorded win in that world. Ten cumulative ranks affect armor, feed timing, attacks, drafts, routes, chains, shops, miss limits and guardians. Ranks 9 and 10 require both world guardians during the fifth stage. The whole expedition must succeed to earn permanent guardian records. Standard play remains selectable.
 
 ## Specializations and build planning
@@ -42,16 +44,16 @@ Nine Forge tracks add expedition effects at maximum rank. For example, Market Se
 
 | Permanent investment | Moonstones |
 | --- | ---: |
-| 43 Forge ranks across 11 tracks | 3,765 |
+| 38 Forge ranks across 10 tracks | 3,513 |
 | Nine Forge capabilities | 780 |
 | Four additional launchers | 200 |
 | Sixteen hero improvements | 1,080 |
 | Ten launcher improvements | 600 |
-| Total before optional crafting | 6,425 |
+| Total before optional crafting | 6,173 |
 | All ten blueprint shortcuts | 450 |
-| Total including shortcuts | 6,875 |
+| Total including shortcuts | 6,623 |
 
-The prior budget including shortcuts was 5,928. The increase of 947 pays for additional training after shifting 733 out of Forge ranks. Ascension can recover the full crafting cost. Cosmetics stay outside the gameplay total.
+The prior budget including shortcuts was 5,928. The increase of 695 pays for additional training after shifting 985 out of Forge ranks. Ascension can recover the full crafting cost. Cosmetics stay outside the gameplay total.
 
 ## Account study
 
@@ -59,10 +61,10 @@ Run `node scripts/account-study.mjs novice` and `node scripts/account-study.mjs 
 
 | Spending priority | Novice runs | Greedy runs |
 | --- | ---: | ---: |
-| Hero training | 55 | 56 |
-| Forge ranks | 54 | 56 |
-| Income and contracts | 53 | 52 |
-| Costumes and crafting | 66 | 67 |
-| Cheapest available | 55 | 56 |
+| Hero training | 53 | 53 |
+| Forge ranks | 52 | 54 |
+| Income and contracts | 50 | 49 |
+| Costumes and crafting | 64 | 65 |
+| Cheapest available | 52 | 54 |
 
-Across these ten accounts the policies lost only three expeditions. These numbers describe high-win-rate, roster-rotating play. They do not estimate human retention, the time a single-hero player spends on mastery, or Ascension balance. The collector spent an additional 720 on costumes and 450 on blueprints. The bank contract paid out on 11 of 53 novice expeditions and 22 of 52 greedy expeditions, including runs before purchase in the denominators.
+Across these ten accounts the policies lost only three expeditions. These numbers describe high-win-rate, roster-rotating play. They do not estimate human retention, the time a single-hero player spends on mastery, or Ascension balance. The collector spent an additional 720 on costumes and 450 on blueprints. The bank contract paid out on 15 of 50 novice expeditions and 21 of 49 greedy expeditions, including runs before purchase in the denominators.
