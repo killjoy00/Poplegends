@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node scripts/serve.mjs",
+    "openings": "node scripts/play-openings.mjs",
     "test": "node --test",
     "build:mobile": "node scripts/prepare-mobile.mjs",
     "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",

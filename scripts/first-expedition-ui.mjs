@@ -3,6 +3,8 @@ import {chromium} from "playwright";
 import {spawn} from "node:child_process";
 import {mkdir} from "node:fs/promises";
 import assert from "node:assert/strict";
+import * as E from "../public/engine.mjs";
+import {chooseShot} from "./balance-expedition.mjs";
 
 const url="http://127.0.0.1:3073",out="ui-preview/first-expedition";
 await mkdir(out,{recursive:true});
@@ -39,8 +41,13 @@ try{
    await page.getByRole("button",{name:"Continue",exact:true}).tap();
    await page.locator("#canvas").waitFor({state:"visible"});
    assert.deepEqual((await saved(page)).run.board,s.board);
-   await page.locator("#swap").tap();
-   s=await shoot(page,hero==="volt"?140:220,168);
+   // The opposite stem may be available on swap, but Volt can draw a
+   // different next color. Play the actual loadout until the board clears.
+   while(s.phase==="play"&&s.totalShots<15){
+    const a=chooseShot(E,s,"greedy",Math.random);
+    if(a.swap)await page.locator("#swap").tap();
+    s=await shoot(page,a.x,a.y);
+   }
    assert.equal(s.phase,"draft");
    const cards=page.locator("#choices [data-upgrade]");
    await cards.first().waitFor({state:"visible"});
@@ -51,6 +58,7 @@ try{
    assert.equal(next.firstPower,"wild");assert.equal(next.wave,2);
    assert.equal(next.phase,"play");assert.equal(next.hero,hero);
   }
+  console.log(opening,hero,"touch checks passed");
   assert.deepEqual(errors,[]);
   await page.close();
  }

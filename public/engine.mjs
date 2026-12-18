@@ -85,7 +85,7 @@ const E=(function engine(){
  function chooseMutation(s,id){if(!apocalypse(s)||s.phase!=="mutation"||!s.cataclysm.offers.includes(id)||s.cataclysm.mutations.includes(id))return false;s.cataclysm.mutations.push(id);s.cataclysm.offers=[];advance(s);return true;}
  function mutationReward(s){const pool=mutations.filter(m=>!hasMutation(s,m.id));if(!pool.length){draft(s);return;}s.cataclysm.offers=[];while(pool.length&&s.cataclysm.offers.length<3)s.cataclysm.offers.push(pool.splice(Math.floor(rand(s)*pool.length),1)[0].id);s.phase="mutation";}
  function apocalypseSetup(s){if(!apocalypse(s))return;const c=s.cataclysm;c.calamity=calamities[(s.wave-1)%calamities.length].id;c.eruptionReady=c.energy>=12;const disaster=currentCalamity(s);addAmmo(s,disaster.ammo,3);for(const b of cells(s)){if(b.goal||b.r===0)continue;const n=(b.r*7+b.c*3+s.wave)%9;if(n<3)b.type=({meteor:"bomb",avalanche:"ice",singularity:"magnet",swarm:"prism",storm:"charge",mirror:"shift"})[c.calamity];}if(s.boss){s.boss.name="Cataclysm "+s.boss.name;s.boss.attack="Reality rupture";}}
- const heroInnate=s=>s.mode!=="intro"?s.hero:null;
+ const heroInnate=s=>s.mode!=="intro"&&!pickingHero(s)?s.hero:null;
  const matching=(b,color)=>!!b&&b.type!=="stone"&&(b.color===color||b.type==="prism");
  const threshold=(s,path)=>path.ammo==="rainbow"||heroInnate(s)==="pip"&&path.banks>0?2:3;
  const protection=(s,b,mods,path=null)=>{if(b.type==="stone")return false;const base=b.type==="chain"||b.type==="seal"?!rank(s,"shell")&&!mods.some(e=>e.op==="pierceArmor"):(b.type==="armor"||b.type==="ice")&&!rank(s,"shell")&&!mods.some(e=>e.op===(b.type==="ice"?"pierceIce":"pierceArmor"));return objectiveProtection(s,b,path,base);};
@@ -429,8 +429,8 @@ const E=(function engine(){
  }
  function expeditionSummary(s){
   const completed=(s.stageResults||[]).map(v=>({...v})),start=s.stageStart||{score:0,shots:0,clears:0};
-  const current={stage:s.wave,name:s.boss?.name||s.boardTitle||"Bubble stage",score:Math.max(0,s.score-start.score),shots:Math.max(0,s.totalShots-start.shots),bubbles:Math.max(0,s.clears-start.clears),largest:s.stageBest||0,rows:s.rowArrivals||0,complete:false};
-  return {completed,current:completed.some(v=>v.stage===s.wave)?null:current,upgrades:(s.upgradeHistory||[]).map(v=>({...v})),stages:s.campaign?3:lastBoard(s)+1};
+  const current={stage:s.opening&&s.boss?lastBoard(s)+1:s.wave,name:s.boss?.name||s.boardTitle||"Bubble stage",score:Math.max(0,s.score-start.score),shots:Math.max(0,s.totalShots-start.shots),bubbles:Math.max(0,s.clears-start.clears),largest:s.stageBest||0,rows:s.rowArrivals||0,complete:false};
+  return {completed,current:completed.some(v=>v.stage===current.stage)?null:current,upgrades:(s.upgradeHistory||[]).map(v=>({...v})),stages:s.campaign?3:lastBoard(s)+1};
  }
  function recordExpeditionStage(s){
   if(!coreExpedition(s))return;

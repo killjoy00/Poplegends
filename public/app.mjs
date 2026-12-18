@@ -1,4 +1,4 @@
-import {firstOptions,openings,pickingHero,heroAt,lastBoard} from "./first-expedition.mjs";
+import {firstOptions,openings,pickingHero,heroAt,lastBoard,bankCue} from "./first-expedition.mjs";
 import * as M from "./mastery.mjs";
 import {introChapters,introPowerCopy,introRestoration,introPrismReady} from "./intro-expedition.mjs";
 import {paintBloomwood,paintIntroPower} from "./art/intro-bloomwood.mjs";
@@ -554,6 +554,7 @@ function storyIntro(){modal("THE FIRST SPARK","One shot can change everything","
 
 function enter(){if(!s)return;resetEffects();rowFX=null;bossIntro=null;bossAttackFX=null;bossWardFX=null;restingAim={x:E.OX,y:E.OY-100};document.documentElement.classList.remove("opening-locked");document.documentElement.classList.add("game-locked");$("opening").hidden=true;launcherHeld=false;pointerOrigin=null;window.scrollTo(0,0);gateFX=[];pendingTarget=null;chapterSeen="";impactEvent=null;reactionFX=[];formationFX=null;settling=false;queuedAim=null;landing=null;entryAt=-Infinity;guideCache=null;director.reset();lastBossVisual=null;A.unlock();playing=true;busy=false;particles=[];callout=null;offsetMotion=null;cachedTrace=null;lastEncounter="";bossPulse=0;shotFlash=0;promptText="";$("home").hidden=true;$("game").hidden=false;$("game").dataset.shotState="ready";V.fitBoard(canvas,ctx,E.W,E.H,Math.min(window.devicePixelRatio||1,Studio.renderBudget(profile.quality,true).dpr));sync();render();showPhase();idle();}
 const atlasWorlds=new Set();
+let ricochetCue=null,stemSlots=[];
 const ammoNames=new Map(E.ammoTypes.map(a=>[a.id,a.name]));
 function sync(){if(!s)return;cachedTrace=null;boardCache=null;openGates=new Set((s.mechanisms||[]).filter(m=>E.mechanismOpen(s,m)).map(m=>m.id));buildFamilies=E.archetypes.filter(a=>E.archetypeRank(s,a.id)>=3).map(a=>a.id);const w=E.worldOf(s);if(!atlasWorlds.has(w.id)){atlasWorlds.add(w.id);const ids=(E.guardians[E.worlds.indexOf(w)]||[]).map(g=>g.id);preloadArticulatedGuardians(ids).then(ok=>{if(!ok)atlasWorlds.delete(w.id);if(ok&&playing)render();});}const game=$("game");game.dataset.world=w.id;game.dataset.mode=s.mode;const arcade=E.arcadeExpedition(s),legend=E.legendExpedition(s),near=Math.max(0,...Object.values(s.board).map(b=>(E.center(b.r,b.c,s.offset).y+E.R)/E.DANGER));game.dataset.danger=E.limit(s)+(E.flowExpedition(s)&&!s.feedRemaining?2:0)-s.shots<=1||E.expeditionProgress(s)?.shotsUntilFeed===1||arcade&&near>=.8?"true":"false";game.dataset.arcade=String(arcade);game.dataset.legend=String(legend);game.dataset.chapter=legend?E.journeyChapter(s).name:"";game.dataset.tutorial=String(s.mode==="intro"&&[2,3].includes(s.introRules));game.dataset.introVersion=isIntroV3()?"3":"";const encounterKey=s.mode+":"+w.id+":"+s.wave+":"+(s.section||1)+":"+(s.boss?.stage||1);if(lastEncounter!==encounterKey&&s.phase==="play"){lastEncounter=encounterKey;entryAt=performance.now();
  arrivalAt=legend&&!s.boss&&!pickingHero(s)&&!reduced()?entryAt:-Infinity;if(!s.last?.stageCleared)director.enter(entryAt,{bossId:s.boss?.id,world:w.id,wave:s.wave});if(s.boss&&s.mode!=="intro"&&!reduced()){bossIntro={at:entryAt+(s.last?.stageCleared?400:0),duration:1320*T.motionScale(profile.animationSpeed),world:w.id,name:s.boss.name,chunked:!!s.boss.chunked,id:s.boss.id||E.guardians[E.worlds.indexOf(w)][1].id,stage:s.boss.stage||1,stages:s.boss.stages||1,objective:E.guardianStatus(s).objective,style:objectiveView(s)?.detail|| (s.duelRules>=2?(s.boss.stage===2?"Break core jewels":"Break shield jewels")+". "+(s.duelRules===3&&s.boss.id==="forge"?"Direct-match marked vents to stop attacks.":s.duelRules===3&&s.boss.id==="manta"?"Bank shots through marked wind shields.":"Clear marked bubbles to stop attacks."):s.boss.style)};}if(s.boss&&(s.mode!=="intro"||isIntroV3()))A.cue("reveal",1,{guardian:s.boss.id,world:w.id,stage:s.boss.stage});else if(legend)A.cue("arrival",1,{world:w.id});if(!legend)visualEvent({title:s.boss?s.boss.name.toUpperCase():w.name.toUpperCase(),subtitle:s.boss?"Guardian stage "+(s.boss.stage||1)+"/"+(s.boss.stages||1):legend?E.journeyChapter(s).name.toUpperCase()+" · "+s.boardTitle:arcade?"Stage "+s.wave+" · "+s.boardTitle:s.mode==="popocalypse"?"Wave "+s.wave:s.mode==="expedition"?"Level "+s.wave+(E.sectionCount(s)>1?" · Section "+(s.section||1)+"/"+E.sectionCount(s):""):"Board "+s.wave,kind:s.boss?"epic":"normal"},performance.now(),720);}$("mode").textContent=s.campaign?"HERO STORY":({expedition:"EXPEDITION",popocalypse:"POPOCALYPSE",daily:"DAILY","daily-modifier":"DAILY EVENT",intro:"FIRST ADVENTURE"})[s.mode];$("wave").textContent=(s.mode==="popocalypse"?"Wave ":s.mode==="expedition"?"Level ":"Board ")+s.wave+(E.sectionCount(s)>1?" · "+(s.section||1)+"/"+E.sectionCount(s):"");$("score").textContent=s.score.toLocaleString();$("gold").textContent=s.gold;$("encounter").textContent=w.name+(s.event?" · "+E.chaosEvents.find(v=>v.id===s.event)?.name:s.modifier?" · "+E.dailyModifiers.find(v=>v.id===s.modifier)?.name:"")+(s.layout&&s.layout!=="classic"?" · "+s.layout:"")+(s.route?" · "+E.routes.find(x=>x.id===s.route)?.name:"")+(s.boss?" · Guardian":"");$("boss").hidden=!s.boss;$("game").classList.toggle("has-boss",!!s.boss);
@@ -572,18 +573,21 @@ function sync(){if(!s)return;cachedTrace=null;boardCache=null;openGates=new Set(
   if(s.boss){$("bossAttack").textContent=s.boss.countdown===1?"MATCH NOW · Stop vine surge":"Vine surge in "+s.boss.countdown+" shots";$("bossObjective").textContent="Clear the vines · "+Object.keys(s.board).length+" left";}
   if(power){$("build").replaceChildren();$("inspect").textContent=power.name;$("inspect").title=power.detail;$("inspect").dataset.charged=String(s.introPower==="wild"&&introPrismReady(s));}else{$("inspect").textContent="Powers";delete $("inspect").dataset.charged;}
  }else{$("inspect").textContent="Powers";delete $("inspect").dataset.charged;}
+ ricochetCue=bankCue(s,E);
+ stemSlots=pickingHero(s)&&!s.totalShots&&s.current==="rose"?[140,220].map(x=>E.trace(s,x,168).slot).filter(Boolean):[];
  if(s.opening&&s.phase==="play"){
   $("wave").textContent=s.boss?"Guardian":"Stage "+s.wave;
   if(!s.boss){
    const picking=pickingHero(s);
-   $("contextLine").textContent=picking?"First match · Left Ember / Right Volt":E.heroes.find(h=>h.id===s.hero).name+" · "+s.boardTitle;
+   $("contextLine").textContent=picking?"Match left for Ember or right for Volt":E.heroes.find(h=>h.id===s.hero).name+" · "+s.boardTitle;
    $("contextLine").title=$("contextLine").textContent;
    if(picking){
+    $("pressureText").textContent=(E.limit(s)+2-s.shots)+" misses left";
     $("hint").textContent=s.totalShots?"Match 3 on either side. Swap for another color.":"Slide the shooter and release to match 3.";
    }else if(s.heroShot===s.totalShots){
     $("hint").textContent=(s.hero==="ember"?"Ember ignites neighbors":"Volt chains matching colors")+(s.last?.dropped?" · "+s.last.dropped+" dropped":"");
    }else if(s.encounterShots===0){
-    $("hint").textContent=s.wave===1?"Slide the shooter and release to match 3.":s.wave===2?({fire:"Match to ignite nearby bubbles.",bank:"Bounce off a wall to trigger Ricochet.",wild:"Prism ready · Aim at any matching pair."})[s.firstPower]:"Keep matching to charge Frenzy.";
+    $("hint").textContent=s.wave===1?"Slide the shooter and release to match 3.":s.wave===2?({fire:"Match to ignite nearby bubbles.",bank:ricochetCue?"Bounce off the glowing wall mark.":"Bounce off a wall to trigger Ricochet.",wild:"Prism ready · Aim at any matching pair."})[s.firstPower]:"Keep matching to charge Frenzy.";
    }
    if(!s.feedRemaining){
     $("goalName").textContent="Finish at 12 or fewer";
@@ -651,18 +655,42 @@ function render(now=performance.now()){if(!s||!playing)return;particles=particle
   }
   V.paintImpact(ctx,p,age);paintBurst(ctx,p,age);ctx.restore();}
  paintGuardianObjectives(offset,rowShift);
- if(pickingHero(s)&&!s.totalShots){
-  for(const [id,x,label] of [["ember",59,"Ember · Blast"],["volt",301,"Volt · Chain"]]){
+ // Keep portraits below the danger line and outside the aim and swap zones.
+ if(pickingHero(s)){
+  for(const [id,x,label,move] of [["ember",44,"Ember","Blast"],["volt",317,"Volt","Chain"]]){
    const portrait=image(id);
    ctx.save();
-   ctx.fillStyle="#13152be8";ctx.strokeStyle=id==="ember"?"#ffb579":"#8beaff";ctx.lineWidth=2;
-   ctx.beginPath();ctx.roundRect(x-53,407,106,71,16);ctx.fill();ctx.stroke();
-   if(portrait.naturalWidth)ctx.drawImage(portrait,x-23,409,46,46);
-   ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff7df";ctx.fillText(label,x,469);
+   ctx.beginPath();ctx.arc(x,562,23,0,Math.PI*2);
+   ctx.fillStyle="#14152e";ctx.fill();
+   ctx.strokeStyle=id==="ember"?"#ffb579":"#8beaff";ctx.lineWidth=3;ctx.stroke();
+   if(portrait.naturalWidth){
+    ctx.save();ctx.clip();
+    const size=Math.min(portrait.naturalWidth,portrait.naturalHeight);
+    ctx.drawImage(portrait,(portrait.naturalWidth-size)/2,0,size,size,x-23,539,46,46);
+    ctx.restore();
+   }
+   ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillStyle="#fff7df";
+   ctx.fillText(label,x,600);ctx.fillStyle=ctx.strokeStyle;ctx.fillText(move,x,615);
    ctx.restore();
   }
  }
- const target=aim||queuedAim||pendingTarget||guide||restingAim;let launcherTarget=flight?.target||target;const bufferedPreview=settling&&!rowFX&&!offsetMotion&&!formationFX&&!s.last?.stageCleared&&!!(aim||queuedAim);if(target&&!flight&&(!busy||bufferedPreview)&&s.phase==="play"){const t=preview(target),read=t.read;canvas.dataset.aimCell=t.slot?t.slot.join(":"):"blocked";launcherTarget=launchDirection(t,target);ctx.save();ctx.globalAlpha=aim||queuedAim||pendingTarget||guide?1:.55;paintAim(ctx,t.points,!!guide&&!aim,read.kind,t.bankPoints);ctx.restore();for(const v of t.volley.slice(1)){paintAim(ctx,v.points,false,"special",v.bankPoints);const q=E.center(...v.slot,s.offset);bubble(q.x,q.y,v.color,19,.52);}
+ // Two equal opportunities, never a preselected hero. Clear both previews
+ // as soon as the player aims, swaps away from rose, or changes the board.
+ if(ricochetCue&&!flight){
+  ctx.save();ctx.strokeStyle="#88f3ff";ctx.lineWidth=4;ctx.shadowBlur=10;ctx.shadowColor="#5becff";
+  ctx.beginPath();ctx.arc(ricochetCue.x,ricochetCue.y,10,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+ }
+ const fork=stemSlots.length&&!aim&&!queuedAim&&!pendingTarget&&!flight;
+ if(fork){
+  ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=2.5;ctx.strokeStyle="#fff0b7";
+  for(const slot of stemSlots){
+   const q=E.center(...slot,s.offset);
+   ctx.beginPath();ctx.arc(q.x,q.y,18,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ const target=aim||queuedAim||pendingTarget||guide||restingAim;let launcherTarget=flight?.target||target;const bufferedPreview=settling&&!rowFX&&!offsetMotion&&!formationFX&&!s.last?.stageCleared&&!!(aim||queuedAim);if(!fork&&target&&!flight&&(!busy||bufferedPreview)&&s.phase==="play"){const t=preview(target),read=t.read;canvas.dataset.aimCell=t.slot?t.slot.join(":"):"blocked";launcherTarget=launchDirection(t,target);ctx.save();ctx.globalAlpha=aim||queuedAim||pendingTarget||guide?1:.55;paintAim(ctx,t.points,!!guide&&!aim,read.kind,t.bankPoints);ctx.restore();for(const v of t.volley.slice(1)){paintAim(ctx,v.points,false,"special",v.bankPoints);const q=E.center(...v.slot,s.offset);bubble(q.x,q.y,v.color,19,.52);}
  if(t.slot){for(const cell of (aim||queuedAim||pendingTarget||guide?read.cluster:[])){const q=E.center(cell.r,cell.c,s.offset);ctx.save();ctx.strokeStyle="#fff2b7";ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(q.x,q.y,E.R-1.2,0,Math.PI*2);ctx.stroke();ctx.restore();}const q=E.center(...t.slot,s.offset);bubble(q.x,q.y,t.color,19,.68);ctx.save();ctx.strokeStyle=read.kind==="match"?"#fff2a5":read.kind==="special"?"#e5c0ff":"#e5eff5";ctx.lineWidth=2;ctx.setLineDash(read.kind==="setup"?[4,4]:[]);ctx.beginPath();ctx.arc(q.x,q.y,19.5,0,Math.PI*2);ctx.stroke();ctx.restore();}
  if(guide&&!aim){ctx.strokeStyle="#ffe6a5";ctx.lineWidth=2;ctx.beginPath();ctx.arc(guide.x,guide.y,13,0,Math.PI*2);ctx.stroke();}
  if(aim||queuedAim||pendingTarget){const desc=pickingHero(s)&&read.kind==="match"?(heroAt(t.slot)==="ember"?"Ember · Blast nearby bubbles":"Volt · Chain through one color"):planned.length?E.mechanisms.find(m=>m.id===planned[0].id)?.name:read.match>=3||s.expeditionTactics===1&&s.hero==="pip"&&read.match===2&&t.banks?read.match+" match"+(read.drop>=5?" · "+read.drop+" drop":read.banks?" · bank shot":""):read.kind==="special"?(ammoNames.get(s.armed)||"Special shot"):read.kind==="blocked"?"No space":"";if(desc){ctx.save();ctx.textAlign="center";ctx.font="600 12px system-ui";ctx.lineWidth=3;ctx.strokeStyle="#172033";ctx.strokeText(desc,E.OX,E.DANGER+20);ctx.fillStyle="#fff5de";ctx.fillText(desc,E.OX,E.DANGER+20);ctx.restore();}}
@@ -671,7 +699,7 @@ function render(now=performance.now()){if(!s||!playing)return;particles=particle
  if(impactEvent?.signature)signatureImpact(ctx,s.hero,impactEvent.x,impactEvent.y,(now-impactEvent.at)/(550*motionScale));
  reactionFX=reactionFX.filter(e=>now-e.at<490*motionScale);for(const e of reactionFX)FX.paintReaction(ctx,e,(now-e.at)/(490*motionScale));if(impactEvent){for(const id of buildFamilies.slice(0,3))Studio.elementalRing(ctx,id,impactEvent.x,impactEvent.y,(now-impactEvent.at)/300);}}
  const actor=actorURL(s.hero)?image("actor-"+s.hero):null;if(!pickingHero(s))paintActor(ctx,actor,image(s.hero),s.hero,54,E.H-3,now,motionOff,motion.hero,target?.x||180,s.costume);if(arcade&&visibleBoss&&!E.legendExpedition(s)){ctx.save();ctx.translate(0,88);paintGuardian(ctx,image("boss-"+visibleBoss.id),visibleBoss,motion.guardian,now,motionOff);if(motion.guardian?.name!=="guardianAttack")paintGuardianEffect(ctx,motion.guardian,visibleBoss,now,motionOff);ctx.restore();}
- momentumArc(ctx,E.OX,E.OY,s.momentum,motionOff?0:now);if(isIntroV3())paintIntroPower(ctx,s,E.OX,E.OY,now,motionOff);if(launcherHeld&&!flight){ctx.save();ctx.strokeStyle="#ffe8a7";ctx.lineWidth=3;ctx.shadowColor="#ffdb8a";ctx.shadowBlur=9;ctx.beginPath();ctx.arc(E.OX,E.OY,43,Math.PI,2*Math.PI);ctx.stroke();ctx.restore();}if(!motionOff)heroLight(ctx,s.hero,E.OX,E.OY,flight,now,s.signatureActive,(now-signatureAt)/(610*motionScale));paintLauncher(ctx,E.OX,E.OY,s.launcher,launcherTarget,{now:motionOff?0:now,kick:motionOff||!flight?0:Math.max(0,1-(now-shotFlash)/(120*motionScale)),reduced:motionOff,aiming:!!(aim||queuedAim||pendingTarget)});if(!flight){bubble(E.OX,E.OY,s.current,19);paintArmedAmmo(ctx,E.OX,E.OY,s.armed,ammoNames.get(s.armed));}else{V.paintShotTrail(ctx,flight,motionOff);bubble(flight.x,flight.y,flight.color,19);for(const echo of flight.echoes||[]){if(echo.waiting)continue;V.paintShotTrail(ctx,echo,motionOff);bubble(echo.x,echo.y,echo.color,17,.94);}}paintNextAmmo(ctx,E.OX+67,E.OY,s.next,profile.colorSymbols);
+ momentumArc(ctx,E.OX,E.OY,s.momentum,motionOff?0:now);if(isIntroV3())paintIntroPower(ctx,s,E.OX,E.OY,now,motionOff);if(launcherHeld&&!flight){ctx.save();ctx.strokeStyle="#ffe8a7";ctx.lineWidth=3;ctx.shadowColor="#ffdb8a";ctx.shadowBlur=9;ctx.beginPath();ctx.arc(E.OX,E.OY,43,Math.PI,2*Math.PI);ctx.stroke();ctx.restore();}if(!motionOff&&!pickingHero(s))heroLight(ctx,s.hero,E.OX,E.OY,flight,now,s.signatureActive,(now-signatureAt)/(610*motionScale));paintLauncher(ctx,E.OX,E.OY,s.launcher,launcherTarget,{now:motionOff?0:now,kick:motionOff||!flight?0:Math.max(0,1-(now-shotFlash)/(120*motionScale)),reduced:motionOff,aiming:!!(aim||queuedAim||pendingTarget)});if(!flight){bubble(E.OX,E.OY,s.current,19);paintArmedAmmo(ctx,E.OX,E.OY,s.armed,ammoNames.get(s.armed));}else{V.paintShotTrail(ctx,flight,motionOff);bubble(flight.x,flight.y,flight.color,19);for(const echo of flight.echoes||[]){if(echo.waiting)continue;V.paintShotTrail(ctx,echo,motionOff);bubble(echo.x,echo.y,echo.color,17,.94);}}paintNextAmmo(ctx,E.OX+67,E.OY,s.next,profile.colorSymbols);
  if(!motionOff){gateFX=gateFX.filter(h=>now-h.at<720*motionScale);for(const h of gateFX){const age=(now-h.at)/(720*motionScale);Adventure.paintGateBurst(ctx,h,age,true);Adventure.paintGateLinks(ctx,h,age,E.center,h.offset??s.offset);}paintBossAttack(now);paintWardDamage(now);}paintGuardianWarning(now);if(!aim&&!flight&&!motionOff){if(!s.boss||arcade)paintSpectacle(ctx,motion.spectacle,now,motionOff,E.W);}if(callout&&!aim&&!flight&&!motionOff)V.paintCallout(ctx,callout,(now-callout.at)/callout.duration,E.W,E.DANGER+16);if(!motionOff&&!aim&&!flight&&now-arrivalAt<740*motionScale)paintArrival(ctx,{...E.journeyChapter(s),index:s.wave},w.id,s.boardTitle||w.name,E.W,E.H,now,now-arrivalAt,740*motionScale);
  paintBossIntro(now);
 }

@@ -45,3 +45,19 @@ export function lanterns(){
   }));
   return board;
 }
+
+// A wall glint is advice only. The player still has to aim and fire.
+// Recompute on board/ammo changes, never during animation frames.
+export function bankCue(s,engine){
+ if(!s.opening||s.wave!==2||s.firstPower!=="bank"||s.phase!=="play"||s.encounterShots||s.armed)return null;
+ let best=null,score=0;
+ for(let d=-68;d<=68;d+=2){
+  const t=engine.trace(s,engine.OX+Math.tan(d*Math.PI/180)*100,engine.OY-100);
+  if(t.banks!==1||!t.slot)continue;
+  const read=engine.inspectShot(s,t);
+  if(read.kind==="match"&&read.match>score){
+   best=t.bankPoints[0];score=read.match;
+  }
+ }
+ return best;
+}

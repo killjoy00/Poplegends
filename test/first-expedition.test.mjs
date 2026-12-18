@@ -92,7 +92,7 @@ for(const opening of Object.keys(openings))for(const hero of openings[opening].h
    assert.equal(s.phase,"won");
    assert.equal(menus.length,opening==="trail"?6:opening==="grove"?4:2);
    const summary=E.expeditionSummary(s);
-   assert.equal(summary.completed.length,summary.stages);
+   assert.deepEqual(summary.completed.map(x=>x.stage),Array.from({length:summary.stages},(_,i)=>i+1));
    assert.equal(summary.stages,opening==="rush"?3:5);
    assert.ok(P.settle(profile,s));
    assert.equal(profile.unlockedWorld,1);
@@ -125,4 +125,21 @@ test("lost runs do not unlock a world, normal and old saves keep their rules",()
  assert.equal(normal.feedRemaining,4);
  assert.equal(resume(normal).opening,undefined);
  assert.equal(E.migrate({...normal,opening:"unknown"}),null);
+});
+
+test("a shown Ricochet mark corresponds to a reachable match and expires on use",async()=>{
+ const {bankCue}=await import("../public/first-expedition.mjs");
+ let found=0;
+ for(let seed=1;seed<=16;seed++){
+  const s=start("grove",seed);
+  E.shoot(s,140,168);E.swap(s);E.shoot(s,220,168);
+  assert.ok(E.choose(s,"bank"));
+  const point=bankCue(s,E);
+  if(!point)continue;
+  const r=E.shoot(s,point.x,point.y);
+  assert.ok(r.matched&&r.banks);
+  assert.equal(bankCue(s,E),null);
+  found++;
+ }
+ assert.ok(found>=14);
 });
