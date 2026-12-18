@@ -52,7 +52,12 @@ try{
    const cards=page.locator("#choices [data-upgrade]");
    await cards.first().waitFor({state:"visible"});
    assert.equal(await cards.count(),3);
-   await page.screenshot({path:out+"/"+opening+"-powers.png"});
+   // Visibility alone is true while the third card is still fading in.
+   await page.waitForFunction(()=>[...document.querySelectorAll("#choices [data-upgrade]")].every(card=>{
+    const box=card.getBoundingClientRect();
+    return Number(getComputedStyle(card).opacity)===1&&card.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+   }),null,{timeout:5000});
+   await page.screenshot({path:out+"/"+opening+"-powers.png",animations:"disabled"});
    await page.locator('[data-upgrade="wild"]').tap();
    const next=(await saved(page)).run;
    assert.equal(next.firstPower,"wild");assert.equal(next.wave,2);
