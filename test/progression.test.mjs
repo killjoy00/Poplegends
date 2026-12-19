@@ -40,7 +40,10 @@ test("merchant sells, restocks ammunition and prevents reselling after reload",(
 });
 test("route and rank choices survive checkpoints while old runs retain automatic advance",()=>{
  for(const rank of [0,4,10]){
-  const s=fresh({rank});checkpoint(s);assert.equal(s.offers.length,rank>=4?2:3);
+  const s=fresh({rank});
+  const topChains=Object.values(s.board).filter(b=>b.r===0&&b.type==="chain").length;
+  assert.equal(topChains,rank>=4?2:0);
+  checkpoint(s);assert.equal(s.offers.length,3);
   assert.ok(E.choose(s,s.offers[0]));assert.equal(s.phase,"route");
   assert.deepEqual(reload(s).routeOffers,[rank>=5?"elite":"trail","shop","cache","treasury"]);
   assert.ok(E.chooseRoute(s,"cache"));assert.equal(s.phase,"relic");assert.ok(E.chooseRelic(s,s.relicOffers[0]));

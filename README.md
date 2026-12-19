@@ -2,11 +2,11 @@
 
 An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
 
-## Playable 0.22.1 prototype
+## Playable 0.27.0 prototype
 
-- Five-lesson guided introductory adventure with real shots, drafts, falling clusters, banks, prism reactions and special ammunition.
-- Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
-- Four sustained bubble-shooting stages per Expedition, each followed by one contextual, explicitly confirmed upgrade, then a two-phase final guardian. Finite incoming feeds, advancing ceiling, cascade relief, victory/defeat recap, and same-world retry/next-world progression. Other modes retain their own encounter rules.
+- **Grove** first Expedition opening by default on web, Android, and iOS (with an optional guided Bloomwood intro), letting new players take an immediate hero-choosing opening shot into four bubble stages and a guardian encounter.
+- Five worlds, ten authored final guardians (one per Expedition, two candidates per world, with Ascension double-guardian scaling), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
+- Four sustained bubble-shooting stages per Expedition, each followed by one contextual, explicitly confirmed upgrade, then a multi-phase final guardian. Finite incoming feeds, advancing ceiling, cascade relief, victory/defeat recap, and same-world retry/next-world progression. Other modes retain their own encounter rules.
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
 - Five launchers, 26 hero and launcher training upgrades, ten permanent Forge tracks, hero mastery and a discovery journal.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
@@ -96,3 +96,7 @@ Painted guardian presentation with state-driven depth animation and material-spe
 ### 0.22.1 — Shooter fundamentals
 
 Direct thumb release, exact trajectory and seating, faster shot cadence, fixed-roof new Expedition feeds, and nonblocking physical feedback. See [shooter fundamentals](docs/SHOOTER_FUNDAMENTALS.md).
+
+### 0.27 — Guardian arenas, Grove opening, and linear progression expansion
+
+Authored guardian encounters with targeted ward breaks, distinct board responses, non-choice-cutting Ascension scaling (`+8` Moonstones/rank), and announced guardian anticipation across checkpoints. New players start in the **Grove** first Expedition on web, Android, and iOS; Worlds 2–5 run **5 uninterrupted shooting stages + Puzzle Guardian** with a curated 30-power pool, **1+1 instant Pair Synergies**, optional **Tempt Fate** difficulty choices inside drafts/merchants/guardian gates, and **Merchant Color Thinning**. Meta-progression expands linearly across **5-tier Hero, Launcher, and Companion training**, **Squad Aura I & II**, **5 Grand Forge Camp Stations** with **Draft Seals**, and **Pre-Run Difficulty Modifiers**, guarded by an automated **0% Random-Throw Win Rate** CI test. See [0.27 refinement](docs/REFINEMENT-027.md), [opening comparison](docs/OPENING_COMPARISON.md), [progression](docs/PROGRESSION.md), and [simplification](docs/SIMPLIFICATION.md).

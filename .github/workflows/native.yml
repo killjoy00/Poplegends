@@ -32,7 +32,8 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
-      - run: node --check public/app.mjs
+      - run: npm run check:syntax
+      - run: npm run format:check
       - run: npm run build:mobile
       - name: Install Chromium and check the runner's existing libraries
         run: |

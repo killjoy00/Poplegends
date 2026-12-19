@@ -28,7 +28,7 @@ test("each path can build three discipline ranks through four ordinary drafts",(
    const before=G.depth(s.build,d);
    checkpoint(s);
    assert.equal(G.depth(s.build,d),before);
-   assert.equal(new Set(s.offers).size,rank===4?2:3);
+   assert.equal(new Set(s.offers).size,3);
    if(i<=2)assert.ok(s.offers.includes(ability));
    const pick=s.offers.find(k=>d.ids.includes(k));
    if(i===1)assert.ok(pick,id+" "+path);

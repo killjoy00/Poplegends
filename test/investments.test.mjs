@@ -12,13 +12,13 @@ function start(p=P.normalize(),extras={}){
   guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,
   progression:G.options(p,p.hero,0),training:P.trainingOptions(p),launcher:p.launcher,perks:p.upgrades,...extras});
 }
-test("all 26 investments require ownership, mastery, and the displayed price",()=>{
- const p=P.normalize();
+test("all 90 linear hero, launcher, and companion investments require ownership, mastery, and price",()=>{
+ const p=P.normalize({rescued:6,campaigns:{lumi:{completed:true},rook:{completed:true},nyx:{completed:true}}});
  assert.ok(!P.buyInvestment(p,"hero","pip")&&!P.buyInvestment(p,"launcher","comet"));
  assert.ok(!P.buyInvestment(p,"hero","sprig"));
- for(const kind of ["hero","launcher"])for(const {id} of kind==="hero"?E.heroes:E.launchers){
-  if(kind==="hero")p.unlockedHeroes.push(id);else p.unlockedLaunchers.push(id);
-  assert.equal(I.training[id].length,2);
+ for(const kind of ["hero","launcher","companion"])for(const {id} of kind==="hero"?E.heroes:kind==="launcher"?E.launchers:E.companions){
+  if(kind==="hero")p.unlockedHeroes.push(id);else if(kind==="launcher")p.unlockedLaunchers.push(id);
+  assert.equal(I.training[id].length,5);
   for(const [i,cost] of I.prices[kind].entries()){
    p.coins=cost;
    if(kind==="hero"){
@@ -32,6 +32,9 @@ test("all 26 investments require ownership, mastery, and the displayed price",()
   p.coins=999;assert.equal(P.buyInvestment(p,kind,id),false);
  }
  assert.equal(P.trainingOptions(p).team.filter((v,i,a)=>a.indexOf(v)===i).length,8);
+ assert.equal(P.trainingOptions(p).team2.length,8);
+ assert.equal(P.trainingOptions(p).masterworkLaunchers.length,5);
+ assert.equal(P.trainingOptions(p).masterworkCompanions.length,5);
 });
 test("mastery grants a team bonus without purchase and snapshots survive resume",()=>{
  const p=P.normalize({heroXP:{lumi:300},investments:{sprig:1},coins:100});
@@ -65,14 +68,14 @@ test("merchant offers survive reload, reject forged choices and commit once",()=
  assert.equal(run.gold,85);assert.equal(run.build[offers[1]],1);assert.ok(!run.build.fire);
  assert.ok(!E.service(run,offers[1],"duplicate"));
 });
-test("max market has additional stock, resale respects rarity, ascension limits still win",()=>{
+test("max market has additional stock, resale respects rarity, and Ascension 7 keeps full relic choice",()=>{
  for(const rank of [0,7]){
   const p=P.normalize({upgrades:{market:5}});
   const s=start(p);s.progression.rank=rank;
   s.phase="route";s.routeOffers=["shop"];s.relics=["suncoin"];
   assert.ok(E.chooseRoute(s,"shop"));
   const stock=s.shop.filter(v=>v.kind==="relic");
-  assert.equal(stock.length,rank?1:4);
+  assert.equal(stock.length,4);
   assert.equal(new Set(stock.map(v=>v.id)).size,stock.length);
   assert.equal(s.shop.find(v=>v.kind==="sell").cost,-6);
  }
@@ -93,10 +96,10 @@ test("expedition milestones charge and pay once",()=>{
 test("the purchase budget excludes free recruits and earned mastery",()=>{
  const sum=values=>values.reduce((a,b)=>a+b,0);
  const perks=sum(E.perks.flatMap(u=>Array.from({length:u.max},(_,i)=>P.perkPrice(u,i))));
- const training=E.heroes.length*sum(I.prices.hero)+E.launchers.length*sum(I.prices.launcher);
+ const training=E.heroes.length*sum(I.prices.hero)+E.launchers.length*sum(I.prices.launcher)+E.companions.length*sum(I.prices.companion);
  const core=perks+training+sum([...P.forgeCapabilities,...E.launchers].map(v=>v.cost));
- assert.equal(core,6173);
- assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),6623);
+ assert.equal(core,16628);
+ assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),17078);
 });
 test("rare and legendary relics sell once, guardian relics never enter resale",()=>{
  const s=start();s.phase="route";s.routeOffers=["shop"];E.chooseRoute(s,"shop");

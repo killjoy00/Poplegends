@@ -46,7 +46,7 @@ test("the launcher announces every armed special visually without a generic badg
 });
 test("DOM swap remains nameable without relying on canvas or hue",async()=>{
  const app=await readFile(new URL("../public/app.mjs",import.meta.url),"utf8");
- assert.match(app,/swap\.setAttribute\("aria-label","Swap bubbles\. Current: "\+ammoColorName\(s\.current\)\+"\. Next: "\+ammoColorName\(s\.next\)/);
+ assert.match(app,/swap\.setAttribute\(\s*"aria-label"\s*,\s*"Swap bubbles\. Current: "\s*\+\s*ammoColorName\(s\.current\)\s*\+\s*"\. Next: "\s*\+\s*ammoColorName\(s\.next\)/);
  const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
  assert.match(html,/<button id="swap" aria-label="Swap bubbles"/);
 });

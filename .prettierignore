@@ -1,0 +1,6 @@
+dist/
+android/
+ios/
+node_modules/
+public/art/guardian-atlas-manifest.mjs
+public/index.html

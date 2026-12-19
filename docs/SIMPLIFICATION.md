@@ -188,10 +188,10 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | 1 | Armor on two exposed bubbles per board |
 | 2 | Incoming pairs arrive one shot sooner |
 | 3 | Faster attacks. Counter as the core opens. |
-| 4 | Two upgrade offers per checkpoint |
+| 4 | Chained anchors on the top row of each board |
 | 5 | Armored elite crossings replace the easy trail |
 | 6 | One chained bubble in each incoming pair |
-| 7 | Merchant stocks just one relic |
+| 7 | Guardian shields reinforce two extra bubbles with armor |
 | 8 | One fewer miss. Guardian boards descend each shot. |
 | 9 | Defeat both guardians. Match wards to slow descent. |
 | 10 | Armored supports. Descent carries over. Counter to lift. |
