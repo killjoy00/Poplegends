@@ -52,7 +52,7 @@ try{
   await page.getByRole('button',{name:'Back',exact:true}).tap();
   const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/10 rows/);assert.match(nextContext,/A pair every 6 shots or sooner/);assert.match(nextContext,/Guardian ahead:/);const choice=page.locator('.expedition-upgrade').first();const selected=await choice.getAttribute('data-upgrade');await choice.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.upgradeHistory.at(-1).id,selected);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.feedAt,6+(next.build.lullaby||0),"Stage two follows its preview plus any newly chosen Lullaby ranks");assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
   await page.locator('.route-shop').waitFor();
-  assert.match(await page.locator('.route-shop').textContent(),/skips the next crossing/);
+  assert.match(await page.locator('.route-shop').textContent(),/Spend gold now on powers, relics, ammo/);
   await page.locator('.route-shop').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({path:'ui-preview/routes-'+viewport.width+'.png'});
