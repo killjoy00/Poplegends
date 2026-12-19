@@ -298,3 +298,18 @@ test("Tiered companions emit structured canvas FX events on intentional triggers
   const r = E.shoot(s, E.OX, E.OY - 100);
   assert.ok(r.companionFx?.some((fx) => fx.id === "moth" && fx.tier === 5));
 });
+
+test("rulesVersion 2 preserves styleRules on intro v3 and carries chosen power into first expedition", () => {
+  const p = P.normalize({});
+  const intro = E.start(71, "intro", "ember", 0, 0, { rulesVersion: 2, introRules: 3 });
+  assert.equal(intro.styleRules, 1);
+  intro.introPower = "fire";
+  intro.phase = "won";
+  const settled = P.settle(p, intro);
+  assert.equal(settled.amount, 28);
+  assert.equal(p.bloomPower, "fire");
+  const exp = launchV2(0, { firstPower: p.bloomPower });
+  assert.equal(exp.firstPower, "fire");
+  assert.ok(exp.build.fire >= 1);
+});
+

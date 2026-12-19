@@ -5154,7 +5154,7 @@ const E = (function engine() {
     if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
   }
   function resolveRuleSet(mode, opts = {}) {
-    if (opts?.rulesVersion >= 2 && mode === "expedition" && !opts.campaign) {
+    if (opts?.rulesVersion >= 2) {
       return {
         routes: true,
         styleRules: 1,
