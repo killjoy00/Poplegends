@@ -8,7 +8,7 @@ An original portrait-first bubble-shooter roguelite for iOS and Android. See [th
 - Five worlds, ten possible final guardians (one per Expedition, with two candidates per world), eight heroes, 60 base abilities, 21 evolutions/fusions (including six apex combinations), and eight legendary powers.
 - Four sustained bubble-shooting stages per Expedition, each followed by one contextual, explicitly confirmed upgrade, then a two-phase final guardian. Finite incoming feeds, advancing ceiling, cascade relief, victory/defeat recap, and same-world retry/next-world progression. Other modes retain their own encounter rules.
 - Thirty run relics, branching expedition routes, elite crossings, caches, shops and temporary gold.
-- Five unlockable launchers, nine permanent upgrade tracks, hero mastery, a discovery journal and eight milestones.
+- Five launchers, 26 hero and launcher training upgrades, ten permanent Forge tracks, hero mastery and a discovery journal.
 - Endless Popocalypse cycles worlds and guardians, with escalating pressure and relic drafts.
 - UTC-seeded Daily Challenge has standardized starting equipment, hero, world and progression; personal records only.
 - Twenty-five original painted WebP illustrations bundled offline, including six heroes, ten guardians, five worlds, key art and mode/equipment artwork. Restyled camp, illustrated world selector, guardian compendium, glass bubble sprites and gold-trimmed rotating launchers, plus cascade effects, aiming preview, music, sound, haptics and reduced-motion settings.
@@ -37,7 +37,7 @@ This is a substantial playable prototype, not a fully device-validated or balanc
 
 ### 0.7 expansion
 
-Earn a signature power by claiming the mastery-level-two hero quest. Each hero has three purchasable skill tracks, a second quest, and earnable costume variants. Special ammunition, portals, shifting rows, fortress layouts, three guardian phases, six rotating Popocalypse events, escalating score multipliers, overdrive, additional upgrade selections, and a separate UTC Daily Event are playable. Character presentation uses lightweight articulated bodies with approved portrait faces, not production skeletal rigs. Music varies by world. Costumes are earned or bought with gameplay currency only. A disabled-by-default native purchase/restore and rewarded-video adapter is provided for configured builds; live billing/ads are not active. The encrypted backup and optional cloud client use the included Node service (`npm run cloud:serve`); no remote service is deployed. See docs/NEXT_BUILD.md for implementation boundaries.
+Heroes gain signatures, talents and quest rewards through play. Earn Verdant through a hero story and Festival through ten mastery feats. One UTC Daily Challenge alternates standard and modified rules. See the [progression guide](docs/PROGRESSION.md) and [menu and reward audit](docs/SIMPLIFICATION.md). Native builds can optionally configure Royal purchases and restoration. The encrypted backup and optional cloud client use the included Node service (`npm run cloud:serve`); no remote service is deployed. See docs/NEXT_BUILD.md for implementation boundaries.
 
 ### 0.8 animation pass
 

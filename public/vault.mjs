@@ -24,12 +24,17 @@ export function prepareSave(value){
       }
     }
   }
-  for(const key of ["heroStats","campaigns","heroTree","upgrades","daily","dailyModifiers"])
+  for(const key of ["investments","heroStats","campaigns","upgrades","daily"])
     if(p[key]!=null)check(object(p[key]));
   if(r!=null){
     check(object(r)&&[1,2,3].includes(r.version)&&object(r.board)&&object(r.build));
     check(phases.includes(r.phase)&&heroes.some(h=>h.id===r.hero)&&Number.isInteger(r.wave)&&r.wave>0);
     check(Object.values(r.board).every(b=>object(b)&&Number.isInteger(b.r)&&Number.isInteger(b.c)));
+    if(r.training!=null){
+      const t=r.training;
+      check(object(t)&&[0,1,2].includes(t.hero)&&[0,1,2].includes(t.launcher)&&object(t.used));
+      check(Array.isArray(t.team)&&t.team.every(id=>heroes.some(h=>h.id===id)));
+    }
     if(r.version===3){
       check(Number.isInteger(r.world)&&worlds[r.world]&&Number.isFinite(r.score)&&Number.isFinite(r.rng));
       check(Number.isFinite(r.offset)&&Number.isFinite(r.shots)&&Number.isFinite(r.totalShots));
