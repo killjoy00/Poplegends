@@ -190,3 +190,111 @@ test("Pre-Run Difficulty Modifiers apply board/guardian twists and multiply vict
   base.bossWins = s.bossWins = 1;
   assert.equal(E.reward(s), Math.round(E.reward(base) * 1.7));
 });
+
+test("Grand Forge has 50 linear perk ranks, 13 capabilities across 5 stations, and visual station tiers", () => {
+  const totalRanks = E.perks.reduce((n, u) => n + u.max, 0);
+  assert.equal(totalRanks, 50);
+  assert.equal(P.forgeCapabilities.length, 13);
+  for (const id of ["shopexpansion", "synergylens", "auraamplifier", "draftseals"]) {
+    assert.ok(P.forgeCapabilities.some((c) => c.id === id), id);
+  }
+  const p = P.normalize({ coins: 50000 });
+  const arsenal = G.stations.find((st) => st.id === "arsenal");
+  assert.equal(G.stationTier(p, arsenal, E.perks).tier, 0);
+  for (const id of arsenal.perks) while (P.buyPerk(p, id));
+  for (const id of arsenal.capabilities) assert.ok(P.buyCapability(p, id));
+  assert.equal(G.stationTier(p, arsenal, E.perks).tier, 5);
+});
+
+test("Hero Mastery reaches Lv 8 Signature Mastery and Lv 10 Squad Aura III with save validation", () => {
+  const p = P.normalize({ heroXP: { ember: 950 } }); // Lv 10
+  assert.equal(G.tier(P.heroLevel(p, "ember")), 5);
+  const trainingOpts = P.trainingOptions(p);
+  assert.ok(trainingOpts.team.includes("ember"));
+  assert.ok(trainingOpts.team2.includes("ember"));
+  assert.ok(trainingOpts.team3.includes("ember"));
+  const s = launchV2(0, { progression: G.options(p, "ember", 0), training: trainingOpts });
+  assert.equal(s.progression.tier, 5);
+});
+
+test("Overcharge Pick guarantees a synergy-completing power and Overcharge Guardian accelerates Awakening", () => {
+  const s = launchV2(1);
+  s.build = { fire: 1 };
+  s.phase = "draft";
+  s.offers = ["mint", "goldleaf", "bounty"];
+  const pick = E.overchargeOffer(s);
+  assert.ok(E.synergyPreview(s, pick).length > 0, "overchargeOffer must guarantee synergy completer");
+  assert.ok(E.chooseOvercharged(s, pick));
+
+  const p = P.normalize({ unlockedWorld: 4 });
+  const bossRun = launchV2(0, { progression: G.options(p, "ember", 0) });
+  bossRun.wave = 4;
+  clearToDraft(bossRun);
+  assert.ok(E.choose(bossRun, bossRun.offers[0]));
+  assert.ok(E.prepareFight(bossRun, "overcharge"));
+  bossRun.phase = "won";
+  bossRun.last = { bossDefeated: true };
+  bossRun.progression.defeats = [{ id: bossRun.boss.id, counters: 0 }];
+  G.awardProgress(p, bossRun);
+  assert.ok(bossRun.progression.acceleratedAwakening);
+  assert.ok(p.progress.attuned.includes(bossRun.boss.id));
+});
+
+test("Golden and Prism Anchor Bubbles embed on v2 boards and pay gold/rainbow on removal", () => {
+  const s = launchV2(1);
+  const golden = Object.values(s.board).find((b) => b.anchorBonus === "gold");
+  const prism = Object.values(s.board).find((b) => b.anchorBonus === "prism");
+  assert.ok(golden && prism);
+  s.board = {
+    "0:3": { r: 0, c: 3, color: "rose", type: "normal", anchorBonus: "gold" },
+    "0:4": { r: 0, c: 4, color: "rose", type: "normal", anchorBonus: "prism" },
+  };
+  s.current = "rose";
+  s.mechanisms = [];
+  const goldBefore = s.gold,
+    rainbowBefore = s.ammo.rainbow || 0;
+  const r = E.shoot(s, E.OX, E.OY - 100);
+  assert.ok(s.gold >= goldBefore + 6);
+  assert.equal(s.ammo.rainbow, rainbowBefore + 1);
+  assert.equal(r.anchorBonuses.length, 2);
+});
+
+test("Zero score-only dead-weight relics remain and Resolve is transparently skill-gated", () => {
+  for (const r of E.relics.filter((v) => !v.guardian)) {
+    const scoreOnly = r.effects.length > 0 && r.effects.every((e) => e.op === "score" || e.op === "hoard");
+    assert.equal(scoreOnly, false, "score-only relic remaining: " + r.id);
+  }
+  const s0 = launchV2(0, { perks: { resolve: 0 } });
+  const s5 = launchV2(0, { perks: { resolve: 5 } });
+  assert.equal(E.limit(s5), E.limit(s0), "Resolve must not add hidden passive miss allowance");
+  const feedBefore = s5.feedAt;
+  s5.shots = 2;
+  s5.streak = 3;
+  s5.board = {
+    "0:3": { r: 0, c: 3, color: "rose", type: "normal" },
+    "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
+    "2:0": { r: 2, c: 0, color: "mint", type: "normal" },
+  };
+  s5.current = "rose";
+  s5.mechanisms = [];
+  E.shoot(s5, E.OX, E.OY - 100);
+  assert.ok(s5.feedAt > feedBefore && s5.shots < 2, "Resolve delays feed and restores miss on 4+ streak");
+});
+
+test("Tiered companions emit structured canvas FX events on intentional triggers", () => {
+  const s = launchV2(0, {
+    companion: "moth",
+    training: { levels: { moth: 5 }, team: [], team2: [], team3: [], masterworkCompanions: ["moth"] },
+  });
+  s.streak = 2;
+  s.board = {
+    "0:3": { r: 0, c: 3, color: "rose", type: "normal" },
+    "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
+    "0:7": { r: 0, c: 7, color: "mint", type: "normal" },
+    "1:7": { r: 1, c: 7, color: "sky", type: "normal" },
+  };
+  s.current = "rose";
+  s.mechanisms = [];
+  const r = E.shoot(s, E.OX, E.OY - 100);
+  assert.ok(r.companionFx?.some((fx) => fx.id === "moth" && fx.tier === 5));
+});

@@ -98,8 +98,8 @@ test("the purchase budget excludes free recruits and earned mastery",()=>{
  const perks=sum(E.perks.flatMap(u=>Array.from({length:u.max},(_,i)=>P.perkPrice(u,i))));
  const training=E.heroes.length*sum(I.prices.hero)+E.launchers.length*sum(I.prices.launcher)+E.companions.length*sum(I.prices.companion);
  const core=perks+training+sum([...P.forgeCapabilities,...E.launchers].map(v=>v.cost));
- assert.equal(core,16628);
- assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),17078);
+ assert.equal(core,19684);
+ assert.equal(core+sum(E.relics.filter(v=>v.guardian).map(v=>v.recipeCost)),20134);
 });
 test("rare and legendary relics sell once, guardian relics never enter resale",()=>{
  const s=start();s.phase="route";s.routeOffers=["shop"];E.chooseRoute(s,"shop");

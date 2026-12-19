@@ -1,4 +1,4 @@
-import { training, gifts, gifts2, milestones, prices } from "./investments.mjs";
+import { training, gifts, gifts2, gifts3, milestones, prices } from "./investments.mjs";
 import {
   firstOptions,
   openings,
@@ -175,6 +175,8 @@ let idleFrame = 0,
   guideCache = null,
   impactEvent = null,
   reactionFX = [],
+  companionFX = [],
+  launcherFX = [],
   formationFX = null,
   aimFrame = 0,
   pointerStart = null,
@@ -561,6 +563,8 @@ function home() {
   chapterSeen = "";
   impactEvent = null;
   reactionFX = [];
+  companionFX = [];
+  launcherFX = [];
   formationFX = null;
   playing = false;
   settling = false;
@@ -1016,17 +1020,27 @@ function heroPanel() {
     const level = P.heroLevel(profile, hero.id);
     const ready = owned && level >= 4;
     const ready2 = owned && level >= 6;
+    const ready3 = owned && level >= 10;
     const row = element("div", undefined, "entry" + (ready ? "" : " unknown"));
     row.append(
       element(
         "b",
         hero.name +
-          (ready2 ? " · Tier II" : ready ? " · Tier I" : owned ? " · Mastery 4" : " · Locked")
+          (ready3
+            ? " · Tier III"
+            : ready2
+              ? " · Tier II"
+              : ready
+                ? " · Tier I"
+                : owned
+                  ? " · Mastery 4"
+                  : " · Locked")
       ),
       element(
         "small",
         gifts[hero.id] +
-          (ready2 ? " · " + gifts2[hero.id] : owned ? " · Mastery 6: " + gifts2[hero.id] : "")
+          (ready2 ? " · " + gifts2[hero.id] : owned ? " · Lv 6: " + gifts2[hero.id] : "") +
+          (ready3 ? " · " + gifts3[hero.id] : owned && ready2 ? " · Lv 10: " + gifts3[hero.id] : "")
       )
     );
     aura.append(row);
@@ -1076,22 +1090,32 @@ function investmentPanel(kind, id, parent) {
       )
     );
   });
-  if (isHero)
+  if (isHero) {
+    const lv = P.heroLevel(profile, id);
     body.append(
       element(
         "h3",
-        P.heroLevel(profile, id) >= 6
-          ? "Squad Aura I & II active"
-          : P.heroLevel(profile, id) >= 4
-            ? "Squad Aura I active · Tier II at mastery 6"
-            : "Squad Aura at mastery 4 & 6"
+        lv >= 10
+          ? "Squad Aura I, II & III active"
+          : lv >= 6
+            ? "Squad Aura I & II active · Tier III at mastery 10"
+            : lv >= 4
+              ? "Squad Aura I active · Tier II at mastery 6"
+              : "Squad Aura at mastery 4, 6 & 10"
       ),
       element(
         "p",
-        gifts[id] + " · Mastery 6: " + gifts2[id] + " Stacks across every expedition.",
+        "Lv 4: " +
+          gifts[id] +
+          " · Lv 6: " +
+          gifts2[id] +
+          " · Lv 8: Path Signature Mastery · Lv 10: " +
+          gifts3[id] +
+          " Stacks across every expedition.",
         "note"
       )
     );
+  }
 }
 function heroEquipment() {
   modal("HERO", "Equipment", E.heroes.find((v) => v.id === profile.hero).name);
@@ -1384,19 +1408,13 @@ function pathProgress() {
   if (primed.length) strategyCard("Ready", primed.join(" · "));
 }
 function rankTip(id) {
-  const d = G.disciplines.find((v) => v.ids.includes(id)),
-    n = d && G.depth(s.build, d);
-  if (d && n === 4) return "Unlock " + d.name + " · " + M.capstones[d.name];
-  const next = { ...s.build, [id]: (s.build[id] || 0) + 1 };
-  const evo = E.abilities.find(
-    (a) =>
-      a.requires?.[id] &&
-      !s.build[a.id] &&
-      Object.entries(a.requires).every(([k, v]) => next[k] >= v)
-  );
-  if (evo) return "Evolves into " + evo.name;
-  if (d && n === 2)
-    return "Unlock " + d.name + " · " + Techniques.describe(Techniques.tracks[d.name][1]);
+  const f = G.familyOf(id),
+    n = f && G.familyDepth(s.build, f);
+  if (f && n === 4) return "Unlock " + f.name + " · " + M.capstones[f.id];
+  const sparks = E.synergyPreview(s, id);
+  if (sparks.length) return "✦ Sparks " + sparks.join(" + ");
+  if (f && n === 2 && Techniques.tracks[f.name]?.[1])
+    return "Unlock " + f.name + " · " + Techniques.describe(Techniques.tracks[f.name][1]);
   if (s.progression.target && E.recipeNeeds(s, s.progression.target).includes(id))
     return "Towards " + powerName(s.progression.target);
   return "";
@@ -1618,11 +1636,11 @@ function buildGuide(back) {
           for (const u of bonuses) line(u.name, milestones[u.id]);
         }
       }
-      const close = G.disciplines.filter((d) => G.depth(s.build, d) === 4);
+      const close = G.families.filter((f) => G.familyDepth(s.build, f) === 4);
       if (close.length)
         strategyCard(
           "One rank from a capstone",
-          close.map((d) => d.name + " · " + M.capstones[d.name]).join(" / ")
+          close.map((f) => f.name + " · " + M.capstones[f.id]).join(" / ")
         );
     }
     if (G.pathFor(s))
@@ -1690,15 +1708,15 @@ function buildGuide(back) {
         )
       );
     }
-    const unused = campGroup("Other disciplines", "", parent);
-    for (const d of G.disciplines) {
-      const n = G.depth(s.build, d),
-        section = campGroup(d.name, n + " ranks", n ? parent : unused);
-      section.append(element("p", d.ids.map(name).join(" · "), "note"));
-      Techniques.tracks[d.name].forEach((rule, i) =>
+    const unused = campGroup("Other families", "", parent);
+    for (const f of G.families) {
+      const n = G.familyDepth(s.build, f),
+        section = campGroup(f.name, n + " ranks", n ? parent : unused);
+      section.append(element("p", f.ids.map(name).join(" · "), "note"));
+      Techniques.tracks[f.name].forEach((rule, i) =>
         strategyCard(
           (n >= Techniques.thresholds[i] ? "✓ " : "") + Techniques.thresholds[i] + " ranks",
-          Techniques.describe(rule) + (p.mastery && i === 2 ? " · " + M.capstones[d.name] : ""),
+          Techniques.describe(rule) + (p.mastery && i === 2 ? " · " + M.capstones[f.id] : ""),
           section
         )
       );
@@ -1707,11 +1725,11 @@ function buildGuide(back) {
     action("Back", back, "primary");
     return;
   }
-  for (const d of G.disciplines) {
-    const n = G.depth(s.build, d);
+  for (const f of G.families) {
+    const n = G.familyDepth(s.build, f);
     strategyCard(
-      d.name + " · " + (n >= 3 ? "Active" : n + "/3"),
-      d.desc + " · " + d.ids.map(name).join(", ")
+      f.name + " · " + (n >= 3 ? "Active" : n + "/3"),
+      f.bonus + " · " + f.ids.map(name).join(", ")
     );
   }
   for (const a of E.abilities.filter((v) => v.requires)) {
@@ -1769,7 +1787,6 @@ function battlePrep() {
     const m = p.mastery;
     const list = [
       m.guard && "First miss protected",
-      m.discount && m.discount + " gold off preparation",
       m.routes.includes("elite") && "Delayed opening attack",
     ].filter(Boolean);
     if (list.length) strategyCard("Route rewards", list.join(" · "));
@@ -1778,8 +1795,8 @@ function battlePrep() {
   if (s.fate && !s.firstPower && !s.secondTrip && !s.fate.bossOvercharged) {
     choose(
       "overcharge",
-      "Overcharge Guardian · +40% ◈",
-      "Tempt Fate: Guardian gains two armored shield bubbles and attacks sooner for +40% victory moonstones."
+      "Overcharge Guardian · +40% ◈ & Awakening",
+      "Tempt Fate: Guardian gains two armored shield bubbles and attacks sooner for +40% victory moonstones and instant Guardian Awakening."
     );
   }
   if (s.firstPower || s.secondTrip) {
@@ -1929,15 +1946,15 @@ function merchantStock() {
                     " ranks. This power leaves the pool. Earned evolutions stay." +
                     (broken ? " Tracking will stop." : "")
                 );
-                for (const d of G.disciplines.filter((d) => d.ids.includes(a.id)))
+                for (const f of G.families.filter((f) => f.ids.includes(a.id)))
                   $("choices").append(
                     element(
                       "p",
-                      d.name +
+                      f.name +
                         " · " +
-                        G.depth(s.build, d) +
+                        G.familyDepth(s.build, f) +
                         " → " +
-                        G.depth(build, d) +
+                        G.familyDepth(build, f) +
                         " before replacement",
                       "note"
                     )
@@ -2079,9 +2096,9 @@ function pathSummary(x) {
     x.progression.target
       ? "Tracking " + E.abilities.find((a) => a.id === x.progression.target)?.name
       : "",
-    ...G.disciplines
-      .filter((d) => G.depth(x.build, d) >= (x.progression.deep ? 2 : 3))
-      .map((d) => d.name + " " + G.depth(x.build, d)),
+    ...G.families
+      .filter((f) => G.familyDepth(x.build, f) >= (x.progression.deep ? 2 : 3))
+      .map((f) => f.name + " " + G.familyDepth(x.build, f)),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -2284,6 +2301,7 @@ function forgePanel() {
   body.append(track);
   summary.append(body);
   for (const station of G.stations) {
+    const st = G.stationTier(profile, station, E.perks);
     const stationRanks = station.perks.reduce((n, id) => n + (profile.upgrades[id] || 0), 0);
     const stationMax = station.perks.reduce(
       (n, id) => n + (E.perks.find((v) => v.id === id)?.max || 0),
@@ -2293,6 +2311,7 @@ function forgePanel() {
       profile.forgeUnlocks.includes(id)
     ).length;
     const caption = [
+      "Tier " + st.tier + "/5",
       stationMax ? stationRanks + "/" + stationMax + " ranks" : "",
       station.capabilities.length
         ? stationCaps + "/" + station.capabilities.length + " unlocks"
@@ -2302,7 +2321,12 @@ function forgePanel() {
       .filter(Boolean)
       .join(" · ");
     const group = campGroup(station.name, caption, panel, station.id === "arsenal");
-    group.append(element("p", station.desc, "note"));
+    const tierRow = element("div", undefined, "station-tier-row");
+    const tierMeter = element("div", undefined, "rank-meter station-tier-meter");
+    for (let i = 0; i < st.maxTier; i++)
+      tierMeter.append(element("i", undefined, i < st.tier ? "filled" : ""));
+    tierRow.append(element("span", station.desc, "note"), tierMeter);
+    group.append(tierRow);
     const list = element("div", undefined, "forge-list");
     for (const id of station.perks) {
       const u = E.perks.find((v) => v.id === id);
@@ -2792,23 +2816,11 @@ function createAdventure(
             rulesVersion: 2,
             campaign: !!story,
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
-            routes: true,
-            styleRules: 1,
             firstPower: profile.bloomPower,
             journey: P.nextExpedition(profile),
-            openingRules: 1,
-            flowRules: 1,
-            finaleRules: 1,
             progression: G.options(profile, hero, setup?.world ?? profile.world),
             modifiers: profile.progress?.modifiers || [],
             sealedPowers: profile.sealedPowers || [],
-            formationRules: 2,
-            duelRules: 4,
-            guardianPressureRules: 1,
-            guardianAmmoRules: 1,
-            heroDraftRules: 1,
-            guardianFormationRules: 1,
-            guardianPlanRules: 1,
             training: P.trainingOptions(profile),
             perks: profile.upgrades,
             forgeUnlocks: profile.forgeUnlocks,
@@ -2885,6 +2897,8 @@ function enter() {
   chapterSeen = "";
   impactEvent = null;
   reactionFX = [];
+  companionFX = [];
+  launcherFX = [];
   formationFX = null;
   settling = false;
   queuedAim = null;
@@ -3866,7 +3880,7 @@ function render(now = performance.now()) {
   if (staticCells) {
     ctx.drawImage(staticBoard(offset), 0, 0, E.W, E.H);
     for (const b of Object.values(s.board)) {
-      if (b.goal) {
+      if (b.goal || b.anchorBonus || b.guardRole) {
         const q = E.center(b.r, b.c, offset);
         FX.paintGoal(ctx, b, q.x, q.y, E.R - 1, now, motionOff);
       }
@@ -4093,6 +4107,10 @@ function render(now = performance.now()) {
       );
     reactionFX = reactionFX.filter((e) => now - e.at < 490 * motionScale);
     for (const e of reactionFX) FX.paintReaction(ctx, e, (now - e.at) / (490 * motionScale));
+    companionFX = companionFX.filter((e) => now - e.at < 560 * motionScale);
+    for (const e of companionFX) FX.paintCompanionFx(ctx, e, (now - e.at) / (560 * motionScale));
+    launcherFX = launcherFX.filter((e) => now - e.at < 460 * motionScale);
+    for (const e of launcherFX) FX.paintLauncherFx(ctx, e, (now - e.at) / (460 * motionScale));
     if (impactEvent) {
       for (const id of buildFamilies.slice(0, 3))
         Studio.elementalRing(ctx, id, impactEvent.x, impactEvent.y, (now - impactEvent.at) / 300);
@@ -4782,13 +4800,15 @@ function showCoreDraft() {
     $("choices").append(b);
   }
   if (s.fate && !s.firstPower && !s.opening && s.offers.length) {
-    const spicyId = s.offers.find((id) => E.synergyPreview(s, id).length > 0) || s.offers[0];
-    const spicyPower = E.abilities.find((x) => x.id === spicyId);
+    const spicyId = E.overchargeOffer(s);
+    const spicyPower = spicyId && E.abilities.find((x) => x.id === spicyId);
     if (spicyPower) {
+      const spicySparks = E.synergyPreview(s, spicyId);
       const spicy = decorated(
         button(
           "Overcharge " + spicyPower.name + " · +1 Ammo · +10% ◈",
-          "Tempt Fate: Take " +
+          (spicySparks.length ? "✦ Sparks " + spicySparks.join(" + ") + "! · " : "") +
+            "Tempt Fate: Take " +
             spicyPower.name +
             " + bonus special ammo. Next stage adds 2 armored bubbles & faster feed.",
           () => {
@@ -4802,7 +4822,13 @@ function showCoreDraft() {
         ),
         V.iconFor(spicyPower)
       );
-      spicy.append(element("small", "TEMPT FATE · +10% ◈", "upgrade-role"));
+      spicy.append(
+        element(
+          "small",
+          spicySparks.length ? "TEMPT FATE · SYNERGY SPARK · +10% ◈" : "TEMPT FATE · +10% ◈",
+          "upgrade-role"
+        )
+      );
       $("choices").append(spicy);
     }
   }
@@ -4948,8 +4974,8 @@ function showCoreResult() {
   if (s.progression && !s.firstPower && !s.opening) {
     const p = s.progression;
     if (p.mastery) {
-      const caps = G.disciplines.filter((d) => G.depth(s.build, d) >= 5);
-      if (caps.length) strategyCard("Capstones", caps.map((d) => d.name).join(" · "));
+      const caps = G.families.filter((f) => G.familyDepth(s.build, f) >= 5);
+      if (caps.length) strategyCard("Capstones", caps.map((f) => f.name).join(" · "));
       if (G.pathFor(s))
         strategyCard(p.badge ? "★ Path mastered" : "Path progress", M.masteryText(s));
       if (won && !s.encounterRules) strategyCard("Next goal", nextGoal());
@@ -6579,6 +6605,18 @@ function afterShot(result, previous, shot) {
     ...E.center(e.r, e.c, previous.offset),
     at: now + Math.min(220, (e.depth || 0) * 62) * T.motionScale(profile.animationSpeed),
   }));
+  companionFX = (result?.companionFx || []).slice(0, 8).map((e, i) => ({
+    ...e,
+    origin: { x: 46, y: 535 },
+    targets: (e.targets || []).map((t) => E.center(t.r, t.c, previous.offset)),
+    at: now + i * 70 * T.motionScale(profile.animationSpeed),
+  }));
+  launcherFX = (result?.launcherFx || []).slice(0, 6).map((e, i) => ({
+    ...e,
+    origin: { x: E.OX, y: E.OY },
+    targets: (e.targets || []).map((t) => E.center(t.r, t.c, previous.offset)),
+    at: now + i * 60 * T.motionScale(profile.animationSpeed),
+  }));
   formationFX = s.motionChanges?.length
     ? { at: now, map: new Map(s.motionChanges.map((m) => [E.key(...m.to), m.from])) }
     : null;
@@ -7043,6 +7081,8 @@ function fire(target) {
   guide = null;
   callout = null;
   reactionFX = [];
+  companionFX = [];
+  launcherFX = [];
   impactEvent = null;
   formationFX = null;
   entryAt = -Infinity;

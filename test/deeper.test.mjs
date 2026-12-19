@@ -20,21 +20,21 @@ function cross(s,wave){
  clear(s,wave);assert.equal(s.phase,"draft");assert.ok(E.choose(s,s.offers[0]));
 }
 const reload=s=>prepareSave({profile:P.normalize(),run:s}).run;
-test("new expeditions connect all paths to three mastery rewards and a matching build",()=>{
+test("new expeditions connect all paths to five mastery rewards and a matching build",()=>{
  for(const {id} of E.heroes)for(const path of [0,1]){
-  const d=G.affinity(id,path);assert.ok(d);
-  for(const tier of [1,2,3]){
+  const f=G.affinity(id,path);assert.ok(f);
+  for(const tier of [1,2,3,4,5]){
    const s=start(81,id,{path,tier});s.build={};
    assert.deepEqual(T.rules(s).map(a=>a[1]),T.schools[id][path].slice(0,tier));
    assert.deepEqual(T.rules(reload(s)),T.rules(s));
   }
  }
- assert.equal(new Set(Object.values(T.schools).flat(2)).size,48);
- for(const d of G.disciplines){
+ assert.equal(Object.values(T.schools).flat(2).length,80);
+ for(const f of G.families){
   const s=start();s.build={};
   for(const [i,k] of T.thresholds.entries()){
-   s.build[d.ids[0]]=k;
-   assert.deepEqual(T.rules(s).map(a=>a[1]),T.tracks[d.name].slice(0,i+1));
+   s.build[f.ids[0]]=k;
+   assert.deepEqual(T.rules(s).map(a=>a[1]),T.tracks[f.name].slice(0,i+1));
   }
  }
 });

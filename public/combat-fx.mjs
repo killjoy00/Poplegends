@@ -188,9 +188,49 @@ export function paintWorldLife(c, world, now, reduced) {
   c.restore();
 }
 export function paintGoal(c, b, x, y, r, now, reduced) {
+  const t = reduced ? 0 : now / 260;
+  // Golden & Prism Anchor Bubbles — unmistakable board craft targets.
+  if (b.anchorBonus) {
+    const isGold = b.anchorBonus === "gold";
+    const ink = isGold ? "#ffd86b" : "#d8a8ff";
+    c.save();
+    c.globalAlpha = 0.88;
+    ring(c, x, y, r + 1.8, ink, 2);
+    const pulse = 2.4 + 0.7 * Math.sin(t * 1.4);
+    for (let i = 0; i < (isGold ? 4 : 6); i++) {
+      const a = (i * TAU) / (isGold ? 4 : 6) + (reduced ? 0 : t * 0.25);
+      shard(
+        c,
+        x + Math.cos(a) * (r + 2.2),
+        y + Math.sin(a) * (r + 2.2),
+        pulse,
+        a,
+        isGold ? "#fff2a4" : Object.values(colors)[i % 5]
+      );
+    }
+    c.restore();
+  }
+  // On-board Guardian puzzle role telegraph rings (roots, gears, pylons, vents, mirror images).
+  if (b.guardRole) {
+    const roleInk =
+      {
+        root: "#9ef0a2",
+        gear: "#ffd27d",
+        pylon: "#9ee8ff",
+        vent: "#ff9b6a",
+        image: "#e3b3ff",
+      }[b.guardRole] || "#f0b9ff";
+    c.save();
+    c.globalAlpha = 0.82;
+    ring(c, x, y, r + 2.4 + (reduced ? 0 : Math.sin(t * 1.8) * 0.8), roleInk, 1.8);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * TAU) / 3 - Math.PI / 2 + (reduced ? 0 : t * 0.35);
+      shard(c, x + Math.cos(a) * (r + 3.4), y + Math.sin(a) * (r + 3.4), 2.5, a, roleInk);
+    }
+    c.restore();
+  }
   if (!b.goal) return;
-  const t = reduced ? 0 : now / 260,
-    ink = b.goal === "rescue" ? "#d5ffba" : b.goal === "treasure" ? "#ffdc82" : "#f0b9ff";
+  const ink = b.goal === "rescue" ? "#d5ffba" : b.goal === "treasure" ? "#ffdc82" : "#f0b9ff";
   c.save();
   c.globalAlpha = 0.8;
   ring(c, x, y, r + 1.4, ink, 1.6);
@@ -216,6 +256,8 @@ export function paintReaction(c, event, age) {
       magnet: "#a9eaff",
       stone: "#d9cdd0",
       crack: "#dbf5ff",
+      "gold-anchor": "#ffe074",
+      "prism-anchor": "#e8baff",
     }[kind] || "#fff2c9";
   if (kind === "charge") {
     for (let i = 0; i < 4; i++) {
@@ -233,8 +275,18 @@ export function paintReaction(c, event, age) {
     }
   } else if (kind === "magnet") {
     for (let i = 0; i < 3; i++) ring(c, x, y, 48 - 32 * t - i * 8, tint, 1.5);
-  } else if (kind === "prism") {
-    for (let i = 0; i < 5; i++) ring(c, x, y, 8 + t * 32 + i * 4, Object.values(colors)[i], 1.5);
+  } else if (kind === "prism" || kind === "prism-anchor") {
+    const rings = kind === "prism-anchor" ? 6 : 5;
+    for (let i = 0; i < rings; i++)
+      ring(c, x, y, 8 + t * 38 + i * 4, Object.values(colors)[i % 5], 1.8);
+  } else if (kind === "gold-anchor") {
+    ring(c, x, y, 10 + t * 42, "#ffe074", 2.8);
+    ring(c, x, y, 6 + t * 24, "#fff7c8", 1.5);
+    for (let i = 0; i < 10; i++) {
+      const z = (i * TAU) / 10 + age * 0.5,
+        dist = 8 + t * 34;
+      shard(c, x + Math.cos(z) * dist, y + Math.sin(z) * dist, (1 - age) * 6, z, "#ffe074");
+    }
   } else {
     ring(c, x, y, 8 + t * (kind === "bomb" ? 45 : 24), tint, kind === "bomb" ? 3 : 1.5);
     for (let i = 0; i < 8; i++) {
@@ -242,6 +294,110 @@ export function paintReaction(c, event, age) {
         dist = 5 + t * (20 + (i % 3) * 7);
       shard(c, x + Math.cos(z) * dist, y + Math.sin(z) * dist, (1 - age) * 5, z, tint);
     }
+  }
+  c.restore();
+}
+// Visually distinct, tier-escalating Companion board effects (Tiers 1-5 + Masterwork).
+export function paintCompanionFx(c, event, age) {
+  if (age < 0 || age >= 1) return;
+  const t = ease(age),
+    a = 1 - age,
+    tier = Math.max(1, event.tier || 1),
+    boost = 1 + (tier - 1) * 0.16 + (event.masterwork ? 0.28 : 0),
+    ox = event.origin?.x ?? 46,
+    oy = event.origin?.y ?? 535,
+    targets = event.targets?.length ? event.targets : [{ x: 180, y: 260 }];
+  c.save();
+  c.globalAlpha = a * 0.88;
+  for (const pt of targets) {
+    if (event.id === "moth") {
+      // Wick: warm amber lantern embers + Tier 3-5 solar halo rings
+      line(c, ox, oy, pt.x, pt.y, "#ffbf6b", 1.6 * boost);
+      ring(c, pt.x, pt.y, 10 + t * 28 * boost, "#ff9b4a", 2.2);
+      if (tier >= 3) ring(c, pt.x, pt.y, 6 + t * 44 * boost, "#ffe594", 1.5);
+      for (let i = 0; i < 4 + tier; i++) {
+        const z = (i * TAU) / (4 + tier) + age * 2;
+        shard(
+          c,
+          pt.x + Math.cos(z) * (8 + t * 24 * boost),
+          pt.y + Math.sin(z) * (8 + t * 24 * boost),
+          a * 5.2,
+          z,
+          "#ffd885"
+        );
+      }
+    } else if (event.id === "frostling") {
+      // Flurry: crystalline cyan thaw beam + Tier 3-5 6-point snowflake burst
+      line(c, ox, oy, pt.x, pt.y, "#9be8ff", 1.5 * boost);
+      ring(c, pt.x, pt.y, 8 + t * 26 * boost, "#dff8ff", 2);
+      const rays = tier >= 3 ? 6 : 4;
+      for (let i = 0; i < rays; i++) {
+        const z = (i * TAU) / rays + age * 0.6;
+        line(
+          c,
+          pt.x,
+          pt.y,
+          pt.x + Math.cos(z) * (14 + t * 22 * boost),
+          pt.y + Math.sin(z) * (14 + t * 22 * boost),
+          "#b9f2ff",
+          1.4
+        );
+      }
+    } else if (event.id === "wisp") {
+      // Spriglet: emerald-to-prism floating wisp rings + Tier 3-5 rainbow constellation arcs
+      const count = tier >= 3 ? 5 : 3;
+      for (let i = 0; i < count; i++) {
+        ring(c, pt.x, pt.y, 8 + t * 30 * boost + i * 5, Object.values(colors)[i % 5], 1.7);
+      }
+    } else if (event.id === "clockling") {
+      // Cog: brass clockwork echo rays + interlocking gear rings
+      line(c, ox, oy, pt.x, pt.y, "#f0c878", 1.6 * boost);
+      ring(c, pt.x, pt.y, 12 + t * 22 * boost, "#f0c878", 2.1);
+      if (tier >= 3) ring(c, pt.x + 12, pt.y - 10, 8 + t * 16 * boost, "#ffe7ad", 1.5);
+      for (let i = 0; i < 6; i++) {
+        const z = (i * TAU) / 6 + age * 3;
+        shard(
+          c,
+          pt.x + Math.cos(z) * (14 + t * 18),
+          pt.y + Math.sin(z) * (14 + t * 18),
+          a * 4.4,
+          z,
+          "#f5d38e"
+        );
+      }
+    } else {
+      // Dot (orbitling): violet orbital gravity rings + inward vortex waves
+      const rings = tier >= 3 ? 4 : 2;
+      for (let i = 0; i < rings; i++) {
+        ring(c, pt.x, pt.y, Math.max(4, (44 - 28 * t) * boost - i * 7), "#cfa0ff", 1.8);
+      }
+      line(c, ox, oy, pt.x, pt.y, "#d8b4ff", 1.4 * boost);
+    }
+  }
+  c.restore();
+}
+// Visually distinct Launcher mastery/masterwork signature FX at the muzzle & targets.
+export function paintLauncherFx(c, event, age) {
+  if (age < 0 || age >= 1) return;
+  const t = ease(age),
+    a = 1 - age,
+    ox = event.origin?.x ?? 180,
+    oy = event.origin?.y ?? 560,
+    tint =
+      {
+        sprig: "#a6ffc8",
+        sunforge: "#ffad66",
+        icewind: "#bdefff",
+        comet: "#fff2a4",
+        moonweaver: "#e0bbff",
+      }[event.id] || "#fff2c9";
+  c.save();
+  c.globalAlpha = a * 0.82;
+  ring(c, ox, oy, 14 + t * (event.masterwork ? 52 : 34), tint, event.masterwork ? 2.8 : 2);
+  if (event.masterwork) ring(c, ox, oy, 8 + t * 26, "#ffffff", 1.4);
+  for (const pt of event.targets || []) {
+    line(c, ox, oy, pt.x, pt.y, tint, 1.5);
+    ring(c, pt.x, pt.y, 6 + t * 22, tint, 1.8);
   }
   c.restore();
 }

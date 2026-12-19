@@ -1,5 +1,5 @@
 // Snapshot combat and route rules per expedition so older saves keep their effects.
-import { affinity, depth, disciplines, pathFor } from "./progression.mjs";
+import { affinity, familyDepth, familyOf, pathFor } from "./progression.mjs";
 
 export const fresh = () => ({
   hits: 0,
@@ -118,25 +118,21 @@ export const pairings = {
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
 export const capstones = {
-  Demolition: "Bomb matches detonate up to three more bombs anywhere on the board.",
-  Trickshot: "Double banks also sweep the opposite column.",
-  Precision: "Exact triples strike the anchor above your shot, even behind other colors.",
-  Momentum: "A match at full momentum protects your next miss and restores full momentum.",
-  Cascade: "Drop six to prime the next match to sever four high anchors.",
-  Alchemy: "Rainbow matches turn up to three nearby shells into prisms.",
-  Summoner: "Every fourth consecutive match sends a second strike at three low targets.",
-  Control: "Every third straight match strips up to four exposed shells or delays the guardian.",
-  Treasure:
-    "With at least 60 gold, a banked match turns up to three neighboring bubbles into coins.",
-  "Guardian hunter":
-    "Banked matches strike up to three objective wards, or armored targets outside duels.",
+  pyro: "Bomb matches detonate up to three more bombs; full momentum protects your next miss.",
+  volt: "Banked matches strike up to three objective wards, or armored targets outside duels.",
+  ricochet:
+    "Double banks sweep the opposite column; exact triples strike the anchor above your shot.",
+  gravity:
+    "Drop six to prime four high anchor cuts; every third streak strips up to four shells or delays the guardian.",
+  prism: "Rainbow matches turn up to three nearby shells into prisms.",
+  fortune:
+    "With at least 40 gold, a banked match turns up to three neighboring bubbles into coins.",
 };
 export const legendary = {
   prismchip: "A rainbow match turns the next match into a second-ring blast.",
   hourglass: "Your first miss on each board is refunded and delays pressure by two shots.",
   cometstone: "A banked match sweeps the far wall. Double banks sweep both walls.",
-  giltpurse:
-    "Earning 10+ finish gold grants a free choice of a missing recipe rank at the next merchant.",
+  giltpurse: "Earning 10+ finish gold awards +6 extra gold and +1 free reroll.",
   brassclaw: "A piercing match strikes every shell in its column and both adjacent columns.",
 };
 export const awakenings = {
@@ -151,56 +147,38 @@ export const awakenings = {
   mirror: "A triple stores a mirrored column strike for the next match.",
   sorcerer: "Clearing three colors primes a prism conversion on the next match.",
 };
+// Route rewards apply cleanly and immediately — no hidden cross-stage carry-forward coupons.
 export const routes = {
-  trail: "Carry a 3 gold stock discount into the next shop.",
-  shop: "The merchant skips the next crossing. Save gold for the guardian.",
-  treasury: "Carry half your base finish gold, rounded down, as a guardian preparation discount.",
-  workshop: "Keep a free lesson for the next shop.",
-  sanctuary: "Start each guardian with a protected miss.",
-  cache: "The next merchant stocks an extra rare relic.",
-  mystery: "Gain a free upgrade reroll for this expedition.",
-  elite: "Win a rare relic and delay each guardian’s opening attack by one shot.",
+  trail: "Standard board; immediate +8 gold on arrival.",
+  shop: "Spend gold now on powers, relics, ammo, or Color Thinning.",
+  treasury: "Double finishing gold on this board; first feed arrives one shot sooner.",
+  workshop: "Immediately train a missing recipe rank for free.",
+  sanctuary: "Full momentum, a rainbow bubble, and a protected miss against the guardian.",
+  cache: "Choose a relic immediately; board begins slightly lower.",
+  mystery: "Gain a free upgrade reroll and a world-specific magical encounter.",
+  elite: "Tougher armored board; win a rare relic, +15% run Moonstones, and delay the guardian.",
 };
 export function visit(s, id) {
   const m = s.progression.mastery;
   m.routes.push(id);
   if (id === "mystery") s.rerolls++;
-  if (id === "workshop") m.lesson = true;
-  if (id === "cache") m.rare = true;
-  if (id === "trail") m.coupon = 3;
 }
 export function gate(s) {
   const m = s.progression.mastery;
-  if (m.coupon) {
-    m.discount = (m.discount || 0) + m.coupon;
-    m.coupon = 0;
-  }
-  if (m.rare) {
-    m.discount = (m.discount || 0) + 4;
-    m.rare = false;
-  }
-  if (m.lesson) {
-    m.discount = (m.discount || 0) + 5;
-    m.lesson = false;
-  }
   m.guard = m.routes.includes("sanctuary");
   s.boss.countdown += m.routes.filter((id) => id === "elite").length;
 }
 export function tally(m, name) {
   m.counts[name] = (m.counts[name] || 0) + 1;
 }
-const active = (s, name) =>
-  depth(
-    s.build,
-    disciplines.find((d) => d.name === name)
-  ) >= 5;
+const active = (s, id) => familyDepth(s.build, familyOf(id)) >= 5;
 const holds = (s, id) => s.relics.includes(id);
 const awake = (s, id) => holds(s, s.progression.links[id]);
 export function masteryText(s) {
   const p = s.progression,
     m = p?.mastery;
   if (!m || !pathFor(s)) return "";
-  const d = affinity(s.hero, p.path);
+  const f = affinity(s.hero, p.path);
   return (
     goals[s.hero][p.path][0] +
     " · " +
@@ -208,9 +186,9 @@ export function masteryText(s) {
     " shots (need 3) · " +
     m.stages.length +
     " stages (need 2) · " +
-    depth(s.build, d) +
+    familyDepth(s.build, f) +
     " " +
-    d.name +
+    f.name +
     " ranks (need 3)"
   );
 }
@@ -376,8 +354,8 @@ export function strike(s, r, pools, target, used, col) {
     hit("Echo blast", ring, 6);
     m.echo = false;
   }
-  if (m.fall && active(s, "Cascade")) {
-    hit("Cascade", high, 4);
+  if (m.fall && active(s, "gravity")) {
+    hit("Gravity", high, 4);
     m.fall = false;
   }
   if (m.anchor) {
@@ -401,42 +379,42 @@ export function strike(s, r, pools, target, used, col) {
     );
     m.prism = false;
   }
-  if (active(s, "Demolition") && r.special === "bomb")
+  if (active(s, "pyro") && r.special === "bomb")
     hit(
-      "Demolition",
+      "Pyro",
       low.filter((k) => b(k).type === "bomb"),
       3
     );
-  if (active(s, "Trickshot") && double) hit("Trickshot", echo, 18);
-  if (active(s, "Precision") && triple(r))
+  if (active(s, "ricochet") && double) hit("Ricochet", echo, 18);
+  if (active(s, "ricochet") && triple(r))
     hit(
-      "Precision",
+      "Ricochet",
       high.filter((k) => b(k).c === col),
       1
     );
-  if (active(s, "Alchemy") && r.special === "rainbow")
+  if (active(s, "prism") && r.special === "rainbow")
     paint(
-      "Alchemy",
+      "Prism",
       near.filter((k) => shell.includes(k)),
       "prism",
       3
     );
-  if (active(s, "Summoner") && s.streak % 4 === 0) hit("Summoner", low, 3);
-  if (active(s, "Control") && third) {
+  if (active(s, "gravity") && s.streak % 4 === 0) hit("Gravity", low, 3);
+  if (active(s, "gravity") && third) {
     if (s.boss) {
       s.boss.countdown++;
-      tally(m, "Control");
-    } else paint("Control", shell, "normal", 4);
+      tally(m, "Gravity");
+    } else paint("Gravity", shell, "normal", 4);
   }
-  if (active(s, "Treasure") && banked && s.gold >= 60)
+  if (active(s, "fortune") && banked && s.gold >= 40)
     paint(
-      "Treasure",
+      "Fortune",
       near.filter((k) => b(k)?.type === "normal"),
       "coin",
       3
     );
-  if (active(s, "Guardian hunter") && banked)
-    hit("Guardian hunter", s.boss ? low.filter((k) => b(k).goal === "seals") : shell, 3);
+  if (active(s, "volt") && banked)
+    hit("Volt", s.boss ? low.filter((k) => b(k).goal === "seals") : shell, 3);
   if (holds(s, "cometstone") && banked)
     hit(
       "Comet Stone",
@@ -475,7 +453,7 @@ export function protect(s, r) {
   const m = s.progression.mastery;
   if (r.matched) return;
   const clock = holds(s, "hourglass") && m.clock !== s.wave + ":" + s.boss?.id;
-  if (!clock && !m.guard && !(m.shield && active(s, "Momentum"))) return;
+  if (!clock && !m.guard && !(m.shield && active(s, "pyro"))) return;
   s.shots = Math.max(0, s.shots - 1);
   if (clock) {
     m.clock = s.wave + ":" + s.boss?.id;
@@ -491,17 +469,17 @@ export function protect(s, r) {
     r.protectedBy = "Sanctuary";
   } else {
     m.shield = false;
-    r.protectedBy = "Momentum";
+    r.protectedBy = "Pyro";
   }
   tally(m, r.protectedBy);
 }
 export function resolve(s, r, ammo) {
   const p = s.progression,
     m = p.mastery;
-  if (r.protectedBy === "Momentum") s.momentum = r.momentum.level = 10;
+  if (r.protectedBy === "Pyro") s.momentum = r.momentum.level = 10;
   if (r.protectedBy) r.technique = r.protectedBy + " · Miss protected";
-  if (r.matched && s.momentum === 10 && active(s, "Momentum")) m.shield = true;
-  if (s.styleRules === 1 && drop(r)) {
+  if (r.matched && s.momentum === 10 && active(s, "pyro")) m.shield = true;
+  if ((s.rulesVersion >= 2 || s.styleRules === 1) && drop(r)) {
     if (s.hero === "moss" && p.path === 1) m.canopy = true;
     if (s.hero === "nyx" && p.path === 0) m.undertow = true;
   }
@@ -511,10 +489,12 @@ export function resolve(s, r, ammo) {
   if (triple(match) && awake(s, "mirror")) m.mirror = true;
   if (awake(s, "sorcerer") && new Set(r.removed.map((b) => b.color)).size >= 3) m.prism = true;
   if (r.special === "rainbow" && r.matched && holds(s, "prismchip")) m.echo = true;
-  if (r.dropped >= 6 && active(s, "Cascade")) m.fall = true;
-  if (r.finish && s.route === "treasury")
-    m.discount = (m.discount || 0) + Math.floor(r.finish.gold / 2);
-  if (r.finish?.gold >= 10 && holds(s, "giltpurse")) m.lesson = true;
+  if (r.dropped >= 6 && active(s, "gravity")) m.fall = true;
+  if (r.finish?.gold >= 10 && holds(s, "giltpurse")) {
+    s.gold += 6;
+    s.rerolls++;
+    tally(m, "Gilt Purse");
+  }
   m.triple = triple(match);
   if (!pathFor(s) || !goals[s.hero][p.path][1](match, s)) return;
   m.hits++;
@@ -534,7 +514,7 @@ export function interrupt(s) {
 }
 export function price(s, id) {
   const p = s.progression;
-  const base = {
+  return {
     ...(p.deep ? { tactic: p.crests.includes(s.boss.id) ? 8 : 16 } : {}),
     reserve: 0,
     overcharge: 0,
@@ -542,5 +522,4 @@ export function price(s, id) {
     ward: 18,
     charge: 20,
   }[id];
-  return Math.max(0, base - (p.mastery?.discount || 0));
 }

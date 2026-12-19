@@ -93,7 +93,7 @@ export function prepareSave(value) {
           x.rank >= 0 &&
           x.rank <= 10 &&
           [null, 0, 1].includes(x.path) &&
-          [0, 1, 2, 3].includes(x.tier)
+          [0, 1, 2, 3, 4, 5].includes(x.tier)
       );
       for (const k of ["attuned", "defeats", "earned", "ledger"]) check(Array.isArray(x[k]));
       check(x.ledger.every(object) && x.defeats.every(object) && x.defeats.length <= 2);

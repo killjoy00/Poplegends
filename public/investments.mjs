@@ -160,9 +160,22 @@ export const gifts2 = {
   rook: "First streak of four strikes two low bubbles.",
 };
 
+// Squad Aura III (Mastery 10) — grandmaster intentional-play roster aura.
+export const gifts3 = {
+  ember: "First match of six per board ignites two outer-ring bubbles.",
+  lumi: "First streak of five per board lifts the board 12 units.",
+  volt: "First double-bank arcs to three same-color bubbles.",
+  pip: "First double-bank per board earns 4 gold.",
+  moss: "First drop of five per board stocks a rainbow bubble.",
+  nyx: "First drop of six cuts two high anchors.",
+  tansy: "First five-bubble match grants +2 momentum.",
+  rook: "First streak of four per board strikes a low anchor.",
+};
+
 export const milestones = {
   fortune: "First elite victory earns 8 extra gold.",
-  resolve: "First drop of six on each board grants pressure relief.",
+  resolve:
+    "Streak of 4+ or drop of 5+ lifts the board (+6/rank) and restores a miss once per board.",
   fieldkit: "First group of five in the opening three shots of each board earns a bomb.",
   ward: "Gain two more shots at each guardian transformation.",
   focus: "First streak of five per board earns a split bubble.",
@@ -177,8 +190,10 @@ export function snapshot(opts, hero, launcher, companion = null) {
     levels = {},
     team = [],
     team2 = [],
+    team3 = [],
     masterworkLaunchers = [],
     masterworkCompanions = [],
+    auraAmplifier = false,
   } = opts;
   const level = (id) => {
     const n = Number(levels[id]);
@@ -190,8 +205,10 @@ export function snapshot(opts, hero, launcher, companion = null) {
     companion: companion ? level(companion) : 0,
     team: Object.keys(gifts).filter((id) => team.includes(id)),
     team2: Object.keys(gifts2).filter((id) => team2.includes(id)),
+    team3: Object.keys(gifts3).filter((id) => team3.includes(id)),
     masterworkLaunchers: Array.isArray(masterworkLaunchers) ? [...masterworkLaunchers] : [],
     masterworkCompanions: Array.isArray(masterworkCompanions) ? [...masterworkCompanions] : [],
+    auraAmplifier: !!auraAmplifier,
     used: {},
   };
 }
@@ -212,6 +229,10 @@ export function gift2(s, id) {
   return s.training?.team2?.includes(id) && once(s, "aura2:" + id);
 }
 
+export function gift3(s, id, board = false) {
+  return s.training?.team3?.includes(id) && once(s, "aura3:" + id, board);
+}
+
 function mwLauncher(s, id) {
   return s.training?.masterworkLaunchers?.includes(id) && once(s, "mwl:" + id);
 }
@@ -220,9 +241,42 @@ function mwCompanion(s, id) {
   return s.training?.masterworkCompanions?.includes(id) && once(s, "mwc:" + id);
 }
 
-export function strikes(s, { near, ring, same, low, echo }, target, size, bank, prism, special) {
+let activeFxSink = null;
+function pushFx(s, field, fx) {
+  const dest = activeFxSink || s.last;
+  if (!dest) return;
+  (dest[field] ??= []).push(fx);
+}
+
+export function strikes(
+  s,
+  { near, ring, same, low, echo },
+  target,
+  size,
+  bank,
+  prism,
+  special,
+  fxSink = null
+) {
+  const prevSink = activeFxSink;
+  activeFxSink = fxSink;
+  try {
+    return runStrikes(s, { near, ring, same, low, echo }, target, size, bank, prism, special);
+  } finally {
+    activeFxSink = prevSink;
+  }
+}
+
+function runStrikes(s, { near, ring, same, low, echo }, target, size, bank, prism, special) {
   const { hero: h, launcher: l, companion: c = 0 } = s.training;
+  const amp = s.training?.auraAmplifier ? 1 : 0;
   const high = low.slice().reverse();
+  const sample = (pool, n) =>
+    pool
+      .slice(0, n)
+      .map((k) => s.board[k])
+      .filter(Boolean)
+      .map((b) => ({ r: b.r, c: b.c }));
   if (h) {
     switch (s.hero) {
       case "ember":
@@ -270,10 +324,24 @@ export function strikes(s, { near, ring, same, low, echo }, target, size, bank, 
         break;
     }
   }
-  if (l && s.launcher === "comet" && bank) target(near, 1);
+  if (l && s.launcher === "comet" && bank) {
+    target(near, 1);
+    pushFx(s, "launcherFx", {
+      id: "comet",
+      tier: l,
+      kind: "ricochet",
+      targets: sample(near, 1),
+    });
+  }
   if (l && s.launcher === "sunforge" && s.encounterShots <= 3 && once(s, "flare", true)) {
     target(near, 1);
     if (l >= 2) target(ring, 2);
+    pushFx(s, "launcherFx", {
+      id: "sunforge",
+      tier: l,
+      kind: "flare",
+      targets: sample(l >= 2 ? ring : near, l >= 2 ? 2 : 1),
+    });
   }
   if (
     l >= 4 &&
@@ -281,67 +349,215 @@ export function strikes(s, { near, ring, same, low, echo }, target, size, bank, 
     size >= 5 &&
     s.streak >= 2 &&
     once(s, "sunflare5", true)
-  )
+  ) {
     target(near, 1);
+    pushFx(s, "launcherFx", {
+      id: "sunforge",
+      tier: l,
+      kind: "flare",
+      targets: sample(near, 1),
+    });
+  }
   if (c && s.companion) {
     switch (s.companion) {
       case "moth":
-        if (s.streak > 0 && s.streak % 3 === 0) target(near, 1);
-        if (c >= 3 && size >= 5 && s.streak >= 2) target(near, 1);
+        if (s.streak > 0 && s.streak % 3 === 0) {
+          target(near, 1);
+          pushFx(s, "companionFx", {
+            id: "moth",
+            tier: c,
+            kind: "lantern",
+            targets: sample(near, 1),
+          });
+        }
+        if (c >= 3 && size >= 5 && s.streak >= 2) {
+          target(near, 1);
+          pushFx(s, "companionFx", {
+            id: "moth",
+            tier: c,
+            kind: "solar",
+            targets: sample(near, 2),
+          });
+        }
         break;
       case "frostling":
-        if (bank && s.streak >= 2) target(near, 1);
+        if (bank && s.streak >= 2) {
+          target(near, 1);
+          pushFx(s, "companionFx", {
+            id: "frostling",
+            tier: c,
+            kind: "frost",
+            targets: sample(near, 2),
+          });
+        }
         break;
       case "wisp":
-        if (c >= 2 && prism && s.streak >= 2) target(near, 1);
+        if (c >= 2 && prism && s.streak >= 2) {
+          target(near, 1);
+          pushFx(s, "companionFx", {
+            id: "wisp",
+            tier: c,
+            kind: "prism",
+            targets: sample(near, 2),
+          });
+        }
         break;
       case "clockling":
-        if (s.streak > 0 && s.streak % 3 === 0) target(low, 1);
-        if (c >= 3 && bank && s.streak >= 2) target(echo, 1);
+        if (s.streak > 0 && s.streak % 3 === 0) {
+          target(low, 1);
+          pushFx(s, "companionFx", {
+            id: "clockling",
+            tier: c,
+            kind: "gear",
+            targets: sample(low, 1),
+          });
+        }
+        if (c >= 3 && bank && s.streak >= 2) {
+          target(echo, 1);
+          pushFx(s, "companionFx", {
+            id: "clockling",
+            tier: c,
+            kind: "echo",
+            targets: sample(echo, 2),
+          });
+        }
         break;
       case "orbitling":
-        if (size >= 5 && s.streak >= 2) target(ring, 1);
-        if (c >= 3 && s.last?.dropped >= 5) target(high, 1);
+        if (size >= 5 && s.streak >= 2) {
+          target(ring, 1);
+          pushFx(s, "companionFx", {
+            id: "orbitling",
+            tier: c,
+            kind: "orbit",
+            targets: sample(ring, 2),
+          });
+        }
+        if (c >= 3 && s.last?.dropped >= 5) {
+          target(high, 1);
+          pushFx(s, "companionFx", {
+            id: "orbitling",
+            tier: c,
+            kind: "vortex",
+            targets: sample(high, 2),
+          });
+        }
         break;
     }
   }
-  if (special === "bomb" && gift(s, "ember")) target(ring, 1);
-  if (size >= 5 && gift2(s, "nyx")) target(high, 1);
-  if (s.streak === 4 && gift2(s, "rook")) target(low, 2);
-  if (bank >= 2 && mwLauncher(s, "comet")) target(high, 2);
-  if (s.streak === 5 && mwCompanion(s, "clockling")) target(low, 2);
-  if (size >= 6 && mwCompanion(s, "orbitling")) target(ring, 2);
+  if (special === "bomb" && gift(s, "ember")) target(ring, 1 + amp);
+  if (size >= 5 && gift2(s, "nyx")) target(high, 1 + amp);
+  if (s.streak === 4 && gift2(s, "rook")) target(low, 2 + amp);
+  // Squad Aura III (Mastery 10) strikes
+  if (size >= 6 && s.streak >= 2 && gift3(s, "ember", true)) target(ring, 2 + amp);
+  if (bank >= 2 && gift3(s, "volt")) target(same, 3 + amp);
+  if (s.last?.dropped >= 6 && gift3(s, "nyx")) target(high, 2 + amp);
+  if (s.streak === 4 && gift3(s, "rook", true)) target(low, 1 + amp);
+  // Masterwork account-wide strikes
+  if (bank >= 2 && mwLauncher(s, "comet")) {
+    target(high, 2);
+    pushFx(s, "launcherFx", {
+      id: "comet",
+      tier: 5,
+      masterwork: true,
+      kind: "ricochet",
+      targets: sample(high, 2),
+    });
+  }
+  if (s.streak === 5 && mwCompanion(s, "clockling")) {
+    target(low, 2);
+    pushFx(s, "companionFx", {
+      id: "clockling",
+      tier: 5,
+      masterwork: true,
+      kind: "echo",
+      targets: sample(low, 2),
+    });
+  }
+  if (size >= 6 && mwCompanion(s, "orbitling")) {
+    target(ring, 2);
+    pushFx(s, "companionFx", {
+      id: "orbitling",
+      tier: 5,
+      masterwork: true,
+      kind: "vortex",
+      targets: sample(ring, 2),
+    });
+  }
 }
 
 export function afterShot(s, size, prism, ammo, lift) {
   const { hero: h, launcher: l, companion: c = 0 } = s.training,
     { banks, dropped } = s.last;
+  const auraGold = (n) => (s.training?.auraAmplifier ? Math.ceil(n * 1.5) : n);
   const board = (id) => once(s, id, true);
   const relief = () => lift(s, 16);
   const give = (id) => ammo(s, id);
   if (dropped >= 5 && gift(s, "moss")) give("homing");
   if (dropped >= 4 && gift(s, "nyx")) relief();
-  if (dropped >= 6 && s.perks.resolve === 5 && board("resolve")) relief();
+  // Clean skill-gated Resolve Forge perk (Ranks 1-5): streak of 4+ or drop of 5+ lifts board +6/rank & restores a miss once/board.
+  const resolveRank = s.perks?.resolve || 0;
+  if (resolveRank > 0 && (s.streak >= 4 || dropped >= 5) && board("resolve")) {
+    lift(s, resolveRank * 6);
+    s.shots = Math.max(0, s.shots - 1);
+  }
   if (!size) return;
-  if (banks && gift(s, "pip")) s.gold += 3;
+  if (banks && gift(s, "pip")) s.gold += auraGold(3);
   if (banks && gift(s, "volt")) s.momentum = Math.min(10, (s.momentum || 0) + 1);
   if (prism && gift(s, "tansy")) give("rainbow");
   // Squad Aura II (Mastery 6)
-  if (size >= 6 && gift2(s, "ember")) s.gold += 4;
-  if (s.streak === 5 && gift2(s, "lumi")) s.gold += 4;
+  if (size >= 6 && gift2(s, "ember")) s.gold += auraGold(4);
+  if (s.streak === 5 && gift2(s, "lumi")) s.gold += auraGold(4);
   if (banks && size >= 4 && gift2(s, "volt")) give("pierce");
   if (banks >= 2 && gift2(s, "pip")) give("split");
-  if (dropped >= 6 && gift2(s, "moss")) s.gold += 5;
+  if (dropped >= 6 && gift2(s, "moss")) s.gold += auraGold(5);
   if (size === 3 && gift2(s, "tansy")) s.momentum = Math.min(10, (s.momentum || 0) + 1);
+  // Squad Aura III (Mastery 10)
+  if (s.streak === 5 && gift3(s, "lumi", true)) lift(s, 12);
+  if (banks >= 2 && gift3(s, "pip", true)) s.gold += auraGold(4);
+  if (dropped >= 5 && gift3(s, "moss", true)) give("rainbow");
+  if (size >= 5 && gift3(s, "tansy")) s.momentum = Math.min(10, (s.momentum || 0) + 2);
   // Masterwork account-wide bonuses
-  if (size >= 5 && mwLauncher(s, "sunforge")) give("bomb");
-  if (s.streak === 5 && mwLauncher(s, "icewind")) s.shots = Math.max(0, s.shots - 1);
-  if (dropped >= 6 && mwLauncher(s, "moonweaver")) lift(s, 14);
-  if (size >= 6 && mwCompanion(s, "moth")) give("bomb");
-  if (dropped >= 5 && mwCompanion(s, "wisp")) give("rainbow");
-  if (s.perks.fieldkit === 3 && s.encounterShots <= 3 && size >= 5 && board("opening"))
+  if (size >= 5 && mwLauncher(s, "sunforge")) {
     give("bomb");
-  if (s.perks.focus === 3 && s.streak === 5 && board("focus")) give("split");
+    pushFx(s, "launcherFx", {
+      id: "sunforge",
+      tier: 5,
+      masterwork: true,
+      kind: "flare",
+      targets: [],
+    });
+  }
+  if (s.streak === 5 && mwLauncher(s, "icewind")) {
+    s.shots = Math.max(0, s.shots - 1);
+    pushFx(s, "launcherFx", {
+      id: "icewind",
+      tier: 5,
+      masterwork: true,
+      kind: "frost",
+      targets: [],
+    });
+  }
+  if (dropped >= 6 && mwLauncher(s, "moonweaver")) {
+    lift(s, 14);
+    pushFx(s, "launcherFx", {
+      id: "moonweaver",
+      tier: 5,
+      masterwork: true,
+      kind: "lift",
+      targets: [],
+    });
+  }
+  if (size >= 6 && mwCompanion(s, "moth")) {
+    give("bomb");
+    pushFx(s, "companionFx", { id: "moth", tier: 5, masterwork: true, kind: "solar", targets: [] });
+  }
+  if (dropped >= 5 && mwCompanion(s, "wisp")) {
+    give("rainbow");
+    pushFx(s, "companionFx", { id: "wisp", tier: 5, masterwork: true, kind: "prism", targets: [] });
+  }
+  if (s.perks.fieldkit >= 3 && s.encounterShots <= 3 && size >= 5 && board("opening")) give("bomb");
+  if (s.perks.focus >= 3 && s.streak === 5 && board("focus")) give("split");
+  if (s.perks.focus >= 4 && size === 3) s.gold += s.perks.focus >= 5 ? 2 : 1;
   if (h)
     switch (s.hero) {
       case "ember":
@@ -384,7 +600,10 @@ export function afterShot(s, size, prism, ammo, lift) {
   if (l >= 2)
     switch (s.launcher) {
       case "sprig":
-        if (size === 3 && board("triple")) give("pierce");
+        if (size === 3 && board("triple")) {
+          give("pierce");
+          pushFx(s, "launcherFx", { id: "sprig", tier: l, kind: "prism", targets: [] });
+        }
         if (l >= 3 && size === 3 && board("sprig3")) s.gold += 2;
         if (l >= 4 && dropped >= 4 && board("sprig4"))
           s.momentum = Math.min(10, (s.momentum || 0) + 1);
@@ -393,48 +612,88 @@ export function afterShot(s, size, prism, ammo, lift) {
         if (l >= 3 && s.encounterShots <= 3 && size >= 4 && board("sun3")) s.gold += 3;
         break;
       case "icewind":
-        if (s.streak === 4 && board("ice")) relief();
+        if (s.streak === 4 && board("ice")) {
+          relief();
+          pushFx(s, "launcherFx", { id: "icewind", tier: l, kind: "frost", targets: [] });
+        }
         if (l >= 3 && s.streak === 5) s.momentum = Math.min(10, (s.momentum || 0) + 1);
         if (l >= 4 && s.last?.cracked && board("ice4")) s.gold += 3;
         break;
       case "comet":
-        if (banks >= 2 && board("double")) give("bomb");
+        if (banks >= 2 && board("double")) {
+          give("bomb");
+          pushFx(s, "launcherFx", { id: "comet", tier: l, kind: "ricochet", targets: [] });
+        }
         if (l >= 3 && banks && board("comet3")) s.gold += 2;
         if (l >= 4 && banks && dropped >= 4 && board("comet4")) give("split");
         break;
       case "moonweaver":
-        if (size >= 6 && board("moon")) give("split");
+        if (size >= 6 && board("moon")) {
+          give("split");
+          pushFx(s, "launcherFx", { id: "moonweaver", tier: l, kind: "lift", targets: [] });
+        }
         if (l >= 3 && dropped >= 5 && board("moon3")) s.gold += 3;
         if (l >= 4 && dropped >= 7 && board("moon4")) give("homing");
         break;
     }
-  if (l && s.launcher === "moonweaver" && dropped >= 4 && board("tide")) relief();
+  if (l && s.launcher === "moonweaver" && dropped >= 4 && board("tide")) {
+    relief();
+    pushFx(s, "launcherFx", { id: "moonweaver", tier: l, kind: "lift", targets: [] });
+  }
   if (c && s.companion)
     switch (s.companion) {
       case "moth":
-        if (c >= 2 && s.last?.reactions?.some((r) => r.kind === "bomb") && board("moth2"))
+        if (c >= 2 && s.last?.reactions?.some((r) => r.kind === "bomb") && board("moth2")) {
           s.gold += 3;
-        if (c >= 4 && dropped >= 5 && board("moth4")) give("bomb");
+          pushFx(s, "companionFx", { id: "moth", tier: c, kind: "lantern", targets: [] });
+        }
+        if (c >= 4 && dropped >= 5 && board("moth4")) {
+          give("bomb");
+          pushFx(s, "companionFx", { id: "moth", tier: c, kind: "solar", targets: [] });
+        }
         break;
       case "frostling":
-        if (c >= 2 && s.last?.cracked && board("flurry2"))
+        if (c >= 2 && s.last?.cracked && board("flurry2")) {
           s.momentum = Math.min(10, (s.momentum || 0) + 1);
+          pushFx(s, "companionFx", { id: "frostling", tier: c, kind: "frost", targets: [] });
+        }
         if (c >= 3 && banks && board("flurry3")) s.gold += 2;
-        if (c >= 4 && banks && size >= 4 && board("flurry4")) give("pierce");
+        if (c >= 4 && banks && size >= 4 && board("flurry4")) {
+          give("pierce");
+          pushFx(s, "companionFx", { id: "frostling", tier: c, kind: "frost", targets: [] });
+        }
         break;
       case "wisp":
-        if (dropped >= 4 && board("wisp1")) s.gold += 2;
+        if (dropped >= 4 && board("wisp1")) {
+          s.gold += 2;
+          pushFx(s, "companionFx", { id: "wisp", tier: c, kind: "prism", targets: [] });
+        }
         if (c >= 3 && dropped >= 5 && board("wisp3"))
           s.momentum = Math.min(10, (s.momentum || 0) + 1);
-        if (c >= 4 && prism && board("wisp4")) give("split");
+        if (c >= 4 && prism && board("wisp4")) {
+          give("split");
+          pushFx(s, "companionFx", { id: "wisp", tier: c, kind: "prism", targets: [] });
+        }
         break;
       case "clockling":
-        if (c >= 2 && s.totalMatches % 4 === 0 && board("cog2")) s.gold += 2;
-        if (c >= 4 && s.streak === 4 && board("cog4")) give("homing");
+        if (c >= 2 && s.totalMatches % 4 === 0 && board("cog2")) {
+          s.gold += 2;
+          pushFx(s, "companionFx", { id: "clockling", tier: c, kind: "gear", targets: [] });
+        }
+        if (c >= 4 && s.streak === 4 && board("cog4")) {
+          give("homing");
+          pushFx(s, "companionFx", { id: "clockling", tier: c, kind: "echo", targets: [] });
+        }
         break;
       case "orbitling":
-        if (c >= 2 && size >= 5 && board("dot2")) s.gold += 3;
-        if (c >= 4 && dropped >= 6 && board("dot4")) give("pierce");
+        if (c >= 2 && size >= 5 && board("dot2")) {
+          s.gold += 3;
+          pushFx(s, "companionFx", { id: "orbitling", tier: c, kind: "orbit", targets: [] });
+        }
+        if (c >= 4 && dropped >= 6 && board("dot4")) {
+          give("pierce");
+          pushFx(s, "companionFx", { id: "orbitling", tier: c, kind: "vortex", targets: [] });
+        }
         break;
     }
 }

@@ -95,12 +95,12 @@ test("treasury doubles eligible survivors once and workshop grants exactly one f
  E.choose(s,s.offers[0]);assert.ok(E.chooseRoute(s,"workshop"));s.gold=0;
  const id=E.studyOptions(s)[0];assert.ok(E.study(s,id));assert.equal(s.gold,0);assert.deepEqual(E.studyOptions(reload(s)),[]);
 });
-test("all ten disciplines have observable shot or reward effects",()=>{
- for(const [i,d] of G.disciplines.entries()){
-  const s=fresh();s.build={[d.ids[0]]:3};s.shots=2;s.momentum=0;s.streak=4;s.progression.alchemy=2;
-  const result={matched:i===3?0:i===2?3:6,banks:1,wardDamage:1,special:"bomb",dropped:6,finish:{},momentum:{before:2}};
+test("all six canonical families have observable shot or reward effects",()=>{
+ for(const f of G.families){
+  const s=fresh();s.build={[f.ids[0]]:3};s.shots=2;s.momentum=0;s.streak=4;s.progression.alchemy=2;
+  const result={matched:f.id==="ricochet"?3:6,banks:1,wardDamage:1,special:"bomb",dropped:6,finish:{},momentum:{before:2}};
   const gold=s.gold,feed=s.feedAt;
-  const given=[];G.disciplineEffects(s,result,(_,id)=>given.push(id));
-  assert.ok(given.length||s.gold>gold||s.momentum>0||s.shots<2||s.feedAt>feed,d.name);
+  const given=[];G.familyEffects(s,result,(_,id)=>given.push(id));
+  assert.ok(given.length||s.gold>gold||s.momentum>0||s.shots<2||s.feedAt>feed,f.name);
  }
 });

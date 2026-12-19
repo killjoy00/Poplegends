@@ -31,7 +31,7 @@ function badge(s){
  return !!p.progress.badges[G.badgeKey(s.hero,s.progression.path)];
 }
 test("Sharpshooter requires triples in different stages, independent of starting ranks and passive discounts",()=>{
- const s=start(99,"pip",{rank:1,tier:3,path:1});s.build={focus:3};
+ const s=start(99,"pip",{rank:1,tier:3,path:1});s.build={precision:3};
  for(const wave of [1,2,3]){
   s.wave=wave;
   const r=result({matched:5,finish:{gold:4}});
@@ -43,9 +43,9 @@ test("Sharpshooter requires triples in different stages, independent of starting
  assert.equal(badge(s),false);
  const copy=reload(s);clear(copy,4);assert.ok(badge(copy));
  copy.progression.rank=0;assert.equal(badge(copy),false);
- copy.progression.rank=1;copy.build.focus=2;assert.equal(badge(copy),false);
+ copy.progression.rank=1;copy.build.precision=2;assert.equal(badge(copy),false);
  const old=start(99,"pip",{masteryRules:0,rank:1,tier:3,path:1});
- old.build={focus:3};old.progression.triggers=1;
+ old.build={precision:3};old.progression.triggers=1;
  assert.ok(badge(reload(old)));
 });
 test("each path needs its own evolution and held relic, and awakening adds pressure relief",()=>{
@@ -72,24 +72,22 @@ test("merchants skip one fork and free relic sources exclude legendary items",()
   copy.routeOffers=["cache"];E.chooseRoute(copy,"cache");
   assert.deepEqual(copy.relicOffers.map(T.relicTier),["Rare","Common","Common"]);
   E.chooseRelic(copy,copy.relicOffers[0]);cross(copy,2);E.chooseRoute(copy,"shop");
-  assert.equal(copy.shop.filter(i=>i.tier==="Rare").length,2);
+  assert.equal(copy.shop.filter(i=>i.tier==="Rare").length,1);
   const elite=start(seed,"pip",{rank:5});cross(elite,1);E.chooseRoute(elite,"elite");clear(elite,2);
   assert.equal(T.relicTier(elite.last.eliteRelic),"Rare");
  }
  assert.equal(offered.size,5);
 });
-test("route discounts, workshop credit and guardian protection persist and spend once",()=>{
- const s=start();cross(s,1);E.chooseRoute(s,"trail");cross(s,2);
- assert.ok(!s.routeOffers.includes("trail"));
- const t=reload(s);E.chooseRoute(t,"shop");assert.equal(t.shop.find(i=>i.kind==="ammo").cost,5);
- assert.equal(t.progression.mastery.coupon,0);
+test("route rewards apply immediately and guardian protection persists and spends once",()=>{
+ const s=start();cross(s,1);const beforeGold=s.gold;E.chooseRoute(s,"trail");
+ assert.equal(s.gold,beforeGold+8);
+ cross(s,2);assert.ok(!s.routeOffers.includes("trail"));
+ const t=reload(s);E.chooseRoute(t,"shop");assert.equal(t.shop.find(i=>i.kind==="ammo").cost,8);
  const u=start();u.build={fire:1};cross(u,1);u.routeOffers=["workshop"];E.chooseRoute(u,"workshop");
- assert.ok(E.study(u,E.studyOptions(u)[0]));E.leaveShop(u);cross(u,2);
- u.build.storm=1;E.chooseRoute(u,"shop");u.gold=0;
- assert.ok(E.study(u,"storm"));assert.equal(u.progression.mastery.lesson,false);assert.equal(u.phase,"shop");
- M.visit(u,"sanctuary");M.visit(u,"elite");u.route="treasury";M.resolve(u,result({finish:{gold:10}}),()=>{});
- cross(u,4);const duel=reload(u);assert.equal(M.price(duel,"ward"),13);
- duel.gold=13;assert.ok(E.prepareFight(duel,"ward"));assert.equal(duel.gold,0);
+ assert.ok(E.study(u,E.studyOptions(u)[0]));E.leaveShop(u);
+ M.visit(u,"sanctuary");M.visit(u,"elite");
+ cross(u,4);const duel=reload(u);assert.equal(M.price(duel,"ward"),18);
+ duel.gold=18;assert.ok(E.prepareFight(duel,"ward"));assert.equal(duel.gold,0);
  duel.shots=1;M.protect(duel,result({matched:0}));assert.equal(duel.shots,0);
  duel.shots=1;M.protect(duel,result({matched:0}));assert.equal(duel.shots,1);
 });
@@ -100,21 +98,23 @@ function volley(s,event){
  M.strike(s,event,{low:keys,ring:keys,echo:["a"],near:keys,shell:["b","c"],sides:["a","b"],thaw:["c"]},(list,n)=>hit.push(...list.slice(0,n)),new Set(),3);
  return hit;
 }
-test("all ten capstones add gameplay effects at five ranks",()=>{
- for(const d of G.disciplines){
+test("all six canonical family capstones add gameplay effects at five ranks",()=>{
+ for(const f of G.families){
   const s=start(),m=s.progression.mastery;
-  s.build={[d.ids[0]]:4};s.momentum=10;s.gold=70;s.streak=d.name==="Summoner"?4:3;
-  const r=result({banks:2,dropped:7,special:d.name==="Alchemy"?"rainbow":"bomb"});
-  const run=()=>{volley(s,r);M.resolve(s,r,()=>{});return m.shield||m.fall||m.counts[d.name];};
-  assert.ok(!run(),d.name);s.build[d.ids[0]]=5;assert.ok(run(),d.name);
+  s.build={[f.ids[0]]:4};s.momentum=10;s.gold=70;s.streak=f.id==="gravity"?4:3;
+  const r=result({banks:2,dropped:7,special:f.id==="prism"?"rainbow":"bomb"});
+  const run=()=>{volley(s,r);M.resolve(s,r,()=>{});return m.shield||m.fall||m.counts[f.name];};
+  assert.ok(!run(),f.name);s.build[f.ids[0]]=5;assert.ok(run(),f.name);
  }
 });
 test("legendary mechanics apply on their own board events",()=>{
  const s=start(),m=s.progression.mastery;s.relics=Object.keys(M.legendary);
  s.shots=1;M.protect(s,result({matched:0}));assert.equal(s.shots,0);
  s.shots=1;M.protect(s,result({matched:0}));assert.equal(s.shots,1);
+ const g0=s.gold,r0=s.rerolls;
  M.resolve(s,result({finish:{gold:10},special:"rainbow"}),()=>{});
- assert.ok(m.lesson&&m.echo);volley(s,result());assert.equal(m.counts["Echo blast"],1);
+ assert.equal(s.gold,g0+6);assert.equal(s.rerolls,r0+1);assert.ok(m.echo);
+ volley(s,result());assert.equal(m.counts["Echo blast"],1);
  volley(s,result({banks:2}));volley(s,result({special:"pierce"}));
  assert.equal(m.counts["Comet Stone"],1);assert.equal(m.counts["Brass Claw"],1);
 });

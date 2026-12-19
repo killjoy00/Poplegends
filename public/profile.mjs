@@ -1,4 +1,4 @@
-import { prices, gifts, gifts2 } from "./investments.mjs";
+import { prices, gifts, gifts2, gifts3 } from "./investments.mjs";
 import { masteryText } from "./mastery.mjs";
 import { normalizeProgress, awardProgress, modifiers } from "./progression.mjs";
 import { readRecords, recordRun } from "./records.mjs";
@@ -252,12 +252,14 @@ export function trainingOptions(p) {
     levels: p.investments,
     team: uniqueHeroes.filter((id) => heroLevel(p, id) >= 4),
     team2: uniqueHeroes.filter((id) => heroLevel(p, id) >= 6),
+    team3: uniqueHeroes.filter((id) => heroLevel(p, id) >= 10),
     masterworkLaunchers: launchers
       .filter((l) => p.unlockedLaunchers.includes(l.id) && (p.investments[l.id] || 0) >= 5)
       .map((l) => l.id),
     masterworkCompanions: companions
       .filter((c) => companionUnlocked(p, c.id) && (p.investments[c.id] || 0) >= 5)
       .map((c) => c.id),
+    auraAmplifier: !!p.forgeUnlocks?.includes("auraamplifier"),
   };
 }
 export function unlock(p, kind, id) {
@@ -363,6 +365,30 @@ export const forgeCapabilities = Object.freeze([
     detail:
       "Manage sealed powers in Astrolabe Hall anytime between expeditions. Sealed powers never appear in ordinary checkpoint drafts, letting you focus runs around the synergies you enjoy most.",
   }),
+  Object.freeze({
+    id: "shopexpansion",
+    name: "Shop Expansion",
+    cost: 95,
+    desc: "Merchants stock an extra relic and power offer, and Color Thinning costs 4 less gold.",
+    detail:
+      "Expands every Wandering Merchant stall with extra build choices and discounts Color Thinning so you can tailor your board palette earlier in each expedition.",
+  }),
+  Object.freeze({
+    id: "synergylens",
+    name: "Synergy Lens",
+    cost: 90,
+    desc: "Weights checkpoint drafts toward 1+1 pair synergies and guarantees a synergy completer when available.",
+    detail:
+      "Whenever you hold half of a 1+1 pair synergy, Astrolabe Hall biases checkpoint drafts to surface a matching partner sooner.",
+  }),
+  Object.freeze({
+    id: "auraamplifier",
+    name: "Squad Aura Amplifier",
+    cost: 120,
+    desc: "Boosts every active Squad Aura: +50% Aura gold payouts and +1 extra target on Aura strikes.",
+    detail:
+      "Amplifies all unlocked Squad Aura I, II, and III roster effects across every hero without adding passive auto-wins.",
+  }),
 ]);
 export function buyCapability(p, id) {
   const item = forgeCapabilities.find((v) => v.id === id);
@@ -381,9 +407,9 @@ export function setExpeditionContract(p, id) {
   p.expeditionContract = id;
   return true;
 }
-// Keep the opening purchases affordable while making room for roster training.
+// Keep the opening purchases affordable while offering a deep 50-rank linear Forge runway.
 export function perkPrice(u, owned) {
-  const factor = u.id === "focus" ? [1, 2, 4][owned] : [1, 2, 5, 7, 10][owned];
+  const factor = [1, 2, 4, 7, 10][owned];
   return u.cost * (factor ?? owned + 1);
 }
 export function buyPerk(p, id) {
@@ -591,7 +617,13 @@ export function settle(p, s) {
     awards.push("Team bonus · " + gifts[s.hero]);
   if (oldLevel < 6 && heroLevel(p, s.hero) >= 6 && gifts2[s.hero])
     awards.push("Squad Aura II · " + gifts2[s.hero]);
-  if (s.fightRules || s.campaign || s.mode === "popocalypse") {
+  if (oldLevel < 8 && heroLevel(p, s.hero) >= 8)
+    awards.push("Mastery 8 · Path Signature Mastery unlocked");
+  if (oldLevel < 10 && heroLevel(p, s.hero) >= 10 && gifts3[s.hero])
+    awards.push("Squad Aura III · " + gifts3[s.hero]);
+  if (s.progression?.acceleratedAwakening)
+    awards.push("Overcharge Guardian · Guardian Awakening accelerated");
+  if (s.rulesVersion >= 2 || s.fightRules || s.campaign || s.mode === "popocalypse") {
     // claimQuest owns the grant. Include its value in the receipt once.
     for (const q of heroQuests(p, s.hero))
       if (claimQuest(p, s.hero, q.id)) {

@@ -21,26 +21,18 @@ const launch = (rank = 0) =>
     progression: { ...G.options(P.normalize(), "ember", 0), rank },
   });
 
-test("six unified power families cover every discipline and archetype cleanly", () => {
+test("six unified power families are the single taxonomy across powers and active spells", () => {
   assert.equal(G.families.length, 6);
-  const seenDisciplines = new Set();
-  const seenArchetypes = new Set();
+  assert.equal(E.archetypes.length, 6);
+  assert.equal(E.activePowers.length, 6);
+  const seenSpells = new Set();
   for (const f of G.families) {
     assert.ok(f.ids.length > 0, f.id);
-    for (const d of f.disciplines) {
-      assert.ok(!seenDisciplines.has(d), "duplicate discipline " + d);
-      seenDisciplines.add(d);
-    }
-    for (const a of f.archetypes) {
-      assert.ok(!seenArchetypes.has(a), "duplicate archetype " + a);
-      seenArchetypes.add(a);
-    }
-  }
-  assert.equal(seenDisciplines.size, G.disciplines.length);
-  assert.equal(seenArchetypes.size, E.archetypes.length);
-  for (const d of G.disciplines) {
-    assert.ok(G.familyOf(d.name), d.name);
-    for (const id of d.ids) assert.equal(G.familyOf(id)?.id, G.familyOf(d.name)?.id, id);
+    assert.ok(f.bonus && f.capstone && f.spell, f.id);
+    assert.ok(!seenSpells.has(f.spell), "duplicate spell " + f.spell);
+    seenSpells.add(f.spell);
+    assert.ok(E.activePowers.some((p) => p.id === f.spell && p.family === f.id), f.spell);
+    for (const id of f.ids) assert.equal(G.familyOf(id)?.id, f.id, id);
   }
   assert.equal(G.familyDepth({ fire: 2, flare: 1, combo: 1 }, "pyro"), 4);
 });

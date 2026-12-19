@@ -1,53 +1,49 @@
 // One vocabulary for the player guide and the rules. Strikes join the original
 // volley before reaction chains. Drop/finish rewards run after detachment.
-import { disciplines, depth, pathFor } from "./progression.mjs";
+import { families, familyDepth, pathFor } from "./progression.mjs";
 
 export const schools = {
   ember: [
-    ["large near 2", "six bomb", "bomb ring 6"],
-    ["third ignite 2", "burn gold 3", "fire split 2"],
+    ["large near 2", "six bomb", "bomb ring 6", "burn gold 3", "six ignite 3"],
+    ["third ignite 2", "burn gold 3", "fire split 2", "large ring 3", "bomb ring 6"],
   ],
   lumi: [
-    ["third recover", "crack momentum 2", "hot delay"],
-    ["crack pierce", "bank shell 2", "pierce thaw 6"],
+    ["third recover", "crack momentum 2", "hot delay", "large thaw 3", "full rainbow"],
+    ["crack pierce", "bank shell 2", "pierce thaw 6", "third gold 3", "hot delay"],
   ],
   volt: [
-    ["large same 2", "charge split", "six chain 4"],
-    ["bank pierce", "bank same 2", "double chain 5"],
+    ["large same 2", "charge split", "six chain 4", "charge gold 3", "six split"],
+    ["bank pierce", "bank same 2", "double chain 5", "bank gold 3", "double sides 5"],
   ],
   pip: [
-    ["bank momentum", "double echo 3", "hotBank ring 5"],
-    ["exact gold 2", "smallDrop homing", "finish discount 4"],
+    ["bank momentum", "double echo 3", "hotBank ring 5", "bank gold 3", "double split"],
+    ["exact gold 2", "smallDrop homing", "finish discount 4", "exact momentum", "exact rainbow"],
   ],
   moss: [
-    ["third homing", "homing low 3", "fourth seed 3"],
-    ["drop bomb", "bigDrop momentum 3", "fall harvest"],
+    ["third homing", "homing low 3", "fourth seed 3", "drop gold 3", "bigDrop rainbow"],
+    ["drop bomb", "bigDrop momentum 3", "fall harvest", "drop homing", "bigDrop avalanche"],
   ],
   nyx: [
-    ["large low 2", "drop pierce", "pierce low 5"],
-    ["six homing", "large ring 2", "six void 5"],
+    ["large low 2", "drop pierce", "pierce low 5", "bigDrop gold 3", "fall harvest"],
+    ["six homing", "large ring 2", "six void 5", "large momentum", "six bomb"],
   ],
   tansy: [
-    ["exact rainbow", "rainbow same 3", "colors delay 2"],
-    ["third split", "split sides 4", "special prism 2"],
+    ["exact rainbow", "rainbow same 3", "colors delay 2", "special gold 3", "rainbow prism 3"],
+    ["third split", "split sides 4", "special prism 2", "colors momentum", "thirdSpecial rainbow"],
   ],
   rook: [
-    ["bank homing", "homing echo 2", "third echo 4"],
-    ["exact pierce", "exact delay", "pierce shell 5"],
+    ["bank homing", "homing echo 2", "third echo 4", "bank gold 3", "double echo 5"],
+    ["exact pierce", "exact delay", "pierce shell 5", "exact gold 3", "third shell 4"],
   ],
 };
 export const thresholds = [2, 3, 5];
 export const tracks = {
-  Demolition: ["burn momentum 2", "six bomb", "bomb ignite 4"],
-  Trickshot: ["bank gold", "bank momentum", "double sides 6"],
-  Precision: ["exact momentum", "exact gold 2", "exact recover 2"],
-  Momentum: ["miss cushion", "hot gold 2", "full rainbow"],
-  Cascade: ["drop gold 2", "bigDrop recover", "bigDrop avalanche"],
-  Alchemy: ["special momentum", "thirdSpecial rainbow", "rainbow prism 4"],
-  Summoner: ["third low", "fourth homing", "homing seed 4"],
-  Control: ["crack recover", "large feed", "third freeze"],
-  Treasure: ["finish bounty", "finish interest", "rich gold 4"],
-  "Guardian hunter": ["crack gold", "ward pierce", "ward delay 2"],
+  Pyro: ["burn momentum 2", "six bomb", "bomb ignite 4"],
+  Volt: ["crack gold", "ward pierce", "ward delay 2"],
+  Ricochet: ["bank gold", "bank momentum", "double sides 6"],
+  Gravity: ["drop gold 2", "bigDrop recover", "bigDrop avalanche"],
+  Prism: ["special momentum", "thirdSpecial rainbow", "rainbow prism 4"],
+  Fortune: ["finish bounty", "finish interest", "rich gold 4"],
 };
 // Guardian challenge, passive while equipped, one-duel preparation, opening ammo.
 export const guards = {
@@ -162,10 +158,10 @@ export function rules(s) {
     list = [],
     path = pathFor(s);
   if (path) for (const rule of schools[s.hero][p.path].slice(0, p.tier)) list.push([path[0], rule]);
-  for (const d of disciplines) {
-    const n = depth(s.build, d);
+  for (const f of families) {
+    const n = familyDepth(s.build, f);
     thresholds.forEach((k, i) => {
-      if (n >= k) list.push([d.name, tracks[d.name][i]]);
+      if (n >= k && tracks[f.name]?.[i]) list.push([f.name, tracks[f.name][i]]);
     });
   }
   for (const [id, relic] of Object.entries(p.links)) {

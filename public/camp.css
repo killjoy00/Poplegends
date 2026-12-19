@@ -2143,3 +2143,34 @@ body:has(#home:not([hidden])) {
     height: clamp(102px, 21svh, 136px);
   }
 }
+.station-tier-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.station-tier-row .note {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.station-tier-meter {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 68px;
+  flex: 0 0 auto;
+  margin: 0;
+}
+.station-tier-meter i {
+  flex: 1 1 0;
+  height: 7px;
+  border-radius: 99px;
+  background: #182434;
+  border: 1px solid #a9b8ca45;
+}
+.station-tier-meter i.filled {
+  background: #e7c17b;
+  border-color: #ffe2a4;
+  box-shadow: 0 0 6px #e7c17b80;
+}

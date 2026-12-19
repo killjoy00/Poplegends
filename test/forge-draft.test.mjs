@@ -62,7 +62,7 @@ test("Relic Reforging previews a stable unowned ordinary relic, protects guardia
 test("Spellwright fully charges just the first unlocked spell and never recharges it after spending or resume",()=>{
  const s=E.start(71,"expedition","ember",0,0,{flowRules:1,duelRules:4,forgeUnlocks:["spellwright"]});
  assert.equal(s.spellwright,"ready");s.build={fire:2};s.phase="draft";s.offers=["fire"];assert.ok(E.choose(s,"fire"));assert.equal(s.spellwright,"charged");assert.equal(s.spellwrightPower,"nova");assert.equal(s.powerCharge.nova,3);
- assert.ok(E.castPower(s,"nova"));assert.equal(s.powerCharge.nova,0);const saved=E.migrate(JSON.parse(JSON.stringify(s)));saved.armed=null;saved.build.frost=3;assert.ok(E.equipPower(saved,1,"glacial"));assert.equal(saved.powerCharge.nova,0);assert.equal(saved.powerCharge.glacial,0);
+ assert.ok(E.castPower(s,"nova"));assert.equal(s.powerCharge.nova,0);const saved=E.migrate(JSON.parse(JSON.stringify(s)));saved.armed=null;saved.build.frost=3;assert.ok(E.equipPower(saved,1,"rewind"));assert.equal(saved.powerCharge.nova,0);assert.equal(saved.powerCharge.rewind,0);
  const first=E.start(71,"expedition","ember",0,0,{perks:{arsenal:2},forgeUnlocks:["spellwright"]});assert.equal(first.powerCharge.nova,3);assert.equal(first.spellwright,"charged");
 });
 test("Expedition Contracts use snapshotted choice and real outcome, with exactly-once settlement and no failure bonus",()=>{

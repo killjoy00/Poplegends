@@ -33,7 +33,7 @@ export const paths = {
     ["Machinist", "Match exactly 3", "pierce"],
   ],
 };
-export const levels = [2, 4, 6];
+export const levels = [2, 4, 6, 8, 10];
 export const payoff = (id) =>
   id === "gold" ? "4 gold" : id === "relief" ? "one miss restored" : "one " + id + " bubble";
 export const trials = [
@@ -78,91 +78,171 @@ export function pathReward(s, r, ammo) {
   if (prize === "gold") s.gold += 4;
   else if (prize === "relief") s.shots = Math.max(0, s.shots - 1);
   else ammo(s, prize);
+  // Mastery 8 (Tier 4): Signature Mastery — path payoffs charge hero signature & equipped spells.
+  if (p.tier >= 4) {
+    s.energy = Math.min(10, (s.energy || 0) + 1);
+    for (const id of s.powerSlots || [])
+      s.powerCharge[id] = Math.min(6, (s.powerCharge[id] || 0) + 1);
+  }
+  // Mastery 10 (Tier 5): Grandmaster Path — path payoffs add gold & ceiling lift.
+  if (p.tier >= 5) {
+    s.gold += 3;
+    s.offset = Math.max(0, s.offset - 8);
+  }
   r.technique = path[0] + " · " + payoff(prize);
 }
 
-// Each discipline has a different shot objective. Ranks in related abilities count together.
-export const disciplines = [
-  ["Demolition", "fire flare magma wildfire bonfire", "Match 6+ for a bomb"],
-  ["Trickshot", "bank doublebank rebound corner", "Bank a match for +1 momentum"],
-  ["Precision", "precision focus skyline", "Exact triples earn 2 gold"],
-  ["Momentum", "combo chainlink emberheart", "A miss costs only one momentum"],
-  ["Cascade", "gravity treasure void darkmatter", "Drop 6+ to restore a miss"],
-  ["Alchemy", "wild sunbrand mint trickster", "Special matches refund a rainbow every third time"],
-  ["Summoner", "familiar sprout owl firefly", "Every fourth consecutive match earns homing ammo"],
-  ["Control", "frost anchor windward coolhead", "Match 5+ to delay the next feed"],
-  ["Treasure", "goldleaf jackpot patron hoard bounty", "Earn 10% interest on clear, up to 8 gold"],
-  ["Guardian hunter", "storm static icepick thunderhead", "Breaking wards charges a piercing shot"],
-].map(([name, ids, desc]) => ({ name, ids: ids.split(" "), desc }));
-export const depth = (build, d) => d.ids.reduce((a, k) => a + (build[k] || 0), 0);
-
-// Canonical 6-family taxonomy unifying disciplines and archetypes for player clarity.
-export const families = [
-  {
+// Single canonical 6-family taxonomy — replaces both the old 10 disciplines and 8 archetypes.
+export const families = Object.freeze([
+  Object.freeze({
     id: "pyro",
     name: "Pyro",
+    spell: "nova",
     desc: "Blasts, chain ignitions, and streak flares.",
-    disciplines: ["Demolition", "Momentum"],
-    archetypes: ["fire"],
-  },
-  {
+    bonus: "Match 6+ earns a bomb; misses cost only 1 momentum.",
+    capstone:
+      "Bomb matches detonate up to three more bombs, and full momentum protects your next miss.",
+    ids: Object.freeze([
+      "fire",
+      "flare",
+      "magma",
+      "wildfire",
+      "bonfire",
+      "combo",
+      "emberheart",
+      "cinder",
+      "blastsmith",
+      "inferno",
+      "firestorm",
+      "solarflare",
+      "legend_phoenix",
+      "legend_nova",
+    ]),
+  }),
+  Object.freeze({
     id: "volt",
     name: "Volt",
+    spell: "arc",
     desc: "Same-color lightning arcs, charged chains, and ward breakers.",
-    disciplines: ["Guardian hunter"],
-    archetypes: ["storm"],
-  },
-  {
+    bonus: "Breaking wards or armored shells charges a piercing shot.",
+    capstone: "Banked matches strike up to three objective wards or armored targets.",
+    ids: Object.freeze([
+      "storm",
+      "static",
+      "chainlink",
+      "lightningrod",
+      "thunderhead",
+      "forked",
+      "voltline",
+      "stormeye",
+      "cloudburst",
+      "icepick",
+      "tempest",
+      "thundergod",
+      "legend_thunder",
+    ]),
+  }),
+  Object.freeze({
     id: "ricochet",
     name: "Ricochet",
-    desc: "Bank-shot multipliers, wall echoes, and exact-triple strikes.",
-    disciplines: ["Trickshot", "Precision"],
-    archetypes: ["trickshot", "engineer"],
-  },
-  {
+    spell: "ricochet",
+    desc: "Bank-shot echoes, wall bounces, and exact-triple strikes.",
+    bonus: "Bank matches add +1 momentum; exact triples earn 2 gold.",
+    capstone: "Double banks sweep the opposite column; exact triples cut the anchor above.",
+    ids: Object.freeze([
+      "bank",
+      "doublebank",
+      "rebound",
+      "corner",
+      "precision",
+      "skyline",
+      "crossfire",
+      "ricochetgold",
+      "starfall",
+      "pinballnova",
+      "cosmiccircus",
+      "stormforge",
+      "legend_mirror",
+    ]),
+  }),
+  Object.freeze({
     id: "gravity",
     name: "Gravity",
-    desc: "Anchor cuts, heavy cluster drops, board lift, and helpers.",
-    disciplines: ["Cascade", "Control", "Summoner"],
-    archetypes: ["frost", "summoner", "gravity"],
-  },
-  {
+    spell: "rewind",
+    desc: "Anchor cuts, heavy cluster drops, frost control, and familiars.",
+    bonus:
+      "Drop 6+ restores a miss; match 5+ delays the next feed; every 4th streak earns homing ammo.",
+    capstone:
+      "Drop 6+ primes the next match to sever four high anchors; every 3rd streak strips four shells.",
+    ids: Object.freeze([
+      "frost",
+      "anchor",
+      "windward",
+      "coolhead",
+      "snowdrift",
+      "permafrost",
+      "deepfreeze",
+      "glacierstep",
+      "lullaby",
+      "gravity",
+      "void",
+      "darkmatter",
+      "familiar",
+      "sprout",
+      "owl",
+      "firefly",
+      "glacier",
+      "wintercrown",
+      "absolutezero",
+      "eclipse",
+      "wildgrove",
+      "blackstar",
+      "endlessnight",
+      "legend_gravity",
+      "legend_time",
+      "legend_familiar",
+    ]),
+  }),
+  Object.freeze({
     id: "prism",
     name: "Prism",
+    spell: "catalyst",
     desc: "Adapting wild shots, color shifts, and prism reactions.",
-    disciplines: ["Alchemy"],
-    archetypes: ["alchemy"],
-  },
-  {
+    bonus: "Every third special match refunds a rainbow bubble.",
+    capstone: "Rainbow matches turn up to three nearby shells into prisms.",
+    ids: Object.freeze([
+      "wild",
+      "sunbrand",
+      "mint",
+      "trickster",
+      "moonpull",
+      "moonprism",
+      "legend_prism",
+    ]),
+  }),
+  Object.freeze({
     id: "fortune",
     name: "Fortune",
+    spell: "gilded",
     desc: "Gold cascades, coin showers, and merchant wealth.",
-    disciplines: ["Treasure"],
-    archetypes: [],
-  },
-].map((f) => ({
-  ...f,
-  ids: [
-    ...new Set(
-      f.disciplines.flatMap((name) => disciplines.find((d) => d.name === name)?.ids || [])
-    ),
-  ],
-}));
+    bonus: "Earn 10% interest on stage clear, up to 8 gold.",
+    capstone: "With 40+ gold, banked matches turn up to three neighboring bubbles into coins.",
+    ids: Object.freeze(["treasure", "goldleaf", "jackpot", "patron", "hoard", "bounty"]),
+  }),
+]);
 
 export function familyOf(id) {
-  return (
-    families.find((f) => f.ids.includes(id)) ||
-    families.find((f) => f.disciplines.includes(id) || f.archetypes.includes(id)) ||
-    null
-  );
+  return families.find((f) => f.id === id || f.name === id || f.ids.includes(id)) || null;
 }
 
 export function familyDepth(build, familyId) {
-  const f = typeof familyId === "string" ? families.find((v) => v.id === familyId) : familyId;
+  const f = typeof familyId === "string" ? familyOf(familyId) : familyId;
   return f ? f.ids.reduce((n, id) => n + (build?.[id] || 0), 0) : 0;
 }
 
-// Curated 30-power loud pool for v2 Expeditions (5 per family, all hero starters + marquee 1+1 pair synergies).
+export const depth = (build, f) => familyDepth(build, f);
+
+// Curated 30-power loud pool for Expeditions (5 per family, all hero starters + marquee 1+1 pair synergies).
 export const curatedPowers = Object.freeze([
   // Pyro
   "fire",
@@ -252,7 +332,7 @@ export function modifierMultiplier(active = []) {
   return Math.round(total * 100) / 100;
 }
 
-// Five thematic Camp Stations organizing the Grand Forge cleanly.
+// Five thematic Camp Stations organizing the Grand Forge cleanly (50 linear perk ranks + 13 capabilities).
 export const stations = Object.freeze([
   Object.freeze({
     id: "arsenal",
@@ -277,72 +357,81 @@ export const stations = Object.freeze([
   Object.freeze({
     id: "treasury",
     name: "Treasury Guild",
-    desc: "Gold flow, merchant stock, and contracts.",
+    desc: "Gold flow, merchant stock, shop expansion, and contracts.",
     perks: ["fortune", "market"],
-    capabilities: ["expeditioncontracts"],
+    capabilities: ["shopexpansion", "expeditioncontracts"],
   }),
   Object.freeze({
     id: "astrolabe",
     name: "Astrolabe Hall",
-    desc: "Ceiling control, match mastery, rerolls, and pool seals.",
+    desc: "Ceiling control, match mastery, synergy lens, rerolls, and pool seals.",
     perks: ["resolve", "focus", "reroll"],
-    capabilities: ["secondwind", "draftseals"],
+    capabilities: ["synergylens", "secondwind", "draftseals"],
   }),
   Object.freeze({
     id: "sanctum",
     name: "Guardian Sanctum",
-    desc: "Duel defense, counter bursts, and guardian blueprints.",
+    desc: "Duel defense, counter bursts, squad aura amplifier, and guardian blueprints.",
     perks: ["ward", "countercraft"],
-    capabilities: [],
+    capabilities: ["auraamplifier"],
   }),
 ]);
 
-export function disciplineEffects(s, r, ammo) {
+export function stationTier(profile, station, perksCatalog = []) {
+  const perkTotal = station.perks.reduce(
+    (n, id) => n + (perksCatalog.find((u) => u.id === id)?.max || 5),
+    0
+  );
+  const perkDone = station.perks.reduce((n, id) => n + (profile?.upgrades?.[id] || 0), 0);
+  const capTotal = station.capabilities.length * 2;
+  const capDone =
+    station.capabilities.filter((id) => profile?.forgeUnlocks?.includes(id)).length * 2;
+  const total = Math.max(1, perkTotal + capTotal);
+  const done = perkDone + capDone;
+  const tier = done === 0 ? 0 : Math.min(5, Math.max(1, Math.round((done / total) * 5)));
+  return { tier, maxTier: 5, done, total };
+}
+
+export function familyEffects(s, r, ammo) {
   const p = s.progression;
-  for (const d of disciplines) {
-    if (depth(s.build, d) < 3) continue;
-    switch (d.name) {
-      case "Demolition":
+  for (const f of families) {
+    if (familyDepth(s.build, f) < 3) continue;
+    switch (f.id) {
+      case "pyro":
         if (r.matched >= 6) ammo(s, "bomb");
-        break;
-      case "Trickshot":
-        if (r.banks && r.matched) s.momentum = Math.min(10, s.momentum + 1);
-        break;
-      case "Precision":
-        if (r.matched === 3) s.gold += 2;
-        break;
-      case "Momentum":
         if (!r.matched) s.momentum = Math.max(0, r.momentum.before - 1);
         break;
-      case "Cascade":
+      case "volt":
+        if (r.wardDamage || r.cracked) ammo(s, "pierce");
+        break;
+      case "ricochet":
+        if (r.banks && r.matched) s.momentum = Math.min(10, s.momentum + 1);
+        if (r.matched === 3) s.gold += 2;
+        break;
+      case "gravity":
         if (r.dropped >= 6) s.shots = Math.max(0, s.shots - 1);
-        break;
-      case "Alchemy":
-        if (r.matched && r.special && ++p.alchemy % 3 === 0) ammo(s, "rainbow");
-        break;
-      case "Summoner":
-        if (r.matched && s.streak % 4 === 0) ammo(s, "homing");
-        break;
-      case "Control":
         if (r.matched >= 5 && s.feedRemaining && s.flowDelay < 2) {
           s.feedAt++;
           s.flowDelay++;
         }
+        if (r.matched && s.streak % 4 === 0) ammo(s, "homing");
         break;
-      case "Treasure":
+      case "prism":
+        if (r.matched && r.special && ++p.alchemy % 3 === 0) ammo(s, "rainbow");
+        break;
+      case "fortune":
         if (r.finish) {
           r.interest = Math.min(8, Math.floor(s.gold / 10));
           s.gold += r.interest;
         }
-        break;
-      case "Guardian hunter":
-        if (r.wardDamage) ammo(s, "pierce");
         break;
     }
   }
   pathReward(s, r, ammo);
   r.momentum.level = s.momentum;
 }
+
+export const disciplineEffects = familyEffects;
 
 export function rankOptions(profile, world) {
   const wins = profile.records?.worlds?.[world]?.wins || 0;
@@ -403,24 +492,26 @@ export function awardProgress(p, s) {
   if (!x || s.phase !== "won" || !s.last?.bossDefeated || s.mode !== "expedition" || s.campaign)
     return;
   const q = p.progress;
-  const d = affinity(s.hero, x.path);
+  const f = affinity(s.hero, x.path);
   if (
     x.deep &&
     x.rank &&
-    d &&
-    depth(s.build, d) >= 3 &&
+    f &&
+    familyDepth(s.build, f) >= 3 &&
     (x.mastery ? x.mastery.hits >= 3 && x.mastery.stages.length >= 2 : x.triggers > 0)
   ) {
     q.badges[badgeKey(s.hero, x.path)] = true;
     x.badge = true;
   }
   q.best[s.world] = Math.max(q.best[s.world], x.rank);
+  const overchargedBoss = !!s.fate?.taken?.includes("overcharge-boss");
   for (const { id, counters, awakened } of x.defeats) {
     if (!q.marks[id]) continue;
     if (!p.discoveredGuardianBlueprints.includes(id)) p.discoveredGuardianBlueprints.push(id);
-    if (awakened ?? counters >= 2) {
+    if (overchargedBoss || (awakened ?? counters >= 2)) {
       q.marks[id].counter = true;
       if (!q.attuned.includes(id)) q.attuned.push(id);
+      if (overchargedBoss) x.acceleratedAwakening = true;
     }
     if (x.rank >= 1) q.marks[id].crest = true;
   }
@@ -453,16 +544,16 @@ export function awakeningText(id) {
 export const honor = (n) =>
   n === 10 ? "Crown" : n >= 6 ? "Platinum" : n >= 3 ? "Gold" : n >= 1 ? "Silver" : "";
 
-// Hero paths point to existing discipline ranks, never grant free ranks.
+// Hero paths point to canonical 6-family ranks, never grant free ranks.
 export const affinities = {
-  ember: ["Demolition", "Momentum"],
-  lumi: ["Control", "Guardian hunter"],
-  volt: ["Guardian hunter", "Trickshot"],
-  pip: ["Trickshot", "Precision"],
-  moss: ["Summoner", "Cascade"],
-  nyx: ["Cascade", "Demolition"],
-  tansy: ["Alchemy", "Momentum"],
-  rook: ["Trickshot", "Precision"],
+  ember: ["pyro", "volt"],
+  lumi: ["gravity", "volt"],
+  volt: ["volt", "ricochet"],
+  pip: ["ricochet", "ricochet"],
+  moss: ["gravity", "prism"],
+  nyx: ["gravity", "pyro"],
+  tansy: ["prism", "pyro"],
+  rook: ["ricochet", "volt"],
 };
-export const affinity = (h, i) => disciplines.find((d) => d.name === affinities[h]?.[i]);
+export const affinity = (h, i) => familyOf(affinities[h]?.[i]);
 export const badgeKey = (h, i) => h + "-" + i;

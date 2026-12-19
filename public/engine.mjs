@@ -19,9 +19,10 @@ import * as T from "./techniques.mjs";
 import {
   affinity,
   awakened,
-  disciplineEffects,
+  familyEffects,
   depth,
-  disciplines,
+  families,
+  familyDepth,
   curatedPowers,
   modifiers as difficultyModifiers,
   modifierMultiplier,
@@ -341,10 +342,10 @@ const E = (function engine() {
       {
         id: "precision",
         name: "Precision",
-        desc: "Exact three-bubble matches earn points and gold.",
+        desc: "Exact triples earn 2 gold and strike a bubble in the contact column.",
         effects: [
-          { op: "score", when: "exact", n: 18 },
-          { op: "gold", when: "exact", n: 1 },
+          { op: "strike", when: "exact", n: 1, target: "column" },
+          { op: "gold", when: "exact", n: 2 },
         ],
         max: 3,
       },
@@ -396,8 +397,11 @@ const E = (function engine() {
       {
         id: "darkmatter",
         name: "Dark Matter",
-        desc: "Large matches consume protected bubbles.",
-        effects: [{ op: "strike", when: "large", n: 2, target: "armor" }],
+        desc: "Large matches crush armored shells and drop-4 clusters pull two nearby bubbles.",
+        effects: [
+          { op: "strike", when: "large", n: 2, target: "armor" },
+          { op: "strike", when: "drop", n: 2, target: "near" },
+        ],
         max: 3,
       },
       {
@@ -438,8 +442,11 @@ const E = (function engine() {
       {
         id: "bounty",
         name: "Bounty",
-        desc: "Guardian defeats award extra shop gold.",
-        effects: [{ op: "gold", when: "bossClear", n: 10 }],
+        desc: "Stage clears award 5 gold and guardians pay 10 bonus gold.",
+        effects: [
+          { op: "gold", when: "clear", n: 5 },
+          { op: "gold", when: "bossClear", n: 10 },
+        ],
         max: 3,
       },
       {
@@ -452,8 +459,11 @@ const E = (function engine() {
       {
         id: "goldleaf",
         name: "Goldleaf",
-        desc: "Dropping four bubbles earns extra gold.",
-        effects: [{ op: "gold", when: "drop", n: 3 }],
+        desc: "Dropping four bubbles earns 4 gold and lifts the board 4 units.",
+        effects: [
+          { op: "gold", when: "drop", n: 4 },
+          { op: "lift", when: "drop", n: 4 },
+        ],
         max: 3,
       },
       {
@@ -628,8 +638,11 @@ const E = (function engine() {
       {
         id: "moonlens",
         name: "Moonstone Lens",
-        desc: "Bank-shot matches earn 20 points.",
-        effects: [{ op: "score", when: "bank", n: 20 }],
+        desc: "Bank-shot matches earn 2 gold and strike one low bubble.",
+        effects: [
+          { op: "gold", when: "bank", n: 2 },
+          { op: "strike", when: "bank", n: 1, target: "low" },
+        ],
       },
       {
         id: "rootring",
@@ -700,8 +713,11 @@ const E = (function engine() {
       {
         id: "sugarstar",
         name: "Sugar Star",
-        desc: "Exact matches award 15 points.",
-        effects: [{ op: "score", when: "exact", n: 15 }],
+        desc: "Exact triples strike one high anchor and earn 1 gold.",
+        effects: [
+          { op: "strike", when: "exact", n: 1, target: "high" },
+          { op: "gold", when: "exact", n: 1 },
+        ],
       },
       {
         id: "brightbloom",
@@ -754,8 +770,11 @@ const E = (function engine() {
       {
         id: "starpin",
         name: "Star Pin",
-        desc: "Six-bubble matches award 50 points.",
-        effects: [{ op: "score", when: "huge", n: 50 }],
+        desc: "Six-bubble matches stock a rainbow bubble and lift the board 6 units.",
+        effects: [
+          { op: "ammo", when: "huge", n: 1, target: "rainbow" },
+          { op: "lift", when: "huge", n: 6 },
+        ],
       },
       {
         id: "twinmirror",
@@ -766,14 +785,17 @@ const E = (function engine() {
       {
         id: "archivist",
         name: "Archivist",
-        desc: "Guardian defeats award 100 points.",
-        effects: [{ op: "score", when: "bossClear", n: 100 }],
+        desc: "Guardian matches strike two armored or sealed bubbles.",
+        effects: [{ op: "strike", when: "boss", n: 2, target: "shell" }],
       },
       {
         id: "deepcrown",
         name: "Deep Crown",
-        desc: "Clears score from saved gold.",
-        effects: [{ op: "hoard", when: "clear", n: 2 }],
+        desc: "Stage clears award 4 gold and lift momentum on large drops.",
+        effects: [
+          { op: "gold", when: "clear", n: 4 },
+          { op: "lift", when: "drop", n: 6 },
+        ],
       },
       {
         id: "guardian_rootheart",
@@ -888,39 +910,75 @@ const E = (function engine() {
       },
     ],
     perks = [
-      { id: "fortune", name: "Fortune", desc: "More starting shop gold.", cost: 18, max: 5 },
-      { id: "resolve", name: "Resolve", desc: "Smaller descents.", cost: 22, max: 5 },
-      { id: "ward", name: "Guardian Ward", desc: "Delay first guardian attack.", cost: 25, max: 5 },
+      {
+        id: "fortune",
+        name: "Fortune",
+        desc: "More starting shop gold (+5g per rank).",
+        cost: 18,
+        max: 5,
+      },
+      {
+        id: "resolve",
+        name: "Resolve",
+        desc: "Streak 4+ or drop 5+ lifts the board (+6/rank) and restores a miss once per board.",
+        cost: 22,
+        max: 5,
+      },
+      {
+        id: "ward",
+        name: "Guardian Ward",
+        desc: "Delay first guardian attack (+1 shot/rank).",
+        cost: 25,
+        max: 5,
+      },
       {
         id: "arsenal",
         name: "Arsenal",
-        desc: "Higher-ranked starting hero ability.",
+        desc: "Higher starting hero ability (Ranks 1–3) and opening momentum (+2 at Rank 4, +4 at Rank 5).",
         cost: 35,
-        max: 3,
+        max: 5,
       },
-      { id: "focus", name: "Match Mastery", desc: "Extra points on matches.", cost: 20, max: 3 },
-      { id: "reroll", name: "Foresight", desc: "Free upgrade rerolls.", cost: 25, max: 3 },
-      { id: "market", name: "Market Sense", desc: "Lower shop prices.", cost: 20, max: 5 },
+      {
+        id: "focus",
+        name: "Match Mastery",
+        desc: "Extra match points (Ranks 1–3) and bonus exact-triple gold (+1g at Rank 4, +2g at Rank 5).",
+        cost: 20,
+        max: 5,
+      },
+      {
+        id: "reroll",
+        name: "Foresight",
+        desc: "Free upgrade rerolls (+1 per rank).",
+        cost: 25,
+        max: 5,
+      },
+      {
+        id: "market",
+        name: "Market Sense",
+        desc: "Lower shop prices (-2g per rank).",
+        cost: 20,
+        max: 5,
+      },
       {
         id: "fieldkit",
         name: "Field Kit",
-        desc: "Start with a bomb, then rainbow and split ammo at higher ranks.",
+        desc: "Start with bomb, rainbow, split, piercing, and homing ammo across Ranks 1–5.",
         cost: 28,
-        max: 3,
+        max: 5,
       },
       {
         id: "spark",
         name: "First Spark",
-        desc: "Start with one extra signature charge per rank, if unlocked.",
+        desc: "Start with signature charge (Ranks 1–3), outer-ring signature blast (Rank 4), and 2-charge refund (Rank 5).",
         cost: 32,
-        max: 3,
+        max: 5,
       },
       {
         id: "countercraft",
         name: "Countercraft",
-        desc: "Interrupt a guardian to lift the ceiling 6 extra units per rank.",
+        desc: "Interrupting a guardian lifts the ceiling +6 units/rank and adds momentum at Ranks 4–5.",
         cost: 36,
-        max: 3,
+        max: 5,
       },
     ],
     guardians = [
@@ -1415,59 +1473,15 @@ const E = (function engine() {
       ],
     },
   ];
-  const archetypes = [
-    {
-      id: "fire",
-      name: "Pyromancer",
-      powers: ["fire", "inferno", "flare", "magma", "firestorm", "legend_phoenix"],
-      desc: "Blasts create ignition chains.",
-    },
-    {
-      id: "frost",
-      name: "Frost Mage",
-      powers: ["frost", "glacier", "permafrost", "deepfreeze", "absolutezero"],
-      desc: "Matches freeze adjacent bubbles; later matches shatter them.",
-    },
-    {
-      id: "storm",
-      name: "Storm Caller",
-      powers: ["storm", "tempest", "chainlink", "lightningrod", "thundergod"],
-      desc: "Charged bubbles conduct lightning into neighboring clusters.",
-    },
-    {
-      id: "alchemy",
-      name: "Alchemist",
-      powers: ["wild", "sunbrand", "moonprism", "legend_prism", "mint"],
-      desc: "Catalysts adapt colors and convert exposed bubbles to prisms.",
-    },
-    {
-      id: "summoner",
-      name: "Summoner",
-      powers: ["familiar", "sprout", "owl", "firefly", "wildgrove", "legend_familiar"],
-      desc: "A familiar sends a homing echo every third successful match.",
-    },
-    {
-      id: "trickshot",
-      name: "Trickshot",
-      powers: ["bank", "doublebank", "ricochetgold", "trickster", "cosmiccircus"],
-      desc: "Bank trajectories deploy a second projectile.",
-    },
-    {
-      id: "engineer",
-      name: "Engineer",
-      powers: ["precision", "crossfire", "blastsmith", "rebound", "stormforge"],
-      desc: "A clockwork turret fires a second bubble every third shot.",
-    },
-    {
-      id: "gravity",
-      name: "Void Mage",
-      powers: ["void", "gravity", "moonpull", "eclipse", "endlessnight", "legend_gravity"],
-      desc: "Large matches draw loose bubbles into a gravity chain.",
-    },
-  ];
+  const archetypes = families.map((f) => ({
+    id: f.id,
+    name: f.name,
+    spell: f.spell,
+    powers: [...f.ids],
+    desc: f.desc,
+  }));
   function archetypeRank(s, id) {
-    const a = archetypes.find((v) => v.id === id);
-    return a ? a.powers.reduce((n, k) => n + rank(s, k), 0) : 0;
+    return familyDepth(s.build, id);
   }
   const companions = [
     {
@@ -1510,54 +1524,23 @@ const E = (function engine() {
     {
       id: "nova",
       name: "Flare Burst",
-      family: "fire",
+      family: "pyro",
       ammo: "bomb",
       charge: 3,
       desc: "Arm an explosive bubble.",
     },
     {
-      id: "glacial",
-      name: "Glacial Bell",
-      family: "frost",
-      charge: 3,
-      desc: "Thaw exposed ice and lift the board.",
-    },
-    {
       id: "arc",
       name: "Arc Lance",
-      family: "storm",
+      family: "volt",
       ammo: "pierce",
       charge: 3,
       desc: "Arm a piercing lightning bolt.",
     },
     {
-      id: "catalyst",
-      name: "Catalyst",
-      family: "alchemy",
-      ammo: "rainbow",
-      charge: 3,
-      desc: "Arm a color-adapting rainbow bubble.",
-    },
-    {
-      id: "call",
-      name: "Familiar Call",
-      family: "summoner",
-      ammo: "homing",
-      charge: 3,
-      desc: "Arm a homing familiar shot.",
-    },
-    {
-      id: "salvo",
-      name: "Twin Salvo",
-      family: "engineer",
-      ammo: "split",
-      charge: 3,
-      desc: "Arm a three-bubble volley.",
-    },
-    {
       id: "ricochet",
       name: "Mirror Salvo",
-      family: "trickshot",
+      family: "ricochet",
       ammo: "split",
       charge: 3,
       desc: "Arm a splitting bank-shot volley.",
@@ -1567,7 +1550,23 @@ const E = (function engine() {
       name: "Moon Lift",
       family: "gravity",
       charge: 3,
-      desc: "Lift the board and delay the guardian.",
+      desc: "Thaw exposed shells, lift the board, and delay the guardian.",
+    },
+    {
+      id: "catalyst",
+      name: "Catalyst",
+      family: "prism",
+      ammo: "rainbow",
+      charge: 3,
+      desc: "Arm a color-adapting rainbow bubble.",
+    },
+    {
+      id: "gilded",
+      name: "Gilded Rain",
+      family: "fortune",
+      ammo: "homing",
+      charge: 3,
+      desc: "Gain 6 gold and arm a homing treasure shot.",
     },
   ];
   const mechanisms = [
@@ -1731,15 +1730,14 @@ const E = (function engine() {
       return false;
     s.powerCharge[id] = I.gift(s, "rook") ? 1 : 0;
     s.powerCasts = (s.powerCasts || 0) + 1;
+    if (id === "gilded") s.gold += 6;
     if (a.ammo) s.armed = a.ammo;
-    else if (id === "glacial") {
+    else if (id === "rewind") {
       for (const b of cells(s)
         .filter((b) => b.type === "ice" || b.type === "armor")
         .sort((a, b) => b.r - a.r)
         .slice(0, 3))
         b.type = "normal";
-      flowLift(s, 18);
-    } else if (id === "rewind") {
       flowLift(s, 35);
       if (s.boss) s.boss.countdown += 2;
     }
@@ -2935,6 +2933,18 @@ const E = (function engine() {
         .sort((a, b) => a.c - b.c)
         .slice(0, 2))
         b.type = "chain";
+    // Embed high-value Golden & Prism Anchor Bubbles in upper rows to reward clever bank/anchor cuts.
+    if (s.rulesVersion >= 2 && !s.opening) {
+      const anchors = cells(s)
+        .filter((b) => b.r <= 2 && b.type === "normal" && !b.goal)
+        .sort((a, b) => a.r - b.r || a.c - b.c);
+      if (anchors.length >= 2) {
+        anchors[0].anchorBonus = "gold";
+        anchors[anchors.length - 1].anchorBonus = "prism";
+      } else if (anchors.length === 1) {
+        anchors[0].anchorBonus = "gold";
+      }
+    }
     if (s.fate) {
       s.fate.activeFastFeed = s.fate.nextFastFeed || 0;
       s.fate.nextArmor = 0;
@@ -4362,15 +4372,14 @@ const E = (function engine() {
       s.mode === "popocalypse"
         ? Math.max(2, 6 - Math.floor((s.wave - 1) / 5))
         : Math.max(minimum, 6 - Math.floor(s.world / 2));
-    const passive =
-      (s.heroSkills?.tempo || 0) +
-      Math.min(3, Math.ceil((totalMod(s, "descent") + perk(s, "resolve") * 2) / 8));
+    // Resolve and Hero Tempo reward intentional streaks/drops (never blind misses).
+    const descentBonus = Math.min(2, Math.ceil(totalMod(s, "descent") / 8));
     return (
       base -
       Number(s.progression?.rank >= 8) +
       Math.min(4, rank(s, "frost")) +
       Math.min(4, budget) +
-      (s.rulesVersion >= 2 && flowExpedition(s) ? Math.min(1, passive) : passive) +
+      descentBonus +
       (s.mode === "intro" ? 8 : 0)
     );
   }
@@ -4426,7 +4435,14 @@ const E = (function engine() {
       return false;
     const a = signatures.find((v) => v.id === s.hero);
     if (!a) return false;
-    s.energy = s.training && perk(s, "spark") === 3 && !s.signaturesUsed ? 1 : 0;
+    s.energy =
+      s.training && !s.signaturesUsed
+        ? perk(s, "spark") >= 5
+          ? 2
+          : perk(s, "spark") >= 3
+            ? 1
+            : 0
+        : 0;
     s.armed = a.ammo;
     s.signatureActive = true;
     s.signaturesUsed++;
@@ -5137,11 +5153,9 @@ const E = (function engine() {
     }
     if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
   }
-  function start(seed, mode = "expedition", hero = "ember", mastery = 0, world = 0, opts = {}) {
-    if (!["expedition", "popocalypse", "daily", "daily-modifier", "intro"].includes(mode))
-      throw Error("Unknown mode");
+  function resolveRuleSet(mode, opts = {}) {
     if (opts?.rulesVersion >= 2 && mode === "expedition" && !opts.campaign) {
-      opts = {
+      return {
         routes: true,
         styleRules: 1,
         openingRules: 1,
@@ -5157,6 +5171,12 @@ const E = (function engine() {
         ...opts,
       };
     }
+    return opts;
+  }
+  function start(seed, mode = "expedition", hero = "ember", mastery = 0, world = 0, opts = {}) {
+    if (!["expedition", "popocalypse", "daily", "daily-modifier", "intro"].includes(mode))
+      throw Error("Unknown mode");
+    opts = resolveRuleSet(mode, opts);
     const h = heroes.find((x) => x.id === hero) || heroes[0],
       w = Math.max(0, Math.min(4, Math.floor(world) || 0));
     const s = {
@@ -5177,7 +5197,7 @@ const E = (function engine() {
       build: { [h.ability]: 1 },
       phase: "play",
       offers: [],
-      mastery: Math.max(0, Math.min(3, Math.floor(mastery) || 0)),
+      mastery: Math.max(0, Math.min(5, Math.floor(mastery) || 0)),
       last: null,
     };
     const standard = standardMode(mode);
@@ -5197,14 +5217,19 @@ const E = (function engine() {
     s.totalMatches = 0;
     s.routeOffers = [];
     s.route = null;
-    s.build[h.ability] = standard && mode === "intro" ? 0 : Math.min(5, 1 + perk(s, "arsenal"));
+    s.build[h.ability] =
+      standard && mode === "intro" ? 0 : Math.min(3, 1 + Math.min(2, perk(s, "arsenal")));
     if (!standard && (s.mastery || perk(s, "focus")))
-      s.build.focus = Math.max(s.mastery, perk(s, "focus"));
+      s.build.focus = Math.min(3, Math.max(s.mastery, perk(s, "focus")));
     if (mode === "intro") s.build = {};
     initAdvanced(s, opts);
     if (!standard) {
-      for (const id of ["bomb", "rainbow", "split"].slice(0, perk(s, "fieldkit"))) addAmmo(s, id);
-      if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), perk(s, "spark"));
+      for (const id of ["bomb", "rainbow", "split", "pierce", "homing"].slice(
+        0,
+        perk(s, "fieldkit")
+      ))
+        addAmmo(s, id);
+      if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), Math.min(3, perk(s, "spark")));
     }
     s.companion =
       !standard && companions.some((c) => c.id === opts.companion) ? opts.companion : null;
@@ -5259,6 +5284,8 @@ const E = (function engine() {
         if (opts.forgeUnlocks.includes("relicreforging"))
           s.relicReforging = { offer: null, used: false };
         if (opts.forgeUnlocks.includes("spellwright")) s.spellwright = "ready";
+        if (opts.forgeUnlocks.includes("shopexpansion")) s.shopExpansion = true;
+        if (opts.forgeUnlocks.includes("synergylens")) s.synergyLens = true;
         if (
           opts.forgeUnlocks.includes("expeditioncontracts") &&
           opts.duelRules === 4 &&
@@ -5279,7 +5306,7 @@ const E = (function engine() {
             s.flowRules = FLOW_VERSION;
             if (opts.finaleRules === 1) {
               s.finaleRules = 1;
-              s.momentum = 0;
+              s.momentum = perk(s, "arsenal") >= 5 ? 4 : perk(s, "arsenal") >= 4 ? 2 : 0;
             }
             if (opts.formationRules === 2) s.formationRules = 2;
           }
@@ -5675,12 +5702,14 @@ const E = (function engine() {
       seen = new Set([key(...primary.slot)]);
     const serial = s.totalShots + 1,
       spread = s.armed === "split" || (s.signatureActive && s.hero === "tansy"),
-      bank = primary.banks && (heroInnate(s) === "rook" || archetypeRank(s, "trickshot") >= 3),
-      engine = serial % 3 === 0 && (archetypeRank(s, "engineer") >= 3 || heroInnate(s) === "tansy"),
-      helper =
-        (s.streak + 1) % 3 === 0 &&
-        archetypeRank(s, "summoner") >= 3 &&
-        inspectShot(s, primary).match > 0;
+      primaryMatch = inspectShot(s, primary).match > 0,
+      bank =
+        primary.banks &&
+        (heroInnate(s) === "rook" || (archetypeRank(s, "ricochet") >= 3 && primaryMatch)),
+      engine =
+        serial % 3 === 0 &&
+        ((archetypeRank(s, "ricochet") >= 4 && primaryMatch) || heroInnate(s) === "tansy"),
+      helper = (s.streak + 1) % 3 === 0 && archetypeRank(s, "gravity") >= 3 && primaryMatch;
     const pet = serial % 3 === 0 && s.companion === "clockling";
     const calamity = currentCalamity(s)?.id,
       mega =
@@ -6035,7 +6064,7 @@ const E = (function engine() {
   }
   function initProgress(s, o) {
     if (!o || !s.finaleRules || !s.routes || s.duelRules !== 4) return;
-    const tier = Number.isInteger(o.tier) ? Math.min(3, Math.max(0, o.tier)) : 0;
+    const tier = Number.isInteger(o.tier) ? Math.min(5, Math.max(0, o.tier)) : 0;
     s.progression = {
       rank: Number.isInteger(o.rank) ? Math.min(10, Math.max(0, o.rank)) : 0,
       path: tier && [0, 1].includes(o.path) ? o.path : null,
@@ -6129,21 +6158,21 @@ const E = (function engine() {
                 .join(" + ")
           );
       }
-    const d = disciplines.find((d) => d.ids.includes(id));
-    if (s.progression?.deep && d) {
-      const i = T.thresholds.findIndex((k) => k > depth(s.build, d));
-      if (i >= 0)
+    const f = familyOf(id);
+    if (s.progression?.deep && f) {
+      const i = T.thresholds.findIndex((k) => k > depth(s.build, f));
+      if (i >= 0 && T.tracks[f.name]?.[i])
         labels.unshift(
-          d.name +
+          f.name +
             " " +
-            depth(next, d) +
+            depth(next, f) +
             "/" +
             T.thresholds[i] +
             " · " +
-            T.describe(T.tracks[d.name][i])
+            T.describe(T.tracks[f.name][i])
         );
-    } else if (d && depth(s.build, d) < 3)
-      labels.push(d.name + " " + depth(next, d) + "/3 · " + d.desc);
+    } else if (f && depth(s.build, f) < 3)
+      labels.push(f.name + " " + depth(next, f) + "/3 · " + f.bonus);
     if (s.progression?.target && recipeNeeds(s, s.progression.target).includes(id))
       labels.unshift("Tracked recipe");
     return labels.slice(0, 2).join(" · ");
@@ -6318,9 +6347,9 @@ const E = (function engine() {
     const focus =
       p.target && canTrain
         ? "workshop"
-        : depth(s.build, disciplines[8]) >= 2
+        : familyDepth(s.build, "fortune") >= 2
           ? "treasury"
-          : depth(s.build, disciplines[3]) >= 2
+          : familyDepth(s.build, "pyro") >= 3
             ? "sanctuary"
             : null;
     if (focus && pool.includes(focus) && p.lastFork !== focus)
@@ -6358,21 +6387,7 @@ const E = (function engine() {
           id: choices[Math.floor(rand(s) * choices.length)].id,
         });
     }
-    const m = s.progression.mastery;
-    if (m?.rare) {
-      const extra = pool.filter(
-        (a) => T.relicTier(a.id) === "Rare" && !offers.some((o) => o.id === a.id)
-      );
-      if (extra.length)
-        offers.push({
-          kind: "relic",
-          tier: "Rare",
-          id: extra[Math.floor(rand(s) * extra.length)].id,
-          cost: 35 - 2 * shift,
-        });
-      m.rare = false;
-    }
-    if (s.training && shift === 5) {
+    if ((s.training && shift === 5) || s.shopExpansion) {
       const extra = pool.filter(
         (a) => T.relicTier(a.id) === "Rare" && !offers.some((o) => o.id === a.id)
       );
@@ -6404,9 +6419,8 @@ const E = (function engine() {
     });
   }
   function study(s, id) {
-    const cost = s.route === "workshop" || s.progression?.mastery?.lesson ? 0 : 20;
+    const cost = s.route === "workshop" ? 0 : 20;
     if (s.gold < cost || !studyOptions(s).includes(id)) return false;
-    if (s.route === "shop" && s.progression.mastery) s.progression.mastery.lesson = false;
     s.gold -= cost;
     s.progression.studied = s.wave;
     s.build[id] = rank(s, id) + 1;
@@ -6444,7 +6458,8 @@ const E = (function engine() {
     for (const a of pool.filter((a) => rank(s, a.id)))
       goods.push({ kind: "ability", id: a.id, cost: 18 - shift });
     const newIds = pool.filter((a) => !rank(s, a.id)).map((a) => a.id);
-    for (let i = 0; i < 3 && newIds.length; i++) {
+    const powerSlots = s.shopExpansion ? 4 : 3;
+    for (let i = 0; i < powerSlots && newIds.length; i++) {
       const id = linkedOffer(s, newIds);
       newIds.splice(newIds.indexOf(id), 1);
       goods.push({ kind: "ability", id, cost: 16 - shift });
@@ -6471,10 +6486,9 @@ const E = (function engine() {
           id,
           cost: -({ Rare: 10, Legendary: 15 }[T.relicTier(id)] || 6),
         });
-    const discount = p.discount + (p.mastery?.coupon || 0);
+    const discount = p.discount || 0;
     if (discount) {
       for (const item of goods) if (item.cost > 0) item.cost = Math.max(1, item.cost - discount);
-      if (p.mastery) p.mastery.coupon = 0;
       p.discount = 0;
     }
     p.replacement = null;
@@ -6486,7 +6500,7 @@ const E = (function engine() {
     } else s.shop = goods;
   }
   function thinPrice(s) {
-    return Math.max(8, 18 - perk(s, "market") * 2);
+    return Math.max(4, 18 - perk(s, "market") * 2 - (s.shopExpansion ? 4 : 0));
   }
   function canThinColor(s) {
     return (
@@ -6788,7 +6802,7 @@ const E = (function engine() {
       s.phase = "mystery";
       return true;
     }
-    if (id === "trail") s.gold += 5;
+    if (id === "trail") s.gold += 8;
     if (id === "treasury") s.feedAt = Math.max(1, s.feedAt - 1);
     if (id === "sanctuary") {
       if (s.progression?.deep) s.feedAt = Math.max(1, s.feedAt - 1);
@@ -7119,6 +7133,18 @@ const E = (function engine() {
           s.offers = [lead, other].filter(Boolean);
         }
       }
+      if (
+        s.synergyLens &&
+        s.offers.length &&
+        !s.offers.some((id) => synergyPreview(s, id).length > 0)
+      ) {
+        const partner = curatedPowers.find(
+          (id) =>
+            coreDraftEligible(s, id) && !s.offers.includes(id) && synergyPreview(s, id).length > 0
+        );
+        const slot = s.offers.findIndex((id) => id !== reservation?.id);
+        if (partner && slot >= 0) s.offers[slot] = partner;
+      }
       if (s.opening) {
         const pool = s.wave === 1 ? ["fire", "bank", "wild"] : s.offers;
         s.offers = pool.filter((id) => coreDraftEligible(s, id)).slice(0, s.wave === 1 ? 3 : 2);
@@ -7181,9 +7207,28 @@ const E = (function engine() {
     }
     return true;
   }
+  function overchargeOffer(s) {
+    if (s.phase !== "draft" || !s.offers?.length) return null;
+    const inOffers = s.offers.find((id) => synergyPreview(s, id).length > 0);
+    if (inOffers) return inOffers;
+    const pool =
+      s.rulesVersion >= 2
+        ? curatedPowers
+        : abilities.filter((a) => !a.requires && !a.legendary).map((a) => a.id);
+    const guaranteed = pool.find(
+      (id) => coreDraftEligible(s, id) && synergyPreview(s, id).length > 0
+    );
+    return guaranteed || s.offers[0];
+  }
   function chooseOvercharged(s, id) {
-    if (s.phase !== "draft" || !s.offers.includes(id) || !s.fate) return false;
-    const fam = familyOf(id)?.id;
+    if (s.phase !== "draft" || !s.fate) return false;
+    const targetId = id || overchargeOffer(s);
+    if (!targetId) return false;
+    if (!s.offers.includes(targetId)) {
+      if (targetId !== overchargeOffer(s)) return false;
+      s.offers.push(targetId);
+    }
+    const fam = familyOf(targetId)?.id;
     const bonusAmmo =
       { pyro: "bomb", volt: "pierce", ricochet: "split", gravity: "homing", prism: "rainbow" }[
         fam
@@ -7193,10 +7238,10 @@ const E = (function engine() {
     s.fate.bonusMult = Math.round((s.fate.bonusMult + 0.1) * 100) / 100;
     s.fate.taken.push("overcharge:" + s.wave);
     addAmmo(s, bonusAmmo);
-    return choose(s, id);
+    return choose(s, targetId);
   }
   function rerollPrice(s) {
-    return s.training && perk(s, "reroll") === 3 && !s.training.used.discount ? 5 : REROLL_PRICE;
+    return s.training && perk(s, "reroll") >= 3 && !s.training.used.discount ? 5 : REROLL_PRICE;
   }
   function goldChoices(s) {
     if (
@@ -7711,9 +7756,19 @@ const E = (function engine() {
           targets: mechanismEffect(s, hit.id, ...t.slot),
         });
       }
-    let companionAction = volley.some((t) => t.source === "companion")
-      ? "Cog launches an echo"
-      : null;
+    const companionFx = [],
+      launcherFx = [];
+    const petShot = volley.find((t) => t.source === "companion");
+    let companionAction = petShot ? "Cog launches an echo" : null;
+    if (petShot) {
+      const petTier = s.training?.companion || 0;
+      companionFx.push({
+        id: "clockling",
+        tier: petTier,
+        kind: petTier >= 3 ? "echo" : "gear",
+        targets: petShot.slot ? [{ r: petShot.slot[0], c: petShot.slot[1] }] : [],
+      });
+    }
     s.board[k] = { r, c, color: v, type: "normal" };
     for (const t of volley.slice(1)) {
       const [a, b] = t.slot;
@@ -8031,7 +8086,11 @@ const E = (function engine() {
         };
         if (s.progression.mastery) M.strike(s, event, pools, target, struck, c);
         T.volley(s, event, pools, target, struck);
-        if (s.training) I.strikes(s, pools, target, event.matched, path.banks, path.wild, special);
+        if (s.training)
+          I.strikes(s, pools, target, event.matched, path.banks, path.wild, special, {
+            companionFx,
+            launcherFx,
+          });
       }
       if (path.banks) {
         const beforeBank = struck.size;
@@ -8175,7 +8234,11 @@ const E = (function engine() {
       }
       if (rank(s, "tempest")) {
         if (!s.encounterRules) target(low, 4);
-        else if (path.banks || matchSize >= 5) {
+        else if (
+          s.rulesVersion >= 2
+            ? (path.banks && s.streak >= 2) || matchSize >= 5
+            : path.banks || matchSize >= 5
+        ) {
           for (const color of new Set(cells(s).map((b) => b.color)))
             if (color !== v)
               target(
@@ -8214,21 +8277,14 @@ const E = (function engine() {
             .map((b) => key(b.r, b.c)),
           9
         );
-      if (archetypeRank(s, "fire") >= 3)
+      if (sig && perk(s, "spark") >= 4) target(adjacentKeys(s, around), 6);
+      const intentional = s.streak >= 2 || cluster.size >= 4 || path.banks > 0;
+      if (archetypeRank(s, "pyro") >= 3 && intentional)
         for (const j of around) {
           const b = s.board[j];
           if (b && !struck.has(j) && b.type === "normal") b.type = "bomb";
         }
-      if (archetypeRank(s, "frost") >= 3) {
-        for (const j of around) {
-          const b = s.board[j];
-          if (b && !struck.has(j) && b.type === "ice") {
-            b.type = "normal";
-            strike(j);
-          } else if (b && !struck.has(j) && b.type === "normal") b.type = "ice";
-        }
-      }
-      if (archetypeRank(s, "storm") >= 3)
+      if (archetypeRank(s, "volt") >= 3 && intentional)
         for (const j of around) {
           const b = s.board[j];
           if (b && !struck.has(j) && b.type === "normal" && b.color === v) {
@@ -8236,16 +8292,31 @@ const E = (function engine() {
             strike(j);
           }
         }
-      if (archetypeRank(s, "alchemy") >= 3)
+      if (archetypeRank(s, "prism") >= 3)
         for (const j of around.slice(0, 3)) {
           const b = s.board[j];
           if (b && !struck.has(j) && b.type === "normal") b.type = "prism";
         }
-      if (archetypeRank(s, "gravity") >= 3 && cluster.size >= 5)
-        target(
-          low.filter((j) => !cluster.has(j)),
-          4
-        );
+      if (archetypeRank(s, "gravity") >= 3) {
+        for (const j of around) {
+          const b = s.board[j];
+          if (b && !struck.has(j) && b.type === "ice") {
+            b.type = "normal";
+            strike(j);
+          }
+        }
+        if (cluster.size >= 5)
+          target(
+            low.filter((j) => !cluster.has(j)),
+            4
+          );
+      }
+      if (archetypeRank(s, "fortune") >= 3 && s.streak % 3 === 0)
+        for (const j of around.slice(0, 2)) {
+          const b = s.board[j];
+          if (b && !struck.has(j) && b.type === "normal" && !b.goal) b.type = "coin";
+        }
+      const petTier = s.training?.companion || 0;
       if (s.companion === "moth" && s.streak % 3 === 0) {
         const b = low
           .map((j) => s.board[j])
@@ -8253,6 +8324,12 @@ const E = (function engine() {
         if (b) {
           b.type = "bomb";
           companionAction = "Wick lights a bubble";
+          companionFx.push({
+            id: "moth",
+            tier: petTier,
+            kind: petTier >= 3 ? "solar" : "lantern",
+            targets: [{ r: b.r, c: b.c }],
+          });
         }
       }
       if (s.companion === "frostling" && path.banks) {
@@ -8264,13 +8341,27 @@ const E = (function engine() {
         if (b) {
           b.type = "normal";
           companionAction = "Flurry thaws a shell";
+          companionFx.push({
+            id: "frostling",
+            tier: petTier,
+            kind: "frost",
+            targets: [{ r: b.r, c: b.c }],
+          });
         }
       }
       if (s.companion === "orbitling" && cluster.size >= 5) {
         const list = low.filter((j) => !struck.has(j));
         if (list.length) {
+          const hitB = s.board[list[0]];
           target(list, 1);
           companionAction = "Dot pulls a bubble";
+          if (hitB)
+            companionFx.push({
+              id: "orbitling",
+              tier: petTier,
+              kind: petTier >= 3 ? "vortex" : "orbit",
+              targets: [{ r: hitB.r, c: hitB.c }],
+            });
         }
       }
       if (rank(s, "legend_nova") && s.streak % (s.encounterRules ? 4 : 6) === 0)
@@ -8395,6 +8486,12 @@ const E = (function engine() {
       if (s.companion === "wisp" && dropped >= 3) {
         addAmmo(s, "rainbow");
         companionAction = "Spriglet finds rainbow ammo";
+        companionFx.push({
+          id: "wisp",
+          tier: s.training?.companion || 0,
+          kind: "prism",
+          targets: [],
+        });
       }
       if (rank(s, "legend_time") && cluster.size >= 5) s.shots = Math.max(0, s.shots - 2);
       if (rank(s, "legend_familiar") && dropped >= 4) {
@@ -8498,6 +8595,18 @@ const E = (function engine() {
       addAmmo(s, "pierce");
     if (s.relics.includes("guardian_voidprism") && new Set(removed.map((b) => b.color)).size >= 3)
       addAmmo(s, "bomb");
+    const anchorBonuses = [];
+    for (const b of removed) {
+      if (b.anchorBonus === "gold") {
+        s.gold += 6;
+        anchorBonuses.push({ kind: "gold", r: b.r, c: b.c });
+        reactionEvents.push({ kind: "gold-anchor", r: b.r, c: b.c, depth: 1 });
+      } else if (b.anchorBonus === "prism") {
+        addAmmo(s, "rainbow");
+        anchorBonuses.push({ kind: "prism", r: b.r, c: b.c });
+        reactionEvents.push({ kind: "prism-anchor", r: b.r, c: b.c, depth: 1 });
+      }
+    }
     const wardDamage = s.boss ? removed.filter((b) => b.goal === "seals").length : 0;
     goalProgress(s, removed);
     s.last = {
@@ -8520,6 +8629,9 @@ const E = (function engine() {
       eruption,
       mechanismHits,
       companionAction,
+      ...(companionFx.length ? { companionFx } : {}),
+      ...(launcherFx.length ? { launcherFx } : {}),
+      ...(anchorBonuses.length ? { anchorBonuses } : {}),
       projectiles: volley.map((t) => ({
         slot: t.slot,
         color: t.color,
@@ -8576,6 +8688,10 @@ const E = (function engine() {
       s.last.missProtected = true;
     }
     if (path.banks && sources.has(k) && dropped >= 3) s.bankDrops = (s.bankDrops || 0) + 1;
+    if (matched && s.heroSkills?.tempo && s.streak > 0 && s.streak % 3 === 0) {
+      s.shots = Math.max(0, s.shots - 1);
+      flowLift(s, s.heroSkills.tempo * 4);
+    }
     if (s.training) I.afterShot(s, matchSize || matched, path.wild, addAmmo, flowLift);
     if (coreExpedition(s)) {
       s.stageBest = Math.max(s.stageBest || 0, removed.length);
@@ -8621,7 +8737,7 @@ const E = (function engine() {
       if (flowExpedition(s)) bankFinish(s, s.last);
       if (s.progression) {
         if (s.progression.deep) T.reward(s, s.last, addAmmo);
-        else disciplineEffects(s, s.last, addAmmo);
+        else familyEffects(s, s.last, addAmmo);
         if (s.progression.mastery) M.resolve(s, s.last, addAmmo);
         if (s.last.finish && s.route === "treasury") {
           s.gold += s.last.finish.gold;
@@ -8799,7 +8915,9 @@ const E = (function engine() {
         );
       s.boss.warningTargets = null;
       if (s.duelRules >= 3) delete s.boss.warningRule;
-      if (s.training && perk(s, "countercraft") === 3 && !s.duelCounters) addAmmo(s, "pierce");
+      if (s.training && perk(s, "countercraft") >= 3 && !s.duelCounters) addAmmo(s, "pierce");
+      if (perk(s, "countercraft") >= 4)
+        s.momentum = Math.min(10, (s.momentum || 0) + (perk(s, "countercraft") >= 5 ? 2 : 1));
       s.duelCounters = (s.duelCounters || 0) + 1;
       s.last.counter = { id: duel.id, name: duel.name, rule: duel.rule };
       objectiveAfterCounter(s);
@@ -9023,6 +9141,7 @@ const E = (function engine() {
     prepareFight,
     buildHint,
     synergyPreview,
+    overchargeOffer,
     chooseOvercharged,
     canThinColor,
     thinPrice,
@@ -9153,6 +9272,7 @@ export const {
   prepareFight,
   buildHint,
   synergyPreview,
+  overchargeOffer,
   chooseOvercharged,
   canThinColor,
   thinPrice,
