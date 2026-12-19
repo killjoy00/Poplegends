@@ -1,0 +1,32 @@
+name: Shooter comparative acceptance
+on:
+  pull_request:
+    paths: ['docs/qa/shooter-comparison.mjs', '.github/workflows/shooter-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Extract exact public trees
+        run: |
+          mkdir -p /tmp/pop-old /tmp/pop-new
+          git archive e030bd74e7fdfe945b7ca3478f0ae615cc27916c public | tar -x -C /tmp/pop-old
+          git archive 90d29bc154e171e7bc6e99535a2f4575581b7a63 public | tar -x -C /tmp/pop-new
+      - run: node docs/qa/shooter-comparison.mjs /tmp/pop-old/public /tmp/pop-new/public shooter-comparison
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shooter-comparison
+          path: shooter-comparison/
+          if-no-files-found: warn
