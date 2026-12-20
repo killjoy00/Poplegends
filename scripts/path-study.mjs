@@ -17,7 +17,9 @@ for(const {id,ability} of E.heroes)for(const path of [0,1])for(const rank of [1,
    s.board=Object.fromEntries([3,4].map(c=>[E.key(0,c),{r:0,c,color:"rose",type:"normal"}]));
    s.current="rose";E.shoot(s,E.OX,E.OY-100);
    assert.equal(s.phase,"draft");
-   assert.equal(s.offers.length,rank>=4?2:3);
+   // Ascension 4 chains anchors and keeps all three draft choices.
+   assert.equal(s.offers.length,3);
+   assert.ok(s.offers.every(k=>E.abilities.some(a=>a.id===k)));
    assert.equal(new Set(s.offers).size,s.offers.length);
    const pick=s.offers.find(k=>d.ids.includes(k))||s.offers.find(k=>k===ability)||s.offers[0];
    offers.push([...s.offers]);picks.push(pick);
