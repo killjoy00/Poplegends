@@ -136,53 +136,52 @@ export const training = {
   ],
 };
 
-// Squad Aura I (Mastery 4) — stacks linearly across all expeditions for every hero.
+// Squad Aura I (Mastery 4)
 export const gifts = {
-  ember: "First bomb strikes another bubble in the outer ring.",
-  lumi: "Protect one miss.",
-  volt: "First bank match adds one momentum.",
-  pip: "First bank match earns 3 gold.",
-  moss: "First drop of five earns homing ammo.",
-  nyx: "First drop of four earns pressure relief.",
-  tansy: "First prism match earns a rainbow bubble.",
-  rook: "First spell refunds one charge.",
+  ember: "1st bomb hits 1 extra bubble.",
+  lumi: "Blocks your 1st miss.",
+  volt: "1st bank match gives +1 momentum.",
+  pip: "1st bank match gives +3 gold.",
+  moss: "1st drop of 5+ gives Homing ammo.",
+  nyx: "1st drop of 4+ lifts the board.",
+  tansy: "1st prism match gives Rainbow ammo.",
+  rook: "1st spell cast refunds 1 charge.",
 };
 
-// Squad Aura II (Mastery 6) — deeper intentional-play roster aura.
+// Squad Aura II (Mastery 6)
 export const gifts2 = {
-  ember: "First match of six earns 4 gold.",
-  lumi: "First streak of five earns 4 gold.",
-  volt: "First bank match of four earns a piercing bubble.",
-  pip: "First double-bank earns a split bubble.",
-  moss: "First drop of six earns 5 gold.",
-  nyx: "First match of five cuts one high support.",
-  tansy: "First exact triple earns +1 momentum.",
-  rook: "First streak of four strikes two low bubbles.",
+  ember: "1st match of 6+ gives +4 gold.",
+  lumi: "1st 5-streak gives +4 gold.",
+  volt: "1st bank of 4+ gives Piercing ammo.",
+  pip: "1st double-bank gives Split ammo.",
+  moss: "1st drop of 6+ gives +5 gold.",
+  nyx: "1st match of 5+ cuts a top anchor.",
+  tansy: "1st exact triple gives +1 momentum.",
+  rook: "1st 4-streak pops 2 low bubbles.",
 };
 
-// Squad Aura III (Mastery 10) — grandmaster intentional-play roster aura.
+// Squad Aura III (Mastery 10)
 export const gifts3 = {
-  ember: "First match of six per board ignites two outer-ring bubbles.",
-  lumi: "First streak of five per board lifts the board 12 units.",
-  volt: "First double-bank arcs to three same-color bubbles.",
-  pip: "First double-bank per board earns 4 gold.",
-  moss: "First drop of five per board stocks a rainbow bubble.",
-  nyx: "First drop of six cuts two high anchors.",
-  tansy: "First five-bubble match grants +2 momentum.",
-  rook: "First streak of four per board strikes a low anchor.",
+  ember: "1st match of 6+ per stage bursts 2 nearby bubbles.",
+  lumi: "1st 5-streak per stage lifts the board.",
+  volt: "1st double-bank arcs to 3 matching bubbles.",
+  pip: "1st double-bank per stage gives +4 gold.",
+  moss: "1st drop of 5+ per stage gives Rainbow ammo.",
+  nyx: "1st drop of 6+ cuts 2 top anchors.",
+  tansy: "1st match of 5+ gives +2 momentum.",
+  rook: "1st 4-streak per stage hits a low anchor.",
 };
 
 export const milestones = {
-  fortune: "First elite victory earns 8 extra gold.",
-  resolve:
-    "Streak of 4+ or drop of 5+ lifts the board (+6/rank) and restores a miss once per board.",
-  fieldkit: "First group of five in the opening three shots of each board earns a bomb.",
-  ward: "Gain two more shots at each guardian transformation.",
-  focus: "First streak of five per board earns a split bubble.",
-  reroll: "First paid reroll costs 5 gold.",
-  market: "One extra rare relic offer in every merchant shop.",
-  spark: "First signature refunds one charge.",
-  countercraft: "First counter earns a piercing bubble.",
+  fortune: "First elite win gives +8 gold.",
+  resolve: "4+ streak or 5+ drop lifts the board & restores a miss.",
+  fieldkit: "Match 5+ in your first 3 shots for a Bomb.",
+  ward: "+2 extra shots when the boss enters Phase 2.",
+  focus: "First 5-streak per stage gives Split ammo.",
+  reroll: "First paid reroll costs only 5 gold.",
+  market: "+1 extra rare relic at every shop.",
+  spark: "First signature cast refunds 1 charge.",
+  countercraft: "First boss counter gives Piercing ammo.",
 };
 
 export function snapshot(opts, hero, launcher, companion = null) {

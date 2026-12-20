@@ -1173,7 +1173,7 @@ export function continuousFight(id) {
   return !!continuous[id];
 }
 export function singleArena(s) {
-  return !!(s.encounterRules && s.fightRules && continuous[s.boss?.id]);
+  return !!(s.encounterRules && s.fightRules && !(s.rulesVersion >= 2) && continuous[s.boss?.id]);
 }
 
 // React to how the shot was played, including a match away from a ward.

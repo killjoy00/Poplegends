@@ -289,105 +289,94 @@ export const forgeCapabilities = Object.freeze([
     id: "alchemistbench",
     name: "Alchemist’s Bench",
     cost: 75,
-    desc: "Exchange two special bubbles of one type for one of another.",
-    detail:
-      "Once per new normal expedition, open Ammo, then Alchemist’s Bench. Select two identical stored special bubbles and explicitly exchange them for a different type. The exchange is unavailable while a shot is armed or if the destination inventory is full.",
+    desc: "Trade 2 of any special bubble for 1 of another.",
+    detail: "Once per run, open Ammo to convert two matching special bubbles into any other type.",
   }),
   Object.freeze({
     id: "relicreforging",
     name: "Relic Reforging",
     cost: 90,
-    desc: "At checkpoint three, trade an ordinary relic for a new one without losing your upgrade pick.",
+    desc: "Swap one relic for a new one at Stage 3.",
     detail:
-      "If you hold an ordinary relic at checkpoint three, a single unowned ordinary replacement is offered. Inspect the before and after effects before confirming the trade. Rerolls do not change the replacement. Crafted guardian relics cannot be sacrificed.",
+      "Trade an ordinary relic for a fresh one at the third checkpoint without losing your upgrade pick.",
   }),
   Object.freeze({
     id: "spellwright",
     name: "Spellwright",
     cost: 100,
-    desc: "Your first unlocked active spell begins fully charged.",
-    detail:
-      "The first active spell your build unlocks in a new normal expedition starts fully charged, even if you unlock it at launch. All later spells use normal charging. The spell still must be equipped, and there is no extra charge on resume.",
+    desc: "Your first unlocked spell starts ready to cast.",
+    detail: "Your first spell begins fully charged each run.",
   }),
   Object.freeze({
     id: "expeditioncontracts",
-    name: "Expedition Contracts",
+    name: "Contracts",
     cost: 80,
-    desc: "Equip an optional expedition challenge for bonus moonstones.",
+    desc: "Take an optional goal for bonus moonstones.",
     detail:
-      "Choose a contract here for future normal expeditions. Its objective is tracked during the run, but the bonus is paid only when you defeat the guardian and meet the target. There is no penalty for failing or playing without a contract.",
+      "Pick a bonus challenge before a run. Complete it and beat the boss for extra moonstones.",
   }),
   Object.freeze({
     id: "relicaltar",
     name: "Relic Altar",
     cost: 95,
-    desc: "Choose a relic instead of an upgrade at the first checkpoint.",
-    detail:
-      "At the first checkpoint of each new normal expedition, one ordinary relic is offered alongside the powers. Inspect it and choose it instead of a power if it suits your build. Rerolls keep the same relic. Guardian blueprints are still offered separately at checkpoint two.",
+    desc: "Adds a relic choice at the first upgrade.",
+    detail: "Offers a relic alongside your powers after Stage 1.",
   }),
   Object.freeze({
     id: "reservechamber",
     name: "Reserve Chamber",
     cost: 80,
-    desc: "Bring one Piercing and one Rainbow bubble into the guardian fight.",
-    detail:
-      "Automatically adds one Piercing and one Rainbow bubble when you enter the final guardian of a new normal expedition. They stay in your ammunition inventory until used. Each ammo type remains capped at nine; no repeat delivery at the core phase.",
+    desc: "Gain Piercing + Rainbow ammo at the boss.",
+    detail: "Delivers 1 Piercing and 1 Rainbow bubble when the Guardian fight starts.",
   }),
   Object.freeze({
     id: "secondwind",
     name: "Second Wind",
     cost: 90,
-    desc: "Survive one fatal ceiling descent per normal expedition, if the board can still be safely lifted.",
-    detail:
-      "Automatically equipped for new normal expeditions. Activates once on a fatal ceiling descent. Does not rescue a blocked or physically overfilled board, or an exhausted final-clear miss budget.",
+    desc: "Survive one fatal board drop per run.",
+    detail: "Once per run, lifts the board back to safety instead of ending your run.",
   }),
   Object.freeze({
     id: "banishment",
     name: "Banishment",
     cost: 85,
-    desc: "Remove one unwanted upgrade from this expedition’s future drafts and replace the current offer.",
-    detail:
-      "Once per normal expedition. Select an upgrade at a checkpoint, then choose Banish. A legal replacement is offered; the banished power will not return in later drafts or rerolls. The action is unavailable if no replacement exists.",
+    desc: "Remove one unwanted power from the run.",
+    detail: "Once per run, banish an upgrade offer and draw a replacement.",
   }),
   Object.freeze({
     id: "blueprintkeeper",
     name: "Blueprint Keeper",
     cost: 85,
-    desc: "Keep one unchosen upgrade for the next checkpoint.",
-    detail:
-      "Once per normal expedition. Select a power and keep it for the next upgrade draft, then choose a different power now. The kept offer survives rerolls unless its rank or eligibility changes. Not available at the final upgrade checkpoint.",
+    desc: "Save an upgrade offer for the next stage.",
+    detail: "Once per run, pin an unchosen power so it appears again at the next stage.",
   }),
   Object.freeze({
     id: "draftseals",
     name: "Draft Seals",
     cost: 110,
-    desc: "Seal up to five powers out of future expedition drafts so new unlocks never dilute your favorite builds.",
-    detail:
-      "Manage sealed powers in Astrolabe Hall anytime between expeditions. Sealed powers never appear in ordinary checkpoint drafts, letting you focus runs around the synergies you enjoy most.",
+    desc: "Block up to 5 powers from appearing in runs.",
+    detail: "Hide up to five powers you don't want so your favorite builds show up more often.",
   }),
   Object.freeze({
     id: "shopexpansion",
     name: "Shop Expansion",
     cost: 95,
-    desc: "Merchants stock an extra relic and power offer, and Color Thinning costs 4 less gold.",
-    detail:
-      "Expands every Wandering Merchant stall with extra build choices and discounts Color Thinning so you can tailor your board palette earlier in each expedition.",
+    desc: "More merchant stock & cheaper color removal.",
+    detail: "Adds an extra relic and power at every shop, and lowers color removal by 4 gold.",
   }),
   Object.freeze({
     id: "synergylens",
     name: "Synergy Lens",
     cost: 90,
-    desc: "Weights checkpoint drafts toward 1+1 pair synergies and guarantees a synergy completer when available.",
-    detail:
-      "Whenever you hold half of a 1+1 pair synergy, Astrolabe Hall biases checkpoint drafts to surface a matching partner sooner.",
+    desc: "Combo-completing powers appear more often.",
+    detail: "When you have half of a power combo, its partner shows up much more often.",
   }),
   Object.freeze({
     id: "auraamplifier",
-    name: "Squad Aura Amplifier",
+    name: "Aura Amplifier",
     cost: 120,
-    desc: "Boosts every active Squad Aura: +50% Aura gold payouts and +1 extra target on Aura strikes.",
-    detail:
-      "Amplifies all unlocked Squad Aura I, II, and III roster effects across every hero without adding passive auto-wins.",
+    desc: "Stronger Squad Auras (+50% gold & +1 hit).",
+    detail: "Powers up every unlocked hero's Squad Aura across all runs.",
   }),
 ]);
 export function buyCapability(p, id) {

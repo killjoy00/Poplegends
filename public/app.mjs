@@ -472,29 +472,21 @@ function campPreview(resume = status()) {
           .join(" · ")
       );
   }
-  if (
-    !intro &&
-    (active?.relicAltar === "ready" || (!active && profile.forgeUnlocks.includes("relicaltar")))
-  )
-    $("choices").append(element("p", "Relic Altar · Relic option at checkpoint 1", "note"));
-  if (
-    !intro &&
-    (active?.reserveChamber === "ready" ||
-      (!active && profile.forgeUnlocks.includes("reservechamber")))
-  )
-    $("choices").append(
-      element("p", "Reserve Chamber · Piercing + Rainbow at the guardian", "note")
-    );
-  if (!intro && (active?.secondWind || (!active && profile.forgeUnlocks.includes("secondwind"))))
-    $("choices").append(
-      element(
-        "p",
-        active?.secondWind === "spent"
-          ? "Second Wind · Used this expedition"
-          : "Second Wind · Ready for one fatal descent",
-        "note"
-      )
-    );
+  if (!intro) {
+    const activeTools = [
+      (active?.relicAltar === "ready" ||
+        (!active && profile.forgeUnlocks.includes("relicaltar"))) &&
+        "Relic Altar",
+      (active?.reserveChamber === "ready" ||
+        (!active && profile.forgeUnlocks.includes("reservechamber"))) &&
+        "Reserve Chamber",
+      (active?.secondWind === "ready" ||
+        (!active && profile.forgeUnlocks.includes("secondwind"))) &&
+        "Second Wind",
+    ].filter(Boolean);
+    if (activeTools.length)
+      $("choices").append(element("p", "Active: " + activeTools.join(" · "), "note"));
+  }
   const contract = active
     ? E.contractProgress(active)
     : profile.forgeUnlocks.includes("expeditioncontracts")
@@ -505,12 +497,10 @@ function campPreview(resume = status()) {
       element(
         "p",
         contract.name +
-          " · " +
-          (active ? contract.value + "/" + contract.goal + " · " : "") +
-          contract.desc +
-          " +" +
+          (active ? " (" + contract.value + "/" + contract.goal + ")" : "") +
+          " · +" +
           contract.reward +
-          " moonstones.",
+          " ◈",
         "note"
       )
     );
@@ -804,30 +794,15 @@ function worldPanel() {
     );
   const activeMods = progress.modifiers || [];
   const modMult = Math.round(G.modifierMultiplier(activeMods) * 100);
-  const modGroup = campGroup(
-    "Difficulty Modifiers",
-    activeMods.length
-      ? activeMods.length + " active · +" + modMult + "% moonstones"
-      : "Optional pre-run twists for bonus moonstones",
-    panel,
-    activeMods.length > 0
+  detail.append(
+    button(
+      "Challenge Modifiers" + (activeMods.length ? " · " + activeMods.length + " on" : ""),
+      activeMods.length
+        ? "+" + modMult + "% moonstones on victory"
+        : "Add board twists for bonus moonstones",
+      modifiersModal
+    )
   );
-  for (const m of G.modifiers) {
-    const on = activeMods.includes(m.id);
-    modGroup.append(
-      button(
-        m.name + (on ? " · Active" : "") + " · +" + Math.round(m.mult * 100) + "% ◈",
-        m.desc,
-        () => {
-          if (P.toggleModifier(profile, m.id)) {
-            save();
-            home();
-          }
-        },
-        "item" + (on ? " selected" : "")
-      )
-    );
-  }
   head("Guardians");
   const grid = element("div", undefined, "guardian-grid");
   E.guardians.flat().forEach((g, i) => {
@@ -882,6 +857,33 @@ function guardianPreview(i) {
       )
     );
   action("Close", close, "primary");
+}
+function modifiersModal() {
+  const activeMods = profile.progress.modifiers || [];
+  const modMult = Math.round(G.modifierMultiplier(activeMods) * 100);
+  modal(
+    "CHALLENGE",
+    "Modifiers",
+    activeMods.length ? "+" + modMult + "% bonus moonstones" : "Pick optional run twists"
+  );
+  for (const m of G.modifiers) {
+    const on = activeMods.includes(m.id);
+    $("choices").append(
+      button(
+        m.name + (on ? " · On" : "") + " · +" + Math.round(m.mult * 100) + "% ◈",
+        m.desc,
+        () => {
+          if (P.toggleModifier(profile, m.id)) {
+            save();
+            home();
+            modifiersModal();
+          }
+        },
+        "choice" + (on ? " selected" : "")
+      )
+    );
+  }
+  action("Done", close, "primary");
 }
 function guardianHelp() {
   const v = objectiveView(s);
@@ -1009,42 +1011,49 @@ function heroPanel() {
   const activeSquad = E.heroes.filter(
     (hero) => profile.unlockedHeroes.includes(hero.id) && P.heroLevel(profile, hero.id) >= 4
   );
-  const aura = campGroup(
-    "Squad Aura",
-    activeSquad.length + " / " + E.heroes.length + " active · Stacks across every expedition",
-    panel,
-    activeSquad.length > 0
-  );
-  for (const hero of E.heroes) {
-    const owned = profile.unlockedHeroes.includes(hero.id);
-    const level = P.heroLevel(profile, hero.id);
-    const ready = owned && level >= 4;
-    const ready2 = owned && level >= 6;
-    const ready3 = owned && level >= 10;
-    const row = element("div", undefined, "entry" + (ready ? "" : " unknown"));
-    row.append(
-      element(
-        "b",
-        hero.name +
-          (ready3
-            ? " · Tier III"
-            : ready2
-              ? " · Tier II"
-              : ready
-                ? " · Tier I"
-                : owned
-                  ? " · Mastery 4"
-                  : " · Locked")
-      ),
-      element(
-        "small",
-        gifts[hero.id] +
-          (ready2 ? " · " + gifts2[hero.id] : owned ? " · Lv 6: " + gifts2[hero.id] : "") +
-          (ready3 ? " · " + gifts3[hero.id] : owned && ready2 ? " · Lv 10: " + gifts3[hero.id] : "")
+  if (activeSquad.length || profile.unlockedHeroes.length) {
+    management.append(
+      button(
+        "Squad Auras",
+        activeSquad.length
+          ? activeSquad.length + " active across all runs"
+          : "Unlock team bonuses at Mastery 4",
+        squadAurasModal,
+        "camp-menu-card"
       )
     );
-    aura.append(row);
   }
+}
+function squadAurasModal() {
+  const active = E.heroes.filter(
+    (hero) => profile.unlockedHeroes.includes(hero.id) && P.heroLevel(profile, hero.id) >= 4
+  ).length;
+  modal("HEROES", "Squad Auras", active + " / " + E.heroes.length + " active in every run");
+  for (const hero of E.heroes) {
+    const owned = profile.unlockedHeroes.includes(hero.id),
+      level = P.heroLevel(profile, hero.id),
+      ready = owned && level >= 4,
+      ready2 = owned && level >= 6,
+      ready3 = owned && level >= 10;
+    const row = element("div", undefined, "entry" + (ready ? "" : " unknown"));
+    const tierTag = ready3
+      ? "Tier III"
+      : ready2
+        ? "Tier II"
+        : ready
+          ? "Tier I"
+          : owned
+            ? "Lv 4"
+            : "Locked";
+    const activeLines = ready
+      ? [gifts[hero.id], ready2 && gifts2[hero.id], ready3 && gifts3[hero.id]]
+          .filter(Boolean)
+          .join(" ")
+      : gifts[hero.id];
+    row.append(element("b", hero.name + " · " + tierTag), element("small", activeLines));
+    $("choices").append(row);
+  }
+  action("Close", close, "primary");
 }
 function investmentPanel(kind, id, parent) {
   const isHero = kind === "hero",
@@ -1058,9 +1067,6 @@ function investmentPanel(kind, id, parent) {
     item.level + " / " + item.max + " · " + profile.coins + " ◈",
     parent,
     true
-  );
-  body.append(
-    element("p", "For new expeditions · " + profile.coins + " moonstones available", "note")
   );
   training[id].forEach((desc, i) => {
     const owned = i < item.level,
@@ -1092,29 +1098,15 @@ function investmentPanel(kind, id, parent) {
   });
   if (isHero) {
     const lv = P.heroLevel(profile, id);
-    body.append(
-      element(
-        "h3",
-        lv >= 10
-          ? "Squad Aura I, II & III active"
-          : lv >= 6
-            ? "Squad Aura I & II active · Tier III at mastery 10"
-            : lv >= 4
-              ? "Squad Aura I active · Tier II at mastery 6"
-              : "Squad Aura at mastery 4, 6 & 10"
-      ),
-      element(
-        "p",
-        "Lv 4: " +
-          gifts[id] +
-          " · Lv 6: " +
-          gifts2[id] +
-          " · Lv 8: Path Signature Mastery · Lv 10: " +
-          gifts3[id] +
-          " Stacks across every expedition.",
-        "note"
-      )
-    );
+    const nextTier =
+      lv >= 10
+        ? "All Squad Auras unlocked."
+        : lv >= 6
+          ? "Next aura (Lv 10): " + gifts3[id]
+          : lv >= 4
+            ? "Next aura (Lv 6): " + gifts2[id]
+            : "Unlocks at Lv 4: " + gifts[id];
+    body.append(element("p", nextTier, "note"));
   }
 }
 function heroEquipment() {
@@ -1791,12 +1783,12 @@ function battlePrep() {
     ].filter(Boolean);
     if (list.length) strategyCard("Route rewards", list.join(" · "));
   }
-  choose("reserve", "Fight unaided", "Earn 250 extra points for this victory.");
+  choose("reserve", "Start fight", "Jump straight into the battle.");
   if (s.fate && !s.firstPower && !s.secondTrip && !s.fate.bossOvercharged) {
     choose(
       "overcharge",
-      "Overcharge Guardian · +40% ◈ & Awakening",
-      "Tempt Fate: Guardian gains two armored shield bubbles and attacks sooner for +40% victory moonstones and instant Guardian Awakening."
+      "Overcharge Boss · +40% ◈",
+      "Extra boss armor & faster attacks. Instant Awakening on win."
     );
   }
   if (s.firstPower || s.secondTrip) {
@@ -1805,28 +1797,25 @@ function battlePrep() {
   }
   choose(
     "pierce",
-    "Piercing reserve · " + M.price(s, "pierce") + " gold",
-    "Gain two piercing bubbles, up to nine.",
+    "2 Piercing · " + M.price(s, "pierce") + " gold",
+    "Stock two piercing bubbles.",
     s.gold < M.price(s, "pierce") || (s.ammo.pierce || 0) >= 9
   );
   choose(
     "ward",
     "Delay attack · " + M.price(s, "ward") + " gold",
-    "Two more shots before the first attack.",
+    "Boss attacks 2 shots later.",
     s.gold < M.price(s, "ward")
   );
   if (s.signatureUnlocked)
     choose(
       "charge",
       "Charge signature · " + M.price(s, "charge") + " gold",
-      "Start with your hero’s signature ready.",
+      "Start the battle with your signature ready.",
       s.gold < M.price(s, "charge") || s.energy >= E.signatureCost(s)
     );
   if (p.rank >= 9 && !p.defeats.length)
-    strategyCard(
-      "Double guardian",
-      "Both guardians must fall. Unspent gold carries to the next duel."
-    );
+    strategyCard("Double guardian", "Defeat both guardians. Unspent gold carries over.");
   pauseAction();
 }
 function merchantStock() {
@@ -1847,14 +1836,6 @@ function merchantStock() {
     strategyCard(
       "Evolution unlocked",
       s.progression.earned.map((id) => E.abilities.find((a) => a.id === id)?.name).join(" + ")
-    );
-  if (!s.firstPower && !s.secondTrip && s.route === "shop")
-    stock.append(
-      element(
-        "p",
-        "Guardian reserve · 12 gold for piercing ammo, 18 to delay an attack or 20 for a signature before discounts.",
-        "note"
-      )
     );
   const buy = (i) => {
     if (E.buy(s, i)) {
@@ -1882,7 +1863,7 @@ function merchantStock() {
       item.kind === "ability"
         ? [upgradeText(v), E.buildHint(s, v.id)].filter(Boolean).join(" ")
         : item.kind === "sell"
-          ? "Lose this relic for the rest of the run."
+          ? "Remove this relic for this run."
           : item.kind === "relic"
             ? relicText(v, !item.tier)
             : v.desc;
@@ -1905,7 +1886,7 @@ function merchantStock() {
           : "Ranks duplicated"
       );
     else {
-      const section = campGroup("Ability services", "Duplicate or replace", stock);
+      const section = campGroup("Ability services", "Duplicate or trade", stock);
       const apply = (id, kind, choice) => {
         if (E.service(s, id, kind, choice)) {
           save();
@@ -1932,7 +1913,7 @@ function merchantStock() {
           section.append(
             button(
               "Trade " + a.name + " · 15 gold",
-              "Preview replacements for all " + n + " ranks.",
+              "Swap all " + n + " ranks for another power.",
               () => {
                 const build = { ...s.build };
                 delete build[a.id];
@@ -1941,24 +1922,8 @@ function merchantStock() {
                 modal(
                   "MERCHANT",
                   "Trade " + a.name,
-                  "Lose all " +
-                    n +
-                    " ranks. This power leaves the pool. Earned evolutions stay." +
-                    (broken ? " Tracking will stop." : "")
+                  "Swap all " + n + " ranks." + (broken ? " Tracking will reset." : "")
                 );
-                for (const f of G.families.filter((f) => f.ids.includes(a.id)))
-                  $("choices").append(
-                    element(
-                      "p",
-                      f.name +
-                        " · " +
-                        G.familyDepth(s.build, f) +
-                        " → " +
-                        G.familyDepth(build, f) +
-                        " before replacement",
-                      "note"
-                    )
-                  );
                 for (const id of offers) {
                   const power = E.abilities.find((v) => v.id === id);
                   $("choices").append(
@@ -1980,12 +1945,7 @@ function merchantStock() {
     }
   }
   if (recipes.length && (free || (!s.firstPower && !s.secondTrip && s.gold >= 20))) {
-    const list = campGroup(
-      "Study a recipe",
-      free ? "Choose one free rank" : "Train one missing rank · 20 gold",
-      stock,
-      free
-    );
+    const list = campGroup("Study a recipe", free ? "Pick 1 free rank" : "20 gold", stock, free);
     for (const id of recipes) {
       const a = E.abilities.find((a) => a.id === id);
       list.append(
@@ -2015,16 +1975,16 @@ function merchantStock() {
   if (E.canThinColor(s) && s.route === "shop") {
     const cost = E.thinPrice(s);
     const thinGroup = campGroup(
-      "Thin a color",
-      cost + " gold · Banish one color from future ammo & feeds",
+      "Remove a color",
+      cost + " gold · Fewer colors on future boards",
       stock,
       false
     );
     for (const color of E.activePalette(s)) {
       thinGroup.append(
         button(
-          "Banish " + ammoColorName(color) + " · " + cost + " gold",
-          "Removes " + ammoColorName(color) + " from remaining boards for bigger cascades.",
+          "Remove " + ammoColorName(color) + " · " + cost + " gold",
+          "No more " + ammoColorName(color) + " bubbles this run.",
           () => {
             if (E.thinColor(s, color)) {
               A.cue("evolve");
@@ -2040,16 +2000,11 @@ function merchantStock() {
     }
   }
   if (E.canMerchantDare(s) && s.route === "shop") {
-    const dare = campGroup(
-      "Merchant’s Dare · Tempt Fate",
-      "+15% victory moonstones · Enrages the Guardian",
-      stock,
-      false
-    );
+    const dare = campGroup("Risky Deal", "+15% moonstones · Boss attacks faster", stock, false);
     dare.append(
       button(
-        "Free Rare Relic · Enrage Guardian (+15% ◈)",
-        "Gain an immediate relic now. The Guardian attacks one shot sooner.",
+        "Free Rare Relic · +15% ◈",
+        "Take a relic now. The boss attacks 1 shot sooner.",
         () => {
           if (E.merchantDare(s, "relic")) {
             A.cue("evolve");
@@ -2065,8 +2020,8 @@ function merchantStock() {
       const col = E.activePalette(s).at(-1);
       dare.append(
         button(
-          "Free Color Thin (" + ammoColorName(col) + ") · Enrage Guardian (+15% ◈)",
-          "Banish " + ammoColorName(col) + " for free. The Guardian attacks one shot sooner.",
+          "Remove " + ammoColorName(col) + " free · +15% ◈",
+          "Cut " + ammoColorName(col) + " free. The boss attacks 1 shot sooner.",
           () => {
             if (E.merchantDare(s, "thin", col)) {
               A.cue("evolve");
@@ -2280,53 +2235,16 @@ function draftSealsModal() {
   action("Done", close, "primary");
 }
 function forgePanel() {
-  campHeading("Grand Forge", "Five Camp Stations · Permanent linear upgrades");
   const total = E.perks.reduce((n, u) => n + (profile.upgrades[u.id] || 0), 0),
-    max = E.perks.reduce((n, u) => n + u.max, 0),
-    summary = card("section-card forge-feature");
-  summary.append(icon("forge"));
-  const body = element("div");
-  body.append(
-    element("span", "PERMANENT PROGRESSION", "camp-eyebrow"),
-    element(
-      "h2",
-      total + " / " + max + " ranks · " + profile.forgeUnlocks.length + " capabilities"
-    ),
-    element("p", "Applies to all new expeditions.", "note")
+    max = E.perks.reduce((n, u) => n + u.max, 0);
+  campHeading(
+    "Forge",
+    total + " / " + max + " upgrades · " + profile.forgeUnlocks.length + " unlocks"
   );
-  const track = element("div", undefined, "progress"),
-    fill = element("i");
-  fill.style.width = (100 * total) / max + "%";
-  track.append(fill);
-  body.append(track);
-  summary.append(body);
   for (const station of G.stations) {
     const st = G.stationTier(profile, station, E.perks);
-    const stationRanks = station.perks.reduce((n, id) => n + (profile.upgrades[id] || 0), 0);
-    const stationMax = station.perks.reduce(
-      (n, id) => n + (E.perks.find((v) => v.id === id)?.max || 0),
-      0
-    );
-    const stationCaps = station.capabilities.filter((id) =>
-      profile.forgeUnlocks.includes(id)
-    ).length;
-    const caption = [
-      "Tier " + st.tier + "/5",
-      stationMax ? stationRanks + "/" + stationMax + " ranks" : "",
-      station.capabilities.length
-        ? stationCaps + "/" + station.capabilities.length + " unlocks"
-        : "",
-      station.id === "sanctum" ? profile.craftedGuardianRelics.length + "/10 blueprints" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    const caption = "Tier " + st.tier + "/5 · " + station.desc;
     const group = campGroup(station.name, caption, panel, station.id === "arsenal");
-    const tierRow = element("div", undefined, "station-tier-row");
-    const tierMeter = element("div", undefined, "rank-meter station-tier-meter");
-    for (let i = 0; i < st.maxTier; i++)
-      tierMeter.append(element("i", undefined, i < st.tier ? "filled" : ""));
-    tierRow.append(element("span", station.desc, "note"), tierMeter);
-    group.append(tierRow);
     const list = element("div", undefined, "forge-list");
     for (const id of station.perks) {
       const u = E.perks.find((v) => v.id === id);
@@ -2343,9 +2261,9 @@ function forgePanel() {
         meter.append(element("i", undefined, i < rank ? "filled" : ""));
       const footer = element("div", undefined, "forge-item-footer");
       footer.append(
-        element("span", "Rank " + rank + "/" + u.max),
+        element("span", "Lv " + rank + "/" + u.max),
         meter,
-        element("strong", maxed ? "Max rank" : cost + " ◈", "forge-cost")
+        element("strong", maxed ? "Max" : cost + " ◈", "forge-cost")
       );
       b.append(footer);
       list.append(b);
@@ -2358,7 +2276,7 @@ function forgePanel() {
         decorated(
           button(
             u.name,
-            owned ? "Unlocked · Applies to new expeditions" : u.desc + " · " + u.cost + " ◈",
+            owned ? "Unlocked" : u.desc + " · " + u.cost + " ◈",
             () => forgeCapabilityDetail(u.id),
             "item"
           ),
@@ -2371,10 +2289,7 @@ function forgePanel() {
         decorated(
           button(
             "Manage Draft Seals",
-            (profile.sealedPowers?.length || 0) +
-              " / " +
-              P.MAX_SEALS +
-              " powers sealed from ordinary drafts",
+            (profile.sealedPowers?.length || 0) + " / " + P.MAX_SEALS + " powers hidden",
             draftSealsModal,
             "item"
           ),
@@ -2387,8 +2302,7 @@ function forgePanel() {
         decorated(
           button(
             "Guardian Blueprints",
-            profile.craftedGuardianRelics.length +
-              " / 10 crafted · Defeat guardians to discover recipes",
+            profile.craftedGuardianRelics.length + " / 10 crafted",
             guardianBlueprintLibrary,
             "item"
           ),
@@ -2496,52 +2410,37 @@ function forgeEffect(id, n) {
   switch (id) {
     case "fieldkit":
       return n
-        ? ["Bomb", "Rainbow", "Split"]
+        ? ["Bomb", "Rainbow", "Split", "Piercing", "Homing"]
             .slice(0, n)
             .map((v) => "+1 " + v)
             .join(" · ")
-        : "No extra starting special ammo";
+        : "None";
     case "spark":
       return unlocked
-        ? Math.min(cap, n) + "/" + cap + " starting signature charge"
-        : "0 starting charge · Signature locked (up to " + Math.min(cap, n) + " after unlock)";
+        ? Math.min(cap, n) + "/" + cap + " starting charge"
+        : "Signature locked (unlocks at Mastery 2)";
     case "countercraft":
-      return (
-        n * 6 +
-        " extra ceiling-lift units per successful guardian counter (limited by current descent)"
-      );
+      return n ? "+" + n * 6 + " board lift on boss counter" : "None";
     case "fortune":
-      return 12 + 5 * n + " starting shop gold";
+      return 12 + 5 * n + " starting gold";
     case "resolve":
-      return n + " less descent per guardian attack · +" + Math.ceil(n / 4) + " miss allowance";
+      return n ? "+" + n * 6 + " board lift on 4+ streak or 5+ drop" : "None";
     case "ward":
-      return n + " extra shots before the first guardian attack";
+      return n ? "+" + n + " shots before first boss attack" : "None";
     case "arsenal":
       return (
-        "Starting " +
-        (E.abilities.find((v) => v.id === hero?.ability)?.name || "hero power") +
-        " rank " +
+        (E.abilities.find((v) => v.id === hero?.ability)?.name || "Hero power") +
+        " Lv " +
         Math.min(5, 1 + n)
       );
     case "focus":
-      return (
-        "Starting Match Mastery rank " +
-        n +
-        " (+" +
-        3 * n +
-        " points per matched bubble from the Forge). Exact triples also strike supports above the match."
-      );
+      return n
+        ? "+" + 3 * n + " pts/bubble" + (n >= 4 ? " · +" + (n - 3) + "g on triples" : "")
+        : "None";
     case "reroll":
-      return n + " free upgrade reroll" + (n === 1 ? "" : "s");
+      return n + " free reroll" + (n === 1 ? "" : "s");
     case "market":
-      return (
-        [22, 35, 60].map((x) => x - 2 * n).join(" / ") +
-        " gold for common, rare and legendary relics · " +
-        (16 - n) +
-        " for a new power · " +
-        (18 - n) +
-        " to upgrade"
-      );
+      return n ? "-" + 2 * n + "g on relics · -" + n + "g on powers" : "Standard shop prices";
     default:
       return "Rank " + n;
   }
@@ -2555,24 +2454,11 @@ function forgeDetail(id) {
     maxed = rank >= u.max;
   modal("FORGE", u.name, u.desc);
   const c = $("choices");
-  c.append(element("h3", "Current · Rank " + rank), element("p", forgeEffect(id, rank), "note"));
+  c.append(element("h3", "Current · Lv " + rank), element("p", forgeEffect(id, rank), "note"));
   if (!maxed)
-    c.append(element("h3", "Next · Rank " + next), element("p", forgeEffect(id, next), "note"));
+    c.append(element("h3", "Next · Lv " + next), element("p", forgeEffect(id, next), "note"));
   if (milestones[id])
-    c.append(
-      element("h3", "Expedition bonus · Rank " + u.max),
-      element("p", milestones[id], "note")
-    );
-  c.append(
-    element(
-      "p",
-      status()
-        ? "Your saved adventure is unchanged. Purchases apply to new adventures."
-        : "Applies when starting a new adventure. Standardized Daily is unchanged.",
-      "note"
-    ),
-    element("p", profile.coins + " moonstones available", "note")
-  );
+    c.append(element("h3", "Max rank bonus"), element("p", milestones[id], "note"));
   if (!maxed)
     action(
       "Purchase rank " + next + " · " + cost + " ◈",
@@ -2592,14 +2478,9 @@ function forgeCapabilityDetail(id) {
   const u = P.forgeCapabilities.find((v) => v.id === id);
   if (!u) return;
   const owned = profile.forgeUnlocks.includes(id);
-  modal("FORGE CAPABILITY", u.name, u.desc);
+  modal("FORGE", u.name, u.desc);
   const c = $("choices");
-  c.append(
-    element("h3", owned ? "Unlocked" : "Permanent unlock"),
-    element("p", u.detail, "note"),
-    element("p", "Existing saved adventures, hero stories and Daily are unchanged.", "note"),
-    element("p", profile.coins + " moonstones available", "note")
-  );
+  c.append(element("p", u.detail, "note"));
   if (owned && id === "expeditioncontracts") {
     for (const spec of E.contractChoices)
       c.append(
@@ -4752,7 +4633,7 @@ function showCoreDraft() {
       detail = upgradeText(a);
     const b = decorated(
       button(
-        a.name + " · " + (old ? "Rank " + old + " → " + (old + 1) : "New power"),
+        a.name + " · " + (old ? "Lv " + old + " → " + (old + 1) : "New"),
         detail,
         () => {
           selected = id;
@@ -4787,14 +4668,14 @@ function showCoreDraft() {
     );
     const sparks = E.synergyPreview(s, id);
     const link = sparks.length
-      ? "✦ Sparks " + sparks.join(" + ") + "!"
+      ? "✦ Combo: " + sparks.join(" + ")
       : !s.firstPower &&
         s.progression &&
         ((s.progression.mastery && rankTip(id)) || E.buildHint(s, id));
     if (link) b.append(element("small", link, "upgrade-context"));
     if (s.forgeDraft?.reserved?.from === s.wave && s.forgeDraft.reserved.id === id) {
       b.disabled = true;
-      b.append(element("small", "Kept for next checkpoint", "upgrade-context"));
+      b.append(element("small", "Saved for next stage", "upgrade-context"));
     }
     cards.push(b);
     $("choices").append(b);
@@ -4806,11 +4687,9 @@ function showCoreDraft() {
       const spicySparks = E.synergyPreview(s, spicyId);
       const spicy = decorated(
         button(
-          "Overcharge " + spicyPower.name + " · +1 Ammo · +10% ◈",
-          (spicySparks.length ? "✦ Sparks " + spicySparks.join(" + ") + "! · " : "") +
-            "Tempt Fate: Take " +
-            spicyPower.name +
-            " + bonus special ammo. Next stage adds 2 armored bubbles & faster feed.",
+          "Overcharge " + spicyPower.name + " · +10% ◈",
+          (spicySparks.length ? "✦ Combo: " + spicySparks.join(" + ") + " · " : "") +
+            "+1 ammo · Harder next stage",
           () => {
             if (E.chooseOvercharged(s, spicyId)) {
               A.cue("evolve");
@@ -4825,7 +4704,7 @@ function showCoreDraft() {
       spicy.append(
         element(
           "small",
-          spicySparks.length ? "TEMPT FATE · SYNERGY SPARK · +10% ◈" : "TEMPT FATE · +10% ◈",
+          spicySparks.length ? "BONUS RISK · COMBO · +10% ◈" : "BONUS RISK · +10% ◈",
           "upgrade-role"
         )
       );
@@ -5479,11 +5358,7 @@ function showPhase() {
     return;
   }
   if (s.phase === "shop") {
-    modal(
-      "WANDERING MERCHANT",
-      Adventure.merchantNames[s.world] + "\u0027s shop",
-      s.gold + " gold remaining · Gold resets at the end of the run."
-    );
+    modal("MERCHANT", Adventure.merchantNames[s.world] + "\u0027s shop", s.gold + " gold");
     $("choices").append(merchantPicture(s.world));
     if (s.progression) {
       merchantStock();

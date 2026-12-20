@@ -1603,10 +1603,10 @@ body:has(#home:not([hidden])) {
   filter: drop-shadow(0 7px 10px #101c3188);
 }
 #overlay .camp-group {
-  margin: 9px 0;
-  border: 1px solid #9bacc145;
-  border-radius: 9px;
-  background: #28364a;
+  margin: 8px 0;
+  border: 1px solid #9bacc138;
+  border-radius: 12px;
+  background: #233043;
   color: #f2e8d7;
 }
 #overlay .camp-group summary {
@@ -1614,19 +1614,19 @@ body:has(#home:not([hidden])) {
   justify-content: space-between;
   gap: 8px;
   align-items: center;
-  padding: 12px;
+  padding: 11px 14px;
   cursor: pointer;
   font-size: 14px;
   font-weight: 700;
   list-style: none;
 }
 #overlay .camp-group summary small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   color: #c7d4e5;
 }
 #overlay .camp-group-body {
-  padding: 4px 10px 10px;
+  padding: 6px 10px 10px;
 }
 #overlay .camp-group-body .item,
 #overlay .camp-group-body .story-button {
@@ -1673,6 +1673,9 @@ body:has(#home:not([hidden])) {
 }
 #campPanel .hero-management {
   grid-template-columns: 1fr 1fr;
+}
+#campPanel .hero-management > :nth-child(3):last-child {
+  grid-column: 1 / -1;
 }
 @media (max-width: 350px) {
   #campPanel .hero-management {

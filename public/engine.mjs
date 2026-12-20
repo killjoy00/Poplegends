@@ -913,70 +913,70 @@ const E = (function engine() {
       {
         id: "fortune",
         name: "Fortune",
-        desc: "More starting shop gold (+5g per rank).",
+        desc: "Start with +5 gold per rank.",
         cost: 18,
         max: 5,
       },
       {
         id: "resolve",
         name: "Resolve",
-        desc: "Streak 4+ or drop 5+ lifts the board (+6/rank) and restores a miss once per board.",
+        desc: "Streaks & big drops lift the board.",
         cost: 22,
         max: 5,
       },
       {
         id: "ward",
         name: "Guardian Ward",
-        desc: "Delay first guardian attack (+1 shot/rank).",
+        desc: "Delay the boss's first attack.",
         cost: 25,
         max: 5,
       },
       {
         id: "arsenal",
         name: "Arsenal",
-        desc: "Higher starting hero ability (Ranks 1–3) and opening momentum (+2 at Rank 4, +4 at Rank 5).",
+        desc: "Stronger starting hero power.",
         cost: 35,
         max: 5,
       },
       {
         id: "focus",
         name: "Match Mastery",
-        desc: "Extra match points (Ranks 1–3) and bonus exact-triple gold (+1g at Rank 4, +2g at Rank 5).",
+        desc: "Higher match score & triple gold.",
         cost: 20,
         max: 5,
       },
       {
         id: "reroll",
         name: "Foresight",
-        desc: "Free upgrade rerolls (+1 per rank).",
+        desc: "+1 free upgrade reroll per rank.",
         cost: 25,
         max: 5,
       },
       {
         id: "market",
         name: "Market Sense",
-        desc: "Lower shop prices (-2g per rank).",
+        desc: "Shop items cost 2g less per rank.",
         cost: 20,
         max: 5,
       },
       {
         id: "fieldkit",
         name: "Field Kit",
-        desc: "Start with bomb, rainbow, split, piercing, and homing ammo across Ranks 1–5.",
+        desc: "Start runs with special ammo.",
         cost: 28,
         max: 5,
       },
       {
         id: "spark",
         name: "First Spark",
-        desc: "Start with signature charge (Ranks 1–3), outer-ring signature blast (Rank 4), and 2-charge refund (Rank 5).",
+        desc: "Start with hero signature charge.",
         cost: 32,
         max: 5,
       },
       {
         id: "countercraft",
         name: "Countercraft",
-        desc: "Interrupting a guardian lifts the ceiling +6 units/rank and adds momentum at Ranks 4–5.",
+        desc: "Boss counters push the board up.",
         cost: 36,
         max: 5,
       },
@@ -3888,10 +3888,11 @@ const E = (function engine() {
     s.boss.stages = singleArena(s) ? 1 : 2;
     if (plan) {
       s.boss.arcade = true;
+      const wardDelay = s.rulesVersion >= 2 ? Math.min(2, perk(s, "ward")) : perk(s, "ward");
       s.boss.countdown = Math.max(
         2,
         duelPeriod(s) +
-          perk(s, "ward") +
+          wardDelay +
           totalMod(s, "bossStart") -
           Number(hasMod(s, "enragedGuardians")) -
           Number(!!s.fate?.bossEnraged)
@@ -3901,6 +3902,7 @@ const E = (function engine() {
     s.boss.attack = guardianAttackLabel(s.boss);
     s.goal = { kind: "seals", target: cells(s).filter((b) => b.goal === "seals").length, done: 0 };
     setupGuardianObjectives(s);
+    fortifyGuardianV2(s);
     linkShieldPairs(s, neighbors);
     if (!s.encounterRules && objectiveState(s)?.dynamic && s.boss.id === "mirror") {
       for (const b of cells(s).filter((b) => b.c < 2)) {
@@ -3908,6 +3910,44 @@ const E = (function engine() {
         if (twin) twin.color = b.color;
       }
     }
+  }
+  function fortifyGuardianV2(s) {
+    if (!(s.rulesVersion >= 2) || s.mode !== "expedition" || s.campaign || !s.boss?.chunked) return;
+    const stage = s.boss.stage || 1;
+    // Fortify the full ceiling row and key row-1 connectors so bosses can't be dropped in 1-2 shots.
+    const anchorType = stage === 2 || s.world >= 1 ? "chain" : "armor";
+    for (const b of cells(s).filter((v) => v.r === 0 && !v.goal && v.type === "normal"))
+      b.type = anchorType;
+    const row1 = cells(s)
+      .filter((v) => v.r === 1 && !v.goal && v.type === "normal")
+      .sort((a, b) => a.c - b.c);
+    for (let i = 0; i < row1.length; i += 2) row1[i].type = "armor";
+    // Add frontline guard shells below wards so the boss board demands real shield-breaking.
+    const frontCount = 4 + (stage === 2 ? 2 : 0) + s.world;
+    const front = cells(s)
+      .filter((b) => b.r >= 2 && !b.goal && b.type === "normal")
+      .sort((a, b) => b.r - a.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
+    const frontType = s.world === 1 ? "ice" : "armor";
+    for (const b of front.slice(0, frontCount)) b.type = frontType;
+    // Add +2 extra armored wards on Phase 2 cores so Phase 2 is a real climax.
+    if (stage === 2) {
+      const extraCandidates = cells(s)
+        .filter((b) => !b.goal && b.r >= 1 && b.r <= 3)
+        .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
+      for (const b of extraCandidates.slice(0, 2 + Number(s.world >= 3))) {
+        b.goal = "seals";
+        b.type = "chain";
+      }
+      s.goal.target = cells(s).filter((b) => b.goal === "seals").length;
+    }
+    // Ensure guardian wards keep intact protective shells (chain on Phase 2 / Worlds 3-5).
+    for (const b of cells(s).filter((v) => v.goal === "seals")) {
+      if (b.type === "normal" && !["root", "vent", "pylon"].includes(b.guardRole)) b.type = "seal";
+      if ((stage === 2 || s.world >= 2) && b.type === "seal") b.type = "chain";
+    }
+    // Bring the guardian closer at the start of the fight, scaling smoothly from World 1 to World 5.
+    const minOffset = ROW * (stage === 2 ? 0.65 + s.world * 0.3 : 0.35 + s.world * 0.25);
+    s.offset = Math.max(s.offset, minOffset);
   }
   // Guard profiles differentiate attack cadence, pressure and core silhouettes without adding mechanics outside the shooter.
   const arcadeGuardians = {
@@ -4142,6 +4182,11 @@ const E = (function engine() {
     boss.attack = guardianAttackLabel(boss);
     s.last.coreExposed = true;
     setupGuardianObjectives(s);
+    fortifyGuardianV2(s);
+    if (s.rulesVersion >= 2 && boss.chunked) {
+      boss.countdown = 1;
+      boss.regen = 0;
+    }
     if (s.encounterRules === 1) {
       inheritBreak(s, boss.opening, neighbors);
       if (s.fightRules && s.progression.rank >= 8) {
@@ -4151,7 +4196,7 @@ const E = (function engine() {
       // Open the Ascension core with an immediate, counterable threat. The
       // warning below is selected after the inherited weakness and ammo.
       if (s.progression.rank >= 3) boss.countdown = 1;
-      if (!s.progression.rank && boss.opening && s.world === 2) {
+      if (!(s.rulesVersion >= 2) && !s.progression.rank && boss.opening && s.world === 2) {
         // Give the player room to use the vent or gear they exposed.
         boss.countdown++;
         s.offset = Math.max(0, s.offset - ROW);
@@ -7348,6 +7393,7 @@ const E = (function engine() {
     return s.guardianPressureRules === 1 && objectiveState(s)?.phase === 2 ? 2 : 3;
   }
   function duelPeriod(s) {
+    if (s.rulesVersion >= 2 && s.boss?.chunked) return 2;
     const gears = s.encounterRules && !s.progression.rank ? [5, 4] : [4, 3];
     const base = (
       s.guardianFormationRules === 1 && s.boss.id === "golem"
@@ -7867,16 +7913,18 @@ const E = (function engine() {
           matchedPaths?.length
         )
           s.boss.aimed = true;
-        // Summit wards resist a stray blast once. Direct color groups,
-        // shots through an exposed lane and detaching supports still work.
+        // Guardian wards resist stray indirect splashes once (cracking their shell first).
+        // Direct matches, piercing/bomb hits, and detaching supports still break them cleanly.
         const glancing =
-          s.fightRules &&
-          routeSpecific &&
-          s.progression.rank === 10 &&
+          s.boss?.chunked &&
           !matchedPaths?.length &&
-          b.guardRole &&
           ["chain", "seal", "ice", "armor"].includes(b.type) &&
-          objectiveProtection(s, b, null, true);
+          ((s.rulesVersion >= 2 && b.goal === "seals" && !["pierce", "bomb"].includes(special)) ||
+            (s.fightRules &&
+              routeSpecific &&
+              s.progression.rank === 10 &&
+              b.guardRole &&
+              objectiveProtection(s, b, null, true)));
         if (glancing || volleyProtection(s, b, mods, actual, matchedPaths)) {
           b.type = b.type === "chain" ? "armor" : "normal";
           cracked++;
@@ -8905,7 +8953,7 @@ const E = (function engine() {
         s.event === "prism" ? "rainbow" : ammoTypes[(s.totalShots + s.wave) % ammoTypes.length].id
       );
     if (s.boss && duel?.due && s.boss.countdown <= 1 && countersIntent(duel, s.last, s.streak)) {
-      s.boss.countdown = duelPeriod(s) + 1;
+      s.boss.countdown = s.rulesVersion >= 2 ? duelPeriod(s) : duelPeriod(s) + 1;
       if (perk(s, "countercraft") || s.relics.includes("guardian_coolingcore"))
         s.offset = Math.max(
           0,
@@ -8933,13 +8981,34 @@ const E = (function engine() {
         ? new Map(cells(s).map((b) => [key(b.r, b.c), b.color + ":" + b.type]))
         : null;
     s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
-    if (s.last.attack && s.boss?.chunked)
+    if (s.last.attack && s.boss?.chunked) {
+      const v2Bonus = s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
       s.offset += s.boss.arcade
         ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
-          s.world -
+          s.world +
+          v2Bonus -
           (s.encounterRules ? perk(s, "resolve") : 0) +
           (s.duelRules >= 2 ? 12 + 6 * (s.boss.stage - 1) : 0)
-        : 12 + s.world * 2;
+        : 12 + s.world * 2 + v2Bonus;
+      if (s.rulesVersion >= 2) {
+        const fortify = cells(s)
+          .filter((b) => !b.goal && b.type === "normal")
+          .sort((a, b) => b.r - a.r || a.c - b.c);
+        for (const b of fortify.slice(0, 1 + (s.boss.stage || 1))) b.type = "armor";
+        // Uncountered boss attacks regenerate up to 2 lost wards per phase so ignoring warnings hurts.
+        if (s.goal?.kind === "seals" && s.goal.done > 0 && (s.boss.regen || 0) < 2) {
+          const regenCell = cells(s)
+            .filter((b) => !b.goal && b.r >= 1 && b.r <= 4)
+            .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4))[0];
+          if (regenCell) {
+            regenCell.goal = "seals";
+            regenCell.type = "seal";
+            s.goal.target++;
+            s.boss.regen = (s.boss.regen || 0) + 1;
+          }
+        }
+      }
+    }
     if (s.duelRules >= 2 && s.boss?.chunked) {
       const b = s.boss;
       const refined = s.guardianPressureRules === 1 && !!objectiveState(s),
@@ -8957,8 +9026,10 @@ const E = (function engine() {
           : (b.pressure || 0) + 1;
       if (b.pressure >= guardianPressureLimit(s)) {
         b.pressure = 0;
-        s.offset += b.stage === 2 ? 30 : 22;
+        s.offset += s.rulesVersion >= 2 ? (b.stage === 2 ? 42 : 32) : b.stage === 2 ? 30 : 22;
         s.last.guardianSurge = true;
+      } else if (s.rulesVersion >= 2 && !s.last.counter && !s.last.attack && wardDamage < 2) {
+        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4;
       }
     }
     if (s.last.attack && beforeAttack)

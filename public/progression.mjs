@@ -286,39 +286,39 @@ export const curatedPowers = Object.freeze([
 export const modifiers = Object.freeze([
   Object.freeze({
     id: "armoredVanguard",
-    name: "Armored Vanguard",
+    name: "Armored Boards",
     mult: 0.15,
-    desc: "Two extra armored bubbles on every ordinary board.",
+    desc: "2 extra armored bubbles per stage.",
   }),
   Object.freeze({
     id: "relentlessTide",
-    name: "Relentless Tide",
+    name: "Faster Drops",
     mult: 0.2,
-    desc: "Incoming row feeds arrive one shot sooner.",
+    desc: "New rows arrive 1 shot sooner.",
   }),
   Object.freeze({
     id: "chainedCrown",
-    name: "Chained Crown",
+    name: "Chained Top",
     mult: 0.2,
-    desc: "Two top-row anchors start chained on each board.",
+    desc: "2 top anchors start chained.",
   }),
   Object.freeze({
     id: "enragedGuardians",
-    name: "Enraged Guardians",
+    name: "Fierce Bosses",
     mult: 0.25,
-    desc: "Guardians attack one shot sooner.",
+    desc: "Guardians attack 1 shot sooner.",
   }),
   Object.freeze({
     id: "twinGuardians",
-    name: "Twin Guardians",
+    name: "Twin Bosses",
     mult: 0.35,
-    desc: "Face both world guardians back-to-back in the finale.",
+    desc: "Fight both world guardians back-to-back.",
   }),
   Object.freeze({
     id: "prismaticSurge",
-    name: "Prismatic Surge",
+    name: "Extra Color",
     mult: 0.25,
-    desc: "Adds an extra color to Worlds 1–3, or extra armor on Worlds 4–5.",
+    desc: "Adds a color on Worlds 1–3, or armor on 4–5.",
   }),
 ]);
 
@@ -332,19 +332,19 @@ export function modifierMultiplier(active = []) {
   return Math.round(total * 100) / 100;
 }
 
-// Five thematic Camp Stations organizing the Grand Forge cleanly (50 linear perk ranks + 13 capabilities).
+// Five Camp Stations organizing Forge perks and unlocks.
 export const stations = Object.freeze([
   Object.freeze({
     id: "arsenal",
     name: "Arsenal Station",
-    desc: "Starting power, special ammo, and signature energy.",
+    desc: "Starting power, ammo, and signature charge.",
     perks: ["arsenal", "fieldkit", "spark"],
     capabilities: ["spellwright", "reservechamber"],
   }),
   Object.freeze({
     id: "alchemist",
     name: "Alchemist Lab",
-    desc: "Ammo transmutation, relics, and draft control.",
+    desc: "Ammo swaps, relics, and upgrade tools.",
     perks: [],
     capabilities: [
       "alchemistbench",
@@ -357,21 +357,21 @@ export const stations = Object.freeze([
   Object.freeze({
     id: "treasury",
     name: "Treasury Guild",
-    desc: "Gold flow, merchant stock, shop expansion, and contracts.",
+    desc: "Starting gold, shop deals, and contracts.",
     perks: ["fortune", "market"],
     capabilities: ["shopexpansion", "expeditioncontracts"],
   }),
   Object.freeze({
     id: "astrolabe",
     name: "Astrolabe Hall",
-    desc: "Ceiling control, match mastery, synergy lens, rerolls, and pool seals.",
+    desc: "Board control, rerolls, combos, and seals.",
     perks: ["resolve", "focus", "reroll"],
     capabilities: ["synergylens", "secondwind", "draftseals"],
   }),
   Object.freeze({
     id: "sanctum",
     name: "Guardian Sanctum",
-    desc: "Duel defense, counter bursts, squad aura amplifier, and guardian blueprints.",
+    desc: "Boss defense, counters, auras, and blueprints.",
     perks: ["ward", "countercraft"],
     capabilities: ["auraamplifier"],
   }),
