@@ -10,7 +10,7 @@ const save=(page)=>page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v
 const controls=["ammo","inspect","gameSettings"];
 const ready=async page=>page.locator("#game[data-mode='intro']").waitFor({state:"visible"});
 const trace=page=>page.evaluate(ids=>{
- const r=id=>{const e=document.getElementById(id),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {x:b.x,y:b.y,w:b.width,h:b.height,hit:e.contains(hit),textFits:e.scrollWidth<=e.clientWidth+1};};
+ const r=id=>{const e=document.getElementById(id),b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return {hidden:e.hidden,disabled:e.disabled,x:b.x,y:b.y,w:b.width,h:b.height,hit:e.contains(hit),textFits:e.scrollWidth<=e.clientWidth+1};};
  const hud=document.querySelector(".game-hud").getBoundingClientRect();
  const dots=[...document.querySelectorAll("#incomingRows i")].map(e=>e.getBoundingClientRect());
  const clippedDots=dots.filter(b=>b.left<hud.left-.5||b.right>hud.right+.5||b.top<hud.top-.5||b.bottom>hud.bottom+.5);
@@ -18,6 +18,7 @@ const trace=page=>page.evaluate(ids=>{
 },controls);
 function check(t,label,insets={left:0,right:0,top:0,bottom:0}){
  for(const id of controls){const v=t.sizes[id];
+  if(id==="ammo"&&v.hidden){assert.ok(v.disabled);assert.equal(v.w,0);assert.equal(v.h,0);continue;}
   assert.ok(v.hit,label+" "+id+" must be a topmost hit target");
   assert.ok(v.x>=insets.left&&v.y>=insets.top&&v.x+v.w<=t.innerWidth-insets.right+.5&&v.y+v.h<=t.innerHeight-insets.bottom+.5,label+" "+id+" outside safe edges");
  }
@@ -68,7 +69,7 @@ try{
     check(await trace(page),"rotated simulated insets",safe);
     await trustedTap(page,"gameSettings");assert.equal(await page.locator("#modalTitle").innerText(),"Paused");
    }
-   console.log(tag,t.sizes.canvas.w.toFixed(1),t.sizes.canvas.h.toFixed(1),"three dock targets reachable");
+   console.log(tag,t.sizes.canvas.w.toFixed(1),t.sizes.canvas.h.toFixed(1),"visible dock targets reachable");
   }finally{await page.close();}
  }
 }finally{await browser?.close();server.kill();}

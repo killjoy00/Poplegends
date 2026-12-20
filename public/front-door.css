@@ -2252,3 +2252,29 @@
     line-height: 1.25;
   }
 }
+#game .game-dock > .controls:has(#ammo[hidden]) {
+  grid-template-columns: minmax(0, 1fr) 48px;
+}
+#game .game-header:has(div[hidden]) {
+  grid-template-columns: auto 1fr;
+}
+#game .game-header div[hidden],
+#game #ammo[hidden] {
+  display: none;
+}
+.run-details {
+  width: 100%;
+  text-align: left;
+}
+.run-details summary {
+  cursor: pointer;
+  padding: 13px 8px;
+  font-weight: 700;
+  color: #ffe69c;
+}
+.purchase-glow {
+  box-shadow:
+    inset 0 0 14px #ffe19888,
+    0 0 10px #ffcf6566;
+  border-radius: 12px;
+}

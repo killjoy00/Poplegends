@@ -24,7 +24,7 @@ try{
   await new Promise(r=>setTimeout(r,100));
  }
  browser=await chromium.launch();
- for(const [opening,width,height,hero] of [["grove",320,568,"volt"],["rush",390,844,"ember"],["trail",375,667,"ember"]]){
+ for(const [opening,width,height,hero] of [["grove",320,568,"volt"],["rush",390,844,"ember"],["trail",375,667,"ember"],["grove",430,932,"volt"],["grove",820,1180,"volt"]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true});
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   await page.goto(opening==="grove"?url:url+"/?opening="+opening);
@@ -32,9 +32,13 @@ try{
   const start=(await saved(page)).run;
   assert.equal(start.opening,opening);
   assert.equal(start.mode,"expedition");
-  await page.screenshot({path:out+"/"+opening+".png"});
+  for(const id of ["score","gold","ammo"])assert.ok(await page.locator("#"+id).isHidden(),id);
+  for(const id of ["inspect","gameSettings"])assert.ok(await page.locator("#"+id).isVisible(),id);
+  const prefix=out+"/"+opening+"-"+width;
+  await page.screenshot({path:prefix+".png"});
   if(opening!=="trail"){
    let s=await shoot(page,hero==="volt"?220:140,168);
+   for(const id of ["score","gold"])assert.ok(await page.locator("#"+id).isVisible(),id);
    assert.equal(s.hero,hero);assert.ok(s.last.dropped>=10);
    assert.equal((await saved(page)).profile.hero,hero);
    await page.goto(url);
@@ -57,7 +61,7 @@ try{
     const box=card.getBoundingClientRect();
     return Number(getComputedStyle(card).opacity)===1&&card.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
    }),null,{timeout:5000});
-   await page.screenshot({path:out+"/"+opening+"-powers.png",animations:"disabled"});
+   await page.screenshot({path:prefix+"-powers.png",animations:"disabled"});
    await page.locator('[data-upgrade="wild"]').tap();
    const next=(await saved(page)).run;
    assert.equal(next.firstPower,"wild");assert.equal(next.wave,2);

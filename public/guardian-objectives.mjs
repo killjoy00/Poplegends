@@ -31,7 +31,7 @@ export const guardianAttackDescriptions = Object.freeze({
 export const guardianObjectives = Object.freeze({
   thorn: {
     title: "Root anchors",
-    phases: ["Pop R roots to stop vine regrowth.", "Pop R roots — surviving roots sprout twice."],
+    phases: ["Pop R roots to stop vine regrowth.", "Pop R roots. Surviving roots sprout twice."],
     glyph: "R",
   },
   slime: {
@@ -53,17 +53,14 @@ export const guardianObjectives = Object.freeze({
   dragon: {
     title: "Frost sweep",
     phases: [
-      "Avoid the frozen lane — hit exposed shields.",
+      "Avoid the frozen lane. Hit exposed shields.",
       "Two lanes freeze in a rotating sweep.",
     ],
     glyph: "F",
   },
   forge: {
     title: "Cooling vents",
-    phases: [
-      "Pop V vents to open furnace shields.",
-      "Pop V vents — high heat armors linked lanes.",
-    ],
+    phases: ["Pop V vents to open furnace shields.", "Pop V vents. High heat armors linked lanes."],
     glyph: "V",
   },
   golem: {
@@ -93,7 +90,7 @@ export const guardianObjectives = Object.freeze({
   mirror: {
     title: "Mirror images",
     phases: [
-      "Match the exposed image — matching flips it.",
+      "Match the exposed image. Matching flips it.",
       "The exposed image flips after every shot.",
     ],
     glyph: "M",

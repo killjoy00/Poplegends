@@ -313,7 +313,7 @@ export const forgeCapabilities = Object.freeze([
     cost: 80,
     desc: "Take an optional goal for bonus moonstones.",
     detail:
-      "Pick a bonus challenge before a run. Complete it and beat the boss for extra moonstones.",
+      "Pick a bonus challenge before a run. Complete it and beat the guardian for extra moonstones.",
   }),
   Object.freeze({
     id: "relicaltar",
@@ -326,7 +326,7 @@ export const forgeCapabilities = Object.freeze([
     id: "reservechamber",
     name: "Reserve Chamber",
     cost: 80,
-    desc: "Gain Piercing + Rainbow ammo at the boss.",
+    desc: "Gain Piercing + Rainbow ammo at the guardian.",
     detail: "Delivers 1 Piercing and 1 Rainbow bubble when the Guardian fight starts.",
   }),
   Object.freeze({
@@ -362,7 +362,8 @@ export const forgeCapabilities = Object.freeze([
     name: "Shop Expansion",
     cost: 95,
     desc: "More merchant stock & cheaper color removal.",
-    detail: "Adds an extra relic and power at every shop, and lowers color removal by 4 gold.",
+    detail:
+      "Standard shops offer another power and an extra rare relic when available. Market Sense shares that extra relic slot. Removing a color costs 4 less gold.",
   }),
   Object.freeze({
     id: "synergylens",
@@ -376,7 +377,8 @@ export const forgeCapabilities = Object.freeze([
     name: "Aura Amplifier",
     cost: 120,
     desc: "Stronger Squad Auras (+50% gold & +1 hit).",
-    detail: "Powers up every unlocked hero's Squad Aura across all runs.",
+    detail:
+      "Squad bonuses that earn gold give 50% more, rounded up. Those that hit bubbles hit one more.",
   }),
 ]);
 export function buyCapability(p, id) {
@@ -606,8 +608,7 @@ export function settle(p, s) {
     awards.push("Team bonus · " + gifts[s.hero]);
   if (oldLevel < 6 && heroLevel(p, s.hero) >= 6 && gifts2[s.hero])
     awards.push("Squad Aura II · " + gifts2[s.hero]);
-  if (oldLevel < 8 && heroLevel(p, s.hero) >= 8)
-    awards.push("Mastery 8 · Path Signature Mastery unlocked");
+  if (oldLevel < 8 && heroLevel(p, s.hero) >= 8) awards.push("Specialization mastery unlocked");
   if (oldLevel < 10 && heroLevel(p, s.hero) >= 10 && gifts3[s.hero])
     awards.push("Squad Aura III · " + gifts3[s.hero]);
   if (s.progression?.acceleratedAwakening)
@@ -678,7 +679,7 @@ const questTargets = {
   lumi: ["bosses", 3, "Defeat 3 guardians"],
   volt: ["cascade", 15, "Create a 15-bubble cascade"],
   pip: ["banks", 25, "Bank 25 shots"],
-  moss: ["wins", 2, "Win 2 expeditions"],
+  moss: ["wins", 2, "Win 2 Adventures"],
   nyx: ["specials", 12, "Fire 12 special shots"],
   tansy: ["specials", 12, "Fire 12 special shots"],
   rook: ["banks", 25, "Bank 25 shots"],

@@ -137,7 +137,7 @@ export const awakenings = {
   slime: "Cracking a shell primes your next match to hit 3 more shells.",
   snow: "Back-to-back 3-matches thaw up to 4 icy bubbles.",
   dragon: "Double banks hit up to 4 frozen or armored bubbles.",
-  forge: "Boss counters charge your next match with an outer blast.",
+  forge: "Guardian counters charge your next match with an outer blast.",
   golem: "3-match streaks hit exposed gears or 2 armored bubbles.",
   manta: "Double banks strike down the opposite wall.",
   roc: "Special matches hit up to 3 charged bubbles or pylons.",
@@ -150,10 +150,10 @@ export const routes = {
   shop: "Spend gold on powers, relics, ammo, or color removal.",
   treasury: "Double clear gold · Rows arrive sooner.",
   workshop: "Upgrade a combo power for free.",
-  sanctuary: "Full momentum, +1 Rainbow, and 1 boss miss shield.",
+  sanctuary: "Full momentum, +1 Rainbow, and 1 guardian miss shield.",
   cache: "Pick a relic now · Board starts lower.",
   mystery: "Magical encounter + 1 free reroll.",
-  elite: "Armored board · Rare relic, +15% ◈, and slower boss.",
+  elite: "Armored board · Rare relic, +15% ◈, and slower guardian.",
 };
 export function visit(s, id) {
   const m = s.progression.mastery;

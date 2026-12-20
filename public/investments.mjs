@@ -1,6 +1,32 @@
 // Standard expeditions take a copy at launch. No camp references survive into a run.
 // All linear upgrades amplify intentional shooting (matches, banks, drops, streaks, wards)
 // rather than blind misses, preserving the 0% random-throw win rate floor.
+// Adventure previews and run setup use the same caps. Saved runs keep their snapshot.
+export function perkEffects(id, level) {
+  const n = Math.max(0, Math.min(5, level || 0));
+  switch (id) {
+    case "arsenal":
+      return { power: Math.min(3, 1 + n), momentum: [0, 0, 0, 1, 2, 4][n] };
+    case "spark":
+      return { charge: Math.min(3, n), refund: n === 5 ? 2 : Number(n >= 3), splash: n >= 4 };
+    case "ward":
+      return { opening: Math.min(2, n), core: Math.max(0, n - 2) };
+    case "focus":
+      return { strength: Math.min(3, n), split: n >= 3, gold: Math.max(0, n - 3) };
+    case "fieldkit":
+      return { ammo: ["bomb", "rainbow", "split", "pierce", "homing"].slice(0, n), bonus: n >= 3 };
+    case "resolve":
+      return { lift: n * 6 };
+    case "fortune":
+      return { gold: 12 + n * 5, elite: n === 5 ? 8 : 0 };
+    case "market":
+      return { power: n, relic: n * 2, rare: n === 5 };
+    case "reroll":
+      return { free: n, discount: n >= 3 };
+    case "countercraft":
+      return { lift: n * 6, pierce: n >= 3, momentum: Math.max(0, n - 3) };
+  }
+}
 export const prices = {
   hero: [45, 90, 140, 200, 275],
   launcher: [40, 80, 125, 175, 240],
@@ -11,177 +37,165 @@ export const training = {
   ember: [
     "Every third match strikes one more neighbor.",
     "That burst also reaches two bubbles in the next ring.",
-    "Matches of five or more ignite one extra bubble in the outer ring.",
+    "Match 5 or more during a streak to hit an extra outer bubble.",
     "First match of six per board stocks an explosive bubble.",
-    "Masterwork: Every fifth match blasts two high supports.",
+    "Masterwork · Every fifth match in a streak hits 2 high supports.",
   ],
   lumi: [
-    "A streak of four earns pressure relief.",
+    "A streak of 4 lifts the board.",
     "A streak of six also earns a piercing bubble.",
-    "Cracking ice or armor strikes one adjacent bubble.",
+    "Break a shell during a streak to hit a neighbor.",
     "First streak of five per board earns 4 gold.",
-    "Masterwork: Every third streak match thaws an exposed shell.",
+    "Masterwork · Every third streak match thaws an exposed shell.",
   ],
   volt: [
     "Bank matches strike one more bubble of the same color.",
     "Groups of five arc to a high support of the same color.",
     "Bank matches earn +1 momentum.",
     "First bank match of four per board stocks a splitting bubble.",
-    "Masterwork: Groups of six arc to two additional same-color bubbles.",
+    "Masterwork · Match 6 or more during a streak to hit 2 more of that color.",
   ],
   pip: [
     "The first bank match on each board earns 3 gold.",
     "The first bank drop of three per board earns a split bubble.",
     "Double-bank matches strike one high support.",
     "First exact triple per board earns 3 gold.",
-    "Masterwork: Banked drops of five stock a homing bubble.",
+    "Masterwork · Once per board, drop 5 or more with a bank match for a homing shot.",
   ],
   moss: [
     "The first drop of four per board earns homing ammo.",
     "Homing shots also strike a high support.",
     "Drops of five or more earn 3 gold.",
     "First drop of six per board stocks a rainbow bubble.",
-    "Masterwork: Every third drop strikes two low bubbles.",
+    "Masterwork · Every third match in a streak hits 2 low bubbles if the previous shot dropped 3 or more.",
   ],
   nyx: [
     "Groups of five pull two more bubbles from the outer ring.",
     "The first drop of five per board earns a bomb.",
-    "Matches of six or more cut one high anchor.",
+    "Match 6 or more during a streak to cut a high anchor.",
     "First five-bubble match per board earns 4 gold.",
-    "Masterwork: Drops of six pull two more distant bubbles.",
+    "Masterwork · Match right after a drop of 6 or more to hit 2 outer bubbles.",
   ],
   tansy: [
     "First exact triple per board earns a rainbow bubble.",
     "Prism matches also strike two neighbors.",
     "Exact triples earn +1 momentum.",
     "First prism match per board earns 4 gold.",
-    "Masterwork: Matches of five stock a rainbow bubble once per board.",
+    "Masterwork · Matches of five stock a rainbow bubble once per board.",
   ],
   rook: [
     "Every fourth match strikes the lowest bubble.",
     "That echo also hits a bubble across the board.",
-    "Exact triples strike one bubble in the contact row.",
+    "Triples during a streak hit a nearby bubble.",
     "First double-bank per board stocks a piercing bubble.",
-    "Masterwork: Every third match echoes onto a high support.",
+    "Masterwork · Every third match in a streak hits a high support.",
   ],
   sprig: [
     "Start with a rainbow bubble.",
     "First exact triple per board earns a piercing bubble.",
     "Exact triples earn 2 bonus gold once per board.",
     "First drop of four per board earns +1 momentum.",
-    "Masterwork: Start every run with +1 extra Rainbow bubble (all runs).",
+    "Masterwork · Start every run with +1 extra Rainbow bubble.",
   ],
   sunforge: [
     "First matching shot in the opening three strikes an extra neighbor.",
     "That flare also reaches two bubbles in the next ring.",
-    "Opening matches of four or more earn 3 gold.",
-    "First match of five per board plants a nearby burst strike.",
-    "Masterwork: First 5-match each run gives a Bomb (all runs).",
+    "Once per board, match 4 or more in your first 3 shots for 3 gold.",
+    "Once per board, match 5 or more during a streak to hit a neighbor.",
+    "Masterwork · First 5-match each run gives a Bomb.",
   ],
   icewind: [
-    "Protect the first miss each expedition.",
-    "First streak of four per board earns pressure relief.",
+    "Protect the first miss each Adventure.",
+    "First streak of four per board lifts the board.",
     "Streak of five grants +1 momentum.",
     "First shell break per board earns 3 gold.",
-    "Masterwork: First 5-streak each run restores a miss (all runs).",
+    "Masterwork · First 5-streak each run restores a miss.",
   ],
   comet: [
     "Bank matches strike one more neighbor.",
     "First double-bank match per board earns a bomb.",
     "Bank matches earn 2 gold once per board.",
     "First bank drop of four per board stocks a split bubble.",
-    "Masterwork: First double-bank each run cuts 2 high anchors (all runs).",
+    "Masterwork · First double-bank each run cuts 2 high anchors.",
   ],
   moonweaver: [
-    "First drop of four per board earns pressure relief.",
+    "First drop of four per board lifts the board.",
     "First group of six per board earns a split bubble.",
     "Drops of five or more earn 3 gold once per board.",
     "First drop of seven per board stocks a homing bubble.",
-    "Masterwork: First drop of 6+ each run lifts the board (all runs).",
+    "Masterwork · First drop of 6+ each run lifts the board.",
   ],
   moth: [
     "Wick's third-match spark also strikes one neighbor.",
     "First bomb reaction per board earns 3 gold.",
-    "Matches of five strike one extra neighbor.",
+    "Match 5 or more during a streak to hit an extra neighbor.",
     "First drop of five per board stocks a bomb.",
-    "Masterwork: First 6-match each run gives a Bomb (all runs).",
+    "Masterwork · First 6-match each run gives a Bomb.",
   ],
   frostling: [
-    "Flurry's bank thaw also strikes one adjacent bubble.",
+    "Bank matches during a streak hit a neighbor.",
     "First shell break per board grants +1 momentum.",
     "Bank matches earn 2 gold once per board.",
     "First bank match of four per board stocks a piercing bubble.",
-    "Masterwork: First bank match each run thaws an extra shell (all runs).",
+    "Masterwork · Once per Adventure, bank a match to thaw an ice or armor bubble.",
   ],
   wisp: [
     "Spriglet's drops of four also earn 2 gold once per board.",
-    "Prism matches strike one extra neighbor.",
+    "Prism matches during a streak hit a neighbor.",
     "First drop of five per board grants +1 momentum.",
     "First prism match per board stocks a split bubble.",
-    "Masterwork: First drop of 5+ each run gives a Rainbow bubble (all runs).",
+    "Masterwork · First drop of 5+ each run gives a Rainbow bubble.",
   ],
   clockling: [
-    "Cog's echo strikes also hit one low bubble.",
-    "Every fourth match earns 2 gold once per board.",
-    "Bank matches strike one reflected bubble.",
+    "Every third match in a streak hits a low bubble.",
+    "Every fourth match earns 2 gold, once per board.",
+    "Bank matches during a streak hit one reflected bubble.",
     "First streak of four per board stocks a homing bubble.",
-    "Masterwork: First 5-streak each run pops 2 low bubbles (all runs).",
+    "Masterwork · First 5-streak each run pops 2 low bubbles.",
   ],
   orbitling: [
-    "Dot's large-match pull reaches one extra outer-ring bubble.",
+    "Match 5 or more during a streak to hit an outer bubble.",
     "First group of five per board earns 3 gold.",
-    "Drops of five cut one high anchor.",
+    "Match right after a drop of 5 or more to cut a high anchor.",
     "First drop of six per board stocks a piercing bubble.",
-    "Masterwork: First 6-match each run pops 2 outer-ring bubbles (all runs).",
+    "Masterwork · First 6-match each run pops 2 outer-ring bubbles.",
   ],
 };
 
 // Squad Aura I (Mastery 4)
 export const gifts = {
-  ember: "1st bomb hits 1 extra bubble.",
-  lumi: "Blocks your 1st miss.",
-  volt: "1st bank match gives +1 momentum.",
-  pip: "1st bank match gives +3 gold.",
-  moss: "1st drop of 5+ gives Homing ammo.",
-  nyx: "1st drop of 4+ lifts the board.",
-  tansy: "1st prism match gives Rainbow ammo.",
-  rook: "1st spell cast refunds 1 charge.",
+  ember: "First bomb hits 1 extra bubble.",
+  lumi: "Blocks your First miss.",
+  volt: "First bank match gives +1 momentum.",
+  pip: "First bank match gives +3 gold.",
+  moss: "First drop of 5+ gives Homing ammo.",
+  nyx: "First drop of 4+ lifts the board.",
+  tansy: "First prism match gives Rainbow ammo.",
+  rook: "First spell cast refunds 1 charge.",
 };
 
 // Squad Aura II (Mastery 6)
 export const gifts2 = {
-  ember: "1st match of 6+ gives +4 gold.",
-  lumi: "1st 5-streak gives +4 gold.",
-  volt: "1st bank of 4+ gives Piercing ammo.",
-  pip: "1st double-bank gives Split ammo.",
-  moss: "1st drop of 6+ gives +5 gold.",
-  nyx: "1st match of 5+ cuts a top anchor.",
-  tansy: "1st exact triple gives +1 momentum.",
-  rook: "1st 4-streak pops 2 low bubbles.",
+  ember: "First match of 6+ gives +4 gold.",
+  lumi: "First 5-streak gives +4 gold.",
+  volt: "First bank of 4+ gives Piercing ammo.",
+  pip: "First double-bank gives Split ammo.",
+  moss: "First drop of 6+ gives +5 gold.",
+  nyx: "First match of 5+ cuts a top anchor.",
+  tansy: "First exact triple gives +1 momentum.",
+  rook: "First 4-streak pops 2 low bubbles.",
 };
 
 // Squad Aura III (Mastery 10)
 export const gifts3 = {
-  ember: "1st match of 6+ per stage bursts 2 nearby bubbles.",
-  lumi: "1st 5-streak per stage lifts the board.",
-  volt: "1st double-bank arcs to 3 matching bubbles.",
-  pip: "1st double-bank per stage gives +4 gold.",
-  moss: "1st drop of 5+ per stage gives Rainbow ammo.",
-  nyx: "1st drop of 6+ cuts 2 top anchors.",
-  tansy: "1st match of 5+ gives +2 momentum.",
-  rook: "1st 4-streak per stage hits a low anchor.",
-};
-
-export const milestones = {
-  fortune: "First elite win gives +8 gold.",
-  resolve: "4+ streak or 5+ drop lifts the board & restores a miss.",
-  fieldkit: "Match 5+ in your first 3 shots for a Bomb.",
-  ward: "+2 extra shots when the boss enters Phase 2.",
-  focus: "First 5-streak per stage gives Split ammo.",
-  reroll: "First paid reroll costs only 5 gold.",
-  market: "+1 extra rare relic at every shop.",
-  spark: "First signature cast refunds 1 charge.",
-  countercraft: "First boss counter gives Piercing ammo.",
+  ember: "Once per board, match 6 or more during a streak to hit 2 outer bubbles.",
+  lumi: "First 5-streak per stage lifts the board.",
+  volt: "First double-bank arcs to 3 matching bubbles.",
+  pip: "First double-bank per stage gives +4 gold.",
+  moss: "First drop of 5+ per stage gives Rainbow ammo.",
+  nyx: "Once per Adventure, match right after a drop of 6 or more to hit 2 high anchors.",
+  tansy: "First match of 5+ gives +2 momentum.",
+  rook: "First 4-streak per stage hits a low anchor.",
 };
 
 export function snapshot(opts, hero, launcher, companion = null) {
@@ -249,7 +263,7 @@ function pushFx(s, field, fx) {
 
 export function strikes(
   s,
-  { near, ring, same, low, echo },
+  { near, ring, same, low, echo, struck, cracked },
   target,
   size,
   bank,
@@ -260,16 +274,53 @@ export function strikes(
   const prevSink = activeFxSink;
   activeFxSink = fxSink;
   try {
-    return runStrikes(s, { near, ring, same, low, echo }, target, size, bank, prism, special);
+    return runStrikes(
+      s,
+      { near, ring, same, low, echo, struck, cracked },
+      target,
+      size,
+      bank,
+      prism,
+      special
+    );
   } finally {
     activeFxSink = prevSink;
   }
 }
 
-function runStrikes(s, { near, ring, same, low, echo }, target, size, bank, prism, special) {
+function runStrikes(
+  s,
+  { near, ring, same, low, echo, struck, cracked },
+  target,
+  size,
+  bank,
+  prism,
+  special
+) {
   const { hero: h, launcher: l, companion: c = 0 } = s.training;
   const amp = s.training?.auraAmplifier ? 1 : 0;
   const high = low.slice().reverse();
+  // Thaw ordinary shells only. A guardian objective must still be earned.
+  const thaw = () => {
+    const key = low.find(
+      (k) =>
+        !struck?.has(k) &&
+        !s.board[k]?.goal &&
+        !s.board[k]?.guardRole &&
+        ["ice", "armor"].includes(s.board[k]?.type)
+    );
+    if (key === undefined) return false;
+    s.board[key].type = "normal";
+    return true;
+  };
+  if (s.hero === "lumi" && h >= 5 && s.streak > 0 && s.streak % 3 === 0) thaw();
+  if (
+    bank &&
+    s.training.masterworkCompanions?.includes("frostling") &&
+    !s.training.used["mwc:frostling"] &&
+    thaw()
+  )
+    mwCompanion(s, "frostling");
   const sample = (pool, n) =>
     pool
       .slice(0, n)
@@ -287,7 +338,7 @@ function runStrikes(s, { near, ring, same, low, echo }, target, size, bank, pris
         if (h >= 5 && s.streak > 0 && s.streak % 5 === 0) target(high, 2);
         break;
       case "lumi":
-        if (h >= 3 && s.last?.cracked && s.streak >= 2) target(near, 1);
+        if (h >= 3 && cracked && s.streak >= 2) target(near, 1);
         break;
       case "volt":
         if (bank) target(same, 1);
@@ -496,7 +547,7 @@ export function afterShot(s, size, prism, ammo, lift) {
   // Clean skill-gated Resolve Forge perk (Ranks 1-5): streak of 4+ or drop of 5+ lifts board +6/rank & restores a miss once/board.
   const resolveRank = s.perks?.resolve || 0;
   if (resolveRank > 0 && (s.streak >= 4 || dropped >= 5) && board("resolve")) {
-    lift(s, resolveRank * 6);
+    lift(s, perkEffects("resolve", resolveRank).lift);
     s.shots = Math.max(0, s.shots - 1);
   }
   if (!size) return;
@@ -554,9 +605,15 @@ export function afterShot(s, size, prism, ammo, lift) {
     give("rainbow");
     pushFx(s, "companionFx", { id: "wisp", tier: 5, masterwork: true, kind: "prism", targets: [] });
   }
-  if (s.perks.fieldkit >= 3 && s.encounterShots <= 3 && size >= 5 && board("opening")) give("bomb");
-  if (s.perks.focus >= 3 && s.streak === 5 && board("focus")) give("split");
-  if (s.perks.focus >= 4 && size === 3) s.gold += s.perks.focus >= 5 ? 2 : 1;
+  if (
+    perkEffects("fieldkit", s.perks.fieldkit).bonus &&
+    s.encounterShots <= 3 &&
+    size >= 5 &&
+    board("opening")
+  )
+    give("bomb");
+  if (perkEffects("focus", s.perks.focus).split && s.streak === 5 && board("focus")) give("split");
+  if (size === 3) s.gold += perkEffects("focus", s.perks.focus).gold;
   if (h)
     switch (s.hero) {
       case "ember":

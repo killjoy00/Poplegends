@@ -98,7 +98,7 @@ const goals = {
   miss: "Miss a shot",
   rich: "Match with 60+ gold",
   ward: "Break a shield",
-  counter: "Counter a boss attack",
+  counter: "Counter a guardian attack",
 };
 const ammoLabels = {
   bomb: "Bomb",
@@ -141,7 +141,7 @@ function describeEffect(op, n) {
     case "recover":
       return "restore " + n + " " + plural(n, "miss", "misses");
     case "delay":
-      return n === 1 ? "slow rows or boss" : "delay rows or boss " + n + " shots";
+      return n === 1 ? "slow rows or guardian" : "delay rows or guardian " + n + " shots";
     case "momentum":
       return "+" + n + " momentum";
     case "gold":
@@ -163,9 +163,9 @@ function describeEffect(op, n) {
     case "interest":
       return "+10% gold interest (max 8)";
     case "quench":
-      return "clear heat & delay boss 2 shots";
+      return "clear heat & delay guardian 2 shots";
     case "cool":
-      return "lift board & reset boss surge";
+      return "lift board & reset guardian surge";
     case "seedReward":
       return "+1 Rainbow & restore 1 miss";
     default:
@@ -179,7 +179,7 @@ export function describe(rule) {
 }
 export function challenge(id) {
   const [g, n] = guards[id];
-  return (goals[g] || g) + " (" + n + " times) vs boss, then win";
+  return (goals[g] || g) + " (" + n + " times) vs guardian, then win";
 }
 export function rules(s) {
   const p = s.progression,

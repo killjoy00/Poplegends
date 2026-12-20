@@ -57,6 +57,8 @@ import {
   reserveRows,
   drawFlowColor,
 } from "./flow-director.mjs";
+import { perkEffects } from "./investments.mjs";
+export { perkEffects };
 const E = (function engine() {
   const W = 360,
     H = 620,
@@ -67,7 +69,7 @@ const E = (function engine() {
     DANGER = 515,
     COLORS = ["rose", "gold", "mint", "sky", "violet"];
   const abilities = [
-    { id: "fire", name: "Ember Burst", desc: "Matches strike two adjacent bubbles per rank." },
+    { id: "fire", name: "Ember Burst", desc: "Matches strike two adjacent bubbles per level." },
     { id: "storm", name: "Chain Spark", desc: "Matches strike additional same-color bubbles." },
     { id: "frost", name: "Frost Ward", desc: "More misses allowed before new rows.", max: 4 },
     {
@@ -244,7 +246,7 @@ const E = (function engine() {
       {
         id: "stormeye",
         name: "Storm Eye",
-        desc: "Large matches delay guardian attacks.",
+        desc: "Match 5 or more to delay the guardian by one shot.",
         effects: [{ op: "delay", when: "large", n: 1 }],
         max: 3,
       },
@@ -614,13 +616,13 @@ const E = (function engine() {
       {
         id: "emberleaf",
         name: "Ember Leaf",
-        desc: "Opening matches strike one neighbor.",
+        desc: "Matches in the first 3 shots hit one neighbor.",
         effects: [{ op: "strike", when: "opening", n: 1, target: "adjacent" }],
       },
       {
         id: "icebell",
         name: "Ice Bell",
-        desc: "Delays the next row feed.",
+        desc: "Adds to your miss allowance. Shares a 2-miss cap with other slowdown bonuses.",
         effects: [{ op: "descent", when: "pressure", n: 4 }],
       },
       {
@@ -632,7 +634,7 @@ const E = (function engine() {
       {
         id: "foxcharm",
         name: "Fox Charm",
-        desc: "Every third match strikes two low bubbles.",
+        desc: "Every third match in a streak hits up to 2 low bubbles.",
         effects: [{ op: "strike", when: "third", n: 2, target: "low" }],
       },
       {
@@ -722,7 +724,7 @@ const E = (function engine() {
       {
         id: "brightbloom",
         name: "Bright Bloom",
-        desc: "Every second match strikes a nearby bubble.",
+        desc: "Every second match in a streak hits a nearby bubble.",
         effects: [{ op: "strike", when: "second", n: 1, target: "near" }],
       },
       {
@@ -752,7 +754,7 @@ const E = (function engine() {
       {
         id: "hourglass",
         name: "Hourglass",
-        desc: "Large matches delay guardian attacks.",
+        desc: "Match 5 or more to delay the guardian by one shot.",
         effects: [{ op: "delay", when: "large", n: 1 }],
       },
       {
@@ -791,7 +793,7 @@ const E = (function engine() {
       {
         id: "deepcrown",
         name: "Deep Crown",
-        desc: "Stage clears award 4 gold and lift momentum on large drops.",
+        desc: "Clear a stage for 4 gold. Drop 4 or more bubbles to lift the board.",
         effects: [
           { op: "gold", when: "clear", n: 4 },
           { op: "lift", when: "drop", n: 6 },
@@ -833,7 +835,7 @@ const E = (function engine() {
         id: "guardian_coolingcore",
         guardian: "forge",
         name: "Cooling Core",
-        desc: "Boss counters lift the board much higher.",
+        desc: "Guardian counters lift the board much higher.",
         recipeCost: 45,
         effects: [],
       },
@@ -879,11 +881,11 @@ const E = (function engine() {
       },
     ],
     launchers = [
-      { id: "sprig", name: "Sprig Launcher", desc: "Balanced starter.", effects: [], cost: 0 },
+      { id: "sprig", name: "Sprig Launcher", desc: "Starting launcher.", effects: [], cost: 0 },
       {
         id: "sunforge",
         name: "Sunforge",
-        desc: "Opening matches strike adjacent bubbles.",
+        desc: "Matches in the first 3 shots hit a neighbor.",
         effects: [{ op: "strike", when: "opening", n: 1, target: "adjacent" }],
         cost: 35,
       },
@@ -913,49 +915,49 @@ const E = (function engine() {
       {
         id: "fortune",
         name: "Fortune",
-        desc: "Start with +5 gold per rank.",
+        desc: "Start with more gold.",
         cost: 18,
         max: 5,
       },
       {
         id: "resolve",
         name: "Resolve",
-        desc: "Streaks & big drops lift the board.",
+        desc: "Lift the board and recover a miss.",
         cost: 22,
         max: 5,
       },
       {
         id: "ward",
         name: "Guardian Ward",
-        desc: "Delay the boss's first attack.",
+        desc: "Delay guardian attacks.",
         cost: 25,
         max: 5,
       },
       {
         id: "arsenal",
         name: "Arsenal",
-        desc: "Stronger starting hero power.",
+        desc: "Start with a stronger power or more momentum.",
         cost: 35,
         max: 5,
       },
       {
         id: "focus",
         name: "Match Mastery",
-        desc: "Higher match score & triple gold.",
+        desc: "Score more on matches. Triples hit bubbles above them.",
         cost: 20,
         max: 5,
       },
       {
         id: "reroll",
         name: "Foresight",
-        desc: "+1 free upgrade reroll per rank.",
+        desc: "Reroll power choices for free.",
         cost: 25,
         max: 5,
       },
       {
         id: "market",
         name: "Market Sense",
-        desc: "Shop items cost 2g less per rank.",
+        desc: "Pay less for powers and relics.",
         cost: 20,
         max: 5,
       },
@@ -969,14 +971,14 @@ const E = (function engine() {
       {
         id: "spark",
         name: "First Spark",
-        desc: "Start with hero signature charge.",
+        desc: "Start with part of your special meter filled.",
         cost: 32,
         max: 5,
       },
       {
         id: "countercraft",
         name: "Countercraft",
-        desc: "Boss counters push the board up.",
+        desc: "Counter a guardian to lift the board.",
         cost: 36,
         max: 5,
       },
@@ -1132,7 +1134,7 @@ const E = (function engine() {
       {
         id: "legend_nova",
         name: "Streak Flare",
-        desc: "Detonate a wide area every fourth consecutive match in standard expeditions, every sixth elsewhere.",
+        desc: "Detonate a wide area every fourth consecutive match in standard Adventures, every sixth elsewhere.",
         max: 1,
         legendary: true,
       },
@@ -1143,56 +1145,56 @@ const E = (function engine() {
       id: "ember",
       name: "Ember",
       ability: "fire",
-      desc: "Phoenix spark: every third match ignites its surrounding ring.",
+      desc: "Every third match in a streak hits up to 5 bubbles around the group.",
       cost: 0,
     },
     {
       id: "lumi",
       name: "Lumi",
       ability: "frost",
-      desc: "Winter rhythm: every third match restores one shot of pressure.",
+      desc: "Every third match in a streak gives you back a miss if you’ve used one.",
       cost: 0,
     },
     {
       id: "volt",
       name: "Volt",
       ability: "storm",
-      desc: "Arc conduit: bank matches chain into more same-color bubbles.",
+      desc: "Bank matches hit up to 2 more bubbles of that color.",
       cost: 0,
     },
     {
       id: "pip",
       name: "Pip",
       ability: "bank",
-      desc: "Trickshot: a bank can match with just one matching neighbor.",
+      desc: "Bank a shot to match a pair.",
       cost: 30,
     },
     {
       id: "moss",
       name: "Moss",
       ability: "familiar",
-      desc: "Rescue instinct: dropping three bubbles generates homing ammo.",
+      desc: "Drop 3 or more bubbles to get a homing shot.",
       cost: 45,
     },
     {
       id: "nyx",
       name: "Nyx",
       ability: "void",
-      desc: "Gravity well: five-bubble matches strike the lowest exposed bubbles.",
+      desc: "Match 5 or more to hit up to 3 low bubbles.",
       cost: 60,
     },
     {
       id: "tansy",
       name: "Tansy",
       ability: "wild",
-      desc: "Alchemist: every third shot adds a catalyst bubble to the volley.",
+      desc: "Every third shot fires an extra bubble.",
       cost: 40,
     },
     {
       id: "rook",
       name: "Rook",
       ability: "precision",
-      desc: "Engineer: bank shots deploy a real echo projectile.",
+      desc: "Bank shots fire an extra bubble.",
       cost: 55,
     },
   ];
@@ -2005,7 +2007,7 @@ const E = (function engine() {
       {
         id: "lumi",
         name: "Winter's Mercy",
-        desc: "Lift the board and delay the guardian; arm a rainbow shot.",
+        desc: "Arm a rainbow shot, lift the board and delay the guardian by 3 shots.",
         ammo: "rainbow",
       },
       {
@@ -2023,7 +2025,7 @@ const E = (function engine() {
       {
         id: "moss",
         name: "Wildwood Helpers",
-        desc: "Arm a homing shot, stock another and relieve pressure.",
+        desc: "Arm a homing shot, save another and recover up to 3 misses.",
         ammo: "homing",
       },
       {
@@ -2146,7 +2148,7 @@ const E = (function engine() {
     ],
     [
       "coolhead",
-      "Misses lift the board and build signature charge.",
+      "Misses lift the board and fill your special meter.",
       [
         { op: "lift", when: "miss", n: 3 },
         { op: "chargeEnergy", when: "miss", n: 1 },
@@ -2183,7 +2185,7 @@ const E = (function engine() {
     ],
     [
       "owl",
-      "Opening matches strike high bubbles; exact matches charge signature power.",
+      "Opening matches strike high bubbles; exact matches charge special power.",
       [
         { op: "strike", when: "opening", n: 1, target: "high" },
         { op: "chargeEnergy", when: "exact", n: 1 },
@@ -2221,8 +2223,8 @@ const E = (function engine() {
   const heroSkills = [
     {
       id: "power",
-      name: "Signature charge",
-      desc: "Charge the signature power one match sooner.",
+      name: "Special meter",
+      desc: "Charge the special power one match sooner.",
       level: 2,
       cost: 18,
       max: 3,
@@ -2238,7 +2240,7 @@ const E = (function engine() {
     {
       id: "tempo",
       name: "Quick hands",
-      desc: "One extra shot before descent per rank.",
+      desc: "One extra miss per level, up to 4.",
       level: 3,
       cost: 25,
       max: 2,
@@ -3888,7 +3890,8 @@ const E = (function engine() {
     s.boss.stages = singleArena(s) ? 1 : 2;
     if (plan) {
       s.boss.arcade = true;
-      const wardDelay = s.rulesVersion >= 2 ? Math.min(2, perk(s, "ward")) : perk(s, "ward");
+      const wardDelay =
+        s.rulesVersion >= 2 ? perkEffects("ward", perk(s, "ward")).opening : perk(s, "ward");
       s.boss.countdown = Math.max(
         2,
         duelPeriod(s) +
@@ -4480,14 +4483,7 @@ const E = (function engine() {
       return false;
     const a = signatures.find((v) => v.id === s.hero);
     if (!a) return false;
-    s.energy =
-      s.training && !s.signaturesUsed
-        ? perk(s, "spark") >= 5
-          ? 2
-          : perk(s, "spark") >= 3
-            ? 1
-            : 0
-        : 0;
+    s.energy = s.training && !s.signaturesUsed ? perkEffects("spark", perk(s, "spark")).refund : 0;
     s.armed = a.ammo;
     s.signatureActive = true;
     s.signaturesUsed++;
@@ -5255,26 +5251,23 @@ const E = (function engine() {
       !standard && launchers.some((a) => a.id === opts.launcher) ? opts.launcher : "sprig";
     s.routes = !standard && mode === "expedition" && opts.routes === true && !opts.campaign;
     s.relics = [];
-    s.gold = standard ? 0 : 12 + perk(s, "fortune") * 5;
-    s.rerolls = perk(s, "reroll");
+    s.gold = standard ? 0 : perkEffects("fortune", perk(s, "fortune")).gold;
+    s.rerolls = perkEffects("reroll", perk(s, "reroll")).free;
     s.shop = [];
     s.relicOffers = [];
     s.totalMatches = 0;
     s.routeOffers = [];
     s.route = null;
     s.build[h.ability] =
-      standard && mode === "intro" ? 0 : Math.min(3, 1 + Math.min(2, perk(s, "arsenal")));
+      standard && mode === "intro" ? 0 : perkEffects("arsenal", perk(s, "arsenal")).power;
     if (!standard && (s.mastery || perk(s, "focus")))
-      s.build.focus = Math.min(3, Math.max(s.mastery, perk(s, "focus")));
+      s.build.focus = perkEffects("focus", Math.max(s.mastery, perk(s, "focus"))).strength;
     if (mode === "intro") s.build = {};
     initAdvanced(s, opts);
     if (!standard) {
-      for (const id of ["bomb", "rainbow", "split", "pierce", "homing"].slice(
-        0,
-        perk(s, "fieldkit")
-      ))
-        addAmmo(s, id);
-      if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), Math.min(3, perk(s, "spark")));
+      for (const id of perkEffects("fieldkit", perk(s, "fieldkit")).ammo) addAmmo(s, id);
+      if (s.signatureUnlocked)
+        s.energy = Math.min(signatureCost(s), perkEffects("spark", perk(s, "spark")).charge);
     }
     s.companion =
       !standard && companions.some((c) => c.id === opts.companion) ? opts.companion : null;
@@ -5351,7 +5344,7 @@ const E = (function engine() {
             s.flowRules = FLOW_VERSION;
             if (opts.finaleRules === 1) {
               s.finaleRules = 1;
-              s.momentum = perk(s, "arsenal") >= 5 ? 4 : perk(s, "arsenal") >= 4 ? 2 : 0;
+              s.momentum = perkEffects("arsenal", perk(s, "arsenal")).momentum;
             }
             if (opts.formationRules === 2) s.formationRules = 2;
           }
@@ -5434,6 +5427,8 @@ const E = (function engine() {
       }
     }
     if (s.encounterRules) {
+      if (s.rulesVersion >= 2 && perk(s, "ward") >= 3)
+        s.coreDelay = perkEffects("ward", perk(s, "ward")).core;
       s.training = I.snapshot(opts.training || {}, s.hero, s.launcher, s.companion);
       if (s.launcher === "sprig" && s.training.launcher) addAmmo(s, "rainbow");
       if (s.training.masterworkLaunchers?.includes("sprig")) addAmmo(s, "rainbow");
@@ -6174,6 +6169,9 @@ const E = (function engine() {
     }
     return v;
   }
+  function recipeRequirements(s, a) {
+    return Object.entries(a.requires).map(([id, n]) => [id, reqRank(s, a, id, n)]);
+  }
   function synergyPreview(s, id) {
     const next = { ...s.build, [id]: rank(s, id) + 1 };
     return abilities
@@ -6243,12 +6241,16 @@ const E = (function engine() {
     const links = abilities.filter(
       (a) => a.requires && !s.build[a.id] && Object.keys(a.requires).some((k) => rank(s, k) > 0)
     );
-    const missing = pool.filter((id) => links.some((a) => a.requires[id] > rank(s, id)));
+    const missing = pool.filter((id) =>
+      links.some((a) => a.requires[id] && reqRank(s, a, id, a.requires[id]) > rank(s, id))
+    );
     const ready = missing.filter((id) =>
       links.some(
         (a) =>
           a.requires[id] &&
-          Object.entries(a.requires).every(([k, v]) => rank(s, k) + Number(k === id) >= v)
+          Object.entries(a.requires).every(
+            ([k, v]) => rank(s, k) + Number(k === id) >= reqRank(s, a, k, v)
+          )
       )
     );
     const rare = pool.filter((id) => abilities.find((a) => a.id === id).legendary);
@@ -6422,7 +6424,7 @@ const E = (function engine() {
           id: choices[Math.floor(rand(s) * choices.length)].id,
         });
     }
-    if ((s.training && shift === 5) || s.shopExpansion) {
+    if ((s.training && perkEffects("market", shift).rare) || s.shopExpansion) {
       const extra = pool.filter(
         (a) => T.relicTier(a.id) === "Rare" && !offers.some((o) => o.id === a.id)
       );
@@ -6445,7 +6447,7 @@ const E = (function engine() {
       ...new Set([
         ...recipeNeeds(s, s.progression.target),
         ...recipes.flatMap((a) =>
-          Object.keys(a.requires).filter((k) => a.requires[k] > rank(s, k))
+          Object.keys(a.requires).filter((k) => reqRank(s, a, k, a.requires[k]) > rank(s, k))
         ),
       ]),
     ].filter((k) => {
@@ -6475,7 +6477,7 @@ const E = (function engine() {
   }
   function armory(s) {
     const p = s.progression;
-    const shift = perk(s, "market");
+    const shift = perkEffects("market", perk(s, "market")).power;
     const goods = p.deep
       ? stockRelics(s, shift)
       : randomRelics(s, 3).map((id) => ({
@@ -6990,7 +6992,7 @@ const E = (function engine() {
     s.offers[s.offers.indexOf(id)] = replacement;
     tool.notice = {
       wave: s.wave,
-      text: (abilities.find((a) => a.id === id)?.name || id) + " banished for this expedition.",
+      text: (abilities.find((a) => a.id === id)?.name || id) + " banished for this Adventure.",
     };
     return true;
   }
@@ -7276,7 +7278,11 @@ const E = (function engine() {
     return choose(s, targetId);
   }
   function rerollPrice(s) {
-    return s.training && perk(s, "reroll") >= 3 && !s.training.used.discount ? 5 : REROLL_PRICE;
+    return s.training &&
+      perkEffects("reroll", perk(s, "reroll")).discount &&
+      !s.training.used.discount
+      ? 5
+      : REROLL_PRICE;
   }
   function goldChoices(s) {
     if (
@@ -8125,10 +8131,19 @@ const E = (function engine() {
         if (s.progression.mastery) M.strike(s, event, pools, target, struck, c);
         T.volley(s, event, pools, target, struck);
         if (s.training)
-          I.strikes(s, pools, target, event.matched, path.banks, path.wild, special, {
-            companionFx,
-            launcherFx,
-          });
+          I.strikes(
+            s,
+            { ...pools, struck, cracked: event.cracked },
+            target,
+            event.matched,
+            path.banks,
+            path.wild,
+            special,
+            {
+              companionFx,
+              launcherFx,
+            }
+          );
       }
       if (path.banks) {
         const beforeBank = struck.size;
@@ -8315,7 +8330,7 @@ const E = (function engine() {
             .map((b) => key(b.r, b.c)),
           9
         );
-      if (sig && perk(s, "spark") >= 4) target(adjacentKeys(s, around), 6);
+      if (sig && perkEffects("spark", perk(s, "spark")).splash) target(adjacentKeys(s, around), 6);
       const intentional = s.streak >= 2 || cluster.size >= 4 || path.banks > 0;
       if (archetypeRank(s, "pyro") >= 3 && intentional)
         for (const j of around) {
@@ -8810,8 +8825,9 @@ const E = (function engine() {
         const result = s.last;
         if (s.boss.chunked) exposeGuardianCore(s);
         else stageGuardian(s);
-        if (s.training && perk(s, "ward") === 5) {
-          s.boss.countdown += 2;
+        const delay = s.coreDelay ?? (s.training && perk(s, "ward") === 5 ? 2 : 0);
+        if (delay) {
+          s.boss.countdown += delay;
           prepareDuelWarning(s);
         }
         s.last = result;
@@ -8844,7 +8860,8 @@ const E = (function engine() {
       }
       if (coreExpedition(s) && s.wave < guardianWave(s)) {
         if (s.route === "elite") {
-          if (s.training && perk(s, "fortune") === 5 && I.once(s, "purse")) s.gold += 8;
+          if (s.training && perkEffects("fortune", perk(s, "fortune")).elite && I.once(s, "purse"))
+            s.gold += perkEffects("fortune", perk(s, "fortune")).elite;
           if (s.rulesVersion >= 2 && s.fate) {
             s.fate.bonusMult = Math.round((s.fate.bonusMult + 0.15) * 100) / 100;
             s.fate.taken.push("elite:" + s.wave);
@@ -8948,14 +8965,22 @@ const E = (function engine() {
         s.offset = Math.max(
           0,
           s.offset -
-            perk(s, "countercraft") * 6 -
+            perkEffects("countercraft", perk(s, "countercraft")).lift -
             (s.relics.includes("guardian_coolingcore") ? 8 : 0)
         );
       s.boss.warningTargets = null;
       if (s.duelRules >= 3) delete s.boss.warningRule;
-      if (s.training && perk(s, "countercraft") >= 3 && !s.duelCounters) addAmmo(s, "pierce");
+      if (
+        s.training &&
+        perkEffects("countercraft", perk(s, "countercraft")).pierce &&
+        !s.duelCounters
+      )
+        addAmmo(s, "pierce");
       if (perk(s, "countercraft") >= 4)
-        s.momentum = Math.min(10, (s.momentum || 0) + (perk(s, "countercraft") >= 5 ? 2 : 1));
+        s.momentum = Math.min(
+          10,
+          (s.momentum || 0) + perkEffects("countercraft", perk(s, "countercraft")).momentum
+        );
       s.duelCounters = (s.duelCounters || 0) + 1;
       s.last.counter = { id: duel.id, name: duel.name, rule: duel.rule };
       objectiveAfterCounter(s);
@@ -9196,6 +9221,7 @@ const E = (function engine() {
     serviceOptions,
     service,
     trackRecipe,
+    recipeRequirements,
     recipeNeeds,
     studyOptions,
     study,
@@ -9327,6 +9353,7 @@ export const {
   serviceOptions,
   service,
   trackRecipe,
+  recipeRequirements,
   recipeNeeds,
   studyOptions,
   study,
