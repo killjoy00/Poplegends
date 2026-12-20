@@ -5975,7 +5975,7 @@ function showSettings() {
     label.htmlFor = "setting-" + key;
     const tipBtn = element("button", "?", "setting-tip-btn");
     tipBtn.type = "button";
-    tipBtn.setAttribute("aria-label", "About " + title);
+    tipBtn.setAttribute("aria-label", "More info");
     tipBtn.setAttribute("aria-expanded", "false");
     labelWrap.append(label, tipBtn);
     const value = element("strong", profile[key] + "%");
