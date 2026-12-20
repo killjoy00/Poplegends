@@ -14,14 +14,15 @@ try{
  for(const viewport of [{width:390,height:844},{width:320,height:568}]){
   const ctx=await browser.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,recordVideo:{dir:'ui-preview',size:viewport}}),page=await ctx.newPage(),errors=[];
   page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{if(!localStorage.getItem('pop-save-v3')){localStorage.setItem('pop-save-v3',JSON.stringify({profile:{welcomeSeen:true,introDone:true,reduced:false,tapAim:false,animationSpeed:100,hero:'ember',companion:'moth',world:0},run:null}));}Date.now=()=>2050;});
-  await page.goto(url);await page.getByRole('button',{name:'Launch adventure',exact:true}).click();await page.getByRole('button',{name:/Play Expedition/}).click();await page.locator('#canvas').waitFor({state:'visible'});
+  await page.goto(url);await page.getByRole('button',{name:'Launch adventure',exact:true}).click();await page.getByRole('button',{name:/Play Adventure/}).click();await page.locator('#canvas').waitFor({state:'visible'});
   const initial=await saved(page),bounds=await page.locator('#canvas').boundingBox();assert.equal(initial.flowRules,1);assert.equal(initial.finaleRules,1);assert.equal(initial.formationRules,2);assert.equal(initial.duelRules,4);assert.equal(initial.guardianAmmoRules,1);assert.equal(initial.formationSeed,2050);assert.ok(Object.keys(initial.board).length>=45);assert.equal(initial.offset,0);assert.equal(initial.feedRemaining,4);assert.match(await page.locator('#goalCount').textContent(),/8 rows/);
   // An unpowered run should not spend board space on an empty dock.
   assert.ok(await page.locator('.special-dock').isHidden(),'empty special dock must collapse');
   assert.ok(bounds.width>=viewport.width*(viewport.width===320?.69:.93),'phone board too narrow: '+bounds.width);
   assert.ok(Math.abs(bounds.width/bounds.height-360/620)<.003,'board aspect changed');
   const minActionHeight=viewport.height<=650?40:44;
-  for(const action of await page.locator('.controls button').all()){
+  assert.ok(await page.locator('#ammo').isHidden());assert.ok(await page.locator('#ammo').isDisabled());assert.equal(await page.locator('.controls button:visible').count(),2);
+  for(const action of await page.locator('.controls button:visible').all()){
    const hit=await action.boundingBox();assert.ok(hit&&hit.height>=minActionHeight-.1,'action clipped or too small');
    assert.ok(hit.y>=0&&hit.y+hit.height<=viewport.height+.1,'action outside viewport');
   }
@@ -50,7 +51,7 @@ try{
   await page.locator('.recipe:not(:disabled)').first().tap();
   assert.ok((await saved(page)).progression.target);
   await page.getByRole('button',{name:'Back',exact:true}).tap();
-  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/Stage 2\/5/);assert.match(nextContext,/Boss:/);const choice=page.locator('.expedition-upgrade').first();const selected=await choice.getAttribute('data-upgrade');await choice.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.upgradeHistory.at(-1).id,selected);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.feedAt,6+(next.build.lullaby||0),"Stage two follows its preview plus any newly chosen Lullaby ranks");assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
+  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/Stage 2\/5/);assert.match(nextContext,/Guardian:/);const choice=page.locator('.expedition-upgrade').first();const selected=await choice.getAttribute('data-upgrade');await choice.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.upgradeHistory.at(-1).id,selected);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.feedAt,6+(next.build.lullaby||0),"Stage two follows its preview plus any newly chosen Lullaby ranks");assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
   await page.locator('.route-shop').waitFor();
   assert.match(await page.locator('.route-shop').textContent(),/Spend gold on powers, relics, ammo/);
   if(await page.locator('.route-trail').count()){const trailText=await page.locator('.route-trail').textContent();assert.equal(trailText.split('Standard board').length-1,1,'Lantern Trail must not repeat Standard board');}
@@ -87,7 +88,7 @@ try{
    return JSON.stringify({profile,run});
   });
   await page.addInitScript(fixture=>localStorage.setItem('pop-save-v3',fixture),fixture);
-  await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Resume expedition',exact:true}).click();
+  await page.reload();await page.getByRole('button',{name:'Continue',exact:true}).click();await page.getByRole('button',{name:'Resume Adventure',exact:true}).click();
   await page.locator('#canvas').waitFor({state:'visible'});
   assert.equal((await saved(page)).duelRules,2,'saved rules 2 expedition must remain unchanged');assert.equal((await saved(page)).guardianAmmoRules,undefined);assert.ok(await page.locator('#signature').isVisible(),'charging signature must remain visible');
   assert.ok(await page.locator('#signature').isDisabled(),'initial signature is charging');

@@ -67,7 +67,7 @@ try{
       if(state.draftAt===null&&run?.phase==="draft"&&visible("overlay")&&choices.length===3)state.draftAt=now;
       if(run?.mode==="intro"&&["won","lost"].includes(run.phase)&&visible("overlay")&&document.querySelector(".result-actor"))state.end=now;
      }
-     if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Play your first Expedition")&&actionable(b)))state.inviteAt=now;
+     if(state.inviteAt===null&&run?.phase==="won"&&visible("overlay")&&[...document.querySelectorAll("#modalActions button")].some(b=>b.textContent.includes("Play your first Adventure")&&actionable(b)))state.inviteAt=now;
      requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -137,7 +137,7 @@ try{
    if(report.outcome==="won"){
     if(version===3){assert.ok(report.power);const before=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(before.profile.coins,28);assert.equal(before.run.introPower,report.power);report.invitedBoard=await page.locator(".intro-invitation strong").innerText();assert.ok(report.firstPowerChoiceMs!==null,"all three actionable powers observed");assert.ok(report.invitationMs!==null,"reachable next Expedition invitation observed");
      if(policy!=="novice-with-misses"){await page.getByRole("button",{name:/Unlock Field Kit/}).click();const after=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")));assert.equal(after.profile.coins,0);assert.equal(after.profile.upgrades.fieldkit,1);assert.equal(await page.getByRole("button",{name:/Unlock Field Kit/}).count(),0);report.upgrade=true;await page.screenshot({path:out+"/"+policy+"-upgraded.png"});}}
-    if(version===3){await requireReachable(page,"#modalActions button",2);await page.getByRole("button",{name:"Play your first Expedition",exact:true}).tap();}else await page.getByRole("button",{name:"Play your first Expedition",exact:true}).click();
+    if(version===3){await requireReachable(page,"#modalActions button",2);await page.getByRole("button",{name:"Play your first Adventure",exact:true}).tap();}else await page.getByRole("button",{name:"Play your first Adventure",exact:true}).click();
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run?.mode==="expedition");
     if(version===3){const next=await page.evaluate(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run);assert.ok(report.invitedBoard.includes(next.boardTitle));assert.equal(next.firstPower,report.power);assert.ok(next.build[report.power]>=1);assert.equal(next.ammo.bomb||0,report.upgrade?1:0);}
     report.nextExpeditionVerified=true;

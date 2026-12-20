@@ -45,7 +45,7 @@ async function open(page,fixture){
   return JSON.stringify({...old,profile,run:s});
  },fixture);
  await page.addInitScript(value=>localStorage.setItem("pop-save-v3",value),value);
- await page.reload();await page.getByRole("button",{name:"Continue",exact:true}).click();if(fixture.mode!=="intro")await page.getByRole("button",{name:/Resume expedition/}).click();await page.locator("#canvas").waitFor({state:"visible"});
+ await page.reload();await page.getByRole("button",{name:"Continue",exact:true}).click();if(fixture.mode!=="intro")await page.getByRole("button",{name:/Resume Adventure/}).click();await page.locator("#canvas").waitFor({state:"visible"});
 }
 async function input(page,p,mobile){
  const b=await page.locator("#canvas").boundingBox();assert.ok(b);
@@ -57,7 +57,7 @@ async function journey(page,policy,mobile){
  let drafts=0,phase2=false,shotCount=0,draftSave=null,coreSave=null,resultSave=null;
  for(let i=0;i<400;i++){
   const state=(await saved(page)).run;
-  if(state.phase==="won"||state.phase==="lost"){resultSave=await saved(page);await page.locator(".expedition-recap").waitFor({state:"visible"});assert.equal(await page.locator(".expedition-recap-row").count(),5);break;}
+  if(state.phase==="won"||state.phase==="lost"){resultSave=await saved(page);assert.ok(await page.locator(".run-details > summary").isVisible());assert.ok(await page.locator(".expedition-recap").isHidden());await assertReachable(page,page.locator("#modalActions .primary"));await page.locator(".run-details > summary").click();await page.locator(".expedition-recap").waitFor({state:"visible"});assert.equal(await page.locator(".expedition-recap-row").count(),5);break;}
   if(state.phase==="draft"){
    await page.locator(".expedition-upgrade").first().waitFor({state:"visible"});
    assert.equal(await page.locator(".expedition-upgrade").count(),3);
@@ -189,7 +189,7 @@ try{
  }
 
  // The launch plan is visible without purchasing or selecting another item.
- for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{preview:true});const before=(await saved(page)).run;const name=await page.evaluate(async id=>{const E=await import("/engine.mjs");return E.guardians.flat().find(g=>g.id===id).name;},before.plannedGuardian);assert.ok((await page.locator(".expedition-context").innerText()).includes("Boss: "+name));await capture(page,"guardian-plan-"+viewport.width);assert.deepEqual((await saved(page)).run,before);await page.close();}
+ for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{preview:true});const before=(await saved(page)).run;const name=await page.evaluate(async id=>{const E=await import("/engine.mjs");return E.guardians.flat().find(g=>g.id===id).name;},before.plannedGuardian);assert.ok((await page.locator(".expedition-context").innerText()).includes("Guardian: "+name));await capture(page,"guardian-plan-"+viewport.width);assert.deepEqual((await saved(page)).run,before);await page.close();}
 
  // Refined pressure warnings must fit both phone sizes, with no incoming rows during a guardian.
  for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:"forge",pressure:true});const before=(await saved(page)).run;assert.match(await page.locator("#pressureText").innerText(),/Surge next.*misses.*Second Wind/);assert.equal(await page.locator("#incomingRows").isVisible(),false);await assertReachable(page,page.locator("#pressureText"));await capture(page,"guardian-pressure-"+viewport.width);await page.locator("#boss").tap();assert.match(await page.locator("#choices").innerText(),/do not by themselves stop a surge/);await page.getByRole("button",{name:"Return to game",exact:true}).tap();assert.deepEqual((await saved(page)).run,before);await page.close();}

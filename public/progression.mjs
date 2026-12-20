@@ -37,15 +37,15 @@ export const levels = [2, 4, 6, 8, 10];
 export const payoff = (id) =>
   id === "gold" ? "4 gold" : id === "relief" ? "one miss restored" : "one " + id + " bubble";
 export const trials = [
-  "Standard expedition",
+  "Standard Adventure",
   "2 exposed bubbles start armored per board",
   "Incoming rows arrive 1 shot sooner",
-  "Bosses attack faster — counter when ready",
+  "Guardians attack faster. Counter when ready",
   "Top-row anchors start chained",
   "Armored Elite Crossings replace Lantern Trail",
   "Each incoming row pair includes a chained bubble",
-  "Boss shields reinforce 2 extra bubbles with armor",
-  "1 fewer miss · Boss boards descend each shot",
+  "Guardian shields reinforce 2 extra bubbles with armor",
+  "1 fewer miss · Guardian boards descend each shot",
   "Fight both world guardians back-to-back",
   "Armored anchors · Descent carries over between stages",
 ];
@@ -304,13 +304,13 @@ export const modifiers = Object.freeze([
   }),
   Object.freeze({
     id: "enragedGuardians",
-    name: "Fierce Bosses",
+    name: "Fierce Guardians",
     mult: 0.25,
     desc: "Guardians attack 1 shot sooner.",
   }),
   Object.freeze({
     id: "twinGuardians",
-    name: "Twin Bosses",
+    name: "Twin Guardians",
     mult: 0.35,
     desc: "Fight both world guardians back-to-back.",
   }),
@@ -337,7 +337,7 @@ export const stations = Object.freeze([
   Object.freeze({
     id: "arsenal",
     name: "Arsenal Station",
-    desc: "Starting power, ammo, and signature charge.",
+    desc: "Starting power, ammo, and special meter.",
     perks: ["arsenal", "fieldkit", "spark"],
     capabilities: ["spellwright", "reservechamber"],
   }),
@@ -371,7 +371,7 @@ export const stations = Object.freeze([
   Object.freeze({
     id: "sanctum",
     name: "Guardian Sanctum",
-    desc: "Boss defense, counters, auras, and blueprints.",
+    desc: "Guardian defense, counters, auras, and blueprints.",
     perks: ["ward", "countercraft"],
     capabilities: ["auraamplifier"],
   }),
