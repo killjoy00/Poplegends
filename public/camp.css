@@ -3558,7 +3558,9 @@ body:has(#home:not([hidden])) {
 #choices .guide-tabs .seg-tab {
   min-width: 0;
   padding: 6px 2px;
-  font: 700 13px system-ui, sans-serif;
+  font:
+    700 13px system-ui,
+    sans-serif;
 }
 #choices .guide-tabs .seg-tab.active {
   background: #f5ce82;
