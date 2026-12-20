@@ -1836,8 +1836,8 @@ function buildGuide(back, reset = true) {
       element(
         "p",
         p.deep
-          ? "Collect both powers to unlock a combo automatically. Tap one to boost its odds."
-          : "Collect both powers to unlock a combo automatically.",
+          ? "Reach the ranks shown to unlock a combo. Tap a combo to find its powers more often."
+          : "Reach the ranks shown to unlock a combo.",
         "note guide-intro"
       )
     );

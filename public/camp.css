@@ -2592,6 +2592,7 @@ body:has(#home:not([hidden])) {
   box-shadow: none;
   cursor: pointer;
 }
+.modal:has(.guide-tabs),
 .camp-settings .modal {
   display: flex;
   flex-direction: column;
@@ -2601,9 +2602,11 @@ body:has(#home:not([hidden])) {
   );
   padding: 16px;
 }
+.modal:has(.guide-tabs) > *:not(#choices),
 .camp-settings .modal > *:not(#choices) {
   flex-shrink: 0;
 }
+.modal:has(.guide-tabs) #choices,
 .camp-settings .modal #choices {
   flex: 1 1 auto;
   min-height: 0;
@@ -2613,6 +2616,7 @@ body:has(#home:not([hidden])) {
   padding: 2px 2px 6px;
   gap: 7px;
 }
+.modal:has(.guide-tabs) #choices > *,
 .camp-settings .modal #choices > * {
   flex-shrink: 0;
 }
@@ -3545,8 +3549,24 @@ body:has(#home:not([hidden])) {
     sans-serif;
   color: #f4d68c;
 }
-.guide-tabs {
+#choices .guide-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   margin: 2px 0 8px;
+}
+#choices .guide-tabs .seg-tab {
+  min-width: 0;
+  padding: 6px 2px;
+  font: 700 13px system-ui, sans-serif;
+}
+#choices .guide-tabs .seg-tab.active {
+  background: #f5ce82;
+  color: #241b35;
+  text-shadow: none;
+}
+#choices .journey-map .journey-node small {
+  font-size: clamp(10px, 3.15vw, 12px);
 }
 .guide-intro {
   margin: 0 0 8px !important;
@@ -3621,7 +3641,8 @@ body:has(#home:not([hidden])) {
 }
 .guide-family-card.has-ranks {
   background: linear-gradient(180deg, #2c3a54 0%, #212c42 100%);
-  border-color: #d6e4f736;
+  border-block-color: #d6e4f736;
+  border-right-color: #d6e4f736;
 }
 .guide-tiers {
   display: flex;

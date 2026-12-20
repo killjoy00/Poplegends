@@ -12,10 +12,10 @@ try{
   try{
    const rows=[];
    for(const [width,height] of [[320,568],[390,844],[768,1024]]){
-    let page;
+    // Keep one WebKit process per viewport and reset the save before each fresh document.
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
+    await page.addInitScript(()=>localStorage.clear());
     for(const dx of [44,0,-2,2,-8,8,-60,60,-84,84]){
-     if(page)await page.close();
-     page=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true});
      await page.goto("http://127.0.0.1:3058/");
      const canvas=page.locator("#canvas");
      await canvas.waitFor({state:"visible"});
