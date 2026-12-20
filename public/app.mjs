@@ -128,6 +128,9 @@ let profile = saved?.profile || P.normalize(store.get("pop-profile-v1", {})),
 const campOpenGroups = new Map();
 let guardianIndex = 0,
   tab = "play",
+  heroSubTab = "overview",
+  forgeStation = "all",
+  journalSubTab = "history",
   playing = false,
   busy = false,
   pointer = null,
@@ -643,66 +646,69 @@ function playPanel() {
   world.prepend(img("world-" + E.worlds[profile.world].id));
   loadout.append(hero, world);
   adventure.append(loadout);
+  const actions = element("div", undefined, "camp-primary-stack");
+  const play = element("button", undefined, "primary camp-cta" + (active ? " has-saved" : ""));
+  play.type = "button";
+  play.setAttribute("aria-label", active ? "Continue" : "Launch adventure");
+  play.onclick = () => {
+    A.unlock();
+    if (active && (active.mode === "intro" || active.styleRules === 1)) enter();
+    else campPreview(!!active);
+  };
+  play.append(icon("play"));
+  const playCopy = element("span", undefined, "camp-cta-copy");
+  playCopy.append(element("strong", active ? "Continue" : "Launch adventure"));
   if (active) {
-    const info = element("div", undefined, "camp-saved"),
-      copy = element("div", undefined, "camp-saved-copy");
-    copy.append(
-      element("strong", "Saved adventure"),
+    const savedLine =
+      w.name +
+      " · " +
+      (pickingHero(active) ? "Pick a hero" : h.name) +
+      " · " +
+      (active.phase === "draft"
+        ? "Upgrade ready"
+        : active.boss
+          ? "Guardian"
+          : "Stage " + active.wave);
+    playCopy.append(element("span", savedLine, "camp-saved"));
+  } else {
+    playCopy.append(
       element(
         "span",
-        w.name +
-          " · " +
-          (pickingHero(active) ? "Pick a hero" : h.name) +
-          " · " +
-          (active.phase === "draft"
-            ? "Upgrade ready"
-            : active.boss
-              ? "Guardian"
-              : "Stage " + active.wave)
+        profile.introDone ? w.name + " · 4 stages + Guardian" : "Start your first run",
+        "camp-cta-sub"
       )
     );
-    info.append(
-      copy,
-      button("New adventure", null, () => campPreview(false), "camp-text-action camp-new")
-    );
-    adventure.append(info);
   }
-  const play = button(
-    active ? "Continue" : "Launch adventure",
-    null,
-    () =>
-      active && (active.mode === "intro" || active.styleRules === 1)
-        ? enter()
-        : campPreview(!!active),
-    "primary camp-cta"
-  );
-  play.prepend(icon("play"));
-  adventure.append(play);
+  play.append(playCopy);
+  actions.append(play);
+  if (active) {
+    actions.append(button("New adventure", null, () => campPreview(false), "secondary camp-new"));
+  }
+  adventure.append(actions);
   const other = element("section", undefined, "camp-other-modes");
   other.setAttribute("aria-labelledby", "campModesTitle");
-  const modeHead = element("div", undefined, "camp-other-modes-head"),
-    title = element("h2", "Other modes");
+  const title = element("h2", "Other modes");
   title.id = "campModesTitle";
-  modeHead.append(title, button("How to play", null, showHelp, "camp-text-action camp-mode-more"));
   const row = element("div", undefined, "camp-other-modes-row");
-  row.append(
-    decorated(
-      button("Popocalypse", null, () => begin("popocalypse"), "camp-mode-link"),
-      "guardian"
-    ),
-    decorated(
-      button("Daily Challenge", null, () => begin("daily"), "camp-mode-link"),
-      "daily"
-    )
+  const popBtn = decorated(
+    button("Popocalypse", "Endless waves", () => begin("popocalypse"), "camp-mode-link mode-pop"),
+    "guardian"
   );
-  other.append(modeHead, row);
+  popBtn.setAttribute("aria-label", "Popocalypse");
+  const dailyBtn = decorated(
+    button("Daily Challenge", "Today’s board", () => begin("daily"), "camp-mode-link mode-daily"),
+    "daily"
+  );
+  dailyBtn.setAttribute("aria-label", "Daily Challenge");
+  row.append(popBtn, dailyBtn);
+  other.append(title, row);
   adventure.append(other);
 }
 function showHelp() {
   modal(
-    "",
+    "HELP",
     "How to play",
-    "Slide left or right on the shooter, then release to fire. Match three of a color. Tap the board to aim directly, bounce shots off walls, or swap with the next bubble. Remove supports to drop a group."
+    "Slide left or right on the shooter and release to fire. Match 3 of a color to pop them, and cut supports to drop big clusters. Tap the board to aim directly, bounce off walls, or tap the next bubble to swap."
   );
   action("Replay guided expedition", () => {
     close();
@@ -806,20 +812,26 @@ function worldPanel() {
   head("Guardians");
   const grid = element("div", undefined, "guardian-grid");
   E.guardians.flat().forEach((g, i) => {
-    const b = button(
-      g.name,
-      E.worlds[Math.floor(i / 2)].name,
-      () => guardianPreview(i),
-      "guardian"
-    );
-    b.prepend(img("boss-" + g.id));
+    const b = element("button", undefined, "guardian");
+    b.type = "button";
+    b.onclick = () => {
+      A.unlock();
+      guardianPreview(i);
+    };
+    b.append(img("boss-" + g.id));
+    const meta = element("div", undefined, "guardian-meta");
+    meta.append(element("strong", g.name));
+    const sub = element("div", undefined, "guardian-sub");
+    sub.append(element("small", E.worlds[Math.floor(i / 2)].name));
     const wins = profile.records.trophies[g.id];
-    if (progress.marks[g.id]?.crest) b.append(element("small", "✦ Ascendant", "ascension-crest"));
     if (wins || profile.discoveredGuardianBlueprints.includes(g.id)) {
       const medal = element("span", wins ? "★ " + wins : "★", "atlas-medal");
       medal.setAttribute("aria-label", wins ? wins + " victories" : "Defeated");
-      b.append(medal);
+      sub.append(medal);
     }
+    meta.append(sub);
+    if (progress.marks[g.id]?.crest) meta.append(element("span", "✦ Ascendant", "ascension-crest"));
+    b.append(meta);
     grid.append(b);
   });
   panel.append(grid);
@@ -864,24 +876,39 @@ function modifiersModal() {
   modal(
     "CHALLENGE",
     "Modifiers",
-    activeMods.length ? "+" + modMult + "% bonus moonstones" : "Pick optional run twists"
+    activeMods.length
+      ? "+" + modMult + "% bonus moonstones on victory"
+      : "Turn on optional twists for bonus moonstones."
   );
+  setTopClose("Done", close);
   for (const m of G.modifiers) {
     const on = activeMods.includes(m.id);
-    $("choices").append(
-      button(
-        m.name + (on ? " · On" : "") + " · +" + Math.round(m.mult * 100) + "% ◈",
-        m.desc,
-        () => {
-          if (P.toggleModifier(profile, m.id)) {
-            save();
-            home();
-            modifiersModal();
-          }
-        },
-        "choice" + (on ? " selected" : "")
+    const b = element(
+      "button",
+      undefined,
+      "choice choice-rich modifier-card" + (on ? " selected" : "")
+    );
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(on));
+    const headRow = element("div", undefined, "choice-head");
+    headRow.append(
+      element("strong", m.name),
+      element(
+        "span",
+        (on ? "ON · " : "") + "+" + Math.round(m.mult * 100) + "% ◈",
+        "choice-pill" + (on ? " active" : "")
       )
     );
+    b.append(headRow, element("small", m.desc));
+    b.onclick = () => {
+      A.unlock();
+      if (P.toggleModifier(profile, m.id)) {
+        save();
+        home();
+        modifiersModal();
+      }
+    };
+    $("choices").append(b);
   }
   action("Done", close, "primary");
 }
@@ -943,12 +970,15 @@ function guardianPanel() {
   worldPanel();
 }
 function heroPanel() {
-  campHeading(
-    "Heroes",
-    profile.unlockedHeroes.length + " of " + E.heroes.length + " heroes unlocked"
-  );
+  campHeading("Heroes", profile.unlockedHeroes.length + " / " + E.heroes.length + " unlocked");
   const h = E.heroes.find((v) => v.id === profile.hero),
     xp = profile.heroXP[h.id] || 0,
+    level = P.heroLevel(profile, h.id),
+    sig = E.signatures.find((v) => v.id === h.id),
+    feat = heroFeats[h.id],
+    hs = profile.heroStats[h.id] || { wins: 0, feats: 0, counters: 0 },
+    story = E.heroCampaigns.find((v) => v.id === h.id),
+    sigReady = profile.signatureHeroes.includes(h.id),
     feature = card("section-card hero-feature");
   const stage = element("div", undefined, "hero-stage"),
     sprite = element("img", undefined, "hero-stage-actor");
@@ -959,30 +989,52 @@ function heroPanel() {
   stage.append(sprite, spark);
   feature.append(stage);
   const info = element("div", undefined, "hero-feature-info");
-  info.append(
-    element("span", "EQUIPPED", "camp-eyebrow"),
-    element("h2", h.name),
-    element("p", h.desc, "note"),
-    element("strong", "Mastery " + P.heroLevel(profile, h.id))
+  const topRow = element("div", undefined, "hero-feature-head");
+  const titleWrap = element("div");
+  titleWrap.append(
+    element(
+      "span",
+      "Lv " + level + " · " + (P.heroTitle(profile, h.id) || feat.name),
+      "camp-eyebrow"
+    ),
+    element("h2", h.name)
   );
+  const lookBtn = element("button", "Costumes", "hero-look-btn");
+  lookBtn.type = "button";
+  lookBtn.onclick = () => {
+    A.unlock();
+    costumeGallery(h.id);
+  };
+  topRow.append(titleWrap, lookBtn);
+  info.append(topRow, element("p", h.desc, "note"));
   const bar = element("div", undefined, "progress"),
     fill = element("i");
   fill.style.width = (xp % 100) + "%";
   bar.append(fill);
-  info.append(bar, element("small", (xp % 100) + " / 100 XP to next mastery"));
+  const xpRow = element("div", undefined, "hero-xp-row");
+  xpRow.append(
+    element("small", (xp % 100) + " / 100 XP"),
+    element(
+      "span",
+      sigReady ? "✦ Signature ready" : "Signature at Lv 2",
+      "hero-status-chip" + (sigReady ? " ready" : "")
+    )
+  );
+  info.append(bar, xpRow);
   feature.append(info);
+
   const grid = element("div", undefined, "cards camp-hero-roster");
   for (const hero of E.heroes) {
     const owned = profile.unlockedHeroes.includes(hero.id),
-      level = P.heroLevel(profile, hero.id);
+      lv = P.heroLevel(profile, hero.id);
     const b = button(
       hero.name,
       owned
         ? profile.hero === hero.id
           ? "Equipped"
-          : "Mastery " + level
+          : "Lv " + lv
         : P.nextRecruit(profile)?.id === hero.id
-          ? "Next recruit"
+          ? "Next"
           : "Locked",
       () => heroPreview(hero.id),
       "hero" + (profile.hero === hero.id ? " selected" : "") + (!owned ? " locked" : "")
@@ -995,79 +1047,282 @@ function heroPanel() {
     grid.append(b);
   }
   panel.append(grid);
-  const management = element("div", undefined, "hero-management");
-  management.append(
-    button(
-      "Mastery & rewards",
-      "Training, paths and quests",
-      () => heroManagement(),
-      "camp-menu-card"
-    )
-  );
-  panel.append(management);
-  management.append(
-    button("Equipment", "Companions and launchers", heroEquipment, "camp-menu-card")
-  );
-  const activeSquad = E.heroes.filter(
+
+  const activeAuras = E.heroes.filter(
     (hero) => profile.unlockedHeroes.includes(hero.id) && P.heroLevel(profile, hero.id) >= 4
-  );
-  if (activeSquad.length || profile.unlockedHeroes.length) {
-    management.append(
-      button(
-        "Squad Auras",
-        activeSquad.length
-          ? activeSquad.length + " active across all runs"
-          : "Unlock team bonuses at Mastery 4",
-        squadAurasModal,
-        "camp-menu-card"
+  ).length;
+  const subtabs = element("div", undefined, "camp-subtabs");
+  subtabs.setAttribute("role", "tablist");
+  for (const [id, label] of [
+    ["overview", "Overview"],
+    ["training", "Training"],
+    ["loadout", "Loadout"],
+    ["auras", "Auras" + (activeAuras ? " (" + activeAuras + ")" : "")],
+  ]) {
+    const b = element("button", label, "subtab" + (heroSubTab === id ? " active" : ""));
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(heroSubTab === id));
+    b.onclick = () => {
+      A.unlock();
+      heroSubTab = id;
+      home();
+    };
+    subtabs.append(b);
+  }
+  panel.append(subtabs);
+
+  const body = element("div", undefined, "hero-inspector-body");
+  panel.append(body);
+
+  if (heroSubTab === "overview") {
+    // 1. Signature Power + Mastery Feat card
+    const kit = element("section", undefined, "section-card hero-kit-card");
+    const sigRow = element("div", undefined, "hero-ability-row");
+    sigRow.append(icon(V.iconFor(E.abilities.find((a) => a.id === h.ability))));
+    const sigCopy = element("div", undefined, "hero-ability-copy");
+    const sigHead = element("div", undefined, "hero-ability-head");
+    sigHead.append(
+      element("strong", sig.name),
+      element("span", sigReady ? "Unlocked" : "Lv 2", "choice-pill" + (sigReady ? " active" : ""))
+    );
+    sigCopy.append(
+      element("span", "SIGNATURE POWER", "hero-mini-label"),
+      sigHead,
+      element("small", sig.desc),
+      element(
+        "small",
+        sigReady ? "Charges from matches and hero feats." : "Unlocks at mastery level 2.",
+        "hero-muted-line"
       )
     );
+    sigRow.append(sigCopy);
+    kit.append(sigRow);
+
+    const featRow = element("div", undefined, "hero-ability-row feat-row");
+    featRow.append(icon("star"));
+    const featCopy = element("div", undefined, "hero-ability-copy");
+    featCopy.append(
+      element("span", "MASTERY FEAT", "hero-mini-label"),
+      element("strong", feat.name),
+      element("small", feat.desc)
+    );
+    featRow.append(featCopy);
+    kit.append(featRow);
+
+    const statsStrip = element("div", undefined, "hero-mini-stats");
+    for (const [k, v] of [
+      ["Wins", hs.wins || 0],
+      ["Feats", hs.feats || 0],
+      ["Counters", hs.counters || 0],
+    ]) {
+      const cell = element("div");
+      cell.append(element("strong", String(v)), element("small", k));
+      statsStrip.append(cell);
+    }
+    kit.append(statsStrip);
+    body.append(kit);
+
+    // 2. Active Loadout Quick Summary (jumps straight to Loadout tab)
+    const launcher = E.launchers.find((l) => l.id === profile.launcher) || E.launchers[0];
+    const comp = profile.companion ? E.companions.find((c) => c.id === profile.companion) : null;
+    const loadoutStrip = element("div", undefined, "hero-loadout-strip");
+    const lCard = button(
+      launcher.name,
+      "Launcher · Rank " + (profile.investments[launcher.id] || 0) + "/5",
+      () => {
+        heroSubTab = "loadout";
+        home();
+      },
+      "camp-loadout-card"
+    );
+    lCard.prepend(icon(launcher.id === "sprig" ? "launcher" : V.iconFor(launcher)));
+    const cCard = button(
+      comp ? comp.name : "No companion",
+      comp ? comp.title + " · Rank " + (profile.investments[comp.id] || 0) + "/5" : "Tap to equip",
+      () => {
+        heroSubTab = "loadout";
+        home();
+      },
+      "camp-loadout-card"
+    );
+    if (comp) {
+      const pic = element("img");
+      pic.src = Adventure.companionArt(comp.id);
+      pic.alt = "";
+      cCard.prepend(pic);
+    } else cCard.prepend(icon("star"));
+    loadoutStrip.append(lCard, cCard);
+    body.append(loadoutStrip);
+
+    // 3. Hero Story card
+    const storyCard = element("section", undefined, "section-card hero-story-card");
+    storyCard.append(
+      element("span", "HERO STORY", "hero-mini-label"),
+      element("p", story.story, "note"),
+      decorated(
+        button(
+          story.title,
+          profile.campaigns[h.id]?.completed
+            ? "Completed · Replay 3 chapters"
+            : "3 chapters · Exclusive costume",
+          () => begin("expedition", true),
+          "story-button"
+        ),
+        "book"
+      )
+    );
+    body.append(storyCard);
+
+    // 4. Hero Quests card
+    const tasks = P.heroQuests(profile, h.id);
+    const qCard = element("section", undefined, "section-card hero-quests-card");
+    const qHead = element("div", undefined, "hero-card-header");
+    qHead.append(
+      element("strong", "Hero quests"),
+      element("span", tasks.filter((q) => q.claimed).length + " / " + tasks.length, "choice-pill")
+    );
+    qCard.append(qHead);
+    for (const q of tasks) {
+      const row = element("div", undefined, "hero-quest-row" + (q.claimed ? " done" : ""));
+      const qTop = element("div", undefined, "hero-quest-top");
+      qTop.append(
+        element("span", q.desc),
+        element(
+          "strong",
+          q.claimed
+            ? "✓ Earned"
+            : q.reward + " ◈" + (q.costume ? " + Look" : q.title ? " + Title" : "")
+        )
+      );
+      const barWrap = element("div", undefined, "progress");
+      const qFill = element("i");
+      qFill.style.width =
+        Math.min(100, Math.round((Math.min(q.target, q.value) / Math.max(1, q.target)) * 100)) +
+        "%";
+      barWrap.append(qFill);
+      row.append(qTop, barWrap, element("small", Math.min(q.target, q.value) + " / " + q.target));
+      qCard.append(row);
+    }
+    body.append(qCard);
+  } else if (heroSubTab === "training") {
+    investmentPanel("hero", profile.hero, body, home);
+    heroPaths(body, home);
+  } else if (heroSubTab === "loadout") {
+    investmentPanel("launcher", profile.launcher, body, home);
+    if (profile.companion) investmentPanel("companion", profile.companion, body, home);
+    const launchers = element("section", undefined, "section-card hero-sub-card");
+    const lHead = element("div", undefined, "hero-card-header");
+    lHead.append(
+      element("strong", "Launchers"),
+      element("span", "Choose your launcher.", "hero-muted-line")
+    );
+    launchers.append(lHead);
+    const lList = element("div", undefined, "forge-list");
+    for (const l of E.launchers) {
+      const owned = profile.unlockedLaunchers.includes(l.id);
+      lList.append(
+        decorated(
+          button(
+            l.name + (profile.launcher === l.id ? " · Equipped" : ""),
+            l.desc + (owned ? "" : " · " + l.cost + " ◈"),
+            () => {
+              if (!owned) {
+                if (!confirm("Unlock " + l.name + "?") || !P.unlock(profile, "launcher", l.id))
+                  return;
+                A.cue("evolve");
+              }
+              profile.launcher = l.id;
+              save();
+              home();
+            },
+            "item" + (profile.launcher === l.id ? " selected" : ""),
+            !owned && profile.coins < l.cost
+          ),
+          l.id === "sprig" ? "launcher" : V.iconFor(l)
+        )
+      );
+    }
+    launchers.append(lList);
+    body.append(launchers);
+    companionPanel(body, () => {
+      save();
+      home();
+    });
+  } else {
+    const auraCard = element("section", undefined, "section-card hero-auras-card");
+    const aHead = element("div", undefined, "hero-card-header");
+    aHead.append(
+      element("strong", "Squad Auras"),
+      element(
+        "span",
+        activeAuras + " / " + E.heroes.length + " active",
+        "choice-pill" + (activeAuras ? " active" : "")
+      )
+    );
+    auraCard.append(
+      aHead,
+      element("p", "Every hero at Mastery 4+ boosts all of your runs.", "note")
+    );
+    const aGrid = element("div", undefined, "aura-list");
+    for (const hero of E.heroes) {
+      const owned = profile.unlockedHeroes.includes(hero.id),
+        lv = P.heroLevel(profile, hero.id),
+        ready = owned && lv >= 4,
+        ready2 = owned && lv >= 6,
+        ready3 = owned && lv >= 10;
+      const row = element("div", undefined, "aura-row" + (ready ? " active" : " locked"));
+      row.append(img(hero.id));
+      const copy = element("div", undefined, "aura-copy");
+      const rHead = element("div", undefined, "hero-ability-head");
+      const tierTag = ready3
+        ? "Tier III"
+        : ready2
+          ? "Tier II"
+          : ready
+            ? "Tier I"
+            : owned
+              ? "Unlocks Lv 4"
+              : "Locked";
+      rHead.append(
+        element("strong", hero.name),
+        element("span", tierTag, "choice-pill" + (ready ? " active" : ""))
+      );
+      const activeLines = ready
+        ? [gifts[hero.id], ready2 && gifts2[hero.id], ready3 && gifts3[hero.id]]
+            .filter(Boolean)
+            .join(" ")
+        : gifts[hero.id];
+      copy.append(rHead, element("small", activeLines));
+      row.append(copy);
+      aGrid.append(row);
+    }
+    auraCard.append(aGrid);
+    body.append(auraCard);
   }
 }
 function squadAurasModal() {
-  const active = E.heroes.filter(
-    (hero) => profile.unlockedHeroes.includes(hero.id) && P.heroLevel(profile, hero.id) >= 4
-  ).length;
-  modal("HEROES", "Squad Auras", active + " / " + E.heroes.length + " active in every run");
-  for (const hero of E.heroes) {
-    const owned = profile.unlockedHeroes.includes(hero.id),
-      level = P.heroLevel(profile, hero.id),
-      ready = owned && level >= 4,
-      ready2 = owned && level >= 6,
-      ready3 = owned && level >= 10;
-    const row = element("div", undefined, "entry" + (ready ? "" : " unknown"));
-    const tierTag = ready3
-      ? "Tier III"
-      : ready2
-        ? "Tier II"
-        : ready
-          ? "Tier I"
-          : owned
-            ? "Lv 4"
-            : "Locked";
-    const activeLines = ready
-      ? [gifts[hero.id], ready2 && gifts2[hero.id], ready3 && gifts3[hero.id]]
-          .filter(Boolean)
-          .join(" ")
-      : gifts[hero.id];
-    row.append(element("b", hero.name + " · " + tierTag), element("small", activeLines));
-    $("choices").append(row);
-  }
-  action("Close", close, "primary");
+  heroSubTab = "auras";
+  chooseTab("heroes");
 }
-function investmentPanel(kind, id, parent) {
+function investmentPanel(kind, id, parent, onRefresh = null) {
   const isHero = kind === "hero",
     isLauncher = kind === "launcher",
     item = P.investment(profile, kind, id);
   if (!item) return;
   const catalog = isHero ? E.heroes : isLauncher ? E.launchers : E.companions;
   const name = catalog.find((v) => v.id === id).name;
-  const body = campGroup(
-    name + " training",
-    item.level + " / " + item.max + " · " + profile.coins + " ◈",
-    parent,
-    true
+  const section = element("section", undefined, "section-card hero-training-card");
+  const headRow = element("div", undefined, "hero-card-header");
+  headRow.append(
+    element("strong", name + " training"),
+    element("span", item.level + " / " + item.max, "choice-pill" + (item.level ? " active" : ""))
   );
+  const meter = element("div", undefined, "station-tier-meter training-meter");
+  for (let i = 0; i < item.max; i++)
+    meter.append(element("i", undefined, i < item.level ? "filled" : ""));
+  section.append(headRow, meter);
+  const list = element("div", undefined, "training-list");
   training[id].forEach((desc, i) => {
     const owned = i < item.level,
       price = prices[kind][i],
@@ -1075,27 +1330,31 @@ function investmentPanel(kind, id, parent) {
     const label = owned
       ? "Learned"
       : (locked ? "Mastery " + (2 + i * 2) + " · " : "") + price + " ◈";
-    body.append(
-      button(
-        name + " " + (i + 1) + " · " + label,
-        desc,
-        () => {
-          if (
-            !confirm("Spend " + price + " moonstones on " + name + "?") ||
-            !P.buyInvestment(profile, kind, id)
-          )
-            return;
-          A.cue("evolve");
-          save();
+    const b = button(
+      name + " " + (i + 1) + " · " + label,
+      desc,
+      () => {
+        if (
+          !confirm("Spend " + price + " moonstones on " + name + "?") ||
+          !P.buyInvestment(profile, kind, id)
+        )
+          return;
+        A.cue("evolve");
+        save();
+        if (onRefresh) onRefresh();
+        else {
           home();
           if (isHero) heroManagement();
           else heroEquipment();
-        },
-        "choice",
-        item.level !== i || !item.available
-      )
+        }
+      },
+      "choice training-step" +
+        (owned ? " learned" : item.level === i && item.available ? " next" : ""),
+      item.level !== i || !item.available
     );
+    list.append(b);
   });
+  section.append(list);
   if (isHero) {
     const lv = P.heroLevel(profile, id);
     const nextTier =
@@ -1105,48 +1364,14 @@ function investmentPanel(kind, id, parent) {
           ? "Next aura (Lv 10): " + gifts3[id]
           : lv >= 4
             ? "Next aura (Lv 6): " + gifts2[id]
-            : "Unlocks at Lv 4: " + gifts[id];
-    body.append(element("p", nextTier, "note"));
+            : "Squad Aura unlocks at Lv 4: " + gifts[id];
+    section.append(element("p", nextTier, "note training-aura-note"));
   }
+  parent.append(section);
 }
 function heroEquipment() {
-  modal("HERO", "Equipment", E.heroes.find((v) => v.id === profile.hero).name);
-  investmentPanel("launcher", profile.launcher, $("choices"));
-  if (profile.companion) investmentPanel("companion", profile.companion, $("choices"));
-  const equipment = campGroup("Companions", "Choose a traveling partner", $("choices"), true);
-  companionPanel(equipment, () => {
-    save();
-    heroEquipment();
-  });
-  const launchers = campGroup("Launchers", "Equip or unlock a launcher", $("choices"), true);
-  const showcase = element("div", undefined, "section-card launcher-showcase");
-  showcase.append(img("launcher-detail"), element("div", "Choose your launcher.", "note"));
-  launchers.append(showcase);
-  for (const l of E.launchers) {
-    const owned = profile.unlockedLaunchers.includes(l.id);
-    launchers.append(
-      decorated(
-        button(
-          l.name + (profile.launcher === l.id ? " · Equipped" : ""),
-          l.desc + (owned ? "" : " · " + l.cost + " ◈"),
-          () => {
-            if (!owned) {
-              if (!confirm("Unlock " + l.name + "?") || !P.unlock(profile, "launcher", l.id))
-                return;
-              A.cue("evolve");
-            }
-            profile.launcher = l.id;
-            save();
-            heroEquipment();
-          },
-          "item" + (profile.launcher === l.id ? " selected" : ""),
-          !owned && profile.coins < l.cost
-        ),
-        l.id === "sprig" ? "launcher" : V.iconFor(l)
-      )
-    );
-  }
-  action("Close", close);
+  heroSubTab = "loadout";
+  chooseTab("heroes");
 }
 function showcase(id, costume, world, caption, victory = false) {
   const stage = element("figure", undefined, "hero-showcase"),
@@ -1435,16 +1660,14 @@ function recommendation(stock) {
 function routeText(r) {
   const p = s.progression,
     id = r.id;
-  let text = id === "cache" ? "Choose a relic. First feed arrives sooner." : r.desc;
-  if (id === "elite" && p.prize) text += " Also gain one rank of " + powerName(p.prize) + ".";
-  if (["workshop", "sanctuary"].includes(id)) text += " First feed arrives sooner.";
+  let text = id === "cache" ? "Pick a relic. Faster first rows." : r.desc;
+  if (id === "elite" && p.prize) text += " +1 " + powerName(p.prize) + ".";
+  if (["workshop", "sanctuary"].includes(id)) text += " Faster first rows.";
   if (!p.mastery) return text;
-  if (id === "trail" && s.wave < 4) text += " The trail closes at the next fork.";
-  if (id === "shop" && s.wave === 4) return text + " Last shop before the guardian.";
+  if (id === "trail" && s.wave < 4) text += " One-time stop.";
+  if (id === "shop" && s.wave === 4) return text + " Last shop before the boss.";
   if (s.wave === 4 && ["trail", "workshop", "cache"].includes(id))
-    return (
-      text + " Save " + { trail: 3, workshop: 5, cache: 4 }[id] + " gold on guardian preparation."
-    );
+    return text + " " + { trail: 3, workshop: 5, cache: 4 }[id] + "g off boss prep.";
   return text + " " + M.routes[id];
 }
 function highlights(m, parent) {
@@ -1465,46 +1688,51 @@ function nextGoal() {
     if (!profile.craftedGuardianRelics.includes(relic.id))
       return profile.discoveredGuardianBlueprints.includes(pair[1])
         ? "Craft " + relic.name + " in the Forge for " + relic.recipeCost + " moonstones."
-        : "Defeat " + boss.name + " to discover " + relic.name + " for " + G.pathFor(s)[0] + ".";
+        : "Defeat " + boss.name + " to unlock " + relic.name + ".";
     if (!profile.progress.marks[pair[1]].counter)
-      return (
-        "Awaken " + relic.name + " against " + boss.name + " · " + Techniques.challenge(pair[1])
-      );
+      return "Awaken " + relic.name + " vs " + boss.name + " · " + Techniques.challenge(pair[1]);
   }
   if (next)
     return (
       hero.name +
       " needs " +
       ((next - 1) * 100 - (profile.heroXP[s.hero] || 0)) +
-      " XP for mastery " +
+      " XP for Lv " +
       next +
       "."
     );
-  if (!pair) return "Select a specialization in Heroes → Mastery & rewards.";
+  if (!pair) return "Pick a path in Heroes → Training.";
   if (!G.rankOptions(profile, s.world).max)
-    return "Win in " + E.worldOf(s).name + " to unlock Ascension.";
+    return "Beat " + E.worldOf(s).name + " to unlock Ascension.";
   if (!profile.progress.badges[G.badgeKey(s.hero, p.path)])
     return (
-      "Win on Ascension with three related ranks. " +
+      "Win on Ascension with 3+ " +
+      G.affinity(s.hero, p.path).name +
+      " ranks (" +
       M.goals[s.hero][p.path][0] +
-      " three times across two or more stages."
+      " ×3)."
     );
   const best = profile.progress.best[s.world];
   return best < 10
     ? "Clear Ascension " + (best + 1) + " in " + E.worldOf(s).name + "."
-    : "Try the alternate specialization for " + hero.name + ".";
+    : "Try " + hero.name + "’s other path.";
 }
-function heroPaths(parent) {
+function heroPaths(parent, onRefresh = null) {
   const h = profile.hero,
     level = P.heroLevel(profile, h),
     q = profile.progress;
-  const group = campGroup(
-    "Specialization",
-    G.paths[h][q.paths[h]]?.[0] || (level < 2 ? "Unlock at mastery 2" : "Choose a path"),
-    parent,
-    level >= 2
+  const section = element("section", undefined, "section-card hero-paths-card");
+  const headRow = element("div", undefined, "hero-card-header");
+  headRow.append(
+    element("strong", "Specialization"),
+    element(
+      "span",
+      G.paths[h][q.paths[h]]?.[0] || (level < 2 ? "Unlocks at Lv 2" : "Choose a path"),
+      "choice-pill" + (q.paths[h] !== undefined ? " active" : "")
+    )
   );
-
+  section.append(headRow);
+  const list = element("div", undefined, "training-list");
   for (const [i, [name]] of G.paths[h].entries()) {
     const picked = q.paths[h] === i;
     const d = G.affinity(h, i);
@@ -1519,19 +1747,22 @@ function heroPaths(parent) {
       () => {
         q.paths[h] = i;
         save();
-        heroManagement();
+        if (onRefresh) onRefresh();
+        else heroManagement();
       },
-      "choice mastery-choice",
+      "choice mastery-choice" + (picked ? " selected" : ""),
       level < 2 || picked
     );
-    group.append(b);
+    b.dataset.family = d.id;
+    list.append(b);
   }
-  const details = campGroup("Path rewards", "Levels 2, 4 and 6", group);
+  section.append(list);
+  const details = campGroup("Path milestones", "Levels 2, 4, 6, 8 and 10", section);
   for (const [i, [name]] of G.paths[h].entries()) {
     strategyCard(
       name,
       Techniques.schools[h][i]
-        .map((rule, k) => G.levels[k] + " · " + Techniques.describe(rule))
+        .map((rule, k) => "Lv " + G.levels[k] + " · " + Techniques.describe(rule))
         .join("\n") +
         "\n★ " +
         M.goals[h][i][0] +
@@ -1540,13 +1771,7 @@ function heroPaths(parent) {
       details
     );
   }
-  details.append(
-    element(
-      "p",
-      "For a star, win Ascension with three related ranks and three qualifying shots across two or more stages.",
-      "note"
-    )
-  );
+  parent.append(section);
 }
 function ascensionPanel(world) {
   const w = E.worlds[world],
@@ -2239,21 +2464,91 @@ function forgePanel() {
     max = E.perks.reduce((n, u) => n + u.max, 0);
   campHeading(
     "Forge",
-    total + " / " + max + " upgrades · " + profile.forgeUnlocks.length + " unlocks"
+    total +
+      " / " +
+      max +
+      " upgrades · " +
+      profile.forgeUnlocks.length +
+      " / " +
+      P.forgeCapabilities.length +
+      " unlocks"
   );
-  for (const station of G.stations) {
+  const summary = card("section-card forge-summary-card");
+  const sumHead = element("div", undefined, "hero-card-header");
+  sumHead.append(
+    element("strong", "Camp upgrades"),
+    element(
+      "span",
+      Math.round((total / Math.max(1, max)) * 100) + "% complete",
+      "choice-pill active"
+    )
+  );
+  const sumBar = element("div", undefined, "progress");
+  const sumFill = element("i");
+  sumFill.style.width = Math.round((total / Math.max(1, max)) * 100) + "%";
+  sumBar.append(sumFill);
+  summary.append(sumHead, sumBar);
+
+  const pills = element("div", undefined, "forge-filter-pills");
+  pills.setAttribute("role", "tablist");
+  const shortNames = {
+    arsenal: "Arsenal",
+    alchemist: "Alchemist",
+    treasury: "Treasury",
+    astrolabe: "Astrolabe",
+    sanctum: "Sanctum",
+  };
+  for (const [id, label] of [
+    ["all", "All"],
+    ...G.stations.map((st) => [st.id, shortNames[st.id] || st.name]),
+  ]) {
+    const b = element("button", label, "forge-pill" + (forgeStation === id ? " active" : ""));
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(forgeStation === id));
+    b.onclick = () => {
+      A.unlock();
+      forgeStation = id;
+      home();
+    };
+    pills.append(b);
+  }
+  panel.append(pills);
+
+  const visibleStations =
+    forgeStation === "all" ? G.stations : G.stations.filter((st) => st.id === forgeStation);
+  for (const station of visibleStations) {
     const st = G.stationTier(profile, station, E.perks);
-    const caption = "Tier " + st.tier + "/5 · " + station.desc;
-    const group = campGroup(station.name, caption, panel, station.id === "arsenal");
+    const box = card("section-card forge-station-card");
+    box.dataset.station = station.id;
+    const header = element("div", undefined, "forge-station-head");
+    const hLeft = element("div");
+    hLeft.append(element("h3", station.name), element("small", station.desc));
+    const hRight = element("div", undefined, "forge-tier-col");
+    hRight.append(
+      element("span", "Tier " + st.tier + "/5", "choice-pill" + (st.tier ? " active" : ""))
+    );
+    const tMeter = element("div", undefined, "station-tier-meter");
+    for (let i = 0; i < 5; i++) tMeter.append(element("i", undefined, i < st.tier ? "filled" : ""));
+    hRight.append(tMeter);
+    header.append(hLeft, hRight);
+    box.append(header);
+
     const list = element("div", undefined, "forge-list");
     for (const id of station.perks) {
       const u = E.perks.find((v) => v.id === id);
       if (!u) continue;
       const rank = profile.upgrades[u.id] || 0,
         cost = P.perkPrice(u, rank),
-        maxed = rank === u.max;
+        maxed = rank === u.max,
+        canAfford = !maxed && profile.coins >= cost;
       const b = decorated(
-        button(u.name, u.desc, () => forgeDetail(u.id), "item upgrade-item"),
+        button(
+          u.name,
+          u.desc,
+          () => forgeDetail(u.id),
+          "item upgrade-item" + (canAfford ? " affordable" : "") + (maxed ? " maxed" : "")
+        ),
         V.iconFor(u)
       );
       const meter = element("div", undefined, "rank-meter");
@@ -2263,7 +2558,11 @@ function forgePanel() {
       footer.append(
         element("span", "Lv " + rank + "/" + u.max),
         meter,
-        element("strong", maxed ? "Max" : cost + " ◈", "forge-cost")
+        element(
+          "strong",
+          maxed ? "MAX" : cost + " ◈",
+          "forge-cost" + (maxed ? " maxed" : canAfford ? " ready" : "")
+        )
       );
       b.append(footer);
       list.append(b);
@@ -2271,69 +2570,76 @@ function forgePanel() {
     for (const id of station.capabilities) {
       const u = P.forgeCapabilities.find((v) => v.id === id);
       if (!u) continue;
-      const owned = profile.forgeUnlocks.includes(u.id);
-      list.append(
-        decorated(
-          button(
-            u.name,
-            owned ? "Unlocked" : u.desc + " · " + u.cost + " ◈",
-            () => forgeCapabilityDetail(u.id),
-            "item"
-          ),
-          "forge"
+      const owned = profile.forgeUnlocks.includes(u.id),
+        canAfford = !owned && profile.coins >= u.cost;
+      const b = decorated(
+        button(
+          u.name,
+          u.desc,
+          () => forgeCapabilityDetail(u.id),
+          "item forge-unlock-item" + (owned ? " owned" : canAfford ? " affordable" : "")
+        ),
+        "forge"
+      );
+      b.append(
+        element(
+          "span",
+          owned ? "✓ Owned" : u.cost + " ◈",
+          "choice-pill forge-unlock-pill" + (owned ? " owned" : canAfford ? " active" : "")
         )
       );
+      list.append(b);
     }
     if (station.id === "astrolabe" && profile.forgeUnlocks.includes("draftseals")) {
-      list.append(
-        decorated(
-          button(
-            "Manage Draft Seals",
-            (profile.sealedPowers?.length || 0) + " / " + P.MAX_SEALS + " powers hidden",
-            draftSealsModal,
-            "item"
-          ),
-          "forge"
-        )
+      const b = decorated(
+        button(
+          "Manage Draft Seals",
+          (profile.sealedPowers?.length || 0) + " / " + P.MAX_SEALS + " powers hidden",
+          draftSealsModal,
+          "item forge-unlock-item"
+        ),
+        "forge"
       );
+      b.append(element("span", "Edit ›", "choice-pill active"));
+      list.append(b);
     }
     if (station.id === "sanctum") {
-      list.append(
-        decorated(
-          button(
-            "Guardian Blueprints",
-            profile.craftedGuardianRelics.length + " / 10 crafted",
-            guardianBlueprintLibrary,
-            "item"
-          ),
-          "forge"
-        )
+      const b = decorated(
+        button(
+          "Guardian Blueprints",
+          profile.craftedGuardianRelics.length + " / 10 crafted",
+          guardianBlueprintLibrary,
+          "item forge-unlock-item"
+        ),
+        "guardian"
       );
+      b.append(element("span", "View ›", "choice-pill active"));
+      list.append(b);
     }
-    group.append(list);
+    box.append(list);
   }
 }
 function guardianBlueprintLibrary() {
-  modal("FORGE", "Guardian Blueprints", "Craft after victory or earn the relic on Ascension.");
+  modal("FORGE", "Guardian Blueprints", "Craft relics discovered from defeated guardians.");
+  setTopClose("Done", close);
   for (const r of E.relics.filter((v) => v.guardian)) {
     const g = E.guardians.flat().find((v) => v.id === r.guardian),
       crafted = profile.craftedGuardianRelics.includes(r.id),
       found = profile.discoveredGuardianBlueprints.includes(r.guardian);
-    $("choices").append(
-      decorated(
-        button(
-          r.name,
-          crafted
-            ? "Crafted · " + g.name
-            : found
-              ? r.recipeCost + " ◈ · " + g.name
-              : "Undiscovered · " + g.name,
-          () => guardianBlueprintDetail(r.id),
-          "choice"
-        ),
-        V.iconFor(r)
-      )
+    const b = decorated(
+      button(
+        r.name,
+        crafted
+          ? "Crafted · " + g.name
+          : found
+            ? r.recipeCost + " ◈ · " + g.name
+            : "Defeat " + g.name + " to unlock",
+        () => guardianBlueprintDetail(r.id),
+        "choice choice-rich" + (crafted ? " selected" : "")
+      ),
+      V.iconFor(r)
     );
+    $("choices").append(b);
   }
   action("Back to Forge", close, "primary");
 }
@@ -2350,17 +2656,17 @@ function guardianBlueprintDetail(id) {
       crafted
         ? "Crafted permanently."
         : found
-          ? "Recipe discovered."
-          : "Defeat " + g.name + " in a new expedition to discover this recipe.",
+          ? "Blueprint discovered."
+          : "Defeat " + g.name + " to discover this blueprint.",
       "note"
     ),
-    element("p", "Choose a crafted relic instead of an upgrade at checkpoint two.", "note")
+    element("p", "Can appear as a relic choice after Stage 2.", "note")
   );
   const q = profile.progress,
     m = q.marks[g.id];
   strategyCard(
     m.crest ? "✦ Ascendant crest" : "Guardian crest",
-    m.crest ? "Earned on an Ascension victory." : "Defeat this guardian on Ascension 1 or higher."
+    m.crest ? "Earned on an Ascension victory." : "Beat this guardian on Ascension 1+."
   );
   strategyCard(
     "Awakened effect",
@@ -2374,14 +2680,14 @@ function guardianBlueprintDetail(id) {
     const selected = q.preferred === id;
     $("choices").append(
       button(
-        selected ? "Remove preference" : "Prefer at checkpoint 2",
-        selected ? "This relic is preferred." : "Guarantee this offer unless you already have it.",
+        selected ? "Remove preference" : "Prefer at Stage 2",
+        selected ? "Preferred relic." : "Guarantee this relic offer unless already owned.",
         () => {
           q.preferred = selected ? null : id;
           save();
           guardianBlueprintDetail(id);
         },
-        "choice"
+        "choice" + (selected ? " selected" : "")
       )
     );
     if (m.counter) strategyCard("Awakened", G.awakeningText(g.id));
@@ -2454,11 +2760,12 @@ function forgeDetail(id) {
     maxed = rank >= u.max;
   modal("FORGE", u.name, u.desc);
   const c = $("choices");
-  c.append(element("h3", "Current · Lv " + rank), element("p", forgeEffect(id, rank), "note"));
-  if (!maxed)
-    c.append(element("h3", "Next · Lv " + next), element("p", forgeEffect(id, next), "note"));
-  if (milestones[id])
-    c.append(element("h3", "Max rank bonus"), element("p", milestones[id], "note"));
+  const meter = element("div", undefined, "station-tier-meter detail-meter");
+  for (let i = 0; i < u.max; i++) meter.append(element("i", undefined, i < rank ? "filled" : ""));
+  c.append(meter);
+  strategyCard("Current · Lv " + rank + "/" + u.max, forgeEffect(id, rank));
+  if (!maxed) strategyCard("Next · Lv " + next, forgeEffect(id, next));
+  if (milestones[id]) strategyCard("Max rank bonus", milestones[id]);
   if (!maxed)
     action(
       "Purchase rank " + next + " · " + cost + " ◈",
@@ -2480,7 +2787,7 @@ function forgeCapabilityDetail(id) {
   const owned = profile.forgeUnlocks.includes(id);
   modal("FORGE", u.name, u.desc);
   const c = $("choices");
-  c.append(element("p", u.detail, "note"));
+  strategyCard(owned ? "Unlocked" : "Permanent unlock · " + u.cost + " ◈", u.detail);
   if (owned && id === "expeditioncontracts") {
     for (const spec of E.contractChoices)
       c.append(
@@ -2493,7 +2800,7 @@ function forgeCapabilityDetail(id) {
               forgeCapabilityDetail(id);
             }
           },
-          "choice",
+          "choice" + (profile.expeditionContract === spec.id ? " selected" : ""),
           profile.expeditionContract === spec.id
         )
       );
@@ -2528,7 +2835,7 @@ function forgeCapabilityDetail(id) {
   action("Close", close);
 }
 function journalPanel() {
-  campHeading("Journal", "Your adventures and discoveries");
+  campHeading("Journal", "Career stats, powers, and discoveries");
   const stats = element("div", undefined, "stats camp-journal-stats");
   for (const [k, v] of [
     ["Runs", profile.runs],
@@ -2536,135 +2843,206 @@ function journalPanel() {
     ["Bubbles", profile.totalClears],
   ]) {
     const d = element("div");
-    d.append(element("small", k), element("strong", v.toLocaleString()));
+    d.append(element("strong", v.toLocaleString()), element("small", k));
     stats.append(d);
   }
   panel.append(stats);
-  const legends = campGroup("Hero records", "Career feats and expedition bests");
-  for (const h of E.heroes) {
-    const r = profile.records.heroes[h.id],
-      career = profile.heroStats[h.id];
-    if (!profile.unlockedHeroes.includes(h.id) && !career.runs) continue;
-    const row = element("div", undefined, "legend-row");
-    row.append(
-      img(h.id),
-      element("strong", h.name + " · " + career.wins + " wins in " + career.runs + " runs"),
-      element(
-        "small",
-        career.feats +
-          " feats · " +
-          career.counters +
-          " counters · Best " +
-          r.score.toLocaleString() +
-          " · Drop " +
-          r.drop
-      )
+
+  const subtabs = element("div", undefined, "camp-subtabs");
+  subtabs.setAttribute("role", "tablist");
+  for (const [id, label] of [
+    ["history", "History"],
+    ["powers", "Powers"],
+    ["relics", "Relics"],
+    ["bubbles", "Bubbles"],
+  ]) {
+    const b = element("button", label, "subtab" + (journalSubTab === id ? " active" : ""));
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(journalSubTab === id));
+    b.onclick = () => {
+      A.unlock();
+      journalSubTab = id;
+      home();
+    };
+    subtabs.append(b);
+  }
+  panel.append(subtabs);
+
+  if (journalSubTab === "history") {
+    const recent = card("section-card journal-card");
+    const rHead = element("div", undefined, "hero-card-header");
+    rHead.append(
+      element("strong", "Recent runs"),
+      element("span", profile.history.length + " saved", "choice-pill")
     );
-    legends.append(row);
-  }
-  const recent = campGroup(
-    "Recent adventures",
-    profile.history.length + " recorded runs",
-    panel,
-    true
-  );
-  if (!profile.history.length) recent.append(element("p", "Completed games appear here.", "note"));
-  for (const [i, r] of profile.history.entries()) {
-    const h = E.heroes.find((a) => a.id === r.hero),
-      w = E.worlds[r.world];
-    const b = button(
-      (r.won ? "Victory" : "Run ended") + " · " + (h?.name || r.hero),
-      (r.campaign ? "Hero story" : r.mode?.startsWith("daily") ? "Daily Challenge" : r.mode) +
-        " · " +
-        (w?.name || "") +
-        " · " +
-        r.score.toLocaleString() +
-        " pts",
-      () => showHistory(i),
-      "item run-history"
+    recent.append(rHead);
+    if (!profile.history.length) {
+      recent.append(element("p", "Finished adventures will appear here.", "note"));
+    } else {
+      const list = element("div", undefined, "forge-list");
+      for (const [i, r] of profile.history.entries()) {
+        const h = E.heroes.find((a) => a.id === r.hero),
+          w = E.worlds[r.world];
+        const b = button(
+          (r.won ? "Victory" : "Run ended") + " · " + (h?.name || r.hero),
+          (r.campaign ? "Hero story" : r.mode?.startsWith("daily") ? "Daily Challenge" : r.mode) +
+            " · " +
+            (w?.name || "") +
+            " · " +
+            r.score.toLocaleString() +
+            " pts",
+          () => showHistory(i),
+          "item run-history"
+        );
+        if (h) b.prepend(img(h.id));
+        b.dataset.result = r.won ? "victory" : "ended";
+        list.append(b);
+      }
+      recent.append(list);
+    }
+
+    const legends = card("section-card journal-card");
+    const lHead = element("div", undefined, "hero-card-header");
+    lHead.append(
+      element("strong", "Hero records"),
+      element("span", "Career bests", "hero-muted-line")
     );
-    if (h) b.prepend(img(h.id));
-    b.dataset.result = r.won ? "victory" : "ended";
-    recent.append(b);
-  }
-  const builds = campGroup("Build families", "Six core power families");
-  const paths = element("div", undefined, "journal-grid");
-  for (const f of G.families) {
-    const e = element("div", undefined, "entry");
-    e.append(
-      element("b", f.name),
-      element("small", f.desc),
-      element(
-        "small",
-        f.ids
-          .map((id) => E.abilities.find((v) => v.id === id)?.name)
-          .filter(Boolean)
-          .join(" · ")
-      )
+    legends.append(lHead);
+    const lList = element("div", undefined, "aura-list");
+    for (const h of E.heroes) {
+      const r = profile.records.heroes[h.id],
+        career = profile.heroStats[h.id];
+      if (!profile.unlockedHeroes.includes(h.id) && !career.runs) continue;
+      const row = element("div", undefined, "legend-row");
+      row.append(
+        img(h.id),
+        element("strong", h.name + " · " + career.wins + " wins / " + career.runs + " runs"),
+        element(
+          "small",
+          career.feats +
+            " feats · " +
+            career.counters +
+            " counters · Best " +
+            r.score.toLocaleString() +
+            " · Drop " +
+            r.drop
+        )
+      );
+      lList.append(row);
+    }
+    legends.append(lList);
+  } else if (journalSubTab === "powers") {
+    const famCard = card("section-card journal-card");
+    const fHead = element("div", undefined, "hero-card-header");
+    fHead.append(element("strong", "Power families"), element("span", "6 families", "choice-pill"));
+    famCard.append(fHead);
+    const paths = element("div", undefined, "journal-grid");
+    for (const f of G.families) {
+      const e = element("div", undefined, "entry family-entry");
+      e.dataset.family = f.id;
+      e.append(
+        element("b", f.name),
+        element("small", f.desc),
+        element(
+          "small",
+          f.ids
+            .map((id) => E.abilities.find((v) => v.id === id)?.name)
+            .filter(Boolean)
+            .slice(0, 6)
+            .join(" · "),
+          "hero-muted-line"
+        )
+      );
+      paths.append(e);
+    }
+    famCard.append(paths);
+
+    const evoCard = card("section-card journal-card");
+    const evos = E.abilities.filter((a) => a.requires);
+    const eHead = element("div", undefined, "hero-card-header");
+    eHead.append(
+      element("strong", "Evolutions"),
+      element("span", profile.discovered.length + " / " + evos.length, "choice-pill active")
     );
-    paths.append(e);
-  }
-  builds.append(paths);
-  const evolutions = campGroup(
-    "Evolution journal",
-    profile.discovered.length + " / " + E.abilities.filter((a) => a.requires).length + " discovered"
-  );
-  const eg = element("div", undefined, "journal-grid");
-  for (const a of E.abilities.filter((a) => a.requires)) {
-    const e = element(
-      "div",
-      undefined,
-      "entry" + (!profile.discovered.includes(a.id) ? " unknown" : "")
+    evoCard.append(eHead);
+    const eg = element("div", undefined, "journal-grid");
+    for (const a of evos) {
+      const known = profile.discovered.includes(a.id);
+      const e = element("div", undefined, "entry" + (!known ? " unknown" : ""));
+      e.append(
+        icon(V.iconFor(a)),
+        element("b", a.name),
+        element(
+          "small",
+          Object.entries(a.requires)
+            .map(([id, n]) => E.abilities.find((x) => x.id === id).name + " " + n)
+            .join(" + ")
+        )
+      );
+      if (known) e.append(element("small", a.desc));
+      eg.append(e);
+    }
+    evoCard.append(eg);
+
+    const legCard = card("section-card journal-card");
+    const lHead = element("div", undefined, "hero-card-header");
+    lHead.append(
+      element("strong", "Legendary powers"),
+      element("span", "Rare", "choice-pill active")
     );
-    e.append(
-      icon(V.iconFor(a)),
-      element("b", a.name),
-      element(
-        "small",
-        Object.entries(a.requires)
-          .map(([id, n]) => E.abilities.find((x) => x.id === id).name + " " + n)
-          .join(" + ")
-      )
+    legCard.append(lHead);
+    const lg = element("div", undefined, "journal-grid");
+    for (const a of E.abilities.filter((v) => v.legendary)) {
+      const e = element("div", undefined, "entry legendary");
+      e.append(icon(V.iconFor(a)), element("b", a.name), element("small", a.desc));
+      lg.append(e);
+    }
+    legCard.append(lg);
+  } else if (journalSubTab === "relics") {
+    const relCard = card("section-card journal-card");
+    const rHead = element("div", undefined, "hero-card-header");
+    rHead.append(
+      element("strong", "Relic collection"),
+      element("span", profile.foundRelics.length + " / " + E.relics.length, "choice-pill active")
     );
-    if (profile.discovered.includes(a.id)) e.append(element("small", a.desc));
-    eg.append(e);
-  }
-  evolutions.append(eg);
-  const legendary = campGroup("Legendary powers", "Rare run-defining abilities");
-  const lg = element("div", undefined, "journal-grid");
-  for (const a of E.abilities.filter((v) => v.legendary)) {
-    const e = element("div", undefined, "entry legendary");
-    e.append(icon(V.iconFor(a)), element("b", a.name), element("small", a.desc));
-    lg.append(e);
-  }
-  legendary.append(lg);
-  const bestiary = campGroup("Bubble bestiary", "Special bubble reference");
-  const bg = element("div", undefined, "journal-grid");
-  for (const [id, desc] of Object.entries(E.specials)) {
-    const e = element("div", undefined, "entry");
-    const c = element("canvas", undefined, "bubble-sample");
-    c.width = c.height = 64;
-    paintOrb(c.getContext("2d"), 32, 32, "mint", 25, 1, id);
-    e.append(c, element("b", id[0].toUpperCase() + id.slice(1)), element("small", desc));
-    bg.append(e);
-  }
-  bestiary.append(bg);
-  const relics = campGroup(
-    "Relic collection",
-    profile.foundRelics.length + " / " + E.relics.length + " discovered"
-  );
-  const rg = element("div", undefined, "journal-grid");
-  for (const a of E.relics) {
-    const known = profile.foundRelics.includes(a.id),
-      e = element("div", undefined, "entry" + (!known ? " unknown" : ""));
-    e.append(
-      icon(known ? V.iconFor(a) : "relic"),
-      element("b", known ? a.name : "Undiscovered"),
-      element("small", known ? a.desc : "Find during a run")
+    const rBar = element("div", undefined, "progress");
+    const rFill = element("i");
+    rFill.style.width =
+      Math.round((profile.foundRelics.length / Math.max(1, E.relics.length)) * 100) + "%";
+    rBar.append(rFill);
+    relCard.append(rHead, rBar);
+    const rg = element("div", undefined, "journal-grid");
+    for (const a of E.relics) {
+      const known = profile.foundRelics.includes(a.id),
+        e = element("div", undefined, "entry" + (!known ? " unknown" : ""));
+      e.append(
+        icon(known ? V.iconFor(a) : "relic"),
+        element("b", known ? a.name : "Undiscovered"),
+        element("small", known ? a.desc : "Find during an adventure")
+      );
+      rg.append(e);
+    }
+    relCard.append(rg);
+  } else {
+    const bubCard = card("section-card journal-card");
+    const bHead = element("div", undefined, "hero-card-header");
+    bHead.append(
+      element("strong", "Special bubbles"),
+      element("span", Object.keys(E.specials).length + " types", "choice-pill")
     );
-    rg.append(e);
+    bubCard.append(bHead);
+    const bg = element("div", undefined, "journal-grid");
+    for (const [id, desc] of Object.entries(E.specials)) {
+      const e = element("div", undefined, "entry bubble-entry");
+      const c = element("canvas", undefined, "bubble-sample");
+      c.width = c.height = 64;
+      paintOrb(c.getContext("2d"), 32, 32, "mint", 25, 1, id);
+      e.append(c, element("b", id[0].toUpperCase() + id.slice(1)), element("small", desc));
+      bg.append(e);
+    }
+    bubCard.append(bg);
   }
-  relics.append(rg);
 }
 // Fresh-profile comparison. Never infer a saved run's rules from a URL.
 function firstExpedition(opening) {
@@ -3050,14 +3428,13 @@ function sync() {
   $("goalStrip").dataset.kind = goal.kind;
   if (expedition) {
     $("goalName").textContent = s.boss
-      ? objectiveView(s)?.title ||
-        (s.boss.stage === 2 ? "Break the exposed core" : "Break hanging shields")
-      : "Clear the incoming bubbles";
+      ? objectiveView(s)?.title || (s.boss.stage === 2 ? "Break the core" : "Break the shields")
+      : "Clear board";
     $("goalCount").textContent = s.boss
-      ? goal.target - goal.done + " wards left"
+      ? goal.target - goal.done + " wards"
       : Object.keys(s.board).length +
-        " bubbles · " +
-        (expedition.flow ? expedition.rows + " rows left" : expedition.supply + " feeds");
+        " left · " +
+        (expedition.flow ? expedition.rows + " rows" : expedition.supply + " feeds");
     $("goalMeter").style.width = 100 * expedition.progress + "%";
   }
   const shifting =
@@ -3077,28 +3454,28 @@ function sync() {
     missBudget = E.limit(s) + (finalFlow ? 2 : 0),
     remaining = Math.max(0, missBudget - s.shots);
   $("pressureText").textContent = finalFlow
-    ? "Final clear · " + remaining + " misses left"
+    ? "Final clear · " + remaining + " misses"
     : expedition?.flow
-      ? "Next rows: " + expedition.shotsUntilFeed + " shots · " + remaining + " misses"
+      ? "Rows in " + expedition.shotsUntilFeed + " · " + remaining + " misses"
       : s.boss?.chunked
         ? remaining === 1
-          ? "Next miss: ceiling drops"
+          ? "Next miss drops roof"
           : remaining + " misses to drop"
         : expedition?.supply
-          ? "Feed: " + expedition.shotsUntilFeed + " · Misses: " + remaining
+          ? "Rows in " + expedition.shotsUntilFeed + " · " + remaining + " misses"
           : s.mode === "intro"
             ? remaining === 1
               ? "Rows on next miss"
               : "Rows in " + remaining + " misses"
             : remaining === 1
               ? "Next miss: new rows"
-              : remaining + " misses until new rows";
+              : remaining + " misses left";
   if (s.guardianPressureRules === 1 && s.boss?.chunked) {
     const left = E.guardianPressureLimit(s) - (s.boss.pressure || 0);
     $("pressureText").textContent =
       left === 1
         ? "Surge next · " + remaining + " misses"
-        : "Surge in " + left + " shots · " + remaining + " misses";
+        : "Surge in " + left + " · " + remaining + " misses";
   }
   $("pressureBar").style.width =
     Math.min(
@@ -3128,27 +3505,21 @@ function sync() {
   incoming.hidden = !!s.boss?.chunked || E.fixedFeed(s);
   incoming.dataset.imminent = String(remaining === 1 || expedition?.shotsUntilFeed === 1);
   incoming.title = finalFlow
-    ? "No more incoming rows. Successful matches recover one miss."
+    ? "No more incoming rows. Matches recover misses."
     : expedition?.flow
-      ? expedition.rows + " committed rows remain; early refill can bring the next pair forward"
+      ? expedition.rows + " incoming rows left"
       : s.boss?.chunked
         ? "Ceiling pressure"
-        : expedition?.supply
-          ? (arcade ? E.arcadePlan(s).feed + " · " : "") +
-            (E.fixedFeed(s)
-              ? "Next 17 bubbles enter at the ceiling"
-              : "Next 17 bubbles + ceiling advance")
-          : "Next 2 rows · 17 bubbles";
-  const swap = $("swap");
-  swap.disabled = busy || s.phase !== "play";
+        : "Next 2 rows";
   const armedName = ammoNames.get(s.armed);
-  swap.setAttribute(
+  canvas.setAttribute(
     "aria-label",
-    "Swap bubbles. Current: " +
+    "Bubble board. Current: " +
       ammoColorName(s.current) +
       ". Next: " +
       ammoColorName(s.next) +
-      (armedName ? ". Armed: " + armedName : "")
+      (armedName ? ". Armed: " + armedName : "") +
+      ". Tap the next bubble to swap."
   );
   const can = s.phase === "play" && !busy && !s.armed;
   $("signature").hidden = !s.signatureUnlocked;
@@ -4134,6 +4505,18 @@ $("overlay").addEventListener(
   },
   true
 );
+function setTopClose(label, fn, ariaLabel) {
+  const btn = $("modalClose");
+  if (!btn) return;
+  btn.textContent = label;
+  if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
+  else btn.removeAttribute("aria-label");
+  btn.onclick = () => {
+    A.unlock();
+    fn();
+  };
+  btn.hidden = false;
+}
 function modal(tag, title, desc, art) {
   modalPress = null;
   queuedAim = null;
@@ -4155,11 +4538,12 @@ function modal(tag, title, desc, art) {
     "intro-victory",
     "intro-loss"
   );
+  if ($("modalClose")) $("modalClose").hidden = true;
   $("storyCast").hidden = true;
   $("storyCast").replaceChildren();
   $("overlay").hidden = false;
   if (!playing) $("home").inert = true;
-  $("modalTag").textContent = tag === title.toUpperCase() ? "" : tag.toLowerCase();
+  $("modalTag").textContent = tag === title.toUpperCase() ? "" : tag;
   const step = $("phaseStep");
   const showStep =
     playing &&
@@ -4189,6 +4573,7 @@ function modal(tag, title, desc, art) {
 function close() {
   $("overlay").hidden = true;
   $("home").inert = false;
+  if ($("modalClose")) $("modalClose").hidden = true;
   $("overlay").classList.remove(
     "story-scene",
     "motion-result",
@@ -4197,6 +4582,7 @@ function close() {
     "expedition-draft",
     "expedition-result",
     "expedition-victory",
+    "camp-settings",
     "guardian-help",
     "intro-draft",
     "intro-victory",
@@ -4480,13 +4866,13 @@ function showCoreDraft() {
     last = summary.completed.at(-1),
     next = s.wave + 1;
   modal(
-    "LEVEL CLEARED",
-    "Stage " + s.wave + " complete",
+    "STAGE " + s.wave + " CLEARED",
+    next === 5 ? "Final upgrade" : "Choose an upgrade",
     next === 5
-      ? "Choose one upgrade before the final guardian."
+      ? "Pick one power before facing the Guardian."
       : s.checkpointRelics?.length
-        ? "Choose one upgrade or relic for this expedition."
-        : "Choose one upgrade for this expedition."
+        ? "Pick one upgrade or relic."
+        : ""
   );
   $("overlay").classList.add("expedition-dialog", "expedition-draft");
   if (s.progression && !s.firstPower) {
@@ -4509,27 +4895,23 @@ function showCoreDraft() {
           (last.extraGold ? " +" + last.extraGold + " bonus" : "") +
           " · " +
           s.gold +
-          " available",
+          " gold",
         "finish-award"
       )
     );
   if (last)
     $("choices").append(
       summaryMetrics([
-        ["Stage points", "+" + last.score.toLocaleString()],
+        ["Points", "+" + last.score.toLocaleString()],
         ["Shots", last.shots],
-        ["Bubbles", last.bubbles],
+        ["Cleared", last.bubbles],
       ])
     );
   if (s.last?.prize)
     strategyCard("Elite reward", E.abilities.find((a) => a.id === s.last.prize).name + " +1");
   if (s.last?.eliteRelic)
     $("choices").append(
-      element(
-        "p",
-        "Elite reward earned: " + E.relics.find((r) => r.id === s.last.eliteRelic)?.name,
-        "note"
-      )
+      element("p", "Elite relic: " + E.relics.find((r) => r.id === s.last.eliteRelic)?.name, "note")
     );
   const context = element("div", undefined, "expedition-context"),
     planned = E.guardians.flat().find((g) => g.id === s.plannedGuardian);
@@ -4540,59 +4922,44 @@ function showCoreDraft() {
         "strong",
         next === 5
           ? "Next: " + planned.name
-          : "Next: " + (plan?.name || "Stage " + next) + " · " + next + "/5"
+          : "Next: " + (plan?.name || "Stage " + next) + " (" + next + "/5)"
       ),
       element(
         "small",
         next === 5
           ? "Break the shields, then the core."
           : plan
-            ? plan.supply * 2 + " rows · A pair every " + plan.interval + " shots or sooner."
-            : "Clear the next formation."
+            ? plan.supply * 2 + " rows · New pair every " + plan.interval + " shots."
+            : "Clear the board."
       ),
       element(
         "small",
-        (next === 5 ? "Tactic: " : "Guardian ahead: " + planned.name + " · ") +
+        (next === 5 ? "Tactic: " : "Boss ahead: " + planned.name + " · ") +
           guardianObjectives[planned.id].phases[0]
       )
     );
   } else {
     context.append(
-      element(
-        "strong",
-        next === 5 ? "Next: guardian shield fight" : "Next: stage " + next + " of 5"
-      ),
+      element("strong", next === 5 ? "Next: Guardian fight" : "Next: Stage " + next + " of 5"),
       element(
         "small",
         next === 5
-          ? "Break three hanging shields, then expose the guardian core. Misses lower the ceiling."
+          ? "Break the shields, then shatter the core."
           : E.flowExpedition(s)
             ? E.arcadePlan(s, next).name +
               " · " +
               E.arcadePlan(s, next).supply * 2 +
-              " committed rows. The next pair arrives every " +
+              " rows · New pair every " +
               E.arcadePlan(s, next).interval +
-              " shots or earlier when the board thins."
-            : "Clear the next formation and " +
-              E.arcadePlan(s, next).supply +
-              " incoming feeds. " +
-              (E.arcadeExpedition(s)
-                ? E.arcadePlan(s, next).name +
-                  (E.arcadePlan(s, next).support ? " · exposed anchor" : "") +
-                  " · feed every " +
-                  E.arcadePlan(s, next).interval +
-                  " shots. "
-                : "") +
-              (E.fixedFeed(s)
-                ? "Rows enter at the fixed roof; larger drops recover misses."
-                : "Feeds lower the ceiling; larger drops lift it and recover more misses.")
+              " shots."
+            : E.arcadePlan(s, next).name + " · " + E.arcadePlan(s, next).supply + " incoming waves."
       )
     );
   }
   const powers = Object.entries(s.build)
     .filter(([, n]) => n > 0)
     .map(([id, n]) => (E.abilities.find((a) => a.id === id)?.name || id) + " " + n);
-  if (powers.length) context.append(element("small", "Your build: " + powers.join(" · ")));
+  if (powers.length) context.append(element("small", "Build: " + powers.join(" · ")));
   if (E.legendExpedition(s) && !planned) {
     const chapter = E.journeyChapter(s, next);
     context.append(element("small", chapter.name + " · " + chapter.description));
@@ -4630,7 +4997,8 @@ function showCoreDraft() {
   for (const [i, id] of s.offers.entries()) {
     const a = E.abilities.find((x) => x.id === id),
       old = s.build[id] || 0,
-      detail = upgradeText(a);
+      detail = upgradeText(a),
+      fam = G.familyOf(id);
     const b = decorated(
       button(
         a.name + " · " + (old ? "Lv " + old + " → " + (old + 1) : "New"),
@@ -4647,25 +5015,23 @@ function showCoreDraft() {
           confirm.querySelector("strong").textContent = "Confirm " + a.name;
           updateTools();
         },
-        "choice expedition-upgrade"
+        "choice expedition-upgrade" + (a.legendary ? " legendary" : a.requires ? " evolved" : "")
       ),
       V.iconFor(a)
     );
     b.dataset.upgrade = id;
+    if (fam) b.dataset.family = fam.id;
     b.setAttribute("aria-pressed", "false");
-    b.append(
-      element(
-        "small",
-        s.progression?.deep
-          ? Techniques.rarity(a).toUpperCase()
-          : a.legendary
-            ? "LEGENDARY"
-            : s.progression
-              ? "UPGRADE"
-              : ["OFFENSE", "CONTROL", "TACTICS / SCORE"][i] || "UPGRADE",
-        "upgrade-role"
-      )
-    );
+    const roleLabel = a.legendary
+      ? "LEGENDARY"
+      : a.requires
+        ? "EVOLUTION"
+        : fam
+          ? fam.name.toUpperCase()
+          : s.progression?.deep
+            ? Techniques.rarity(a).toUpperCase()
+            : ["OFFENSE", "CONTROL", "TACTICS"][i] || "UPGRADE";
+    b.append(element("small", roleLabel, "upgrade-role"));
     const sparks = E.synergyPreview(s, id);
     const link = sparks.length
       ? "✦ Combo: " + sparks.join(" + ")
@@ -4697,10 +5063,11 @@ function showCoreDraft() {
               revealUpgrade(spicyId);
             }
           },
-          "choice expedition-upgrade"
+          "choice expedition-upgrade risk-choice"
         ),
         V.iconFor(spicyPower)
       );
+      spicy.dataset.kind = "risk";
       spicy.append(
         element(
           "small",
@@ -4726,11 +5093,12 @@ function showCoreDraft() {
           confirm.querySelector("strong").textContent = "Confirm " + r.name;
           updateTools();
         },
-        "choice expedition-upgrade"
+        "choice expedition-upgrade relic-choice"
       ),
       V.iconFor(r)
     );
     b.dataset.upgrade = id;
+    b.dataset.kind = "relic";
     b.setAttribute("aria-pressed", "false");
     b.append(element("small", r.guardian ? "GUARDIAN BLUEPRINT" : "RELIC ALTAR", "upgrade-role"));
     cards.push(b);
@@ -5586,12 +5954,69 @@ function showChapter() {
 }
 function showSettings() {
   if (busy) return;
-  modal(
-    playing ? "PAUSED" : "SETTINGS",
-    playing ? "Paused" : "Settings",
-    saveNotice || "Saved on this device."
-  );
+  modal("", playing ? "Paused" : "Settings", saveNotice || "");
   $("overlay").classList.add("camp-settings");
+  if (playing) {
+    setTopClose(
+      "×",
+      () => {
+        close();
+        showPhase();
+      },
+      "Resume game"
+    );
+  } else {
+    setTopClose("Done", close);
+  }
+  const addRange = (key, title, min, max, step, tip) => {
+    const card = element("div", undefined, "setting-range");
+    const labelWrap = element("div", undefined, "range-label-wrap");
+    const label = element("label", title);
+    label.htmlFor = "setting-" + key;
+    const tipBtn = element("button", "?", "setting-tip-btn");
+    tipBtn.type = "button";
+    tipBtn.setAttribute("aria-label", "About " + title);
+    tipBtn.setAttribute("aria-expanded", "false");
+    labelWrap.append(label, tipBtn);
+    const value = element("strong", profile[key] + "%");
+    const row = element("div", undefined, "range-heading");
+    row.append(labelWrap, value);
+    const input = element("input");
+    input.type = "range";
+    input.id = "setting-" + key;
+    input.min = min;
+    input.max = max;
+    input.step = step;
+    input.value = profile[key];
+    input.addEventListener("input", () => {
+      profile[key] = Number(input.value);
+      value.textContent = profile[key] + "%";
+      save();
+    });
+    const tipBox = element("small", tip, "setting-tip");
+    tipBox.hidden = true;
+    tipBtn.onclick = () => {
+      tipBox.hidden = !tipBox.hidden;
+      tipBtn.setAttribute("aria-expanded", String(!tipBox.hidden));
+    };
+    card.append(row, tipBox, input);
+    $("choices").append(card);
+  };
+  const addToggle = (k, title) => {
+    const b = element("button", undefined, "toggle");
+    b.type = "button";
+    b.append(element("strong", title), element("span", profile[k] ? "On" : "Off"));
+    b.setAttribute("aria-pressed", String(!!profile[k]));
+    b.onclick = () => {
+      profile[k] = !profile[k];
+      boardCache = null;
+      A.configure(profile);
+      refreshMotion();
+      save();
+      showSettings();
+    };
+    $("choices").append(b);
+  };
   if (playing) {
     $("choices").append(
       button(
@@ -5605,100 +6030,50 @@ function showSettings() {
       ),
       button("Save and return to camp", null, home, "secondary")
     );
+    const runPills = [];
     if (s?.secondWind)
-      $("choices").append(
-        element(
-          "p",
-          "Second Wind · " + (s.secondWind === "ready" ? "Ready" : "Used this expedition"),
-          "note"
-        )
-      );
+      runPills.push("Second Wind: " + (s.secondWind === "ready" ? "Ready" : "Used"));
     if (s?.reserveChamber)
-      $("choices").append(
-        element(
-          "p",
-          "Reserve Chamber · " +
-            (s.reserveChamber === "ready" ? "Delivery at guardian" : "Ammo delivered"),
-          "note"
-        )
-      );
+      runPills.push("Reserve: " + (s.reserveChamber === "ready" ? "At boss" : "Delivered"));
     const contract = E.contractProgress(s);
     if (contract)
-      $("choices").append(
-        element(
-          "p",
-          contract.name +
-            " · " +
-            contract.value +
-            "/" +
-            contract.goal +
-            " · Win to earn " +
-            contract.reward +
-            " moonstones",
-          "note"
-        )
+      runPills.push(
+        contract.name + " (" + contract.value + "/" + contract.goal + ") +" + contract.reward + " ◈"
       );
+    if (runPills.length) {
+      const strip = element("div", undefined, "pause-status-pills");
+      for (const t of runPills) strip.append(element("span", t));
+      $("choices").append(strip);
+    }
   }
-  $("choices").append(element("h3", "Controls & animation", "settings-heading"));
-  for (const [key, title, min, max, step, desc] of [
-    ["aimSensitivity", "Aim sensitivity", 35, 150, 5, "Lower it to aim with smaller adjustments."],
-    [
-      "animationSpeed",
-      "Animation speed",
-      65,
-      140,
-      5,
-      "Lower for slower flights, pops and board movement.",
-    ],
-  ]) {
-    const card = element("div", undefined, "setting-range");
-    const label = element("label", title);
-    label.htmlFor = "setting-" + key;
-    const value = element("strong", profile[key] + "%");
-    const row = element("div", undefined, "range-heading");
-    row.append(label, value);
-    const input = element("input");
-    input.type = "range";
-    input.id = "setting-" + key;
-    input.min = min;
-    input.max = max;
-    input.step = step;
-    input.value = profile[key];
-    input.addEventListener("input", () => {
-      profile[key] = Number(input.value);
-      value.textContent = profile[key] + "%";
-      save();
-    });
-    card.append(row, input, element("small", desc));
-    $("choices").append(card);
-  }
-  $("choices").append(element("h3", "Sound & accessibility", "settings-heading"));
-  for (const [k, title] of [
-    ["music", "Music"],
-    ["sound", "Sound effects"],
-    ["haptics", "Haptics"],
-    ["reduced", "Reduced motion"],
-    ["aimOffset", "Finger-offset aiming"],
-    ["tapAim", "Tap to aim, confirm to fire"],
-    ["colorSymbols", "Larger color symbols"],
-  ]) {
-    const b = element("button", undefined, "toggle");
-    b.append(element("strong", title), element("span", profile[k] ? "On" : "Off"));
-    b.setAttribute("aria-pressed", String(!!profile[k]));
-    b.onclick = () => {
-      profile[k] = !profile[k];
-      boardCache = null;
-      A.configure(profile);
-      refreshMotion();
-      save();
-      showSettings();
-    };
-    $("choices").append(b);
-  }
+  $("choices").append(element("h3", "Controls", "settings-heading"));
+  addRange(
+    "aimSensitivity",
+    "Aim sensitivity",
+    35,
+    150,
+    5,
+    "Lower for finer aim adjustments when sliding on the shooter."
+  );
+  addToggle("aimOffset", "Finger-offset aiming");
+  addToggle("tapAim", "Tap to aim, confirm to fire");
+
+  $("choices").append(element("h3", "Display & motion", "settings-heading"));
+  addRange(
+    "animationSpeed",
+    "Animation speed",
+    65,
+    140,
+    5,
+    "Controls shot travel, pop bursts, and board shift speed."
+  );
+  addToggle("reduced", "Reduced motion");
+  addToggle("colorSymbols", "Larger color symbols");
   const q = element("button", undefined, "toggle");
+  q.type = "button";
   q.append(
     element("strong", "Graphics quality"),
-    element("span", profile.quality === "battery" ? "Battery saver" : "High")
+    element("span", profile.quality === "battery" ? "Battery" : "High")
   );
   q.onclick = () => {
     profile.quality = profile.quality === "battery" ? "high" : "battery";
@@ -5717,11 +6092,41 @@ function showSettings() {
     showSettings();
   };
   $("choices").append(q);
+
+  $("choices").append(element("h3", "Audio & haptics", "settings-heading"));
+  addToggle("music", "Music");
+  addToggle("sound", "Sound effects");
+  addToggle("haptics", "Haptics");
+
   if (!playing) {
-    action("Cloud save & transfer", showCloud);
-    action("Privacy policy", showPrivacy);
-    if (Shop.configured) action("Royal cloaks", showCosmeticShop);
-    action("Done", close);
+    $("choices").append(element("h3", "Help & info", "settings-heading"));
+    const helpBtn = element("button", undefined, "toggle settings-link");
+    helpBtn.type = "button";
+    helpBtn.append(element("strong", "How to play"), element("span", "›"));
+    helpBtn.setAttribute("aria-label", "How to play");
+    helpBtn.onclick = () => {
+      A.unlock();
+      showHelp();
+    };
+    const privBtn = element("button", undefined, "toggle settings-link");
+    privBtn.type = "button";
+    privBtn.append(element("strong", "Privacy policy"), element("span", "›"));
+    privBtn.setAttribute("aria-label", "Privacy policy");
+    privBtn.onclick = () => {
+      A.unlock();
+      showPrivacy();
+    };
+    $("choices").append(helpBtn, privBtn);
+    if (Shop.configured) {
+      const shopBtn = element("button", undefined, "toggle settings-link");
+      shopBtn.type = "button";
+      shopBtn.append(element("strong", "Royal cloaks"), element("span", "›"));
+      shopBtn.onclick = () => {
+        A.unlock();
+        showCosmeticShop();
+      };
+      $("choices").append(shopBtn);
+    }
   }
 }
 function showCosmeticShop() {
@@ -7206,6 +7611,7 @@ $("boss").onkeydown = (e) => {
   }
 };
 $("playerProfile").onclick = () => chooseTab("heroes");
+$("currencyBtn").onclick = () => chooseTab("forge");
 $("settings").onclick = showSettings;
 $("gameSettings").onclick = showSettings;
 $("inspect").onclick = showBuild;
@@ -7225,7 +7631,6 @@ $("signature").onclick = () => {
     });
   }
 };
-$("swap").onclick = swapAmmo;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) save();
   else if (!playing && lastDay !== day()) {
@@ -7277,5 +7682,4 @@ if (!profile.welcomeSeen && !profile.introDone && !status()) {
   } else showOpening();
 }
 
-if (damage && saved)
-  storageNotice(saveNotice || "Recovered an earlier save. Check Settings → Cloud save & transfer.");
+if (damage && saved) storageNotice(saveNotice || "Recovered an earlier save.");

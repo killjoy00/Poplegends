@@ -19,7 +19,7 @@ try{
   const seed=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),profile=P.normalize({introDone:true,welcomeSeen:true,coins:319,discoveredGuardianBlueprints:["forge"],hero:"lumi",world:0,unlockedWorld:2,heroXP:{lumi:137},runs:14,bosses:5,totalClears:1720,history:[{won:true,mode:"expedition",hero:"lumi",world:0,score:13850,wave:5,clears:193,bosses:1,build:{fire:1},relics:[],powerCasts:0,rescued:0}],daily:{[new Date().toISOString().slice(0,10)]:{won:true,score:4560,attempts:2}}});const run=E.start(71,"expedition","lumi",0,1,{flowRules:1});run.wave=1;run.phase="draft";run.stageResults=[{stage:1,shots:21,rows:8,bubbles:124,score:2200}];run.offers=["focus"];E.choose(run,"focus");return JSON.stringify({profile,run});});
   await p.addInitScript(seed=>localStorage.setItem("pop-save-v3",seed),seed);await p.reload();await p.locator("#home").waitFor({state:"visible"});
   const baseline=(await saved(p)).run;
-  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-other-modes button").count(),3);assert.equal(await p.locator("#playerName").innerText(),"Lumi");
+  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-other-modes button").count(),2);assert.equal(await p.locator("#playerName").innerText(),"Lumi");
   assert.equal(await p.locator("#home .camp-weather").evaluate(el=>getComputedStyle(el).animationName),"none");await fit(p);
   const homeBounds=await p.locator("#campBanner").boundingBox(),nav=await p.locator("#tabs").boundingBox();assert.ok(homeBounds.y+homeBounds.height<=nav.y+1,"home below navigation");assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),"camp home scrolls");await shot(p,"play-"+viewport.width);
   for(const mode of ["Daily Challenge","Popocalypse"]){
@@ -29,6 +29,8 @@ try{
    p.removeAllListeners("dialog");p.once("dialog",cancel);await b.click();assert.ok(confirmed);
    p.on("dialog",d=>d.accept());assert.deepEqual((await saved(p)).run,baseline);
   }
+  await p.locator("#currencyBtn").click();assert.equal(await p.locator("#tabs button[aria-current=page]").innerText(),"Forge");await tab(p,"Camp");
+  await p.locator("#settings").click();
   await p.getByRole("button",{name:"How to play",exact:true}).click();
   assert.equal(await p.locator("#choices button").filter({hasText:/Daily Challenge|Popocalypse/}).count(),0);
   assert.equal(await p.getByRole("button",{name:/Daily Event/}).count(),0);
@@ -36,7 +38,10 @@ try{
   await p.getByRole("button",{name:"Close",exact:true}).click();
   await p.getByRole("button",{name:"Continue",exact:true}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Frostpeak");assert.equal(await p.locator(".camp-stage.done").count(),1);assert.equal(await p.locator(".camp-preview-guardians img").count(),2);assert.ok(await p.locator("#home").evaluate(el=>el.inert));await shot(p,"map-"+viewport.width);await p.getByRole("button",{name:"Back to camp",exact:true}).click();
   await tab(p,"Worlds");assert.equal(await p.locator(".world-gallery .world").count(),5);assert.equal(await p.locator(".world-gallery .world:disabled").count(),2);assert.equal(await p.locator(".world-feature-title h2").innerText(),"Bloomwood");assert.equal(await p.getByRole("button",{name:/Start Expedition|Launch adventure/}).count(),0);await p.locator(".world-gallery .world").nth(2).click();assert.equal(await p.locator(".world-feature-title h2").innerText(),"Cinderforge");assert.equal((await saved(p)).profile.world,2);await fit(p);await shot(p,"worlds-"+viewport.width);
-  assert.equal(await p.locator(".guardian-grid .guardian").count(),10);for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.ok(await p.getByText("How to win",{exact:true}).isVisible());assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
+  assert.equal(await p.locator(".guardian-grid .guardian").count(),10);
+  const guardianOverlap=await p.evaluate(()=>[...document.querySelectorAll(".guardian-grid .guardian")].some(g=>{const m=g.querySelector(".atlas-medal"),n=g.querySelector("strong");if(!m||!n)return false;const a=m.getBoundingClientRect(),b=n.getBoundingClientRect();return !(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);}));
+  assert.equal(guardianOverlap,false,"guardian star overlaps guardian name");
+  for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.ok(await p.getByText("How to win",{exact:true}).isVisible());assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
   await p.locator("#playerProfile").click();assert.equal(await p.locator(".camp-hero-roster .hero").count(),8);assert.equal(await p.locator(".hero-stage-actor").count(),1);assert.equal(await p.locator(".hero-feature-info h2").innerText(),"Lumi");await fit(p);await shot(p,"heroes-"+viewport.width);
   await p.evaluate(()=>{
    const draw=CanvasRenderingContext2D.prototype.drawImage;
@@ -49,16 +54,14 @@ try{
   await p.locator('.hero-showcase canvas[data-painted-pip="true"]').waitFor();
   await p.screenshot({path:"ui-preview/camp-pip-painted-"+viewport.width+".png"});
   await p.getByRole("button",{name:"Close",exact:true}).click();
-  await p.getByRole("button",{name:/Mastery & rewards/}).click();
+  await p.getByRole("tab",{name:"Training",exact:true}).click();
   await p.getByRole("button",{name:/Lumi 1 · 45/}).click();
   assert.equal((await saved(p)).profile.investments.lumi,1);
   assert.ok(await p.getByRole("button",{name:/Lumi 2 · Mastery 4/}).isDisabled());
-  await p.getByRole("button",{name:"Close",exact:true}).click();
-  await p.getByRole("button",{name:/Equipment.*Companions/}).click();
+  await p.getByRole("tab",{name:"Loadout",exact:true}).click();
   await p.getByRole("button",{name:/Sprig Launcher 1 · 40/}).click();
   assert.equal((await saved(p)).profile.investments.sprig,1);
   assert.deepEqual((await saved(p)).run,baseline);
-  await p.getByRole("button",{name:"Close",exact:true}).click();
   const wallet=(await saved(p)).profile.coins;for(const tile of await p.locator(".camp-hero-roster .hero.locked").all()){assert.ok(await tile.isEnabled());await tile.click();assert.match(await p.locator("#choices").innerText(),/Signature/);assert.equal((await saved(p)).profile.coins,wallet);await p.getByRole("button",{name:"Close",exact:true}).click();}
   await p.locator(".camp-hero-roster .hero").first().click();assert.equal((await saved(p)).profile.hero,"lumi");await p.getByRole("button",{name:"Preview costumes",exact:true}).click();
   await p.getByRole("button",{name:"Sunburst",exact:true}).click();
@@ -66,17 +69,17 @@ try{
   await shot(p,"costume-"+viewport.width);
   await p.getByRole("button",{name:"Back to hero",exact:true}).click();
   assert.equal((await saved(p)).profile.coins,wallet);
-  await p.getByRole("button",{name:"Equip Ember",exact:true}).click();assert.equal((await saved(p)).profile.hero,"ember");await p.getByRole("button",{name:/Equipment.*Companions/}).click();assert.ok(await p.getByText("Choose your launcher.",{exact:true}).isVisible());await p.getByRole("button",{name:"Close",exact:true}).click();
+  await p.getByRole("button",{name:"Equip Ember",exact:true}).click();assert.equal((await saved(p)).profile.hero,"ember");await p.getByRole("tab",{name:"Loadout",exact:true}).click();assert.ok(await p.getByText("Choose your launcher.",{exact:true}).isVisible());
   await tab(p,"Forge");assert.equal(await p.locator(".upgrade-item .rank-meter").count(),10);await shot(p,"forge-"+viewport.width);
   const before=(await saved(p)).profile;const perk=await p.evaluate(async()=>{const E=await import("/engine.mjs");return E.perks.find(v=>v.id==="fieldkit");});await p.getByRole("button",{name:/Field Kit/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Field Kit");assert.ok(await p.getByText("+1 Bomb",{exact:true}).isVisible());assert.deepEqual((await saved(p)).profile,before,"inspection must not spend");await p.screenshot({path:"ui-preview/camp-forge-detail-"+viewport.width+".png"});await p.getByRole("button",{name:/Purchase rank 1/}).click();const after=(await saved(p)).profile;assert.equal(after.upgrades[perk.id],(before.upgrades[perk.id]||0)+1);assert.equal(after.coins,before.coins-perk.cost*((before.upgrades[perk.id]||0)+1));assert.deepEqual((await saved(p)).run,baseline,"Camp purchases must not mutate the saved run");
   await p.getByRole("button",{name:/First Spark/}).click();assert.match(await p.locator("#choices").innerText(),/Signature locked/);await p.getByRole("button",{name:"Close",exact:true}).click();assert.deepEqual((await saved(p)).profile,after);
-  assert.equal(await p.getByRole("button",{name:/Second Wind/}).count(),0);
-  await p.locator("summary").filter({hasText:"Astrolabe Hall"}).click();
+  await p.getByRole("tab",{name:"Astrolabe",exact:true}).click();
   await p.getByRole("button",{name:/Second Wind/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Second Wind");assert.deepEqual((await saved(p)).profile,after);await p.getByRole("button",{name:/^Unlock ·/}).click();const unlocked=(await saved(p)).profile;assert.ok(unlocked.forgeUnlocks.includes("secondwind"));assert.equal(unlocked.coins,after.coins-90);assert.deepEqual((await saved(p)).run,baseline);
-  await p.locator("summary").filter({hasText:"Guardian Sanctum"}).click();
+  await p.getByRole("tab",{name:"Sanctum",exact:true}).click();
   await p.getByRole("button",{name:/Guardian Blueprints/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Guardian Blueprints");assert.equal(await p.locator("#choices button").count(),10);await p.getByRole("button",{name:/Rootheart/}).click();assert.ok(await p.getByRole("button",{name:/Craft ·/}).isDisabled());assert.deepEqual((await saved(p)).profile,unlocked);await p.getByRole("button",{name:"All blueprints"}).click();await p.getByRole("button",{name:/Cooling Core/}).click();assert.ok(await p.getByRole("button",{name:/Craft ·/}).isEnabled());await p.screenshot({path:"ui-preview/camp-guardian-blueprint-"+viewport.width+".png"});await p.getByRole("button",{name:/Craft ·/}).click();const crafted=(await saved(p)).profile;assert.ok(crafted.craftedGuardianRelics.includes("guardian_coolingcore"));assert.equal(crafted.coins,unlocked.coins-45);assert.equal(await p.getByRole("button",{name:/Craft ·/}).count(),0);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Close",exact:true}).click();
-  await tab(p,"Journal");assert.equal(await p.locator(".camp-journal-stats strong").count(),3);assert.equal(await p.locator(".run-history").count(),1);assert.equal(await p.locator(".bubble-sample").count(),13);await fit(p);await shot(p,"journal-"+viewport.width);await p.locator(".run-history").click();assert.match(await p.locator("#modalTitle").innerText(),/Victory/);await p.getByRole("button",{name:"Close journal",exact:true}).click();await p.locator("summary").filter({hasText:"Bubble bestiary"}).click();assert.ok(await p.locator(".bubble-sample").first().isVisible());
-  await p.locator("#settings").click();assert.equal(await p.locator(".settings-heading").count(),2);assert.ok(await p.getByLabel("Aim sensitivity").isVisible());await shot(p,"settings-"+viewport.width);await p.getByRole("button",{name:"Done",exact:true}).click();
+  await p.getByRole("tab",{name:"All",exact:true}).click();
+  await tab(p,"Journal");assert.equal(await p.locator(".camp-journal-stats strong").count(),3);assert.equal(await p.locator(".run-history").count(),1);await fit(p);await shot(p,"journal-"+viewport.width);await p.locator(".run-history").click();assert.match(await p.locator("#modalTitle").innerText(),/Victory/);await p.getByRole("button",{name:"Close journal",exact:true}).click();await p.getByRole("tab",{name:"Bubbles",exact:true}).click();assert.equal(await p.locator(".bubble-sample").count(),13);assert.ok(await p.locator(".bubble-sample").first().isVisible());await p.getByRole("tab",{name:"History",exact:true}).click();
+  await p.locator("#settings").click();assert.equal(await p.locator(".settings-heading").count(),4);assert.equal(await p.getByRole("button",{name:/Cloud save/}).count(),0);assert.ok(await p.getByLabel("Aim sensitivity").isVisible());const doneBox=await p.locator("#modalClose").boundingBox();assert.ok(doneBox&&doneBox.y<180,"Settings Done must be pinned near top");await shot(p,"settings-"+viewport.width);await p.getByRole("button",{name:"Done",exact:true}).click();
   await tab(p,"Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak/);await p.getByRole("button",{name:"Continue",exact:true}).click();await p.getByRole("button",{name:"Resume expedition",exact:true}).click();await p.locator("#canvas").waitFor({state:"visible"});assert.equal((await saved(p)).run.world,1);assert.equal((await saved(p)).run.hero,"lumi");assert.equal((await saved(p)).run.flowRules,1);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Save and return to camp"}).click();
   assert.deepEqual(errors,[]);results.push({viewport,tabs:5,savedRunUnchanged:true,forgePurchase:true});await ctx.close();
  }

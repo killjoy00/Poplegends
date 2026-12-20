@@ -45,7 +45,7 @@ try{
    // different next color. Play the actual loadout until the board clears.
    while(s.phase==="play"&&s.totalShots<15){
     const a=chooseShot(E,s,"greedy",Math.random);
-    if(a.swap)await page.locator("#swap").tap();
+    if(a.swap){const box=await page.locator("#canvas").boundingBox();await page.touchscreen.tap(box.x+247*box.width/360,box.y+575*box.height/620);}
     s=await shoot(page,a.x,a.y);
    }
    assert.equal(s.phase,"draft");

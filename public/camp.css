@@ -2177,3 +2177,1344 @@ body:has(#home:not([hidden])) {
   border-color: #ffe2a4;
   box-shadow: 0 0 6px #e7c17b80;
 }
+
+/* ==========================================================================
+   0.28 Mobile UI/UX Overhaul — Home, Settings, Choices, Worlds, Heroes, Forge, Journal, HUD
+   ========================================================================== */
+
+/* 1. Header Moonstones Button */
+#home .camp-header button.currency {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 11px;
+  background: linear-gradient(180deg, #2b354b 0%, #20283a 100%);
+  border: 1px solid #f0cd8848;
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 #ffffff16;
+  text-align: left;
+  cursor: pointer;
+}
+#home .camp-header button.currency:active {
+  transform: scale(0.97);
+}
+#home .camp-header button.currency > span:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.1;
+}
+#home .camp-header button.currency small {
+  font:
+    700 8.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: #b7c6da;
+}
+#home .camp-header button.currency strong {
+  font:
+    800 16px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #ffedc4;
+  text-align: left;
+}
+
+/* 2. Adaptive Full-Height Home Screen (fills tall iPhones cleanly, zero scroll on 320x568) */
+#home[data-tab="play"] {
+  height: calc(
+    100svh - max(10px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))
+  );
+  min-height: 0;
+  max-height: calc(
+    100svh - max(10px, env(safe-area-inset-top)) - max(16px, env(safe-area-inset-bottom))
+  );
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 68px;
+}
+#home[data-tab="play"] .camp-header {
+  flex: 0 0 auto;
+  margin-bottom: 10px;
+}
+#home[data-tab="play"] #campBanner {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid #ffffff22;
+  background: linear-gradient(180deg, #212c42 0%, #161f30 100%);
+  box-shadow: 0 10px 28px #080e1d66;
+}
+#home[data-tab="play"] #campBanner .camp-vista {
+  flex: 1 1 120px;
+  min-height: 90px;
+  height: auto;
+}
+#home[data-tab="play"] #campBanner .camp-title {
+  left: 16px;
+  bottom: 12px;
+}
+#home[data-tab="play"] #campBanner .camp-title p {
+  font:
+    700 10px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.14em;
+  color: #f3d79e;
+  margin: 0 0 2px;
+}
+#home[data-tab="play"] #campAdventure {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 14px;
+}
+#home[data-tab="play"] #campPanel {
+  display: none;
+}
+#home .camp-loadout-card {
+  background: linear-gradient(180deg, #2b3a52 0%, #222e42 100%);
+  border: 1px solid #b5c7df33;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 0 #ffffff12;
+  min-height: 54px;
+  padding: 7px 9px;
+}
+#home .camp-loadout-card strong {
+  font:
+    700 10px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #9eb3cc;
+}
+#home .camp-loadout-card small {
+  font:
+    750 13px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff3db;
+  margin-top: 2px;
+}
+.camp-primary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#home[data-tab="play"] .camp-cta {
+  width: 100%;
+  min-height: 62px;
+  margin: 0;
+  padding: 11px 16px;
+  border-radius: 14px;
+  border: 1px solid #ffe9b8;
+  background: linear-gradient(180deg, #f8da98 0%, #e4b362 100%);
+  color: #241c28;
+  box-shadow:
+    0 5px 16px #090e1c66,
+    inset 0 1px 0 #fff7e2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  text-align: left;
+}
+#home[data-tab="play"] .camp-cta.has-saved {
+  min-height: 68px;
+}
+#home[data-tab="play"] .camp-cta .jewel-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  position: static;
+}
+.camp-cta-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+#home[data-tab="play"] .camp-cta .camp-cta-copy strong {
+  font:
+    800 18px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.25px;
+  color: #241b28;
+  text-align: left;
+}
+#home[data-tab="play"] .camp-cta .camp-saved,
+#home[data-tab="play"] .camp-cta .camp-cta-sub {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font:
+    650 12px/1.25 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #4b392a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+#home[data-tab="play"] .camp-new {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid #b8cae03d;
+  background: linear-gradient(180deg, #2d3b52 0%, #222e42 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  color: #eef3fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#home[data-tab="play"] .camp-new strong {
+  font:
+    700 13.5px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.1px;
+  color: #eef3fa;
+}
+.camp-other-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 9px;
+  background: #141d2d99;
+  border: 1px solid #b4c7de24;
+  border-radius: 14px;
+}
+.camp-other-modes h2 {
+  margin: 0 2px;
+  font:
+    750 11px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9db1c9;
+  text-align: left;
+}
+.camp-other-modes-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#home .camp-mode-link {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 6px;
+  row-gap: 1px;
+  align-items: center;
+  min-height: 58px;
+  margin: 0;
+  padding: 8px 8px;
+  border-radius: 12px;
+  border: 1px solid #b5c7df33;
+  background: linear-gradient(180deg, #2c3950 0%, #222d41 100%);
+  box-shadow: inset 0 1px 0 #ffffff14;
+  text-align: left;
+}
+#home .camp-mode-link.mode-pop {
+  background: linear-gradient(180deg, #3b314d 0%, #2a233a 100%);
+  border-color: #d090b842;
+}
+#home .camp-mode-link.mode-daily {
+  background: linear-gradient(180deg, #273e50 0%, #1d2f3f 100%);
+  border-color: #82c8d842;
+}
+#home .camp-mode-link .jewel-icon {
+  grid-row: 1 / 3;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+}
+#home .camp-mode-link strong {
+  font:
+    750 12.5px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff3dd;
+  white-space: nowrap;
+}
+#home .camp-mode-link small {
+  font:
+    550 10.5px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #becde0;
+  margin: 0;
+}
+@media (max-width: 350px) {
+  #home .camp-mode-link {
+    grid-template-columns: 18px minmax(0, 1fr);
+    column-gap: 5px;
+    padding: 7px 6px;
+  }
+  #home .camp-mode-link .jewel-icon {
+    width: 18px;
+    height: 18px;
+  }
+  #home .camp-mode-link strong {
+    font-size: 11px;
+  }
+  #home .camp-mode-link small {
+    font-size: 9.5px;
+  }
+}
+@media (max-height: 650px) {
+  #home[data-tab="play"] {
+    padding-bottom: 60px;
+  }
+  #home[data-tab="play"] .camp-header {
+    margin-bottom: 6px;
+  }
+  #home[data-tab="play"] #campBanner .camp-vista {
+    min-height: 70px;
+  }
+  #home[data-tab="play"] #campAdventure {
+    gap: 6px;
+    padding: 8px 9px 9px;
+  }
+  #home .camp-loadout-card {
+    min-height: 44px;
+    padding: 4px 7px;
+  }
+  #home .camp-loadout-card img {
+    width: 34px;
+    height: 34px;
+  }
+  #home[data-tab="play"] .camp-cta,
+  #home[data-tab="play"] .camp-cta.has-saved {
+    min-height: 50px;
+    padding: 7px 12px;
+  }
+  #home[data-tab="play"] .camp-cta .camp-cta-copy strong {
+    font-size: 16px;
+  }
+  #home[data-tab="play"] .camp-new {
+    min-height: 40px;
+    padding: 6px 10px;
+  }
+  .camp-other-modes {
+    gap: 5px;
+    padding: 7px 8px 8px;
+  }
+  #home .camp-mode-link {
+    min-height: 46px;
+    padding: 6px 7px;
+  }
+}
+
+/* 3. Modals, Top Close Bar, Settings & Choice Cards */
+.modal {
+  background: linear-gradient(180deg, #242f45 0%, #1a2234 100%);
+  border: 1px solid #d5e2f22c;
+  border-radius: 20px;
+  box-shadow:
+    0 20px 58px #070b18cc,
+    inset 0 1px 0 #ffffff1a;
+  padding: 18px;
+}
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 4px;
+}
+.modal-head:has(#modalClose[hidden]) {
+  justify-content: center;
+  text-align: center;
+}
+.modal-head-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.modal-head:not(:has(#modalClose[hidden])) .modal-head-text {
+  text-align: left;
+}
+.modal .kicker {
+  font:
+    750 10.5px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #9cb2cc;
+  margin: 0 0 3px;
+}
+.modal h2 {
+  font:
+    800 22px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: -0.35px;
+  color: #fff3dd;
+  margin: 0;
+}
+.modal-close {
+  flex: 0 0 auto;
+  min-height: 36px;
+  min-width: 56px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1px solid #ffe7b4;
+  background: linear-gradient(180deg, #f6d591 0%, #e1ae5e 100%);
+  color: #241b28;
+  font:
+    800 13px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: none;
+  cursor: pointer;
+}
+.camp-settings .modal {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  max-height: calc(
+    100svh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  padding: 16px;
+}
+.camp-settings .modal > *:not(#choices) {
+  flex-shrink: 0;
+}
+.camp-settings .modal #choices {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 2px 2px 6px;
+  gap: 7px;
+}
+.camp-settings .modal #choices > * {
+  flex-shrink: 0;
+}
+.camp-settings .modal .settings-heading {
+  margin: 12px 2px 2px;
+  font:
+    750 11px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #98aec8;
+  text-align: left;
+}
+.camp-settings .modal .settings-heading:first-child {
+  margin-top: 4px;
+}
+.camp-settings .modal .setting-range,
+.camp-settings .modal .toggle {
+  background: linear-gradient(180deg, #2b374f 0%, #232e43 100%);
+  border: 1px solid #b5c8e02b;
+  border-radius: 12px;
+  padding: 11px 13px;
+  min-height: 46px;
+  box-shadow: inset 0 1px 0 #ffffff10;
+}
+.camp-settings .modal .range-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.camp-settings .modal .setting-tip-btn {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  min-width: 22px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid #b5c8e04d;
+  background: #1a2436;
+  color: #d6e3f3;
+  font:
+    700 11px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  display: inline-grid;
+  place-items: center;
+  box-shadow: none;
+}
+.camp-settings .modal .setting-tip {
+  display: block;
+  margin: 6px 0 2px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #182131;
+  color: #c8d6e8;
+  font:
+    500 11.5px/1.35 system-ui,
+    -apple-system,
+    sans-serif;
+}
+.camp-settings .modal .setting-tip[hidden] {
+  display: none;
+}
+.camp-settings .modal .toggle span {
+  font:
+    750 12px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #1a2335;
+  color: #9eb2c9;
+  border: 1px solid #ffffff14;
+}
+.camp-settings .modal .toggle[aria-pressed="true"] span {
+  background: #23473a;
+  color: #9ef0c2;
+  border-color: #69d19a4a;
+}
+.camp-settings .modal .toggle.settings-link span {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  font-size: 18px;
+  color: #d8c29a;
+}
+.pause-status-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0;
+}
+.pause-status-pills span {
+  font:
+    650 11px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: #1a2436;
+  border: 1px solid #e7c17b42;
+  color: #f3dcab;
+}
+
+/* Polished Choice Cards across Upgrades, Modifiers, Relics, Shop, Routes, Boss Prep */
+.modal .choice,
+.modal .expedition-upgrade {
+  background: linear-gradient(180deg, #2e3b54 0%, #232e44 100%);
+  border: 1px solid #b9cce230;
+  border-left: 4px solid #8ea5c4;
+  border-radius: 13px;
+  box-shadow:
+    0 3px 10px #090e1c40,
+    inset 0 1px 0 #ffffff14;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    transform 0.1s ease;
+}
+.modal .choice:active:not(:disabled),
+.modal .expedition-upgrade:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.modal .choice.selected,
+.modal .expedition-upgrade[aria-pressed="true"] {
+  border-color: #f4cf7a;
+  border-left-color: #f7d683;
+  background: linear-gradient(180deg, #3c3a50 0%, #2d2c42 100%);
+  box-shadow:
+    inset 0 0 0 1px #f4cf7a70,
+    0 4px 14px #090e1c55;
+}
+.modal .choice[data-family="pyro"],
+.modal .expedition-upgrade[data-family="pyro"] {
+  border-left-color: #ef8656;
+}
+.modal .choice[data-family="volt"],
+.modal .expedition-upgrade[data-family="volt"] {
+  border-left-color: #5dc4f8;
+}
+.modal .choice[data-family="ricochet"],
+.modal .expedition-upgrade[data-family="ricochet"] {
+  border-left-color: #5edbb3;
+}
+.modal .choice[data-family="gravity"],
+.modal .expedition-upgrade[data-family="gravity"] {
+  border-left-color: #a88ef5;
+}
+.modal .choice[data-family="prism"],
+.modal .expedition-upgrade[data-family="prism"] {
+  border-left-color: #f0c46c;
+}
+.modal .choice[data-family="fortune"],
+.modal .expedition-upgrade[data-family="fortune"] {
+  border-left-color: #f6c959;
+}
+.modal .choice.legendary,
+.modal .expedition-upgrade.legendary,
+.modal .expedition-upgrade[data-kind="relic"] {
+  border-left-color: #f5cb6e;
+  border-color: #f0c77466;
+  background: linear-gradient(180deg, #433a4f 0%, #2d283d 100%);
+}
+.modal .expedition-upgrade[data-kind="risk"] {
+  border-left-color: #eb6c74;
+  border-color: #eb6c7455;
+  background: linear-gradient(180deg, #472f41 0%, #302234 100%);
+}
+.modal .expedition-upgrade .jewel-icon {
+  padding: 4px;
+  border-radius: 10px;
+  background: #172032cc;
+  border: 1px solid #ffffff1a;
+  box-sizing: border-box;
+}
+.modal .expedition-upgrade .upgrade-role {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: #172133d9;
+  border: 1px solid #f2d28a38;
+  color: #f5d892;
+  font:
+    750 9.5px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.07em;
+}
+.modal .expedition-upgrade[data-kind="risk"] .upgrade-role {
+  color: #ffadaf;
+  border-color: #eb6c7455;
+}
+.modal .choice-rich {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 13px;
+}
+.choice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+.choice-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #192336;
+  border: 1px solid #b5c8e030;
+  color: #c2d2e4;
+  font:
+    700 11px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.choice-pill.active {
+  background: #3d3527;
+  border-color: #f0ca7b66;
+  color: #ffe29e;
+}
+.choice-pill.owned {
+  background: #1f4036;
+  border-color: #6fd39e55;
+  color: #9ff0c3;
+}
+
+/* 4. Worlds Tab — Fix Guardian Star Overlap Permanently */
+#campPanel .guardian-grid .guardian {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  grid-template-rows: auto;
+  gap: 9px;
+  align-items: center;
+  min-height: 70px;
+  padding: 8px;
+  background: linear-gradient(180deg, #2c384f 0%, #222c40 100%);
+  border: 1px solid #b4c7de2b;
+  border-radius: 13px;
+}
+#campPanel .guardian-grid .guardian > img {
+  grid-row: auto;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  border-radius: 9px;
+  border: 1px solid #ffffff1c;
+}
+.guardian-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+#campPanel .guardian-grid .guardian .guardian-meta strong {
+  font:
+    750 13px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff2dc;
+  white-space: normal;
+  align-self: auto;
+}
+.guardian-sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  min-width: 0;
+}
+#campPanel .guardian-grid .guardian .guardian-sub small {
+  font:
+    600 10.5px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #b7c8dd;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guardian .atlas-medal {
+  position: static;
+  right: auto;
+  top: auto;
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: #2f261d;
+  border: 1px solid #e9bf6e88;
+  color: #ffe39e;
+  font:
+    750 10.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  white-space: nowrap;
+}
+@media (max-width: 350px) {
+  #campPanel .guardian-grid .guardian {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 7px;
+    padding: 7px;
+  }
+  #campPanel .guardian-grid .guardian > img {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* 5. Heroes Tab Complete Rework — Spotlight + Segmented Sub-Tabs + Rich Inspector */
+.camp-subtabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  margin: 10px 0 12px;
+  background: #172031;
+  border: 1px solid #b4c7de2b;
+  border-radius: 13px;
+}
+.camp-subtabs .subtab {
+  min-height: 40px;
+  margin: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #b4c5da;
+  font:
+    700 12px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.camp-subtabs .subtab.active {
+  background: linear-gradient(180deg, #3c4760 0%, #2e384f 100%);
+  color: #ffdfa0;
+  box-shadow: inset 0 1px 0 #ffffff1c;
+}
+.hero-feature-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hero-look-btn {
+  flex: 0 0 auto;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 99px;
+  border: 1px solid #f0cd8855;
+  background: #273248;
+  color: #ffe2a4;
+  font:
+    700 11px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: none;
+}
+.hero-xp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hero-status-chip {
+  font:
+    700 10.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #1b2436;
+  border: 1px solid #ffffff1c;
+  color: #b8c9dc;
+}
+.hero-status-chip.ready {
+  background: #3d3525;
+  border-color: #f0ca7b66;
+  color: #ffe29e;
+}
+.hero-inspector-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#campPanel .hero-kit-card,
+#campPanel .hero-story-card,
+#campPanel .hero-quests-card,
+#campPanel .hero-training-card,
+#campPanel .hero-paths-card,
+#campPanel .hero-sub-card,
+#campPanel .hero-auras-card,
+#campPanel .forge-summary-card,
+#campPanel .forge-station-card,
+#campPanel .journal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px;
+  margin: 0 0 10px;
+  background: linear-gradient(180deg, #28344b 0%, #202a3d 100%);
+  border: 1px solid #b4c7de2b;
+  border-radius: 15px;
+  box-shadow: inset 0 1px 0 #ffffff10;
+}
+.hero-inspector-body > .section-card {
+  margin-bottom: 0 !important;
+}
+.hero-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hero-card-header strong {
+  font:
+    750 15px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff2dc;
+}
+.hero-mini-label {
+  display: block;
+  font:
+    750 10px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #9cb1ca;
+  margin-bottom: 2px;
+}
+.hero-ability-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.hero-ability-row .jewel-icon {
+  width: 42px;
+  height: 42px;
+  padding: 5px;
+  border-radius: 11px;
+  background: #172031;
+  border: 1px solid #ffffff1a;
+  box-sizing: border-box;
+}
+.hero-ability-row.feat-row {
+  padding-top: 10px;
+  border-top: 1px solid #ffffff16;
+}
+.hero-ability-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+.hero-ability-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.hero-ability-copy strong {
+  font:
+    750 14px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff1dc;
+}
+.hero-muted-line {
+  color: #9eb2c9 !important;
+  font-size: 11px !important;
+}
+.hero-mini-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff16;
+}
+.hero-mini-stats > div {
+  background: #192233;
+  border: 1px solid #ffffff14;
+  border-radius: 10px;
+  padding: 8px 4px;
+  text-align: center;
+}
+.hero-mini-stats strong {
+  display: block;
+  font:
+    800 16px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #ffdfa0;
+  font-variant-numeric: tabular-nums;
+}
+.hero-mini-stats small {
+  font-size: 10px !important;
+  color: #a9bcd3 !important;
+}
+.hero-loadout-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.hero-loadout-strip .camp-loadout-card .jewel-icon {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #172031;
+  box-sizing: border-box;
+}
+.hero-quest-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: #1b2436;
+  border: 1px solid #ffffff14;
+}
+.hero-quest-row.done {
+  border-color: #6fd39e44;
+  background: #1c2e2c;
+}
+.hero-quest-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #eef2f9;
+}
+.hero-quest-top strong {
+  font-size: 12px;
+  color: #ffdfa0;
+  white-space: nowrap;
+}
+.hero-quest-row .progress {
+  margin: 2px 0;
+}
+.training-meter {
+  width: 100%;
+  gap: 5px;
+}
+.training-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#campPanel .training-step {
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid #b4c7de2b;
+  border-left: 3px solid #7f95b2;
+  background: #1c2638;
+  text-align: left;
+}
+#campPanel .training-step.learned {
+  border-left-color: #6fd39e;
+  background: #1c2d2c;
+  opacity: 0.92;
+}
+#campPanel .training-step.next {
+  border-color: #f0ca7b75;
+  border-left-color: #f6d17f;
+  background: linear-gradient(180deg, #323c52 0%, #263046 100%);
+}
+.training-aura-note {
+  margin: 0 !important;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #182131;
+  border-left: 3px solid #e7c17b;
+}
+.aura-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.aura-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: #1c2638;
+  border: 1px solid #ffffff16;
+}
+.aura-row.active {
+  background: linear-gradient(180deg, #2b384d 0%, #222e42 100%);
+  border-color: #f0ca7b4a;
+}
+.aura-row.locked {
+  opacity: 0.72;
+}
+.aura-row > img {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.aura-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  text-align: left;
+}
+
+/* 6. Forge & Journal Polish */
+.forge-filter-pills {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 6px;
+  margin: 0 0 8px;
+  scrollbar-width: none;
+}
+.forge-filter-pills::-webkit-scrollbar {
+  display: none;
+}
+.forge-pill {
+  flex: 0 0 auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 13px;
+  border-radius: 99px;
+  border: 1px solid #b4c7de2e;
+  background: #1d273a;
+  color: #c2d2e4;
+  font:
+    700 12px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: none;
+}
+.forge-pill.active {
+  background: linear-gradient(180deg, #f3d28d 0%, #dfae5f 100%);
+  border-color: #ffe8b6;
+  color: #241b28;
+}
+.forge-station-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #ffffff16;
+}
+.forge-station-head h3 {
+  margin: 0 0 2px;
+  font:
+    800 16px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff2dc;
+}
+.forge-station-head small {
+  font-size: 11.5px !important;
+  color: #b7c8dc !important;
+}
+.forge-tier-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+#campPanel .forge-list .upgrade-item {
+  background: linear-gradient(180deg, #2b374e 0%, #222c40 100%);
+  border: 1px solid #b4c7de2b;
+  border-radius: 12px;
+  padding: 11px 12px;
+}
+#campPanel .forge-list .upgrade-item.affordable {
+  border-color: #f0ca7b60;
+}
+#campPanel .forge-list .upgrade-item > .jewel-icon {
+  padding: 5px;
+  border-radius: 10px;
+  background: #172031;
+  border: 1px solid #ffffff16;
+  box-sizing: border-box;
+}
+#campPanel .forge-item-footer .forge-cost {
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: #182233;
+  border: 1px solid #ffffff1a;
+  color: #c9d7e7;
+  font:
+    750 11.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+}
+#campPanel .forge-item-footer .forge-cost.ready {
+  background: #403421;
+  border-color: #f0ca7b88;
+  color: #ffe39e;
+}
+#campPanel .forge-item-footer .forge-cost.maxed {
+  background: #1f4036;
+  border-color: #6fd39e55;
+  color: #9ff0c3;
+}
+#campPanel .forge-unlock-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 10px 11px;
+  background: #1e283b;
+  border: 1px solid #b4c7de26;
+  border-radius: 12px;
+}
+#campPanel .forge-unlock-item.affordable {
+  border-color: #f0ca7b55;
+}
+#campPanel .forge-unlock-item.owned {
+  border-color: #6fd39e40;
+  background: #1d2d2e;
+}
+#campPanel .forge-unlock-item > .jewel-icon {
+  grid-row: 1 / 3;
+  width: 36px;
+  height: 36px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #151e2e;
+  box-sizing: border-box;
+}
+#campPanel .forge-unlock-item > strong {
+  grid-column: 2;
+  grid-row: 1;
+}
+#campPanel .forge-unlock-item > small {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+}
+#campPanel .forge-unlock-item > .choice-pill {
+  grid-column: 3;
+  grid-row: 1 / 3;
+}
+.detail-meter {
+  width: 100%;
+  gap: 5px;
+  margin: 0 0 6px;
+}
+#campPanel .journal-card .journal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#campPanel .family-entry {
+  border-left: 3px solid #8ea5c4;
+}
+#campPanel .family-entry[data-family="pyro"] {
+  border-left-color: #ef8656;
+}
+#campPanel .family-entry[data-family="volt"] {
+  border-left-color: #5dc4f8;
+}
+#campPanel .family-entry[data-family="ricochet"] {
+  border-left-color: #5edbb3;
+}
+#campPanel .family-entry[data-family="gravity"] {
+  border-left-color: #a88ef5;
+}
+#campPanel .family-entry[data-family="prism"] {
+  border-left-color: #f0c46c;
+}
+#campPanel .family-entry[data-family="fortune"] {
+  border-left-color: #f6c959;
+}
+#campPanel .bubble-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+#campPanel .journal-card .run-history {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 3px 10px;
+  text-align: left;
+  background: #1d2739;
+}
+#campPanel .journal-card .run-history > img {
+  width: 42px;
+  height: 42px;
+  grid-row: 1 / span 2;
+  border-radius: 9px;
+}
+
+/* 7. Main Gameplay Screen HUD & 3-Button Dock Polish */
+#game .game-header {
+  background: linear-gradient(180deg, #273247 0%, #1d2638 100%);
+  border: 1px solid #b5c8e024;
+  border-radius: 12px;
+  padding: 4px 8px;
+}
+#game .game-header strong,
+#game .game-header #gold {
+  display: block;
+  font:
+    800 14px/1.15 system-ui,
+    -apple-system,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #fff2d8;
+}
+#game .game-header small {
+  font:
+    700 8.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: #9eb3cb;
+}
+#game .game-header button {
+  font:
+    700 12px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  border-radius: 9px;
+  background: #2f3b52;
+  border: 1px solid #ffffff20;
+}
+#game .context-line {
+  font:
+    650 11px/16px system-ui,
+    -apple-system,
+    sans-serif;
+  color: #d6dfec;
+  letter-spacing: 0;
+}
+#game .goal-strip {
+  background: linear-gradient(180deg, #283348 0%, #202a3d 100%);
+  border: 1px solid #b5c8e024;
+  border-radius: 9px;
+}
+#game .goal-strip strong,
+#game .goal-strip span {
+  font:
+    700 11.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+}
+#game .pressure {
+  font:
+    650 10.5px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #cfd9e7;
+}
+#game .hint {
+  font:
+    600 11px/1.25 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #dce4f0;
+}
+#game .controls button {
+  background: linear-gradient(180deg, #323f58 0%, #263147 100%);
+  border: 1px solid #b8cae030;
+  border-radius: 11px;
+  color: #fff2dc;
+  font:
+    750 13px/1 system-ui,
+    -apple-system,
+    sans-serif;
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+#game .controls button:first-child {
+  background: linear-gradient(180deg, #433a59 0%, #322b45 100%);
+  border-color: #c4aee838;
+}
+#game .controls button:last-child {
+  font-size: 16px;
+}

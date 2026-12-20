@@ -2084,7 +2084,7 @@
    creates an implicit row outside the fixed gameplay viewport. */
 #game .game-dock > .controls {
   grid-area: auto;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr) minmax(44px, 0.42fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr) 48px;
 }
 #game:not([hidden]) {
   --game-safe-top: env(safe-area-inset-top, 0px);

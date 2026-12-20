@@ -24,7 +24,7 @@ test("next ammo remains within the existing swap target and names every color",(
    const rect=actions.find(a=>a[0]==="roundRect");
    for(const [a,b] of [[rect[1],rect[2]],[rect[1]+rect[3],rect[2]+rect[4]]])assert.equal(inputZone({x:a,y:b}),"swap");
    assert.equal(inputZone({x,y:y+3}),"swap");
-   assert.deepEqual(actions.filter(a=>a[0]==="fillText").map(a=>a[1]),["NEXT ↔",ammoColorName(color)]);
+   assert.deepEqual(actions.filter(a=>a[0]==="fillText").map(a=>a[1]),["⇄ SWAP",ammoColorName(color)]);
   }
   assert.equal(new Set(COLORS.map(ammoColorName)).size,COLORS.length);
  }finally{globalThis.document=old;}
@@ -44,9 +44,9 @@ test("the launcher announces every armed special visually without a generic badg
  paintArmedAmmo(ctx,OX,OY,null,undefined);
  assert.equal(actions.length,0);
 });
-test("DOM swap remains nameable without relying on canvas or hue",async()=>{
+test("board swap remains nameable without relying on hue",async()=>{
  const app=await readFile(new URL("../public/app.mjs",import.meta.url),"utf8");
- assert.match(app,/swap\.setAttribute\(\s*"aria-label"\s*,\s*"Swap bubbles\. Current: "\s*\+\s*ammoColorName\(s\.current\)\s*\+\s*"\. Next: "\s*\+\s*ammoColorName\(s\.next\)/);
+ assert.match(app,/canvas\.setAttribute\(\s*"aria-label"\s*,\s*"Bubble board\. Current: "\s*\+\s*ammoColorName\(s\.current\)\s*\+\s*"\. Next: "\s*\+\s*ammoColorName\(s\.next\)/);
  const html=await readFile(new URL("../public/index.html",import.meta.url),"utf8");
- assert.match(html,/<button id="swap" aria-label="Swap bubbles"/);
+ assert.match(html,/Tap the next bubble to swap\./);
 });

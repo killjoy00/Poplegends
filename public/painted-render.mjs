@@ -455,20 +455,21 @@ export function paintOrb(c, x, y, color, r = 19, alpha = 1, type = "normal", sym
 export const nextAmmoRadius = 20;
 export function paintNextAmmo(c, x, y, color, symbols = false) {
   c.save();
-  c.fillStyle = "#221632";
+  c.fillStyle = "rgba(24, 30, 48, 0.92)";
   c.strokeStyle = "#e8c986";
-  c.lineWidth = 1.3;
+  c.lineWidth = 1.4;
   c.beginPath();
-  c.roundRect(x - 27, y - 18, 54, 60, 11);
+  c.roundRect(x - 27, y - 18, 54, 60, 12);
   c.fill();
   c.stroke();
-  paintOrb(c, x, y + 3, color, nextAmmoRadius, 1, "normal", symbols);
+  paintOrb(c, x, y + 2, color, nextAmmoRadius - 1, 1, "normal", symbols);
   c.textAlign = "center";
   c.textBaseline = "alphabetic";
-  c.fillStyle = "#fff3d5";
-  c.font = "700 10px system-ui";
-  c.fillText("NEXT ↔", x, y + 31);
-  c.font = "600 12px system-ui";
+  c.fillStyle = "#f7d996";
+  c.font = "700 9.5px system-ui, -apple-system, sans-serif";
+  c.fillText("⇄ SWAP", x, y + 31);
+  c.fillStyle = "#eef2f9";
+  c.font = "600 10.5px system-ui, -apple-system, sans-serif";
   c.fillText(ammoColorName(color), x, y + 40);
   c.restore();
 }
