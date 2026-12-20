@@ -4934,7 +4934,7 @@ function showCoreDraft() {
       ),
       element(
         "small",
-        (next === 5 ? "Tactic: " : "Boss ahead: " + planned.name + " · ") +
+        (next === 5 ? "Tactic: " : "Guardian ahead: " + planned.name + " · ") +
           guardianObjectives[planned.id].phases[0]
       )
     );
@@ -6038,7 +6038,14 @@ function showSettings() {
     const contract = E.contractProgress(s);
     if (contract)
       runPills.push(
-        contract.name + " (" + contract.value + "/" + contract.goal + ") +" + contract.reward + " ◈"
+        contract.name +
+          " · " +
+          contract.value +
+          "/" +
+          contract.goal +
+          " · +" +
+          contract.reward +
+          " ◈"
       );
     if (runPills.length) {
       const strip = element("div", undefined, "pause-status-pills");
@@ -7373,7 +7380,6 @@ function fire(target) {
   $("game").dataset.shotState = "flight";
   canvas.dataset.releaseAt = String(shotFlash);
   $("fireAim").disabled = true;
-  $("swap").disabled = true;
   $("ammo").disabled = true;
   $("signature").disabled = true;
   $("inspect").disabled = true;
