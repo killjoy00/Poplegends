@@ -38,16 +38,16 @@ export const payoff = (id) =>
   id === "gold" ? "4 gold" : id === "relief" ? "one miss restored" : "one " + id + " bubble";
 export const trials = [
   "Standard expedition",
-  "Armor on two exposed bubbles per board",
-  "Incoming pairs arrive one shot sooner",
-  "Faster attacks. Counter as the core opens.",
-  "Chained anchors on the top row of each board",
-  "Armored elite crossings replace the easy trail",
-  "One chained bubble in each incoming pair",
-  "Guardian shields reinforce two extra bubbles with armor",
-  "One fewer miss. Guardian boards descend each shot.",
-  "Defeat both guardians. Match wards to slow descent.",
-  "Armored supports. Descent carries over. Counter to lift.",
+  "2 exposed bubbles start armored per board",
+  "Incoming rows arrive 1 shot sooner",
+  "Bosses attack faster — counter when ready",
+  "Top-row anchors start chained",
+  "Armored Elite Crossings replace Lantern Trail",
+  "Each incoming row pair includes a chained bubble",
+  "Boss shields reinforce 2 extra bubbles with armor",
+  "1 fewer miss · Boss boards descend each shot",
+  "Fight both world guardians back-to-back",
+  "Armored anchors · Descent carries over between stages",
 ];
 export function tier(level) {
   return levels.filter((n) => level >= n).length;
