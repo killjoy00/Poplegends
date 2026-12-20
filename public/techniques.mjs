@@ -60,10 +60,10 @@ export const guards = {
 };
 export const tacticCost = (s) => (s.progression.crests.includes(s.boss.id) ? 8 : 16);
 const roles = {
-  root: "Cut a root anchor",
+  root: "Cut a root",
   vent: "Open a vent",
   gear: "Break a gear",
-  pylon: "Cut a pylon",
+  pylon: "Break a pylon",
   image: "Break a mirror image",
 };
 const goals = {
@@ -75,83 +75,111 @@ const goals = {
   homing: "Homing match",
   rainbow: "Rainbow match",
   split: "Split match",
-  third: "Every third straight match",
-  fourth: "Every fourth straight match",
+  third: "3-match streak",
+  fourth: "4-match streak",
   crack: "Crack a shell",
-  burn: "Detonate a board bomb",
-  fire: "Detonate two board bombs",
+  burn: "Trigger a board bomb",
+  fire: "Trigger 2 board bombs",
   charge: "Trigger lightning",
-  hot: "Match at 7+ momentum",
+  hot: "Match at high momentum",
   full: "Match at full momentum",
-  hotBank: "Bank at 7+ momentum",
-  bank: "Bank a match",
-  double: "Double bank a match",
-  exact: "Match exactly 3",
+  hotBank: "Bank at high momentum",
+  bank: "Bank match",
+  double: "Double-bank match",
+  exact: "Exact 3-match",
   drop: "Drop 4+",
   bigDrop: "Drop 6+",
   fall: "Drop 8+",
   smallDrop: "Drop 1–3",
-  finish: "Finish a board",
+  finish: "Clear a board",
   special: "Special match",
-  thirdSpecial: "Every third special match",
-  colors: "Remove 3+ colors",
-  miss: "Miss",
+  thirdSpecial: "Every 3rd special",
+  colors: "Clear 3+ colors",
+  miss: "Miss a shot",
   rich: "Match with 60+ gold",
-  ward: "Break a ward",
-  counter: "Interrupt an attack",
+  ward: "Break a shield",
+  counter: "Counter a boss attack",
 };
-const effects = {
-  near: "strike adjacent",
-  ring: "strike the second ring",
-  same: "strike matching colors",
-  low: "strike low targets",
-  ignite: "plant bombs nearby",
-  seed: "plant coins nearby",
-  chain: "strike matching colors from the top",
-  echo: "echo into the opposite column",
-  shell: "strike shells and wards",
-  thaw: "strike ice",
-  void: "strike high anchors",
-  sides: "strike wall bubbles",
-  prism: "plant prisms nearby",
-  recover: "restore misses",
-  delay: "delay feed or attack",
-  momentum: "gain momentum",
-  gold: "gain gold",
-  discount: "discount next shop by",
-  harvest: "gain gold per dropped bubble (max 12)",
-  cushion: "lose only one momentum",
-  avalanche: "bank a bomb and delay pressure",
-  feed: "delay incoming rows",
-  freeze: "delay incoming rows by two shots",
-  bounty: "gain 1 gold per 3 saved bubbles",
-  interest: "earn 10% interest (max 8)",
-  quench: "clear furnace heat and delay the attack by two shots",
-  cool: "lift ceiling 12 units and reset guardian pressure",
-  seedReward: "gain a rainbow and restore a miss",
+const ammoLabels = {
+  bomb: "Bomb",
+  pierce: "Piercing",
+  homing: "Homing",
+  rainbow: "Rainbow",
+  split: "Split",
 };
+function plural(n, singular, many = singular + "s") {
+  return n === 1 ? singular : many;
+}
+function describeEffect(op, n) {
+  switch (op) {
+    case "near":
+      return "pop " + n + " nearby " + plural(n, "bubble");
+    case "ring":
+      return "blast " + n + " outer " + plural(n, "bubble");
+    case "same":
+      return "pop " + n + " matching " + plural(n, "bubble");
+    case "low":
+      return "pop " + n + " low " + plural(n, "bubble");
+    case "ignite":
+      return "plant " + n + " " + plural(n, "bomb");
+    case "seed":
+      return "plant " + n + " " + plural(n, "coin");
+    case "chain":
+      return "zap " + n + " high matching " + plural(n, "bubble");
+    case "echo":
+      return "hit " + n + " across the board";
+    case "shell":
+      return "hit " + n + " " + plural(n, "shell or shield", "shells or shields");
+    case "thaw":
+      return "thaw " + n + " icy " + plural(n, "bubble");
+    case "void":
+      return "cut " + n + " high " + plural(n, "anchor");
+    case "sides":
+      return "pop " + n + " wall " + plural(n, "bubble");
+    case "prism":
+      return "plant " + n + " " + plural(n, "prism");
+    case "recover":
+      return "restore " + n + " " + plural(n, "miss", "misses");
+    case "delay":
+      return n === 1 ? "slow rows or boss" : "delay rows or boss " + n + " shots";
+    case "momentum":
+      return "+" + n + " momentum";
+    case "gold":
+      return "+" + n + " gold";
+    case "discount":
+      return "-" + n + "g at next shop";
+    case "harvest":
+      return "+1 gold per dropped bubble (max 12)";
+    case "cushion":
+      return "lose only 1 momentum";
+    case "avalanche":
+      return "+1 Bomb & slow the board";
+    case "feed":
+      return "delay incoming rows";
+    case "freeze":
+      return "delay incoming rows 2 shots";
+    case "bounty":
+      return "+1 gold per 3 saved bubbles";
+    case "interest":
+      return "+10% gold interest (max 8)";
+    case "quench":
+      return "clear heat & delay boss 2 shots";
+    case "cool":
+      return "lift board & reset boss surge";
+    case "seedReward":
+      return "+1 Rainbow & restore 1 miss";
+    default:
+      return "+" + n + " " + (ammoLabels[op] || op);
+  }
+}
 export function describe(rule) {
-  const [g, op, n = 1] = rule.split(" ");
-  const fixed = [
-    "harvest",
-    "cushion",
-    "avalanche",
-    "freeze",
-    "bounty",
-    "interest",
-    "cool",
-    "quench",
-    "seedReward",
-  ].includes(op);
-  return (
-    goals[g] +
-    " → " +
-    (effects[op] ? effects[op] + (fixed ? "" : " ×" + n) : "gain " + n + " " + op)
-  );
+  const [g, op, raw = 1] = rule.split(" ");
+  const n = Number(raw || 1);
+  return (goals[g] || g) + ": " + describeEffect(op, n);
 }
 export function challenge(id) {
   const [g, n] = guards[id];
-  return goals[g] + " ×" + n + " in this duel, then win the expedition";
+  return (goals[g] || g) + " (" + n + " times) vs boss, then win";
 }
 export function rules(s) {
   const p = s.progression,

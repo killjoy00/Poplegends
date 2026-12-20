@@ -31,32 +31,29 @@ export const guardianAttackDescriptions = Object.freeze({
 export const guardianObjectives = Object.freeze({
   thorn: {
     title: "Root anchors",
-    phases: [
-      "Break R roots to stop local regrowth.",
-      "Break R roots; surviving roots sprout twice.",
-    ],
+    phases: ["Pop R roots to stop vine regrowth.", "Pop R roots — surviving roots sprout twice."],
     glyph: "R",
   },
   slime: {
     title: "Layered armor",
     phases: [
-      "Crack shell jewels to expose their group.",
-      "Break layered shells; cracked shells expose weak jewels.",
+      "Crack armored jewels to break their shields.",
+      "Break layered armor to expose the weak jewels.",
     ],
     glyph: "A",
   },
   snow: {
     title: "Frozen prison",
     phases: [
-      "Thaw ice jewels, then pop them within two shots.",
-      "Thaw ice jewels, then pop them on the next shot.",
+      "Thaw icy jewels, then pop them within 2 shots.",
+      "Thaw icy jewels, then pop them on the next shot.",
     ],
     glyph: "I",
   },
   dragon: {
     title: "Frost sweep",
     phases: [
-      "Watch the marked frost lane; other wards are exposed.",
+      "Avoid the frozen lane — hit exposed shields.",
       "Two lanes freeze in a rotating sweep.",
     ],
     glyph: "F",
@@ -64,16 +61,16 @@ export const guardianObjectives = Object.freeze({
   forge: {
     title: "Cooling vents",
     phases: [
-      "Pop V vents to expose furnace wards.",
-      "Open V vents; high heat armors linked lanes.",
+      "Pop V vents to open furnace shields.",
+      "Pop V vents — high heat armors linked lanes.",
     ],
     glyph: "V",
   },
   golem: {
     title: "Linked gears",
     phases: [
-      "Break the lit gear group to open the next group.",
-      "The open gear group changes after each shot.",
+      "Break the lit gear group to open the next.",
+      "The open gear group rotates after each shot.",
     ],
     glyph: "G",
   },
@@ -81,30 +78,30 @@ export const guardianObjectives = Object.freeze({
     title: "Wind shields",
     phases: [
       "Bank shots pierce wind shields; direct hits crack them.",
-      "Bank from the lit wall or double-bank to pierce shields.",
+      "Bank off the lit wall or double-bank to pierce.",
     ],
     glyph: "W",
   },
   roc: {
     title: "Lightning pylons",
     phases: [
-      "Break pylons to disable their lightning lanes.",
-      "Cut linked pylons before they charge adjacent lanes.",
+      "Break pylons to shut down lightning lanes.",
+      "Break linked pylons before they charge nearby lanes.",
     ],
     glyph: "P",
   },
   mirror: {
     title: "Mirror images",
     phases: [
-      "Match the exposed image; a match flips the image.",
-      "The exposed image flips after each shot.",
+      "Match the exposed image — matching flips it.",
+      "The exposed image flips after every shot.",
     ],
     glyph: "M",
   },
   sorcerer: {
     title: "Color barriers",
     phases: [
-      "Match the lit barrier color to pierce its wards.",
+      "Match the lit barrier color to pierce shields.",
       "The barrier color changes after every shot.",
     ],
     glyph: "C",

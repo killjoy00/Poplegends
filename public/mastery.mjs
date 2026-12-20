@@ -118,45 +118,42 @@ export const pairings = {
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
 export const capstones = {
-  pyro: "Bomb matches detonate up to three more bombs; full momentum protects your next miss.",
-  volt: "Banked matches strike up to three objective wards, or armored targets outside duels.",
-  ricochet:
-    "Double banks sweep the opposite column; exact triples strike the anchor above your shot.",
-  gravity:
-    "Drop six to prime four high anchor cuts; every third streak strips up to four shells or delays the guardian.",
-  prism: "Rainbow matches turn up to three nearby shells into prisms.",
-  fortune:
-    "With at least 40 gold, a banked match turns up to three neighboring bubbles into coins.",
+  pyro: "Bombs chain into up to 3 more bombs; full momentum blocks your next miss.",
+  volt: "Bank matches hit up to 3 shields or armored bubbles.",
+  ricochet: "Double banks sweep the far side; exact 3-matches cut the anchor above.",
+  gravity: "Drop 6+ to cut 4 high anchors next shot; 3-match streaks crack 4 shells.",
+  prism: "Rainbow matches turn up to 3 nearby shells into prisms.",
+  fortune: "With 40+ gold, bank matches turn up to 3 nearby bubbles into coins.",
 };
 export const legendary = {
-  prismchip: "A rainbow match turns the next match into a second-ring blast.",
-  hourglass: "Your first miss on each board is refunded and delays pressure by two shots.",
-  cometstone: "A banked match sweeps the far wall. Double banks sweep both walls.",
-  giltpurse: "Earning 10+ finish gold awards +6 extra gold and +1 free reroll.",
-  brassclaw: "A piercing match strikes every shell in its column and both adjacent columns.",
+  prismchip: "Rainbow matches charge your next match with an outer blast.",
+  hourglass: "First miss each board is refunded and delays rows by 2 shots.",
+  cometstone: "Bank matches sweep the far wall; double banks sweep both.",
+  giltpurse: "10+ finish gold grants +6 bonus gold and +1 free reroll.",
+  brassclaw: "Piercing matches hit every shell in their column and neighbors.",
 };
 export const awakenings = {
-  thorn: "Drops of four or more cut the next match’s highest anchor.",
-  slime: "Cracking a shell primes a burst that hits three more shells on your next match.",
-  snow: "Consecutive triples thaw up to four icy targets.",
-  dragon: "Double banks sweep up to four frozen or armored targets.",
-  forge: "Interrupting a guardian charges a second-ring blast on the next match.",
-  golem: "Every third consecutive match targets the exposed gear group or two armored targets.",
-  manta: "Double banks strike the opposite wall from the top down.",
-  roc: "Special matches hit up to three charged bubbles or pylons.",
-  mirror: "A triple stores a mirrored column strike for the next match.",
-  sorcerer: "Clearing three colors primes a prism conversion on the next match.",
+  thorn: "Drop 4+ to cut a high anchor on your next match.",
+  slime: "Cracking a shell primes your next match to hit 3 more shells.",
+  snow: "Back-to-back 3-matches thaw up to 4 icy bubbles.",
+  dragon: "Double banks hit up to 4 frozen or armored bubbles.",
+  forge: "Boss counters charge your next match with an outer blast.",
+  golem: "3-match streaks hit exposed gears or 2 armored bubbles.",
+  manta: "Double banks strike down the opposite wall.",
+  roc: "Special matches hit up to 3 charged bubbles or pylons.",
+  mirror: "Exact 3-matches store a mirrored column strike for your next match.",
+  sorcerer: "Clearing 3 colors primes a prism conversion on your next match.",
 };
 // Route rewards apply cleanly and immediately — no hidden cross-stage carry-forward coupons.
 export const routes = {
-  trail: "Standard board; immediate +8 gold on arrival.",
-  shop: "Spend gold now on powers, relics, ammo, or Color Thinning.",
-  treasury: "Double finishing gold on this board; first feed arrives one shot sooner.",
-  workshop: "Immediately train a missing recipe rank for free.",
-  sanctuary: "Full momentum, a rainbow bubble, and a protected miss against the guardian.",
-  cache: "Choose a relic immediately; board begins slightly lower.",
-  mystery: "Gain a free upgrade reroll and a world-specific magical encounter.",
-  elite: "Tougher armored board; win a rare relic, +15% run Moonstones, and delay the guardian.",
+  trail: "Standard board · +8 gold.",
+  shop: "Spend gold on powers, relics, ammo, or color removal.",
+  treasury: "Double clear gold · Rows arrive sooner.",
+  workshop: "Upgrade a combo power for free.",
+  sanctuary: "Full momentum, +1 Rainbow, and 1 boss miss shield.",
+  cache: "Pick a relic now · Board starts lower.",
+  mystery: "Magical encounter + 1 free reroll.",
+  elite: "Armored board · Rare relic, +15% ◈, and slower boss.",
 };
 export function visit(s, id) {
   const m = s.progression.mastery;
@@ -181,15 +178,14 @@ export function masteryText(s) {
   const f = affinity(s.hero, p.path);
   return (
     goals[s.hero][p.path][0] +
-    " · " +
-    m.hits +
-    " shots (need 3) · " +
-    m.stages.length +
-    " stages (need 2) · " +
-    familyDepth(s.build, f) +
-    " " +
-    f.name +
-    " ranks (need 3)"
+    ": " +
+    Math.min(m.hits, 3) +
+    "/3 shots · " +
+    Math.min(m.stages.length, 2) +
+    "/2 stages · " +
+    Math.min(familyDepth(s.build, f), 3) +
+    "/3 " +
+    f.name
   );
 }
 // Use the engine's strike queue for every hit so armor, wards, detachment,

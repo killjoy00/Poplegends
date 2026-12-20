@@ -3518,3 +3518,191 @@ body:has(#home:not([hidden])) {
 #game .controls button:last-child {
   font-size: 16px;
 }
+
+/* 10. Clean Build Guide & Compact Next-Stage Banner */
+.expedition-draft .expedition-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: #141d2da6;
+  border: 1px solid #b5c8e024;
+}
+.expedition-draft .expedition-context strong {
+  font:
+    750 12.5px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #f3f7fc;
+}
+.expedition-draft .expedition-context small {
+  margin: 0;
+  font:
+    650 11.5px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #f4d68c;
+}
+.guide-tabs {
+  margin: 2px 0 8px;
+}
+.guide-intro {
+  margin: 0 0 8px !important;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  color: #b5c6dc !important;
+}
+.guide-combo-card {
+  border-left: 3.5px solid #9bb5d6;
+}
+.guide-combo-card[data-family="pyro"],
+.guide-family-card[data-family="pyro"],
+.guide-power-row[data-family="pyro"] {
+  border-left-color: #f06d5e;
+}
+.guide-combo-card[data-family="volt"],
+.guide-family-card[data-family="volt"],
+.guide-power-row[data-family="volt"] {
+  border-left-color: #f0c24b;
+}
+.guide-combo-card[data-family="ricochet"],
+.guide-family-card[data-family="ricochet"],
+.guide-power-row[data-family="ricochet"] {
+  border-left-color: #59c9f0;
+}
+.guide-combo-card[data-family="gravity"],
+.guide-family-card[data-family="gravity"],
+.guide-power-row[data-family="gravity"] {
+  border-left-color: #a980f5;
+}
+.guide-combo-card[data-family="prism"],
+.guide-family-card[data-family="prism"],
+.guide-power-row[data-family="prism"] {
+  border-left-color: #63dfb6;
+}
+.guide-combo-card[data-family="fortune"],
+.guide-family-card[data-family="fortune"],
+.guide-power-row[data-family="fortune"] {
+  border-left-color: #f2b44c;
+}
+.guide-reqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px 0 6px;
+}
+.guide-req {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font:
+    700 11px/1.25 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #d6e2f2;
+  background: #131b2b;
+  border: 1px solid #b5c8e02c;
+}
+.guide-req.met {
+  color: #aef2c7;
+  background: #183428;
+  border-color: #5cd68d66;
+}
+.guide-family-card {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #27334b 0%, #1e283c 100%);
+  border: 1px solid #b5c8e024;
+  border-left: 3.5px solid #9bb5d6;
+  text-align: left;
+}
+.guide-family-card.has-ranks {
+  background: linear-gradient(180deg, #2c3a54 0%, #212c42 100%);
+  border-color: #d6e4f736;
+}
+.guide-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.guide-tier {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.guide-tier-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font:
+    750 10.5px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #9db2cc;
+  background: #141c2c;
+  border: 1px solid #b5c8e026;
+}
+.guide-tier.met .guide-tier-rank {
+  color: #aef2c7;
+  background: #183428;
+  border-color: #5cd68d66;
+}
+.guide-tier small {
+  margin: 0;
+  font:
+    550 12px/1.35 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #cbd8ea;
+}
+.guide-tier.met small {
+  color: #f4f8ff;
+}
+.guide-build-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.guide-build-section h3 {
+  margin: 6px 2px 2px;
+  font:
+    750 11px/1.1 system-ui,
+    -apple-system,
+    sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9db1c9;
+}
+.guide-power-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #1d273b;
+  border: 1px solid #b5c8e022;
+  border-left: 3.5px solid #9bb5d6;
+}
+.guide-power-row strong {
+  font:
+    750 13px/1.2 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #fff3dd;
+}
+.guide-power-row small {
+  margin: 0;
+  font:
+    500 12px/1.35 system-ui,
+    -apple-system,
+    sans-serif;
+  color: #c2d1e4;
+}

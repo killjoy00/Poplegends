@@ -459,7 +459,7 @@ const E = (function engine() {
       {
         id: "goldleaf",
         name: "Goldleaf",
-        desc: "Dropping four bubbles earns 4 gold and lifts the board 4 units.",
+        desc: "Drop 4+ bubbles to earn 4 gold and lift the board.",
         effects: [
           { op: "gold", when: "drop", n: 4 },
           { op: "lift", when: "drop", n: 4 },
@@ -647,19 +647,19 @@ const E = (function engine() {
       {
         id: "rootring",
         name: "Root Ring",
-        desc: "Large matches lift the board 8 units.",
+        desc: "Large matches lift the board.",
         effects: [{ op: "lift", when: "large", n: 8 }],
       },
       {
         id: "wardenkey",
         name: "Warden Key",
-        desc: "Gain 12 gold before guardian preparation in expeditions, or on guardian defeat in other modes.",
+        desc: "+12 gold before each Guardian fight.",
         effects: [{ op: "gold", when: "bossClear", n: 12 }],
       },
       {
         id: "tinfeather",
         name: "Tin Feather",
-        desc: "Missed shots lift the board 4 units.",
+        desc: "Missed shots lift the board slightly.",
         effects: [{ op: "lift", when: "miss", n: 4 }],
       },
       {
@@ -770,7 +770,7 @@ const E = (function engine() {
       {
         id: "starpin",
         name: "Star Pin",
-        desc: "Six-bubble matches stock a rainbow bubble and lift the board 6 units.",
+        desc: "Match 6+ to gain a Rainbow bubble and lift the board.",
         effects: [
           { op: "ammo", when: "huge", n: 1, target: "rainbow" },
           { op: "lift", when: "huge", n: 6 },
@@ -833,7 +833,7 @@ const E = (function engine() {
         id: "guardian_coolingcore",
         guardian: "forge",
         name: "Cooling Core",
-        desc: "Interrupt a guardian to lift the ceiling eight extra units.",
+        desc: "Boss counters lift the board much higher.",
         recipeCost: 45,
         effects: [],
       },
@@ -1052,30 +1052,30 @@ const E = (function engine() {
       {
         id: "treasury",
         name: "Golden Vault",
-        desc: "Double the finishing gold on this board. The first feed arrives one shot sooner.",
+        desc: "Double clear gold · Rows arrive sooner.",
       },
       {
         id: "workshop",
         name: "Workshop",
-        desc: "Train a missing recipe rank for free instead of buying supplies.",
+        desc: "Upgrade a combo power for free.",
       },
       {
         id: "sanctuary",
         name: "Sanctuary",
-        desc: "Restore momentum to full and gain a rainbow bubble.",
+        desc: "Full momentum and +1 Rainbow bubble.",
       },
-      { id: "trail", name: "Lantern Trail", desc: "Standard board; gain 5 gold." },
+      { id: "trail", name: "Lantern Trail", desc: "Standard board · +5 gold." },
       {
         id: "elite",
         name: "Elite Crossing",
-        desc: "Extra pressure and armor; a relic on victory.",
+        desc: "Armored board · Win a relic.",
       },
-      { id: "cache", name: "Relic Hollow", desc: "Choose a relic now; board begins lower." },
-      { id: "shop", name: "Wandering Merchant", desc: "Spend run gold on relics or upgrades." },
+      { id: "cache", name: "Relic Hollow", desc: "Pick a relic now · Board starts lower." },
+      { id: "shop", name: "Wandering Merchant", desc: "Spend gold on relics or powers." },
       {
         id: "mystery",
         name: "Enchanted Detour",
-        desc: "Discover a world-specific magical encounter and choose its reward.",
+        desc: "Random encounter with a reward.",
       },
     ];
   abilities.push(
@@ -2094,7 +2094,7 @@ const E = (function engine() {
         requires: { glacier: 1, snowdrift: 2, stormeye: 2 },
         max: 1,
         apex: true,
-        desc: "Apex: every match lifts the board 24 units.",
+        desc: "Apex: every match lifts the board.",
         effects: [{ op: "lift", when: "match", n: 24 }],
       },
       {
@@ -6186,41 +6186,31 @@ const E = (function engine() {
       .map((a) => a.name);
   }
   function buildHint(s, id) {
-    const next = { ...s.build, [id]: rank(s, id) + 1 },
-      labels = [];
+    const next = { ...s.build, [id]: rank(s, id) + 1 };
     for (const a of abilities)
       if (a.requires?.[id] && !rank(s, a.id)) {
         const missing = Object.entries(a.requires).filter(
           ([k, n]) => (next[k] || 0) < reqRank(s, a, k, n)
         );
-        if (!missing.length) labels.unshift("✦ Sparks " + a.name);
-        else
-          labels.push(
-            a.name +
-              " needs " +
-              missing
-                .map(([k, n]) => abilities.find((v) => v.id === k).name + " " + reqRank(s, a, k, n))
-                .join(" + ")
-          );
+        if (!missing.length) return "✦ Unlocks " + a.name;
       }
+    if (s.progression?.target && recipeNeeds(s, s.progression.target).includes(id))
+      return "★ Tracked: " + (abilities.find((v) => v.id === s.progression.target)?.name || "");
     const f = familyOf(id);
     if (s.progression?.deep && f) {
       const i = T.thresholds.findIndex((k) => k > depth(s.build, f));
-      if (i >= 0 && T.tracks[f.name]?.[i])
-        labels.unshift(
-          f.name +
-            " " +
-            depth(next, f) +
-            "/" +
-            T.thresholds[i] +
-            " · " +
-            T.describe(T.tracks[f.name][i])
-        );
-    } else if (f && depth(s.build, f) < 3)
-      labels.push(f.name + " " + depth(next, f) + "/3 · " + f.bonus);
-    if (s.progression?.target && recipeNeeds(s, s.progression.target).includes(id))
-      labels.unshift("Tracked recipe");
-    return labels.slice(0, 2).join(" · ");
+      if (i >= 0 && T.tracks[f.name]?.[i]) {
+        const after = depth(next, f),
+          need = T.thresholds[i];
+        return after >= need
+          ? "✦ " + f.name + " bonus: " + T.describe(T.tracks[f.name][i])
+          : f.name + " " + after + "/" + need;
+      }
+    } else if (f && depth(s.build, f) < 3) {
+      const after = depth(next, f);
+      return after >= 3 ? "✦ " + f.name + " bonus: " + f.bonus : f.name + " " + after + "/3";
+    }
+    return "";
   }
   function styleGroups(s) {
     const groups = [[], [], []];
