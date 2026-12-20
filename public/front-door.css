@@ -2278,3 +2278,22 @@
     0 0 10px #ffcf6566;
   border-radius: 12px;
 }
+.expedition-result .modal #choices > p {
+  margin: 3px 0;
+}
+.expedition-result #modalActions button:only-child,
+.expedition-result:not(.expedition-victory) #modalActions button:last-child:nth-child(2) {
+  grid-column: 1/-1;
+}
+@media (max-height: 720px) {
+  .expedition-result #choices:has(.intro-reward, .blueprint-find, .choice) .victory-seal {
+    display: none;
+  }
+  .expedition-result .modal #choices .choice {
+    min-height: 44px;
+    padding: 7px 10px;
+  }
+  .expedition-result .modal #choices .run-details summary {
+    padding-block: 9px;
+  }
+}

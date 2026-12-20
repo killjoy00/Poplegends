@@ -166,3 +166,39 @@ test("Lumi and Flurry masterworks thaw ordinary shells and leave objectives inta
     assert.equal(s.board.d.type, "armor");
   }
 });
+
+test("Guardian Ward delays both attacks at their actual phase transitions and preserves old timings", () => {
+  for (const ward of [0, 1, 2, 3, 4, 5]) {
+    const start = adventure({ ward });
+    start.wave = 4;
+    start.phase = "draft";
+    start.offers = ["shell"];
+    assert.ok(E.choose(start, "shell"));
+    assert.equal(start.boss.countdown, [2, 3, 4, 4, 4, 4][ward]);
+    for (const legacy of [false, true]) {
+      const saved = structuredClone(start);
+      if (legacy) delete saved.coreDelay;
+      const s = E.migrate(JSON.parse(JSON.stringify(saved)));
+      assert.equal(s.coreDelay, saved.coreDelay);
+      s.phase = "play";
+      s.board = {
+        "0:3": { r: 0, c: 3, color: "rose", type: "seal", goal: "seals" },
+        "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
+        "0:5": { r: 0, c: 5, color: "rose", type: "seal", goal: "seals" },
+      };
+      s.goal = { kind: "seals", target: 2, done: 0 };
+      s.current = s.next = "rose";
+      s.build = { shell: 1 };
+      s.mechanisms = [];
+      s.offset = 0;
+      s.shots = 0;
+      s.streak = 0;
+      s.boss.countdown = 4;
+      s.boss.warningTargets = null;
+      delete s.boss.objective;
+      E.setupGuardianObjectives(s);
+      assert.ok(E.shoot(s, 180, 90).coreExposed);
+      assert.equal(s.boss.countdown, legacy ? (ward === 5 ? 3 : 1) : [1, 1, 1, 2, 3, 4][ward]);
+    }
+  }
+});

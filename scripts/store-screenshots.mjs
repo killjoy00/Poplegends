@@ -14,7 +14,7 @@ try{
   await page.goto("http://127.0.0.1:3048");await page.locator("#opening .opening-emblem").evaluate(img=>img.decode());
   async function capture(name){await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(240);await page.screenshot({path:dir+"/"+name+".png",animations:"disabled",fullPage:false});}
   await capture("01-welcome");await page.getByRole("button",{name:"Enter camp",exact:true}).click();await page.locator("#campBanner .banner-art").evaluate(img=>img.decode());await capture("02-camp");
-  await page.getByRole("button",{name:/Begin guided expedition/}).click();
+  await page.getByRole("button",{name:/Begin guided Adventure/}).click();
   await page.getByRole("button",{name:"Skip story",exact:true}).click();
   await page.locator("#canvas").waitFor({state:"visible"});
   await capture("03-shooting");

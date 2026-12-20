@@ -550,7 +550,15 @@ function campPreview(resume = status()) {
 }
 function settle() {
   if (!s) return;
+  const priorWorld = profile.unlockedWorld,
+    priorAscension = G.rankOptions(profile, s.world).max;
   const receipt = P.settle(profile, s);
+  if (receipt && s.phase === "won" && E.coreExpedition(s)) {
+    if (profile.unlockedWorld > priorWorld)
+      s.awards.push(E.worlds[profile.unlockedWorld].name + " unlocked");
+    const unlocked = G.rankOptions(profile, s.world).max;
+    if (unlocked > priorAscension) s.awards.push("Ascension " + unlocked + " unlocked");
+  }
   if (receipt?.amount) A.cue("purse", receipt.amount);
   if (receipt && s.blueprintDiscovered) A.cue("evolve");
 }
@@ -2785,7 +2793,7 @@ function forgeEffect(id, n) {
         3 * e.strength +
         " extra points per matched bubble. Triples hit up to " +
         e.strength +
-        " above." +
+        (e.strength === 1 ? " bubble above the match." : " bubbles above the match.") +
         (e.split ? " Get Split ammo on the first streak of 5 each board." : "") +
         (e.gold ? " Triples earn " + e.gold + " gold." : "")
       );
@@ -5223,17 +5231,17 @@ function showCoreDraft() {
     });
   pauseAction();
 }
+function earnings() {
+  const n = s.paid || 0;
+  return n.toLocaleString() + (n === 1 ? " Moonstone earned" : " Moonstones earned");
+}
 function showCoreResult() {
   settle();
   save();
   const won = s.phase === "won",
     summary = E.expeditionSummary(s),
     world = s.world;
-  modal(
-    E.worldOf(s).name,
-    won ? "Victory" : "Defeat",
-    (s.paid || 0).toLocaleString() + " Moonstones earned"
-  );
+  modal(E.worldOf(s).name, won ? "Victory" : "Defeat", earnings());
   $("phaseStep").hidden = true;
   $("overlay").classList.add("motion-result", "expedition-dialog", "expedition-result");
   $("overlay").classList.toggle("expedition-victory", won && E.arcadeExpedition(s));
@@ -5291,7 +5299,6 @@ function showCoreResult() {
     ])
   );
   if (won && s.opening) {
-    $("choices").append(element("p", E.worlds[1].name + " unlocked"));
     fieldKitOffer(showCoreResult);
   }
   details.append(stageRecap(summary));
@@ -5321,12 +5328,14 @@ function showCoreResult() {
       const tile = element("div", undefined, "legend-row blueprint-find");
       tile.append(
         icon(V.iconFor(r)),
-        element("strong", "Blueprint discovered: " + r.name),
-        element("small", r.desc + " · Craft it in the Forge.")
+        element("strong", r.name + " blueprint"),
+        element("small", "Craft in the Forge")
       );
       $("choices").append(tile);
+      strategyCard(r.name, r.desc, details);
     }
   }
+  const unlocks = [];
   for (const award of s.awards || []) {
     if (s.fightRules && s.recruited && award === s.recruited + " joined") {
       const recruit = E.heroes.find((h) => h.name === s.recruited);
@@ -5347,8 +5356,11 @@ function showCoreResult() {
         continue;
       }
     }
-    $("choices").append(element("p", "✦ " + award));
+    if (award.endsWith(" unlocked")) unlocks.push(award.slice(0, -9));
+    else $("choices").append(element("p", award));
   }
+  if (unlocks.length)
+    $("choices").append(element("p", "Unlocked " + new Intl.ListFormat("en").format(unlocks)));
   $("choices").append(details);
   $("choices").scrollTop = 0;
   const next = world + 1,
@@ -5454,7 +5466,7 @@ function showIntroVictory() {
     power = introPowerCopy[next.firstPower],
     world = E.worldOf(next),
     nextInfo = E.expeditionProgress(next);
-  modal("VICTORY", "Bloomwood restored", (s.paid || 0) + " Moonstones earned", "world-bloomwood");
+  modal("VICTORY", "Bloomwood restored", earnings(), "world-bloomwood");
   $("overlay").classList.add("motion-result", "expedition-dialog", "intro-victory");
   $("phaseStep").hidden = true;
   const actor = element("img", undefined, "result-actor winner");
@@ -5490,7 +5502,7 @@ function showIntroVictory() {
 function showIntroLoss() {
   settle();
   save();
-  modal("Bloomwood", "Defeat", (s.paid || 0) + " Moonstones earned", "world-bloomwood");
+  modal("Bloomwood", "Defeat", earnings(), "world-bloomwood");
   $("overlay").classList.add("motion-result", "expedition-dialog", "intro-loss");
   $("phaseStep").hidden = true;
   const actor = element("img", undefined, "result-actor loser");

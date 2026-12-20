@@ -370,7 +370,7 @@ export const forgeCapabilities = Object.freeze([
     name: "Synergy Lens",
     cost: 90,
     desc: "Combo-completing powers appear more often.",
-    detail: "When you have half of a power combo, its partner shows up much more often.",
+    detail: "If a power can finish a combo, it can take an unpinned slot in your next draft.",
   }),
   Object.freeze({
     id: "auraamplifier",
