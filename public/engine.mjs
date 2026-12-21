@@ -1068,7 +1068,7 @@ const E = (function engine() {
         name: "Sanctuary",
         desc: "Full momentum and +1 Rainbow bubble.",
       },
-      { id: "trail", name: "Lantern Trail", desc: "Standard board · +5 gold." },
+      { id: "trail", name: "Lantern Trail", desc: M.routes.trail },
       {
         id: "elite",
         name: "Elite Crossing",

@@ -20,7 +20,7 @@ export const moves = {
   lumi: [
     "Every third match in a streak hits up to 4 low bubbles and plants a prism",
     "Exact triples hit 2 bubbles in the same column. Crack a shell to hit up to 4 instead",
-    "Match 5 or more to turn 2 low bubbles into prisms",
+    "Match 5 or more to turn up to 2 low bubbles into prisms",
   ],
   volt: [
     "Match 5 or more to hit 2 high bubbles of that color",
@@ -30,22 +30,22 @@ export const moves = {
   pip: [
     "Bank a match to hit a high bubble",
     "Your first match and exact triples hit up to 4 in the same column",
-    "Match 5 or more to hit 2 high bubbles on the opposite side",
+    "Match 5 or more to hit up to 2 high bubbles on the opposite side",
   ],
   moss: [
     "Every third match in a streak plants a magnet",
     "Hit 2 high bubbles on your first match and on the next match after dropping 4 or more",
-    "Match exactly 3 to turn 2 low bubbles into coins",
+    "Match exactly 3 to turn up to 2 low bubbles into coins",
   ],
   nyx: [
     "Hit up to 5 bubbles of the lowest bubble’s color on your first match and after dropping 4 or more",
     "Match 5 or more to hit 2 outer bubbles above the match",
-    "Bank a match to hit 3 bubbles in the opposite column",
+    "Bank a match to hit up to 3 bubbles in the opposite column",
   ],
   tansy: [
     "Your first match and exact triples plant up to 2 prisms. Wild matches hit up to 2 prisms",
     "Every third match in a streak plants lightning. Wild matches hit a charge or 2 bubbles of the same color",
-    "Bank a match to turn 3 bubbles along the sides into coins",
+    "Bank a match to turn up to 3 edge bubbles into coins",
   ],
   rook: [
     "Bank a match to hit 2 bubbles in the opposite column",
@@ -55,44 +55,44 @@ export const moves = {
 };
 export const goals = {
   ember: [
-    ["Match six or more", (r) => r.matched >= 6],
+    ["Match 6 or more", (r) => r.matched >= 6],
     ["Detonate a board bomb", (r) => r.reactions?.some((b) => b.kind === "bomb")],
     ["Bank a match", bank],
   ],
   lumi: [
     ["Match at least 3 on every third match in a streak", streak],
     ["Crack a shell", (r) => r.cracked > 0 || !!r.cut],
-    ["Match five or more", (r) => r.matched >= 5],
+    ["Match 5 or more", (r) => r.matched >= 5],
   ],
   volt: [
-    ["Match five or more", (r) => r.matched >= 5],
-    ["Bank a match of four or more", (r) => r.banks && r.matched >= 4],
-    ["Match exactly three", triple],
+    ["Match 5 or more", (r) => r.matched >= 5],
+    ["Match 4 or more on a bank shot", (r) => r.banks && r.matched >= 4],
+    ["Match exactly 3", triple],
   ],
   pip: [
     ["Bank a match", (r) => r.banks > 0 && r.matched >= 2],
-    ["Match exactly three", triple],
-    ["Match five or more", (r) => r.matched >= 5],
+    ["Match exactly 3", triple],
+    ["Match 5 or more", (r) => r.matched >= 5],
   ],
   moss: [
     ["Match at least 3 on every third match in a streak", streak],
-    ["Drop four or more", drop],
-    ["Match exactly three", triple],
+    ["Drop 4 or more", drop],
+    ["Match exactly 3", triple],
   ],
   nyx: [
-    ["Drop four or more", drop],
-    ["Match six or more", (r) => r.matched >= 6],
+    ["Drop 4 or more", drop],
+    ["Match 6 or more", (r) => r.matched >= 6],
     ["Bank a match", bank],
   ],
   tansy: [
-    ["Match exactly three", triple],
+    ["Match exactly 3", triple],
     ["Match at least 3 on every third match in a streak", streak],
     ["Bank a match", bank],
   ],
   rook: [
     ["Bank a match", bank],
-    ["Match exactly three", triple],
-    ["Make three matches in a row", streak],
+    ["Match exactly 3", triple],
+    ["Match at least 3 on every third match in a streak", streak],
   ],
 };
 function streak(r, s) {

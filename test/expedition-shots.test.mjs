@@ -181,3 +181,46 @@ test("a stage four challenge delays only the first Guardian attack, even across 
   assert.equal(saved.boss.countdown, control.boss.countdown + 2);
   assert.equal(saved.guardianDelay, undefined);
 });
+
+test("both Lantern Trail descriptions show the actual gold award", () => {
+  const s = start();
+  s.phase = "route";
+  s.routeOffers = ["trail"];
+  const before = s.gold;
+  assert.ok(E.chooseRoute(s, "trail"));
+  const award = s.gold - before;
+  assert.equal(award, 8);
+  for (const text of [M.routes.trail, E.routes.find((r) => r.id === "trail").desc])
+    assert.ok(text.includes(award + " gold"));
+});
+
+test("ring hints distinguish the last shot, an expired bonus, and each reward", () => {
+  for (const wave of [2, 4]) {
+    const s = {
+      shotRules: 1,
+      phase: "play",
+      wave,
+      ring: { paid: true },
+      encounterShots: 4,
+      board: { a: { ring: true } },
+      last: {},
+      gold: 0,
+    };
+    const suffix = wave === 2 ? "for 15 gold." : "to delay the Guardian.";
+    assert.equal(S.hint(s), "Match the ring in 1 shot " + suffix);
+    const win = structuredClone(s);
+    win.encounterShots++;
+    S.settleRing(win, true);
+    assert.equal(
+      S.hint(win),
+      wave === 2 ? "+15 gold" : "First Guardian attack delayed by 2 shots."
+    );
+    s.encounterShots++;
+    S.settleRing(s, false);
+    assert.equal(S.hint(s), "Bonus expired. You can still match the ring.");
+    s.last = {};
+    s.board = {};
+    S.settleRing(s, false);
+    assert.equal(S.hint(s), "The ring is gone.");
+  }
+});

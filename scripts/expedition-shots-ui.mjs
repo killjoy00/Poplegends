@@ -69,7 +69,10 @@ try {
       if (await detail.isVisible()) await detail.tap();
     };
     await resume();
-    const check = page.locator(".ring-challenge input");
+    const check = page.getByRole("checkbox", {
+      name: "Spend 5 gold. Match the gold ring in 5 shots to earn 15 gold.",
+      exact: true,
+    });
     assert.ok(
       await check.evaluate((el) => {
         const b = el.closest("label").getBoundingClientRect();
@@ -97,7 +100,7 @@ try {
         .tap();
     await page.waitForFunction(() => document.querySelector("#overlay").hidden);
     await page.waitForTimeout(500);
-    assert.match(await page.locator("#hint").innerText(), /Match the ring/);
+    assert.equal(await page.locator("#hint").innerText(), "Match the ring in 5 shots for 15 gold.");
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth + 1));
     await page.screenshot({ path: "ui-preview/ring-" + width + ".png" });
     const box = await page.locator("#canvas").boundingBox();

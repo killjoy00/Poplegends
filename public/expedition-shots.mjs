@@ -124,26 +124,26 @@ export function reinforce(boss, cells) {
 
 const field = [
   "hit nearby bubbles",
-  "break up to 5 shells",
+  "hit up to 5 shells",
   "hit the whole row",
   "hit the whole column",
-  "hit more of that color",
+  "hit up to 6 of that color",
 ];
 const follow = {
   ember: "hit up to 4 nearby bubbles",
-  lumi: "hit shells first",
-  volt: "hit more of that color",
-  pip: "hit the edges",
+  lumi: "hit up to 4 bubbles, shells first",
+  volt: "hit up to 6 of that color",
+  pip: "hit up to 5 edge bubbles",
   moss: "hit up to 2 top bubbles",
   nyx: "hit up to 4 low bubbles",
-  tansy: "hit one of each color",
+  tansy: "hit 1 bubble of each color",
   rook: "hit up to 5 bubbles above",
 };
 
 export function ringPreview(s) {
   return [
     "Hit nearby bubbles",
-    "Break shells",
+    "Hit shells",
     "Hit the row",
     "Hit the column",
     "Hit matching colors",
@@ -154,10 +154,10 @@ export function hint(s) {
   if (!s.shotRules || s.phase !== "play") return "";
   if (s.boss)
     return s.boss.riposte === s.totalShots + 1 ? "Match now to " + follow[s.hero] + "." : "";
-  if (s.last?.earnedDelay) return "The Guardian attacks 2 shots later.";
+  if (s.last?.earnedDelay) return "First Guardian attack delayed by 2 shots.";
   if (s.last?.ringGold) return "+" + s.last.ringGold + " gold";
-  if (s.last?.expiredRing) return "No bonus. You can still match the ring.";
-  if (s.last?.lostRing) return "Gold ring lost.";
+  if (s.last?.expiredRing) return "Bonus expired. You can still match the ring.";
+  if (s.last?.lostRing) return "The ring is gone.";
   if (!s.ring) return "";
   if (s.ring.paid) {
     const n = deadline - s.encounterShots;
@@ -165,7 +165,7 @@ export function hint(s) {
       "Match the ring in " +
       n +
       (n === 1 ? " shot" : " shots") +
-      (s.wave === 4 ? " to delay the attack." : " for " + payout + " gold.")
+      (s.wave === 4 ? " to delay the Guardian." : " for " + payout + " gold.")
     );
   }
   return "Match the gold ring to " + field[s.world] + ".";

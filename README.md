@@ -1,6 +1,6 @@
 # Pop Legends
 
-An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md).
+An original portrait-first bubble-shooter roguelite for iOS and Android. See [the game design](docs/GAME_DESIGN.md) and [writing guidelines](docs/POP-LEGENDS-WRITING-GUIDELINES.md).
 
 ## Playable 0.27.0 prototype
 
