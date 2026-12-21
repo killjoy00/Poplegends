@@ -45,8 +45,8 @@ export const trials = [
   "Armored Elite Crossings replace Lantern Trail",
   "Each incoming row pair includes a chained bubble",
   "Guardian shields reinforce 2 extra bubbles with armor",
-  "1 fewer miss · Guardian boards descend each shot",
-  "Fight both world guardians back-to-back",
+  "You get one fewer miss. Guardian boards descend every shot.",
+  "Fight both Guardians in the same Adventure",
   "Armored anchors · Descent carries over between stages",
 ];
 export function tier(level) {
@@ -99,7 +99,7 @@ export const families = Object.freeze([
     name: "Pyro",
     spell: "nova",
     desc: "Blasts, chain ignitions, and streak flares.",
-    bonus: "Match 6+ earns a bomb; misses cost only 1 momentum.",
+    bonus: "Match 6 or more for a bomb. Misses cost just 1 momentum.",
     capstone:
       "Bomb matches detonate up to three more bombs, and full momentum protects your next miss.",
     ids: Object.freeze([
@@ -147,7 +147,7 @@ export const families = Object.freeze([
     name: "Ricochet",
     spell: "ricochet",
     desc: "Bank-shot echoes, wall bounces, and exact-triple strikes.",
-    bonus: "Bank matches add +1 momentum; exact triples earn 2 gold.",
+    bonus: "Bank matches give you 1 momentum. Exact triples earn 2 gold.",
     capstone: "Double banks sweep the opposite column; exact triples cut the anchor above.",
     ids: Object.freeze([
       "bank",
@@ -171,7 +171,7 @@ export const families = Object.freeze([
     spell: "rewind",
     desc: "Anchor cuts, heavy cluster drops, frost control, and familiars.",
     bonus:
-      "Drop 6+ restores a miss; match 5+ delays the next feed; every 4th streak earns homing ammo.",
+      "Drop 6 or more to clear a miss. Match 5 or more to delay incoming rows. Every fourth match in a streak gives you a homing shot.",
     capstone:
       "Drop 6+ primes the next match to sever four high anchors; every 3rd streak strips four shells.",
     ids: Object.freeze([
@@ -312,7 +312,7 @@ export const modifiers = Object.freeze([
     id: "twinGuardians",
     name: "Twin Guardians",
     mult: 0.35,
-    desc: "Fight both world guardians back-to-back.",
+    desc: "Fight both Guardians in the same Adventure.",
   }),
   Object.freeze({
     id: "prismaticSurge",
@@ -532,12 +532,20 @@ export const awakened = {
 };
 export function awakeningText(id) {
   const [ammo, count, delay] = awakened[id];
+  const name = {
+    pierce: "piercing",
+    rainbow: "rainbow",
+    bomb: "explosive",
+    homing: "homing",
+    split: "split",
+  }[ammo];
   return (
-    "Guardian gate · " +
+    "Start the Guardian fight with " +
     count +
     " " +
-    ammo +
-    (delay ? " and one extra shot before the first attack" : "") +
+    name +
+    (count === 1 ? " shot" : " shots") +
+    (delay ? " and delay the first attack by one shot" : "") +
     "."
   );
 }

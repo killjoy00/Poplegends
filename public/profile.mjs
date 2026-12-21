@@ -297,8 +297,7 @@ export const forgeCapabilities = Object.freeze([
     name: "Relic Reforging",
     cost: 90,
     desc: "Swap one relic for a new one at Stage 3.",
-    detail:
-      "Trade an ordinary relic for a fresh one at the third checkpoint without losing your upgrade pick.",
+    detail: "After Stage 3, swap a non-Guardian relic and still pick an upgrade.",
   }),
   Object.freeze({
     id: "spellwright",
@@ -313,20 +312,20 @@ export const forgeCapabilities = Object.freeze([
     cost: 80,
     desc: "Take an optional goal for bonus moonstones.",
     detail:
-      "Pick a bonus challenge before a run. Complete it and beat the guardian for extra moonstones.",
+      "Pick a bonus challenge before a run. Complete it and beat the Guardian for extra Moonstones.",
   }),
   Object.freeze({
     id: "relicaltar",
     name: "Relic Altar",
     cost: 95,
     desc: "Adds a relic choice at the first upgrade.",
-    detail: "Offers a relic alongside your powers after Stage 1.",
+    detail: "Offers a relic alongside your Powers after Stage 1.",
   }),
   Object.freeze({
     id: "reservechamber",
     name: "Reserve Chamber",
     cost: 80,
-    desc: "Gain Piercing + Rainbow ammo at the guardian.",
+    desc: "Get a piercing shot and a rainbow shot before the Guardian fight.",
     detail: "Delivers 1 Piercing and 1 Rainbow bubble when the Guardian fight starts.",
   }),
   Object.freeze({
@@ -334,7 +333,7 @@ export const forgeCapabilities = Object.freeze([
     name: "Second Wind",
     cost: 90,
     desc: "Survive one fatal board drop per run.",
-    detail: "Once per run, lifts the board back to safety instead of ending your run.",
+    detail: "Once per run, survive a board drop that would end your run.",
   }),
   Object.freeze({
     id: "banishment",
@@ -348,7 +347,7 @@ export const forgeCapabilities = Object.freeze([
     name: "Blueprint Keeper",
     cost: 85,
     desc: "Save an upgrade offer for the next stage.",
-    detail: "Once per run, pin an unchosen power so it appears again at the next stage.",
+    detail: "Once per run, pin an unchosen Power so it appears again at the next stage.",
   }),
   Object.freeze({
     id: "draftseals",
@@ -361,22 +360,22 @@ export const forgeCapabilities = Object.freeze([
     id: "shopexpansion",
     name: "Shop Expansion",
     cost: 95,
-    desc: "More merchant stock & cheaper color removal.",
+    desc: "Get more shop choices and pay less to remove a color.",
     detail:
-      "Standard shops offer another power and an extra rare relic when available. Market Sense shares that extra relic slot. Removing a color costs 4 less gold.",
+      "Standard shops offer another Power and an extra rare relic when available. Market Sense shares that extra relic slot. Save up to 4 gold when removing a color.",
   }),
   Object.freeze({
     id: "synergylens",
     name: "Synergy Lens",
     cost: 90,
     desc: "Combo-completing powers appear more often.",
-    detail: "If a power can finish a combo, it can take an unpinned slot in your next draft.",
+    detail: "A Power that completes a combo can replace an unpinned upgrade choice.",
   }),
   Object.freeze({
     id: "auraamplifier",
     name: "Aura Amplifier",
     cost: 120,
-    desc: "Stronger Squad Auras (+50% gold & +1 hit).",
+    desc: "Squad auras give 50% more gold or hit an extra bubble.",
     detail:
       "Squad bonuses that earn gold give 50% more, rounded up. Those that hit bubbles hit one more.",
   }),
@@ -676,13 +675,13 @@ export const costumeCatalog = [
 ];
 const questTargets = {
   ember: ["clears", 180, "Clear 180 bubbles"],
-  lumi: ["bosses", 3, "Defeat 3 guardians"],
-  volt: ["cascade", 15, "Create a 15-bubble cascade"],
-  pip: ["banks", 25, "Bank 25 shots"],
+  lumi: ["bosses", 3, "Defeat 3 Guardians"],
+  volt: ["cascade", 15, "Clear at least 15 bubbles in one shot"],
+  pip: ["banks", 25, "Bounce off walls 25 times"],
   moss: ["wins", 2, "Win 2 Adventures"],
-  nyx: ["specials", 12, "Fire 12 special shots"],
-  tansy: ["specials", 12, "Fire 12 special shots"],
-  rook: ["banks", 25, "Bank 25 shots"],
+  nyx: ["specials", 12, "Fire 12 shots with special ammo"],
+  tansy: ["specials", 12, "Fire 12 shots with special ammo"],
+  rook: ["banks", 25, "Bounce off walls 25 times"],
 };
 export function heroLevel(p, id) {
   return 1 + Math.floor((p.heroXP[id] || 0) / 100);
@@ -694,7 +693,7 @@ export function heroQuests(p, id) {
     {
       id: id + ":initiate",
       name: "Apprentice of the Art",
-      desc: "Reach mastery level 2",
+      desc: "Reach Level 2",
       value: heroLevel(p, id),
       target: 2,
       reward: 20,
@@ -711,7 +710,7 @@ export function heroQuests(p, id) {
     {
       id: id + ":specialist",
       name: heroFeats[id]?.name || "Specialist",
-      desc: "Perform your mastery feat 10 times",
+      desc: "Complete your hero feat 10 times",
       value: finite(hs.feats),
       target: 10,
       reward: 25,
@@ -720,7 +719,7 @@ export function heroQuests(p, id) {
     {
       id: id + ":virtuoso",
       name: heroFeats[id]?.title || "Virtuoso",
-      desc: "Perform your mastery feat 50 times",
+      desc: "Complete your hero feat 50 times",
       value: finite(hs.feats),
       target: 50,
       reward: 50,

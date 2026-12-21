@@ -57,10 +57,12 @@ try{
   await p.getByRole("tab",{name:"Training",exact:true}).click();
   await p.getByRole("button",{name:/Train for 45/}).click();
   assert.equal((await saved(p)).profile.investments.lumi,1);
+  assert.ok(await p.locator("[data-purchase=train-lumi].purchase-glow").isVisible());
   assert.ok(await p.getByRole("button",{name:/Train for 90.*Requires Level 4/}).isDisabled());
   await p.getByRole("tab",{name:"Loadout",exact:true}).click();
   await p.locator("summary").filter({hasText:"Launcher"}).click();await p.getByRole("button",{name:/Train for 40/}).click();
   assert.equal((await saved(p)).profile.investments.sprig,1);
+  assert.ok(await p.locator("[data-purchase=train-sprig].purchase-glow").isVisible());
   assert.deepEqual((await saved(p)).run,baseline);
   await p.locator("#manage-overview").click();const wallet=(await saved(p)).profile.coins;for(const tile of await p.locator(".portrait-pick.locked").all()){assert.ok(await tile.isEnabled());await tile.click();assert.match(await p.locator("#managementBody").innerText(),/Special/);assert.equal((await saved(p)).profile.coins,wallet);assert.ok(await p.locator("#manage-training").isDisabled());}
   await p.locator(".portrait-pick").first().click();assert.equal((await saved(p)).profile.hero,"lumi");await p.locator("#manage-loadout").click();await p.locator(".costume-link").click();
@@ -83,11 +85,14 @@ try{
   await p.locator("#buy-fieldkit").scrollIntoViewIfNeeded();
   const position=()=>p.locator("#managementBody").evaluate(el=>el.scrollTop),top=await position();
   await p.locator("#buy-fieldkit").click();assert.equal(await position(),top);
+  const glow=p.locator("[data-upgrade=fieldkit].purchase-glow");assert.ok(await glow.isVisible());assert.equal(await glow.evaluate(el=>el.getAnimations().length),0);
   assert.ok(await p.locator("#currencyBtn.purchase-glow").isVisible());const after=(await saved(p)).profile;assert.equal(after.upgrades[perk.id],(before.upgrades[perk.id]||0)+1);assert.equal(after.coins,before.coins-perk.cost*((before.upgrades[perk.id]||0)+1));assert.deepEqual((await saved(p)).run,baseline,"Camp purchases must not mutate the saved run");
   assert.match(await p.locator("[data-upgrade=spark]").innerText(),/Special power/);assert.deepEqual((await saved(p)).profile,after);
   await p.getByRole("tab",{name:"Astrolabe",exact:true}).click();
   assert.match(await p.locator("[data-upgrade=secondwind]").innerText(),/Once per run/);assert.deepEqual((await saved(p)).profile,after);
+  await p.emulateMedia({reducedMotion:"no-preference"});
   await p.locator("#buy-secondwind").click();const unlocked=(await saved(p)).profile;assert.ok(unlocked.forgeUnlocks.includes("secondwind"));assert.equal(unlocked.coins,after.coins-90);assert.deepEqual((await saved(p)).run,baseline);
+  const bought=p.locator("[data-upgrade=secondwind]");assert.ok(await bought.evaluate(el=>el.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.boxShadow))));await p.locator("[data-upgrade=secondwind].purchase-glow").waitFor({state:"detached"});await p.emulateMedia({reducedMotion:"reduce"});
   await p.getByRole("tab",{name:"Sanctum",exact:true}).click();
   await p.getByRole("button",{name:/Blueprints/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Guardian Blueprints");assert.equal(await p.locator("#choices button").count(),10);await p.getByRole("button",{name:/Rootheart/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isDisabled());assert.deepEqual((await saved(p)).profile,unlocked);await p.getByRole("button",{name:"All blueprints"}).click();await p.getByRole("button",{name:/Cooling Core/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isEnabled());await p.screenshot({path:"ui-preview/camp-guardian-blueprint-"+viewport.width+".png"});await p.getByRole("button",{name:/Craft for/}).click();const crafted=(await saved(p)).profile;assert.ok(crafted.craftedGuardianRelics.includes("guardian_coolingcore"));assert.equal(crafted.coins,unlocked.coins-45);assert.equal(await p.getByRole("button",{name:/Craft for/}).count(),0);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Close",exact:true}).click();
 
@@ -95,6 +100,55 @@ try{
   await p.locator("#settings").click();assert.equal(await p.locator(".settings-heading").count(),4);assert.equal(await p.getByRole("button",{name:/Cloud save/}).count(),0);assert.ok(await p.getByLabel("Aim sensitivity").isVisible());const doneBox=await p.locator("#modalClose").boundingBox();assert.ok(doneBox&&doneBox.y<180,"Settings Done must be pinned near top");await shot(p,"settings-"+viewport.width);await p.getByRole("button",{name:"Done",exact:true}).click();
   await tab(p,"Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak/);await p.getByRole("button",{name:"Continue",exact:true}).click();await p.getByRole("button",{name:"Resume Adventure",exact:true}).click();await p.locator("#canvas").waitFor({state:"visible"});assert.equal((await saved(p)).run.world,1);assert.equal((await saved(p)).run.hero,"lumi");assert.equal((await saved(p)).run.flowRules,1);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Save and return to camp"}).click();
   assert.deepEqual(errors,[]);results.push({viewport,tabs:5,savedRunUnchanged:true,forgePurchase:true});await ctx.close();
+ }
+ // A resumed current-rules shop must show what the paid level will do and
+ // keep showing that same benefit once the stock is sold.
+ for (const stage of ["shop","altar","tools"]) {
+  const page=await browser.newPage({reducedMotion:"reduce"});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  const data=await page.evaluate(async stage=>{
+   const E=await import("/engine.mjs"), P=await import("/profile.mjs"), G=await import("/progression.mjs");
+   const profile=P.normalize({introDone:true, welcomeSeen:true, runs:6,forgeUnlocks:["relicaltar",...(stage==="tools"?["banishment"]:[])]});
+   const run=E.start(31,"expedition","ember",0,0,{rulesVersion:2,progression:G.options(profile,"ember",0),forgeUnlocks:profile.forgeUnlocks});
+   run.gold=40;
+   run.build={fire:1,precision:1};
+   if(stage==="shop"){
+    run.phase="shop";run.route="shop";
+    run.shop=[{kind:"ability",id:"precision",cost:18},{kind:"ammo",id:"bomb",cost:8}];
+    run.ammo.bomb=9;
+   }else{
+    run.phase="draft";run.offers=["fire","storm","frost"];run.checkpointRelics=["suncoin"];
+   }
+   return JSON.stringify({profile,run});
+  },stage);
+  await page.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);
+  await page.reload();
+  await page.getByRole("button",{name:"Continue",exact:true}).click();
+  if(stage==="shop"){
+   const card=page.locator("[data-purchase=stock-0]");
+   assert.match(await card.innerText(),/4 gold/);
+   assert.ok(await page.locator("[data-purchase=stock-1]").isDisabled());
+   await card.click();
+   assert.ok(await card.evaluate(b=>b.disabled&&b.classList.contains("purchase-glow")));
+   assert.match(await card.innerText(),/4 gold/);
+   assert.doesNotMatch(await card.innerText(),/6 gold/);
+   const run=(await saved(page)).run;
+   assert.equal(run.gold,22);assert.equal(run.build.precision,2);
+  }else{
+   const relic=page.locator(".relic-choice");
+   await relic.waitFor();
+   assert.equal(await page.locator(".expedition-confirm").count(),Number(stage==="tools"));
+   await relic.click();
+   if(stage==="tools"){
+    assert.equal((await saved(page)).run.phase,"draft");
+    await page.locator(".expedition-confirm").click();
+   }
+   assert.ok((await saved(page)).run.relics.includes("suncoin"));
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
  }
  await writeFile("ui-preview/camp-acceptance.json",JSON.stringify(results,null,2));console.log("CAMP_ACCEPTANCE "+JSON.stringify(results));
 }finally{await browser?.close();server.kill();}

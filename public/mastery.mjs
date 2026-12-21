@@ -12,26 +12,38 @@ export const fresh = () => ({
   guard: false,
 });
 export const moves = {
-  ember: ["Match 5+ to blast the outer ring", "Every third match plants a bomb"],
-  lumi: [
-    "Every third match sweeps low bubbles and leaves a prism",
-    "Triples cut up the column. Break a shell for a deeper cut",
+  ember: [
+    "Match 5 or more to hit 2 bubbles in the outer ring",
+    "Every third match in a streak plants a bomb",
   ],
-  volt: ["Match 5+ to strike high bubbles of that color", "Bank to hit the far wall"],
-  pip: ["Bank to cut a high support", "First match and triples cut down the column"],
+  lumi: [
+    "Every third match in a streak hits up to 4 low bubbles and plants a prism",
+    "Exact triples hit 2 bubbles in the same column. Crack a shell to hit up to 4 instead",
+  ],
+  volt: [
+    "Match 5 or more to hit 2 high bubbles of that color",
+    "Bank a match to hit a bubble on the far wall",
+  ],
+  pip: [
+    "Bank a match to hit a high bubble",
+    "Your first match and exact triples hit up to 4 in the same column",
+  ],
   moss: [
-    "Every third match plants a magnet",
-    "Cut high supports on your first match and after dropping 4+",
+    "Every third match in a streak plants a magnet",
+    "Hit 2 high bubbles on your first match and on the next match after dropping 4 or more",
   ],
   nyx: [
-    "Pull the lowest color on your first match and after dropping 4+",
-    "Match 5+ to blast upward",
+    "Hit up to 5 bubbles of the lowest bubble’s color on your first match and after dropping 4 or more",
+    "Match 5 or more to hit 2 outer bubbles above the match",
   ],
   tansy: [
-    "Triples plant prisms. Wild shots burst them",
-    "Every third match plants lightning. Wild shots discharge it",
+    "Your first match and exact triples plant up to 2 prisms. Wild matches hit up to 2 prisms",
+    "Every third match in a streak plants lightning. Wild matches hit a charge or 2 bubbles of the same color",
   ],
-  rook: ["Bank to hit the reflected column", "First match and triples sweep along the row"],
+  rook: [
+    "Bank a match to hit 2 bubbles in the opposite column",
+    "Your first match and exact triples hit up to 9 bubbles in the same row or the row above",
+  ],
 };
 export const goals = {
   ember: [
@@ -39,8 +51,8 @@ export const goals = {
     ["Detonate a board bomb", (r) => r.reactions?.some((b) => b.kind === "bomb")],
   ],
   lumi: [
-    ["Make three straight matches", streak],
-    ["Crack ice or armor", (r) => r.cracked > 0 || !!r.cut],
+    ["Match at least 3 on every third match in a streak", streak],
+    ["Crack a shell", (r) => r.cracked > 0 || !!r.cut],
   ],
   volt: [
     ["Match five or more", (r) => r.matched >= 5],
@@ -51,7 +63,7 @@ export const goals = {
     ["Match exactly three", triple],
   ],
   moss: [
-    ["Make three straight matches", streak],
+    ["Match at least 3 on every third match in a streak", streak],
     ["Drop four or more", drop],
   ],
   nyx: [
@@ -60,7 +72,7 @@ export const goals = {
   ],
   tansy: [
     ["Match exactly three", triple],
-    ["Make three straight matches", streak],
+    ["Match at least 3 on every third match in a streak", streak],
   ],
   rook: [
     ["Bank a match", bank],
@@ -118,42 +130,49 @@ export const pairings = {
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
 export const capstones = {
-  pyro: "Bombs chain into up to 3 more bombs; full momentum blocks your next miss.",
-  volt: "Bank matches hit up to 3 shields or armored bubbles.",
-  ricochet: "Double banks sweep the far side; exact 3-matches cut the anchor above.",
-  gravity: "Drop 6+ to cut 4 high anchors next shot; 3-match streaks crack 4 shells.",
+  pyro: "Explosive shots hit up to 3 bombs. End a match at full momentum to protect your next miss.",
+  volt: "Bank matches hit up to 3 shells, or 3 seals in a Guardian fight.",
+  ricochet:
+    "Double-bank matches hit the opposite column. Exact triples hit a high bubble in the same column.",
+  gravity:
+    "Drop 6 or more to hit 4 high bubbles on your next match. Every third match in a streak removes up to 4 ordinary shells or delays a Guardian attack by one shot. Every fourth hits 3 low bubbles.",
   prism: "Rainbow matches turn up to 3 nearby shells into prisms.",
-  fortune: "With 40+ gold, bank matches turn up to 3 nearby bubbles into coins.",
+  fortune: "With at least 40 gold, bank matches turn up to 3 nearby bubbles into coins.",
 };
 export const legendary = {
   prismchip: "Rainbow matches charge your next match with an outer blast.",
-  hourglass: "First miss each board is refunded and delays rows by 2 shots.",
-  cometstone: "Bank matches sweep the far wall; double banks sweep both.",
-  giltpurse: "10+ finish gold grants +6 bonus gold and +1 free reroll.",
-  brassclaw: "Piercing matches hit every shell in their column and neighbors.",
+  hourglass:
+    "Your first miss each stage doesn’t count. It delays incoming rows by up to 2 shots or a Guardian attack by 2 shots.",
+  cometstone:
+    "Bank matches hit up to 6 bubbles on the opposite wall. Double banks can hit both walls.",
+  giltpurse: "Earn at least 10 gold from leftover bubbles to get 6 gold and a free reroll.",
+  brassclaw: "Piercing matches hit up to 27 shells in the same and adjacent columns.",
 };
 export const awakenings = {
-  thorn: "Drop 4+ to cut a high anchor on your next match.",
-  slime: "Cracking a shell primes your next match to hit 3 more shells.",
-  snow: "Back-to-back 3-matches thaw up to 4 icy bubbles.",
-  dragon: "Double banks hit up to 4 frozen or armored bubbles.",
+  thorn: "Drop 4 or more to cut a high anchor on your next match.",
+  slime: "Crack a shell to hit 3 more shells on your next match.",
+  snow: "Match exactly 3 twice in a row to hit up to 4 icy bubbles.",
+  dragon: "Double-bank matches hit up to 4 shells.",
   forge: "Guardian counters charge your next match with an outer blast.",
-  golem: "3-match streaks hit exposed gears or 2 armored bubbles.",
-  manta: "Double banks strike down the opposite wall.",
-  roc: "Special matches hit up to 3 charged bubbles or pylons.",
-  mirror: "Exact 3-matches store a mirrored column strike for your next match.",
-  sorcerer: "Clearing 3 colors primes a prism conversion on your next match.",
+  golem: "Every third match in a streak hits up to 2 exposed gears or shells.",
+  manta: "Double-bank matches hit up to 4 bubbles on the opposite wall.",
+  roc: "Match with special ammo to hit up to 3 charged bubbles or pylons.",
+  mirror: "Match exactly 3 to hit up to 4 bubbles in the opposite column on your next match.",
+  sorcerer:
+    "Clear at least 3 colors in one shot to turn up to 3 neighbors into prisms on your next match.",
 };
 // Route rewards apply cleanly and immediately — no hidden cross-stage carry-forward coupons.
 export const routes = {
-  trail: "Standard board · +8 gold.",
+  trail: "Standard board. Earn 8 gold.",
   shop: "Spend gold on powers, relics, ammo, or color removal.",
-  treasury: "Double clear gold · Rows arrive sooner.",
-  workshop: "Upgrade a combo power for free.",
-  sanctuary: "Full momentum, +1 Rainbow, and 1 guardian miss shield.",
-  cache: "Pick a relic now · Board starts lower.",
-  mystery: "Magical encounter + 1 free reroll.",
-  elite: "Armored board · Rare relic, +15% ◈, and slower guardian.",
+  treasury: "Double the gold from leftover bubbles. Rows arrive sooner.",
+  workshop: "Upgrade a combo ingredient for free. Rows arrive one shot sooner.",
+  sanctuary:
+    "Get full momentum, a rainbow shot and protection from your first Guardian miss. Rows arrive one shot sooner.",
+  cache: "Pick a relic. Rows arrive one shot sooner.",
+  mystery: "Get a mystery encounter and a free reroll.",
+  elite:
+    "Face armor and earlier rows for a relic. The Guardian’s first attack comes one shot later.",
 };
 export function visit(s, id) {
   const m = s.progression.mastery;

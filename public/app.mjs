@@ -1,3 +1,4 @@
+import { adventure, effectText } from "./effect-copy.mjs";
 import { training, gifts, gifts2, gifts3, prices } from "./investments.mjs";
 import {
   firstOptions,
@@ -5,6 +6,7 @@ import {
   pickingHero,
   heroAt,
   lastBoard,
+  adventureBoards,
   bankCue,
 } from "./first-expedition.mjs";
 import * as M from "./mastery.mjs";
@@ -296,24 +298,25 @@ function button(title, desc, fn, cls = "secondary", disabled = false) {
   b.onclick = () => {
     A.unlock();
     const coins = profile.coins,
+      owner = profile,
       run = s,
       gold = run?.gold,
       top = $("choices").scrollTop,
       camp = panel.scrollTop,
+      item = b.closest("[data-purchase]")?.dataset.purchase,
       phase = run?.phase;
     fn();
-    if (profile.coins < coins || (run && run === s && run.gold < gold)) {
-      if (profile.coins < coins) panel.scrollTop = camp;
+    const spent = owner === profile && profile.coins < coins;
+    if (
+      spent ||
+      (run && run === s && (run.gold < gold || (item?.startsWith("stock-") && run.gold > gold)))
+    ) {
+      if (spent) panel.scrollTop = camp;
       if (run === s && phase === s?.phase) $("choices").scrollTop = top;
-      purchaseGlow(
-        !$("overlay").hidden
-          ? $("modalDesc").textContent
-            ? $("modalDesc")
-            : $("modalTitle")
-          : playing
-            ? $("gold")
-            : $("currencyBtn")
-      );
+      const row = item && document.querySelector('[data-purchase="' + CSS.escape(item) + '"]');
+      if (row) purchaseGlow(row);
+      if ($("overlay").hidden) purchaseGlow(spent ? $("currencyBtn") : $("gold"));
+      else if (!row) purchaseGlow($("choices").querySelector("[data-receipt]") || $("modalDesc"));
     }
   };
   return b;
@@ -395,9 +398,7 @@ function campProgress(active) {
         : 5
     : active
       ? lastBoard(active) + 1
-      : profile.world >= 1
-        ? 6
-        : 5;
+      : adventureBoards(profile.world) + 1;
   const exp = active && (active.historyView || E.coreExpedition(active)),
     wave = exp
       ? Math.max(1, Math.min(total, active.phase === "draft" ? active.wave + 1 : active.wave))
@@ -428,7 +429,7 @@ function campProgress(active) {
     "aria-label",
     exp
       ? "Adventure stage " + wave + " of " + total
-      : (total - 1 === 5 ? "Five" : "Four") + " bubble stages and one guardian"
+      : (total - 1 === 5 ? "Five" : "Four") + " bubble stages and one Guardian"
   );
   for (let i = 1; i <= total; i++) {
     const n = element(
@@ -461,7 +462,9 @@ function campPreview(resume = status()) {
             : "Stage " + active.wave) +
           " · " +
           h.name
-      : h.name + " · " + (intro ? "Learn the basics" : "4 stages and a guardian"),
+      : h.name +
+          " · " +
+          (intro ? "Learn the basics" : adventureBoards(profile.world) + " stages and a Guardian"),
     "world-" + w.id
   );
   if (!intro && (!active || E.coreExpedition(active))) {
@@ -568,10 +571,28 @@ function settle() {
   if (receipt?.amount) A.cue("purse", receipt.amount);
   if (receipt && s.blueprintDiscovered) A.cue("evolve");
 }
+const glows = new WeakMap();
 function purchaseGlow(target) {
   if (!target) return;
+  const previous = glows.get(target);
+  previous?.animation?.cancel();
+  clearTimeout(previous?.timer);
   target.classList.add("purchase-glow");
-  setTimeout(() => target.classList.remove("purchase-glow"), 460);
+  const animation = reduced()
+    ? null
+    : target.animate?.(
+        [
+          { boxShadow: "inset 0 0 0 2px #ffda8b, inset 0 0 20px #ffca6144" },
+          { boxShadow: "inset 0 0 0 1px #ffda8b00, inset 0 0 8px #ffca6100" },
+        ],
+        { duration: 520, easing: "ease-out", fill: "forwards" }
+      );
+  const timer = setTimeout(() => {
+    animation?.cancel();
+    target.classList.remove("purchase-glow");
+    glows.delete(target);
+  }, 520);
+  glows.set(target, { animation, timer });
 }
 function home() {
   $("powerRibbon")?.remove();
@@ -721,7 +742,9 @@ function playPanel() {
     playCopy.append(
       element(
         "span",
-        profile.introDone ? w.name + " · 4 stages + Guardian" : "Start your first run",
+        profile.introDone
+          ? w.name + " · " + adventureBoards(profile.world) + " stages and a Guardian"
+          : "Start your first run",
         "camp-cta-sub"
       )
     );
@@ -1193,9 +1216,13 @@ function heroPanel() {
   const power = E.abilities.find((a) => a.id === h.ability),
     sig = E.signatures.find((v) => v.id === id);
   body.append(element("p", h.desc, "play-style"));
-  line(body, "Power · " + power.name, power.desc).prepend(icon(V.iconFor(power)));
+  line(
+    body,
+    "Power · " + power.name,
+    effectText(power, adventure, E.perkEffects("arsenal", profile.upgrades.arsenal).power)
+  ).prepend(icon(V.iconFor(power)));
   const ready = profile.signatureHeroes.includes(id);
-  line(body, "Special · " + sig.name, sig.desc.replace("the guardian", "the Guardian")).append(
+  line(body, "Special · " + sig.name, sig.desc).append(
     element(
       "small",
       ready
@@ -1227,9 +1254,9 @@ function heroTraining(body, h, level) {
     const effect = (rank) =>
       ({
         power:
-          "Fill the Special meter in " +
+          "Your Special meter holds " +
           E.signatureCost({ heroSkills: { power: rank } }) +
-          " matches.",
+          " charges.",
         supply: rank
           ? "Start with " +
             E.ammoTypes
@@ -1239,9 +1266,10 @@ function heroTraining(body, h, level) {
             " ammo."
           : "No extra ammo.",
         tempo: rank
-          ? "Every third match in a streak restores one miss and lifts the board " +
-            rank * 4 +
-            " pixels."
+          ? "Every third match in a streak clears one miss. " +
+            (rank === 1
+              ? "Do this twice to delay incoming rows by a shot."
+              : "Each time also delays incoming rows by a shot.")
           : "No extra lift.",
       })[skill.id];
     const row = line(grants, skill.name, effect(n));
@@ -1290,10 +1318,7 @@ function heroStory(body, h) {
             : "");
     line(
       body,
-      q.desc
-        .replace("mastery level", "Level")
-        .replace("guardians", "Guardians")
-        .replace("special shots", "Special shots"),
+      q.desc,
       (q.claimed ? "Earned" : Math.min(q.target, q.value) + " of " + q.target) + " · " + reward
     );
   }
@@ -1304,8 +1329,8 @@ function heroStory(body, h) {
     ["Guardian counters", "counters"],
     ["Guardians defeated", "bosses"],
     ["Bubbles cleared", "clears"],
-    ["Bank shots", "banks"],
-    ["Special shots", "specials"],
+    ["Wall bounces", "banks"],
+    ["Shots with special ammo", "specials"],
     ["Largest cascade", "cascade"],
   ])
     records.append(element("p", label + " · " + (stats[k] || 0).toLocaleString()));
@@ -1327,7 +1352,7 @@ function heroLoadout(body, h) {
         : owned
           ? "Equip " + l.name
           : "Buy " + l.name + " for " + l.cost + " moonstones",
-      l.desc,
+      effectText(l),
       () => {
         if (!owned && !P.unlock(profile, "launcher", l.id)) return;
         profile.launcher = l.id;
@@ -1336,7 +1361,7 @@ function heroLoadout(body, h) {
       "choice" + (active ? " selected" : ""),
       active || (!owned && profile.coins < l.cost)
     );
-    b.id = "launcher-" + l.id;
+    b.dataset.purchase = b.id = "launcher-" + l.id;
     launchers.append(b);
   }
   const pets = campGroup("Companion", pet?.name || "Traveling alone", body);
@@ -1372,16 +1397,7 @@ function heroLoadout(body, h) {
       [6, gifts2],
       [10, gifts3],
     ]) {
-      row.append(
-        element(
-          "p",
-          (lv >= level ? "" : "Level " + level + " · ") +
-            gift[hero.id]
-              .replace("your First", "your first")
-              .replace(/(\d+)\+/g, "$1 or more")
-              .replace(/\+(\d+)/g, "$1")
-        )
-      );
+      row.append(element("p", (lv >= level ? "" : "Level " + level + " · ") + gift[hero.id]));
       if (lv < level) break;
     }
     auras.append(row);
@@ -1391,15 +1407,10 @@ function investmentPanel(kind, id, parent) {
   const item = P.investment(profile, kind, id);
   const { level, max, required, cost } = item;
   const section = element("section", undefined, "ledger-line");
+  section.dataset.purchase = "train-" + id;
   section.append(element("h3", "Training level " + level + " of " + max));
   const effect = (i) =>
-    training[id][i]
-      .replace("Masterwork · ", "")
-      .replace("That burst", "Every third match")
-      .replace("That echo", "Every fourth match")
-      .replace("That flare", "Your first match in the opening three shots")
-      .replace(/(\d+)\+/g, "$1 or more")
-      .replace(/\+(\d+)/g, "$1");
+    training[id][i] + (i === 4 && kind !== "hero" ? " Works even when unequipped." : "");
   if (level) section.append(element("p", "Learned · " + effect(level - 1)));
   if (level < max) {
     const locked = kind === "hero" && P.heroLevel(profile, id) < required;
@@ -1496,6 +1507,7 @@ function costumeGallery(id) {
   modal("WARDROBE", h.name, "");
   const gallery = element("div", undefined, "looks"),
     frame = element("div");
+  frame.dataset.purchase = "costume-" + id;
   function previewLook(costume) {
     frame.replaceChildren(
       showcase(id, costume.id, E.worlds[story.world].id, costume.name + ". " + costume.desc)
@@ -1579,22 +1591,29 @@ const ammoNamesShort = {
 function comboText(hero, i) {
   const [evolution, guardian, ammo] = M.pairings[hero][i];
   return (
+    "With " +
     powerName(evolution) +
-    " + " +
+    " and " +
     partnerFor(guardian).name +
-    ": +1 " +
-    (ammoNamesShort[ammo] || ammo) +
-    " on hero triggers"
+    ", " +
+    M.goals[hero][i][0].toLowerCase() +
+    " to get 1 " +
+    ammoNamesShort[ammo] +
+    " shot."
   );
 }
-function relicText(a, showTier = true) {
-  if (!s?.progression?.mastery) return a.desc;
-  const p = s.progression;
+function relicText(a) {
+  const p = s?.progression;
+  const awake = p?.attuned?.includes(a.id);
   return [
-    a.desc,
-    M.legendary[a.id],
-    p.attuned.includes(a.id) ? "Awakened: " + M.awakenings[a.guardian] : "",
-    a.id === p.partner ? "Hero combo: " + comboText(s.hero, p.path) : "",
+    effectText(a, s),
+    awake && G.awakeningText(a.guardian),
+    awake && p.deep && Techniques.describe(Techniques.guards[a.guardian][2]) + ".",
+    awake && p.mastery && M.awakenings[a.guardian],
+    a.id === p?.partner && p.path != null && comboText(s.hero, p.path),
+    awake &&
+      a.id === p.partner &&
+      "This combo also clears a miss or delays the Guardian by one shot.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -1611,7 +1630,7 @@ function pathProgress() {
         " + " +
         (s.relics.includes(p.partner) ? "✓ " : "") +
         partnerFor(g).name,
-      "Grants +1 " + (ammoNamesShort[M.pairing(s)[2]] || M.pairing(s)[2]) + " on hero triggers."
+      M.goals[s.hero][p.path][0] + " to get 1 " + ammoNamesShort[M.pairing(s)[2]] + " shot."
     );
   }
   const primed = [
@@ -1647,10 +1666,13 @@ function routeText(r) {
     return text;
   }
   let text =
-    id === "shop" && s.wave === 4 ? "Last shop before the guardian." : M.routes[id] || r.desc;
-  if (id === "elite" && p.prize) text += " +1 " + powerName(p.prize) + ".";
-  if (s.wave === 4 && ["trail", "workshop", "cache"].includes(id))
-    text += " " + { trail: 3, workshop: 5, cache: 4 }[id] + "g off guardian prep.";
+    id === "shop" && s.wave === lastBoard(s)
+      ? "Last shop before the Guardian."
+      : M.routes[id] || r.desc;
+  if (id === "elite") {
+    if (p.prize) text += " Gain a level of " + powerName(p.prize) + " if available.";
+    if (s.rulesVersion >= 2 && s.fate) text += " Earn 15% more Moonstones on victory.";
+  }
   return text;
 }
 function highlights(m, parent) {
@@ -1660,16 +1682,7 @@ function highlights(m, parent) {
   if (items.length) strategyCard("Build highlights", items.join(" · "), parent);
 }
 function techniqueText(rule) {
-  const [goal, effect] = Techniques.describe(rule).split(": ");
-  const benefit = effect
-    .replace(
-      /^\+(\d+) (Bomb|Piercing|Split|Homing|Rainbow)\b/,
-      (_, n, type) => "get " + n + " " + type + (n === "1" ? " bubble" : " bubbles")
-    )
-    .replace(/^\+/, "gain ")
-    .replace(/^-(\d+)g at next shop/, "save $1 gold at the next shop")
-    .replace(" & ", " and ");
-  return (goal + " · " + benefit).replace(/(\d+)\+/g, "$1 or more").replace("guardian", "Guardian");
+  return Techniques.describe(rule);
 }
 function heroPaths(parent, h) {
   const level = P.heroLevel(profile, h),
@@ -1683,7 +1696,7 @@ function heroPaths(parent, h) {
   for (const [i, [name]] of G.paths[h].entries()) {
     const picked = q.paths[h] === i;
     const d = G.affinity(h, i);
-    const current = M.moves[h][i].replace(/(\d+)\+/g, "$1 or more");
+    const current = M.moves[h][i];
     const b = button(
       (q.badges[G.badgeKey(h, i)] ? "Badge earned · " : "") +
         (picked ? "Equipped " : level >= 2 ? "Choose " : "") +
@@ -1707,7 +1720,6 @@ function heroPaths(parent, h) {
   section.append(list);
   const details = campGroup("Level perks", "", section);
   for (const [i, [name]] of G.paths[h].entries()) {
-    const [power, guardian, ammo] = M.pairings[h][i];
     const path = element("section", undefined, "level-perks");
     path.append(element("h3", name));
     Techniques.schools[h][i].forEach((rule, k) => {
@@ -1715,20 +1727,7 @@ function heroPaths(parent, h) {
       row.append(element("strong", "Level " + G.levels[k]), element("span", techniqueText(rule)));
       path.append(row);
     });
-    path.append(
-      element(
-        "p",
-        "With " +
-          powerName(power) +
-          " and " +
-          partnerFor(guardian).name +
-          ", each " +
-          name +
-          " trigger gives you 1 " +
-          ammoNamesShort[ammo] +
-          " bubble."
-      )
-    );
+    path.append(element("p", comboText(h, i)));
     details.append(path);
   }
   parent.append(section);
@@ -1746,7 +1745,7 @@ function ascensionPanel(world) {
   setTopClose("Done", close);
   strategyCard(
     "Guardian crests",
-    "Win at Ascension 1+ to earn a guardian crest and cut that guardian's prep tactic cost in half."
+    "Win at Ascension 1 or higher to halve the cost of this Guardian’s tactic."
   );
   G.trials.forEach((text, n) => {
     const b = button(
@@ -1957,8 +1956,8 @@ function buildGuide(back, reset = true) {
         const row = element("div", undefined, "guide-power-row");
         if (fam) row.dataset.family = fam.id;
         row.append(
-          element("strong", a.name + (a.requires ? "" : " · Lv " + n)),
-          element("small", upgradeText(a))
+          element("strong", a.name + (a.requires ? "" : " · Level " + n)),
+          element("small", effectText(a, s, n))
         );
         box.append(row);
       }
@@ -1973,7 +1972,7 @@ function buildGuide(back, reset = true) {
         const r = E.relics.find((x) => x.id === id);
         if (!r) continue;
         const row = element("div", undefined, "guide-power-row");
-        row.append(element("strong", r.name), element("small", relicText(r, false)));
+        row.append(element("strong", r.name), element("small", relicText(r)));
         box.append(row);
       }
       parent.append(box);
@@ -1997,7 +1996,7 @@ function battlePrep() {
   modal("GUARDIAN PREP", b.name, s.gold + " gold", "boss-" + b.id);
   if (!s.firstPower)
     strategyCard(
-      p.defeats.length ? "Second guardian" : "How to beat " + b.name,
+      p.defeats.length ? "Second Guardian" : "How to beat " + b.name,
       objectiveView(s)?.detail || guardianObjectives[b.id].phases[0]
     );
   const choose = (id, name, text, off = false) =>
@@ -2018,15 +2017,16 @@ function battlePrep() {
   if (p.deep) {
     const [, , effect, title, rule, ammo] = Techniques.guards[b.id],
       cost = M.price(s, "tactic");
-    if (p.rank && !profile.progress.marks[b.id].counter)
+    if (!profile.progress.marks[b.id].counter)
       strategyCard(
         "Awakening challenge",
         Techniques.challenge(b.id) + " · " + Techniques.describe(effect)
       );
     choose(
       "tactic",
-      title + " · " + cost + "g",
-      "+1 " + (ammoNamesShort[ammo] || ammo) + " · " + Techniques.describe(rule),
+      title + " · " + cost + " gold",
+      ((s.ammo[ammo] || 0) < 9 ? "Get a " + ammoNamesShort[ammo] + " shot. " : "") +
+        Techniques.describe(rule),
       s.gold < cost
     );
   }
@@ -2038,12 +2038,12 @@ function battlePrep() {
     ].filter(Boolean);
     if (list.length) strategyCard("Active bonuses", list.join(" · "));
   }
-  choose("reserve", "Start fight", "Jump straight into the battle.");
+  choose("reserve", "Start fight", "Earn 250 extra points for beating the Guardian.");
   if (s.fate && !s.firstPower && !s.secondTrip && !s.fate.bossOvercharged) {
     choose(
       "overcharge",
-      "Overcharge Guardian · +40% ◈",
-      "Tougher guardian for +40% ◈ and instant Awakening."
+      "Overcharge Guardian",
+      "Win against a stronger Guardian to awaken the relic and earn 40% more Moonstones."
     );
   }
   if (s.firstPower || s.secondTrip) {
@@ -2052,31 +2052,36 @@ function battlePrep() {
   }
   choose(
     "pierce",
-    "2 Piercing · " + M.price(s, "pierce") + "g",
-    "Add 2 Piercing bubbles.",
+    "Buy Piercing ammo for " + M.price(s, "pierce") + " gold",
+    s.ammo.pierce === 8 ? "Get 1 piercing shot. You can carry 9." : "Get 2 piercing shots.",
     s.gold < M.price(s, "pierce") || (s.ammo.pierce || 0) >= 9
   );
   choose(
     "ward",
-    "Delay attack · " + M.price(s, "ward") + "g",
+    "Delay attack · " + M.price(s, "ward") + " gold",
     "Guardian attacks 2 shots later.",
     s.gold < M.price(s, "ward")
   );
   if (s.signatureUnlocked)
     choose(
       "charge",
-      "Charge special · " + M.price(s, "charge") + "g",
+      "Fill Special meter for " + M.price(s, "charge") + " gold",
       "Start the fight with your special ready.",
       s.gold < M.price(s, "charge") || s.energy >= E.signatureCost(s)
     );
   if (p.rank >= 9 && !p.defeats.length)
-    strategyCard("Twin Guardians", "Fight both guardians back-to-back. Unspent gold carries over.");
+    strategyCard("Twin Guardians", "Fight both Guardians back-to-back. Unspent gold carries over.");
   pauseAction();
+}
+function stockButton(i, ...args) {
+  const b = button(...args);
+  b.dataset.purchase = "stock-" + i;
+  return b;
 }
 function merchantStock() {
   const stock = $("choices"),
     p = s.progression,
-    free = s.route === "workshop" || p.mastery?.lesson === true;
+    free = s.route === "workshop";
   // A paid lesson duplicates stock until that cheaper rank is purchased.
   const recipes = E.studyOptions(s).filter(
     (id) =>
@@ -2108,17 +2113,22 @@ function merchantStock() {
           : item.tier === "Rare" || item.tier === "Legendary"
             ? item.tier + " · "
             : "") + v.name;
-    const price = item.sold ? "Sold" : (item.cost < 0 ? "+" + -item.cost : item.cost) + "g";
+    const price = item.sold ? "Sold" : Math.abs(item.cost) + " gold";
     const detail =
       item.kind === "ability"
-        ? [upgradeText(v), E.buildHint(s, v.id)].filter(Boolean).join(" · ")
+        ? item.sold
+          ? s.build[v.id]
+            ? effectText(v, s, s.build[v.id])
+            : ""
+          : [upgradeText(v), E.buildHint(s, v.id)].filter(Boolean).join(" · ")
         : item.kind === "sell"
-          ? "Sell this relic."
+          ? "Receive " + -item.cost + " gold."
           : item.kind === "relic"
-            ? relicText(v, false)
+            ? relicText(v)
             : v.desc;
     stock.append(
-      button(
+      stockButton(
+        i,
         title + " · " + price,
         detail,
         () => buy(i),
@@ -2128,15 +2138,8 @@ function merchantStock() {
     );
   }
   if (s.route !== "workshop" && p.deep && !s.firstPower && !s.secondTrip && s.gold >= 15) {
-    if (p.serviced === s.wave)
-      strategyCard(
-        "Done",
-        p.replacement
-          ? "Swapped to " + E.abilities.find((a) => a.id === p.replacement)?.name
-          : "Power doubled"
-      );
-    else {
-      const section = campGroup("Power upgrades", "Double or swap a power", stock);
+    if (p.serviced !== s.wave) {
+      const section = campGroup("Power upgrades", "Upgrade or swap a Power", stock);
       const apply = (id, kind, choice) => {
         if (E.service(s, id, kind, choice)) {
           save();
@@ -2151,8 +2154,8 @@ function merchantStock() {
         if (next > n)
           section.append(
             button(
-              "Double " + a.name + " · " + cost + "g",
-              "Lv " + n + " → " + next,
+              (next === 2 * n ? "Double " : "Upgrade ") + a.name + " for " + cost + " gold",
+              "Level " + next + ". " + effectText(a, s, next),
               () => apply(a.id, "duplicate"),
               "choice",
               s.gold < cost
@@ -2162,8 +2165,10 @@ function merchantStock() {
         if (offers.length)
           section.append(
             button(
-              "Swap " + a.name + " · 15g",
-              "Trade all " + n + " levels for another power.",
+              "Swap " + a.name + " for 15 gold",
+              "Trade " +
+                (n === 1 ? "this Power" : "all " + n + " levels") +
+                " for a new level 1 Power.",
               () => {
                 const build = { ...s.build };
                 delete build[a.id];
@@ -2172,14 +2177,16 @@ function merchantStock() {
                 modal(
                   "MERCHANT",
                   "Swap " + a.name,
-                  "Trade all " + n + " levels." + (broken ? " Clears tracked combo." : "")
+                  "Choose a level 1 Power." + (broken ? " You’ll stop tracking this combo." : "")
                 );
                 for (const id of offers) {
                   const power = E.abilities.find((v) => v.id === id);
                   $("choices").append(
                     button(
-                      power.name + " · 15g",
-                      [power.desc, E.buildHint(preview, id)].filter(Boolean).join(" · "),
+                      power.name + " for 15 gold",
+                      [effectText(power, preview), E.buildHint(preview, id)]
+                        .filter(Boolean)
+                        .join(" · "),
                       () => apply(a.id, "remove", id),
                       "choice"
                     )
@@ -2195,13 +2202,18 @@ function merchantStock() {
     }
   }
   if (recipes.length && (free || (!s.firstPower && !s.secondTrip && s.gold >= 20))) {
-    const list = campGroup("Train a combo power", free ? "Pick 1 free level" : "20g", stock, free);
+    const list = campGroup(
+      "Upgrade a combo ingredient",
+      free ? "Pick 1 free level" : "20 gold",
+      stock,
+      free
+    );
     for (const id of recipes) {
       const a = E.abilities.find((a) => a.id === id);
       list.append(
         button(
-          a.name + (free ? " · Free" : " · 20g"),
-          E.buildHint(s, id) || upgradeText(a),
+          a.name + (free ? " · Free" : " · 20 gold"),
+          upgradeText(a),
           () => {
             if (E.study(s, id)) {
               A.cue("draft");
@@ -2224,16 +2236,11 @@ function merchantStock() {
   }
   if (E.canThinColor(s) && s.route === "shop") {
     const cost = E.thinPrice(s);
-    const thinGroup = campGroup(
-      "Remove a color",
-      cost + "g · Fewer colors on future boards",
-      stock,
-      false
-    );
+    const thinGroup = campGroup("Remove a color", cost + " gold", stock, false);
     for (const color of E.activePalette(s)) {
       thinGroup.append(
         button(
-          "Remove " + ammoColorName(color) + " · " + cost + "g",
+          "Remove " + ammoColorName(color) + " · " + cost + " gold",
           "No more " + ammoColorName(color) + " bubbles this run.",
           () => {
             if (E.thinColor(s, color)) {
@@ -2250,28 +2257,34 @@ function merchantStock() {
     }
   }
   if (E.canMerchantDare(s) && s.route === "shop") {
-    const dare = campGroup("Risky Deal", "+15% ◈ · Guardian attacks faster", stock, false);
-    dare.append(
-      button(
-        "Free Rare Relic · +15% ◈",
-        "Take a relic now. The guardian attacks 1 shot sooner.",
-        () => {
-          if (E.merchantDare(s, "relic")) {
-            A.cue("evolve");
-            save();
-            sync();
-            showPhase();
-          }
-        },
-        "choice"
-      )
+    const dare = campGroup(
+      "Risky Deal",
+      "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
+      stock,
+      false
     );
+    if (E.rewardPool(s, "shop").length)
+      dare.append(
+        button(
+          "Take a free random relic",
+          null,
+          () => {
+            if (E.merchantDare(s, "relic")) {
+              A.cue("evolve");
+              save();
+              sync();
+              showPhase();
+            }
+          },
+          "choice"
+        )
+      );
     if (E.canThinColor(s)) {
       const col = E.activePalette(s).at(-1);
       dare.append(
         button(
-          "Remove " + ammoColorName(col) + " free · +15% ◈",
-          "Cut " + ammoColorName(col) + " free. The guardian attacks 1 shot sooner.",
+          "Remove " + ammoColorName(col) + " for free",
+          null,
           () => {
             if (E.merchantDare(s, "thin", col)) {
               A.cue("evolve");
@@ -2312,7 +2325,7 @@ function routeSummary() {
       x.earned.map((id) => E.abilities.find((a) => a.id === id)?.name).join(" + ")
     );
   if (x.discount)
-    strategyCard("Shop discount", "Items cost " + x.discount + "g less at next shop.");
+    strategyCard("Shop discount", "Items cost " + x.discount + " gold less at the next shop.");
 }
 function companionPanel(parent = panel, refresh = home) {
   const shelter = element("section", undefined, "section-card companion-shelter");
@@ -2367,7 +2380,7 @@ function draftSealsModal() {
       group.append(
         button(
           a.name + (on ? " · Sealed" : ""),
-          a.desc,
+          effectText(a),
           () => {
             if (P.toggleSeal(profile, id)) {
               save();
@@ -2425,6 +2438,7 @@ function forgePanel() {
     const complete = perk ? rank >= perk.max : profile.forgeUnlocks.includes(id);
     const row = element("section", undefined, "forge-row" + (complete ? " finished" : ""));
     row.dataset.upgrade = id;
+    row.dataset.purchase = "forge-" + id;
     row.tabIndex = -1;
     row.setAttribute("aria-label", item.name);
     const heading = element("div", undefined, "forge-heading");
@@ -2449,8 +2463,6 @@ function forgePanel() {
                 P.MAX_SEALS +
                 " Powers out of regular upgrade choices on new Adventures."
             : item.detail
-                .replace("the guardian", "the Guardian")
-                .replace(/\bpowers?\b/g, (word) => (word === "power" ? "Power" : "Powers"))
         )
       );
     if (!complete) {
@@ -2513,7 +2525,7 @@ function guardianBlueprintDetail(id) {
   const g = E.guardians.flat().find((v) => v.id === r.guardian),
     crafted = profile.craftedGuardianRelics.includes(id),
     found = profile.discoveredGuardianBlueprints.includes(r.guardian);
-  modal("BLUEPRINT", r.name, r.desc, "boss-" + r.guardian);
+  modal("BLUEPRINT", r.name, effectText(r), "boss-" + r.guardian);
   $("choices").append(
     element(
       "p",
@@ -2526,6 +2538,8 @@ function guardianBlueprintDetail(id) {
     ),
     element("p", "Can appear as a relic choice after Stage 2.", "note")
   );
+
+  $("choices").firstElementChild.dataset.receipt = "";
   const q = profile.progress,
     m = q.marks[g.id];
   strategyCard(
@@ -2536,11 +2550,9 @@ function guardianBlueprintDetail(id) {
     "Awakened effect",
     techniqueText(Techniques.guards[g.id][2]) +
       ". " +
-      M.awakenings[g.id].replace(/(\d+)\+/g, "$1 or more") +
+      M.awakenings[g.id] +
       " " +
-      Techniques.challenge(g.id)
-        .replace("vs guardian", "against the Guardian")
-        .replace(/(\d+)\+/g, "$1 or more")
+      (m.counter ? "" : Techniques.challenge(g.id))
   );
   if (crafted) {
     const selected = q.preferred === id;
@@ -2574,6 +2586,19 @@ function guardianBlueprintDetail(id) {
     );
   action("All blueprints", guardianBlueprintLibrary, crafted ? "primary" : "secondary");
   action("Close", close);
+}
+function reliefText(amount) {
+  const delay = amount / 8;
+  return (
+    (delay < 1
+      ? "Build " + Math.round(delay * 100) + "% of a one-shot delay for incoming rows."
+      : delay < 2
+        ? "Delay incoming rows by one shot and build halfway to another."
+        : "Delay incoming rows by up to 2 shots.") +
+    " In Guardian fights, lift the board by up to " +
+    Math.round((amount / E.ROW) * 100) +
+    "% of a row."
+  );
 }
 function forgeEffect(id, n) {
   const e = E.perkEffects(id, n);
@@ -2620,9 +2645,8 @@ function forgeEffect(id, n) {
       );
     case "resolve":
       return (
-        "Once per board, make 4 straight matches or drop at least 5 bubbles to lift the board " +
-        e.lift +
-        " pixels and recover one miss."
+        "Once per board, make 4 straight matches or drop 5 or more to clear one miss. " +
+        reliefText(e.lift)
       );
     case "focus":
       return (
@@ -2661,9 +2685,9 @@ function forgeEffect(id, n) {
       );
     case "countercraft":
       return (
-        "Counters lift the board " +
-        e.lift +
-        " pixels." +
+        "Counters lift the board by up to " +
+        Math.round((e.lift / E.ROW) * 100) +
+        "% of a row." +
         (e.pierce ? " The first gives you Piercing ammo." : "") +
         (e.momentum ? " Each adds " + e.momentum + " momentum." : "")
       );
@@ -2855,10 +2879,7 @@ function journalPanel() {
             .join(" + ")
         )
       );
-      if (known)
-        e.append(
-          element("small", upgradeText(a, { rulesVersion: 2, encounterRules: 1, fightRules: 1 }))
-        );
+      if (known) e.append(element("small", effectText(a)));
       eg.append(e);
     }
     evoCard.append(eg);
@@ -2873,7 +2894,7 @@ function journalPanel() {
     const lg = element("div", undefined, "journal-grid");
     for (const a of E.abilities.filter((v) => v.legendary)) {
       const e = element("div", undefined, "entry legendary");
-      e.append(icon(V.iconFor(a)), element("b", a.name), element("small", a.desc));
+      e.append(icon(V.iconFor(a)), element("b", a.name), element("small", effectText(a)));
       lg.append(e);
     }
     legCard.append(lg);
@@ -2897,7 +2918,7 @@ function journalPanel() {
       e.append(
         icon(known ? V.iconFor(a) : "relic"),
         element("b", known ? a.name : "Undiscovered"),
-        element("small", known ? a.desc : "Find during an adventure")
+        element("small", known ? effectText(a) : "Find in an Adventure")
       );
       rg.append(e);
     }
@@ -3406,7 +3427,9 @@ function sync() {
   $("signature").textContent =
     E.signatures.find((v) => v.id === s.hero)?.name + " " + s.energy + "/" + E.signatureCost(s);
   $("signature").title =
-    s.heroFeatRules === 1 ? heroFeats[s.hero].desc + " Fill your special meter faster." : "";
+    s.heroFeatRules === 1
+      ? heroFeats[s.hero].desc + " Gain 1 extra charge unless you used your Special."
+      : "";
   const stocked = Object.values(s.ammo || {}).some((v) => v > 0);
   $("ammo").hidden = !stocked && !armedName;
   $("ammo").disabled = !can || !stocked;
@@ -4484,7 +4507,7 @@ function revealUpgrade(id) {
     const names = s.progression.earned.map((k) => E.abilities.find((a) => a.id === k)?.name);
     A.cue("evolve");
     showRibbon(
-      s.progression.earned.some((k) => E.abilities.find((a) => a.id === k)?.desc.startsWith("Apex"))
+      s.progression.earned.some((k) => E.abilities.find((a) => a.id === k)?.apex)
         ? "Apex"
         : "Evolution",
       names.join(" + "),
@@ -4517,118 +4540,8 @@ function selectAction() {
   render();
   showPhase();
 }
-const coreUpgradeContext = {
-  fire: "Matches hit two neighboring bubbles per level.",
-  storm: "Matches hit one more bubble of that color per level.",
-  bank: "Bank matches hit a neighbor and earn 25 points per level.",
-  combo: "Every third straight match hits a low bubble per level.",
-  void: "Match 5+ to hit two nearby bubbles per level.",
-  familiar: "Every third straight match hits two low bubbles per level.",
-  cinder: "Bank matches hit one low bubble per level.",
-  chainlink: "Every third straight match hits two more of that color per level.",
-  gravity: "Match 5+ to hit two low bubbles per level.",
-  frost: "One extra miss per level, up to 4.",
-  shell: "Strikes bypass armor, ice, chains and seals.",
-  glacierstep: "Every third straight match removes one miss per level.",
-  lullaby: "One extra miss per level.",
-  treasure: "Each dropped bubble earns 5 extra points per level.",
-  focus: "Each matched bubble earns 3 extra points per level.",
-  precision: "Match exactly three for 18 points and 1 gold per level.",
-  rebound: "Bank matches hit two more of that color per level.",
-  goldleaf: "Drop 4+ to earn 3 gold and create two coins per level.",
-  jackpot: "Match 6+ for 45 extra points per level.",
-};
 function upgradeText(a, run = s) {
-  return powerDescription(a, run);
-}
-function powerDescription(a, s) {
-  if (s.encounterRules) {
-    const details = {
-      absolutezero: "Each match lifts the board.",
-      thundergod: "Matches hit up to 8 more bubbles of that color.",
-      cosmiccircus: "Bank matches hit up to 12 low bubbles.",
-      endlessnight: "Match 5 or more to hit up to 14 distant bubbles.",
-      firefly: "A second match seeds lightning. Longer streaks strike charges.",
-      blastsmith: "Triples plant a bomb if none remain. Bombs strike low bubbles.",
-      magma: "Guardian matches hit armor, chains and seals.",
-      darkmatter: "Large matches hit armor or cut supports above your shot.",
-      glacierstep: "Every third match in a streak recovers misses or slows the board.",
-      fire: s.firstPower
-        ? "Hit two neighbors, plus one per extra level."
-        : "Hit two neighbors. Extra levels spread on 5+ or every third match.",
-      storm: "Arc to the same color. Banks or 5+ extend the chain per level.",
-      glacier: "Triples and matches of 5+ sweep the row above. Large matches also lift.",
-      icepick: "Pierce ice. Triples also strike ice or armor.",
-      stormforge: "Bombs hit up to 6 nearby bubbles. Charges hit up to 6 of the same color.",
-      eclipse: "Match 5 or more to hit up to 4 extra bubbles around the group.",
-      moonprism:
-        "Every third shot adapts. Bank matches lift the board. Triples plant a prism opposite the shot.",
-      starfall: "Banks clear low bubbles. Double banks also cut high supports.",
-      precision: "Triples earn points and gold. They also hit wards in duels.",
-      mint: "Earn gold on matches. Every third match in a duel grants rainbow ammo.",
-      patron: "Earn gold on clears. Gain piercing ammo on the first guardian match.",
-      inferno: "Match 5+ or make a third straight match to blast the outer ring.",
-      tempest:
-        s.rulesVersion >= 2
-          ? "Match at least 5, or bank a match after another match, to hit one bubble of each other color."
-          : "Bank or match 5+ to hit one bubble of every other color.",
-      firestorm:
-        s.rulesVersion >= 2
-          ? "Hit up to 7 nearby bubbles on matches of 5 or more and on every match from the third in a streak."
-          : "Every second straight match spreads a blast around the cleared group.",
-      victory: "Breaking wards recovers misses. Defeat the guardian for bonus points.",
-      goldenempire: "Drop 4+ for rainbow ammo. Clears earn gold and points.",
-      supercell:
-        "Hit three low bubbles in guardian fights. Every third straight match delays the attack.",
-      solarflare: "Large matches blast the outer ring. Bombs also hit distant bubbles.",
-      pinballnova:
-        "Bank matches hit up to 3 in the row. Double banks also hit up to 5 of that color.",
-      blackstar: "Large matches break armor and hit high supports. Drop 4+ for a bomb.",
-      wildgrove:
-        "Matches in the first 3 shots hit a low bubble. Every third match in a streak hits up to 3 high bubbles.",
-      treasureplanet: "Earn 12 gold per match. Guardian matches also grant rainbow ammo.",
-      supernova: "Large matches blast the outer ring. Bombs clear six more neighbors.",
-      legend_nova: "Every fourth straight match blasts the impact area.",
-      wintercrown:
-        "Breaking shells hits both adjacent columns. Matches of 5 or more lift the board. Slowdown bonuses give up to 2 extra misses in total.",
-    };
-    if (details[a.id]) return details[a.id];
-  }
-  if (s.styleRules === 1) {
-    if (a.id === "flare") return "Match 5+ to hit one bubble up each diagonal per level.";
-    if (a.id === "trickster")
-      return "The shot after a bank match and every sixth shot adapt to the color they touch.";
-    if (a.id === "prospect")
-      return "Matches hit coins. Match gold to create a coin if none remain.";
-    if (a.id === "deepfreeze")
-      return "Adds to your miss allowance. Slowdown bonuses share a cap of 2 extra misses.";
-  }
-  if (s.openingRules === 1) {
-    if (a.id === "focus")
-      return "Exact triples hit one extra bubble above the match per level. Matched bubbles score more.";
-    if (a.id === "treasure")
-      return "Drops score more. Every three bubbles dropped together earn 1 gold per level.";
-    if (a.id === "jackpot") return "Match 6+ for 45 bonus points and one coin bubble per level.";
-  }
-  if (s.streamRules === 1) {
-    if (a.id === "bounty")
-      return "Start the guardian fight with 10 extra gold and a bomb per level.";
-    if (a.id === "lullaby")
-      return "One extra shot between row pairs per level. After the last pair, one extra miss per level.";
-    if (a.id === "combo")
-      return "Every third straight match hits one low bubble per level, starting in that lane.";
-  }
-  if (E.flowExpedition(s)) {
-    if (a.id === "anchor")
-      return "Drop 4+ to slow incoming rows or lift the board in a guardian fight.";
-    if (a.id === "windward")
-      return "Bank matches slow incoming rows or lift the board in a guardian fight.";
-    if (a.id === "coolhead")
-      return s.signatureUnlocked
-        ? "Misses slow incoming rows and charge your special."
-        : "Misses slow incoming rows.";
-  }
-  return coreUpgradeContext[a.id] || a.desc;
+  return effectText(a, run, (run.build?.[a.id] || 0) + 1);
 }
 function summaryMetrics(values) {
   const box = element("div", undefined, "expedition-metrics");
@@ -4687,10 +4600,10 @@ function showRelicReforge() {
   const r = s.relicReforging,
     next = E.relics.find((a) => a.id === r?.offer);
   if (!next || !s.relics.some((id) => E.canReforgeRelic(s, id))) return;
-  modal("FORGE", "Relic Reforging", "Swap one common relic for a new one.");
+  modal("FORGE", "Relic Reforging", "Swap a non-Guardian relic for a new one.");
   $("choices").append(
     element("h3", "Receive: " + next.name),
-    element("p", relicText(next, false), "note")
+    element("p", relicText(next), "note")
   );
   for (const id of s.relics.filter((id) => E.canReforgeRelic(s, id))) {
     const old = E.relics.find((a) => a.id === id);
@@ -4698,7 +4611,7 @@ function showRelicReforge() {
       decorated(
         button(
           "Replace " + old.name,
-          old.desc,
+          relicText(old),
           () => {
             if (E.reforgeRelic(s, id)) {
               save();
@@ -4731,15 +4644,10 @@ function showCoreDraft() {
     for (const id of s.offers) {
       const a = E.abilities.find((v) => v.id === id),
         rank = s.build[id] || 0;
-      const detail =
-        s.wave === 1
-          ? id === "fire" && rank
-            ? "Every match ignites three nearby bubbles."
-            : introPowerCopy[id].detail
-          : upgradeText(a);
+      const detail = upgradeText(a, { ...s, firstPower: s.firstPower || id });
       const card = decorated(
         button(
-          a.name + (rank ? " · Lv " + (rank + 1) : ""),
+          a.name + (rank ? " · Level " + (rank + 1) : ""),
           detail,
           () => {
             if (E.choose(s, id)) {
@@ -4763,9 +4671,9 @@ function showCoreDraft() {
     next = s.wave + 1;
   modal(
     "STAGE " + s.wave + " CLEARED",
-    next === 5 ? "Final upgrade" : "Choose an upgrade",
-    next === 5
-      ? "Pick one power before the guardian."
+    next === summary.stages ? "Final upgrade" : "Choose an upgrade",
+    next === summary.stages
+      ? "Pick a Power before the Guardian fight."
       : s.checkpointRelics?.length
         ? "Pick one upgrade or relic."
         : ""
@@ -4780,7 +4688,7 @@ function showCoreDraft() {
           (last.finishGold + (last.extraGold || 0)) +
           " gold · " +
           s.gold +
-          "g total",
+          " gold total",
         "finish-award"
       )
     );
@@ -4803,14 +4711,18 @@ function showCoreDraft() {
   context.append(
     element(
       "strong",
-      next === 5 ? "Next: " + (planned?.name || "Guardian fight") : "Next: Stage " + next + "/5"
+      next === summary.stages
+        ? "Next: " + (planned?.name || "Guardian fight")
+        : "Next: Stage " + next + "/" + summary.stages
     )
   );
-  if (next < 5 && planned) context.append(element("small", "Guardian: " + planned.name));
+  if (next < summary.stages && planned)
+    context.append(element("small", "Guardian: " + planned.name));
   $("choices").append(context);
   // Keep preview/confirm for inventory tools that act on the selected card.
   const direct =
-    s.styleRules === 1 && !s.forgeDraft && !s.checkpointRelics?.length && !s.relicReforging?.offer;
+    s.styleRules === 1 &&
+    !s.offers.some((id) => E.canBanishUpgrade(s, id) || E.canKeepUpgrade(s, id));
   let selected = null;
   const cards = [];
   let banishButton = null,
@@ -4838,7 +4750,7 @@ function showCoreDraft() {
       fam = G.familyOf(id);
     const b = decorated(
       button(
-        a.name + " · " + (old ? "Lv " + old + " → " + (old + 1) : "New"),
+        a.name + (old ? " · Level " + (old + 1) : " · New"),
         detail,
         () => {
           selected = id;
@@ -4888,11 +4800,15 @@ function showCoreDraft() {
     const spicyPower = spicyId && E.abilities.find((x) => x.id === spicyId);
     if (spicyPower) {
       const spicySparks = E.synergyPreview(s, spicyId);
+      const bonus = E.overchargeAmmo(spicyId);
       const spicy = decorated(
         button(
-          "Overcharge " + spicyPower.name + " · +10% ◈",
+          "Overcharge " + spicyPower.name,
           (spicySparks.length ? "✦ Unlocks " + spicySparks.join(" + ") + " · " : "") +
-            "+1 ammo · Harder next stage",
+            upgradeText(spicyPower) +
+            " " +
+            ((s.ammo[bonus] || 0) < 9 ? "Get 1 " + ammoNamesShort[bonus] + " shot. " : "") +
+            (next === summary.stages ? "" : "The next stage adds armor and faster rows."),
           () => {
             if (E.chooseOvercharged(s, spicyId)) {
               A.cue("evolve");
@@ -4905,13 +4821,7 @@ function showCoreDraft() {
         V.iconFor(spicyPower)
       );
       spicy.dataset.kind = "risk";
-      spicy.append(
-        element(
-          "small",
-          spicySparks.length ? "BONUS RISK · COMBO · +10% ◈" : "BONUS RISK · +10% ◈",
-          "upgrade-role"
-        )
-      );
+      spicy.append(element("small", "10% more Moonstones on victory", "upgrade-role"));
       $("choices").append(spicy);
     }
   }
@@ -4921,9 +4831,10 @@ function showCoreDraft() {
     const b = decorated(
       button(
         r.name + " · Relic",
-        relicText(r, false),
+        relicText(r),
         () => {
           selected = id;
+          if (direct) return commit();
           for (const card of cards)
             card.setAttribute("aria-pressed", String(card.dataset.upgrade === id));
           confirm.disabled = false;
@@ -4971,7 +4882,7 @@ function showCoreDraft() {
         )
       );
     if (tool.notice?.wave === s.wave) $("choices").append(element("p", tool.notice.text, "note"));
-    if (tool.banishLeft) {
+    if (!direct && tool.banishLeft) {
       banishButton = button(
         "Banish selected (1 left)",
         null,
@@ -4986,7 +4897,7 @@ function showCoreDraft() {
       );
       $("modalActions").append(banishButton);
     }
-    if (tool.keepLeft && s.wave < 4) {
+    if (!direct && tool.keepLeft && s.wave < 4) {
       keepButton = button(
         "Pin for next stage",
         null,
@@ -5003,8 +4914,10 @@ function showCoreDraft() {
     }
   }
   if (s.relics.some((id) => E.canReforgeRelic(s, id))) action("Reforge a relic", showRelicReforge);
-  if (next === 5 && s.reserveChamber === "ready")
-    $("choices").append(element("p", "Guardian bonus ready: +1 Piercing & +1 Rainbow.", "note"));
+  if (next === summary.stages && s.reserveChamber === "ready")
+    $("choices").append(
+      element("p", "Start the Guardian fight with a piercing shot and a rainbow shot.", "note")
+    );
   if (s.firstPower) {
     pauseAction();
     return;
@@ -5017,7 +4930,7 @@ function showCoreDraft() {
       }
     });
   else if (E.canSpendGold(s))
-    action("Reroll upgrades · " + E.rerollPrice(s) + "g", () => {
+    action("Reroll upgrades · " + E.rerollPrice(s) + " gold", () => {
       if (E.spendGold(s)) {
         save();
         showPhase();
@@ -5126,7 +5039,7 @@ function showCoreResult() {
         element("small", "Craft in the Forge")
       );
       $("choices").append(tile);
-      strategyCard(r.name, r.desc, details);
+      strategyCard(r.name, relicText(r), details);
     }
   }
   const unlocks = [];
@@ -5224,7 +5137,7 @@ function fieldKitOffer(refresh) {
   if (!(profile.upgrades.fieldkit || 0) && profile.coins >= kit.cost) {
     $("choices").append(
       button(
-        "Unlock Field Kit · " + kit.cost + " ◈",
+        "Unlock Field Kit for " + kit.cost + " Moonstones",
         "Start each Adventure with a bomb.",
         () => {
           if (!(profile.upgrades.fieldkit || 0) && P.buyPerk(profile, "fieldkit")) {
@@ -5396,7 +5309,7 @@ function showPhase() {
                     ? " · APEX"
                     : " · EVOLUTION"
                   : " · Level " + ((s.build[id] || 0) + 1)),
-            a.desc,
+            upgradeText(a),
             () => {
               if (E.choose(s, id)) {
                 A.cue(a.legendary ? "legend" : "draft");
@@ -5417,7 +5330,7 @@ function showPhase() {
           decorated(
             button(
               r.name + " · RELIC",
-              r.desc,
+              relicText(r),
               () => {
                 if (E.chooseCheckpointRelic(s, id)) {
                   A.cue("draft");
@@ -5471,7 +5384,7 @@ function showPhase() {
       s.gold + " gold",
       "world-" + E.worldOf(s).id
     );
-    $("choices").append(makeJourneyMap(s.routeHistory, s.wave, 5));
+    $("choices").append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
     if (s.progression) routeSummary();
     const fork = element("div", undefined, "route-fork");
     $("choices").append(fork);
@@ -5527,7 +5440,7 @@ function showPhase() {
         decorated(
           button(
             r.name,
-            relicText(r, false),
+            relicText(r),
             () => {
               if (E.chooseRelic(s, id)) {
                 A.cue("draft");
@@ -5559,9 +5472,14 @@ function showPhase() {
       const v = (item.kind === "relic" ? E.relics : E.abilities).find((x) => x.id === item.id);
       $("choices").append(
         decorated(
-          button(
+          stockButton(
+            i,
             v.name + " · " + (item.sold ? "Sold" : item.cost + " gold"),
-            v.desc,
+            item.kind === "relic"
+              ? relicText(v)
+              : item.sold
+                ? effectText(v, s, s.build[v.id])
+                : upgradeText(v),
             () => {
               if (E.buy(s, i)) {
                 save();
@@ -5635,7 +5553,7 @@ function showPhase() {
       $("choices").append(
         element("p", (s.rescued || 0) + " rescued · " + (s.powerCasts || 0) + " spells cast")
       );
-    if (s.routes) $("choices").append(makeJourneyMap(s.routeHistory, s.wave, 5));
+    if (s.routes) $("choices").append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
     for (const a of s.awards || []) $("choices").append(element("p", "✦ " + a));
     if (won && s.campaign) storyFinish();
     if (won && s.mode === "expedition" && !s.campaign && s.world < 4)
@@ -5971,7 +5889,7 @@ function showCosmeticShop() {
       await fn();
       save();
     } catch (e) {
-      msg.textContent = "Unavailable or canceled. No reward granted.";
+      msg.textContent = "Purchase unavailable or canceled.";
     } finally {
       inFlight = false;
     }
@@ -5986,11 +5904,12 @@ function showCosmeticShop() {
           $("choices").append(
             button(
               offer.title + " · " + offer.price,
-              "Royal costume entitlement",
+              "Royal cloaks",
               run(async () => {
                 if (await Shop.purchase(offer.id)) {
                   profile.royalCloaks = true;
-                  msg.textContent = "Royal cloaks unlocked.";
+                  msg.textContent = "";
+                  purchaseGlow($("modalArt").hidden ? $("modalTitle") : $("modalArt"));
                 } else msg.textContent = "Purchase not verified.";
               }),
               "choice"
@@ -6002,10 +5921,10 @@ function showCosmeticShop() {
       "Restore purchases",
       run(async () => {
         profile.royalCloaks = await Shop.restore();
-        msg.textContent = profile.royalCloaks ? "Royal cloaks restored." : "No active entitlement.";
+        msg.textContent = profile.royalCloaks ? "" : "No purchases to restore.";
       })
     );
-  } else msg.textContent = "Native paid store is not configured in this build.";
+  } else msg.textContent = "The store is unavailable.";
   action("Back", showSettings);
 }
 function showPrivacy() {
@@ -6203,10 +6122,7 @@ function showBuild() {
   }
   for (const [id, n] of Object.entries(s.build)) {
     const a = E.abilities.find((x) => x.id === id);
-    if (a && n)
-      $("choices").append(
-        element("p", a.name + " " + n + ". " + (E.coreExpedition(s) ? upgradeText(a) : a.desc))
-      );
+    if (a && n) $("choices").append(element("p", a.name + " " + n + ". " + effectText(a, s, n)));
   }
   if (s.cataclysm) {
     $("choices").append(element("h3", "Reality mutations"));
@@ -6309,7 +6225,7 @@ function showJourney() {
       },
       "primary"
     );
-  $("choices").append(makeJourneyMap(s.routeHistory, s.wave, 5));
+  $("choices").append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
   if (E.legendExpedition(s)) {
     for (let i = 1; i <= 5; i++) {
       const chapter = E.journeyChapter(s, i);
@@ -6335,7 +6251,7 @@ function syncAdventure(can) {
   info.hidden = !s.routes || !!s.opening;
   info.replaceChildren();
   if (!info.hidden) {
-    info.append(makeJourneyMap(s.routeHistory, s.wave, 5));
+    info.append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
     info.append(button("Map", null, showJourney, "map-button", busy));
   }
   const gate = $("mechanismInfo"),
@@ -6462,7 +6378,7 @@ function showHistory(index) {
       );
     strategyCard(
       [G.paths[r.hero]?.[r.heroPath]?.[0], "Ascension " + r.ascension].filter(Boolean).join(" · "),
-      log.join(" → ") || "No upgrades logged"
+      log.join(", ") || "No upgrades logged"
     );
   }
   if (r.personal?.score || r.personal?.drop)
@@ -6543,7 +6459,14 @@ function showHistory(index) {
     const a = E.abilities.find((v) => v.id === id);
     if (a && n) {
       const entry = element("div", undefined, "entry");
-      entry.append(icon(V.iconFor(a)), element("b", a.name + " " + n), element("small", a.desc));
+      entry.append(
+        icon(V.iconFor(a)),
+        element("b", a.name + " " + n),
+        element(
+          "small",
+          effectText(a, r.mode === "expedition" ? { ...adventure, build: r.build } : r, n)
+        )
+      );
       $("choices").append(entry);
     }
   }
@@ -6551,7 +6474,11 @@ function showHistory(index) {
     const a = E.relics.find((v) => v.id === id);
     if (a) {
       const entry = element("div", undefined, "entry");
-      entry.append(icon(V.iconFor(a)), element("b", a.name), element("small", a.desc));
+      entry.append(
+        icon(V.iconFor(a)),
+        element("b", a.name),
+        element("small", effectText(a, r.mode === "expedition" ? adventure : r))
+      );
       $("choices").append(entry);
     }
   }

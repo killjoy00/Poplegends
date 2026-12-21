@@ -269,12 +269,12 @@ export function countersIntent(intent, r, streak = 0) {
 export const heroFeats = Object.freeze({
   ember: {
     name: "Phoenix Rhythm",
-    desc: "Complete every third consecutive match.",
+    desc: "Make 3 matches in a row. Every third match counts.",
     title: "Flame Virtuoso",
   },
   lumi: {
     name: "Winter Rescue",
-    desc: "Clear a match while under miss pressure.",
+    desc: "Make a match with at least one miss on the meter.",
     title: "Winter Sentinel",
   },
   volt: { name: "Arc Conduit", desc: "Clear bubbles on a bank shot.", title: "Thunder Virtuoso" },
@@ -291,12 +291,12 @@ export const heroFeats = Object.freeze({
   nyx: { name: "Gravity Master", desc: "Match at least 5 bubbles at once.", title: "Gravity Sage" },
   tansy: {
     name: "Catalyst Reaction",
-    desc: "Clear bubbles with an actual multi-bubble catalyst volley.",
+    desc: "Clear bubbles with an extra shot from your launcher or Special.",
     title: "Prism Alchemist",
   },
   rook: {
     name: "Precision Salvo",
-    desc: "Clear bubbles with a bank-shot echo volley.",
+    desc: "Clear bubbles with a bank shot that fires an echo.",
     title: "Clockwork Master",
   },
 });

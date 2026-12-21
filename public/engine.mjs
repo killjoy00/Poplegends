@@ -6,6 +6,7 @@ import {
   heroAt,
   lastBoard,
   guardianWave,
+  adventureBoards,
 } from "./first-expedition.mjs";
 import * as M from "./mastery.mjs";
 import {
@@ -835,7 +836,7 @@ const E = (function engine() {
         id: "guardian_coolingcore",
         guardian: "forge",
         name: "Cooling Core",
-        desc: "Guardian counters lift the board much higher.",
+        desc: "Counters lift the board by up to another 23% of a row.",
         recipeCost: 45,
         effects: [],
       },
@@ -843,7 +844,7 @@ const E = (function engine() {
         id: "guardian_gearrelay",
         guardian: "golem",
         name: "Gear Relay",
-        desc: "Every third consecutive match charges available powers twice.",
+        desc: "Every third match in a streak gives available spells 2 charges instead of 1.",
         recipeCost: 45,
         effects: [],
       },
@@ -1152,7 +1153,7 @@ const E = (function engine() {
       id: "lumi",
       name: "Lumi",
       ability: "frost",
-      desc: "Every third match in a streak gives you back a miss if you’ve used one.",
+      desc: "Every third match in a streak clears one miss. With no misses, it can delay incoming rows or a Guardian attack.",
       cost: 0,
     },
     {
@@ -1490,7 +1491,7 @@ const E = (function engine() {
       id: "moth",
       name: "Wick",
       title: "Lantern moth",
-      desc: "Every third match lights an exposed normal bubble into a bomb.",
+      desc: "Every third match in a streak turns a normal bubble into a bomb.",
       unlock: "Available from the camp.",
     },
     {
@@ -1504,7 +1505,7 @@ const E = (function engine() {
       id: "wisp",
       name: "Spriglet",
       title: "Woodland wisp",
-      desc: "Dropping three bubbles earns a rainbow shot.",
+      desc: "Drop 3 or more bubbles for a rainbow shot.",
       unlock: "Rescue six sprites during adventures.",
     },
     {
@@ -1518,7 +1519,7 @@ const E = (function engine() {
       id: "orbitling",
       name: "Dot",
       title: "Moon tadpole",
-      desc: "Large matches draw one exposed bubble into the chain.",
+      desc: "Match 5 or more to hit one extra bubble.",
       unlock: "Complete Nyx's hero story.",
     },
   ];
@@ -1545,14 +1546,14 @@ const E = (function engine() {
       family: "ricochet",
       ammo: "split",
       charge: 3,
-      desc: "Arm a splitting bank-shot volley.",
+      desc: "Arm a split shot.",
     },
     {
       id: "rewind",
       name: "Moon Lift",
       family: "gravity",
       charge: 3,
-      desc: "Thaw exposed shells, lift the board, and delay the guardian.",
+      desc: "Remove ice or armor from up to 3 bubbles and slow incoming rows. In Guardian fights, lift the board and delay the attack by 2 shots.",
     },
     {
       id: "catalyst",
@@ -1568,7 +1569,7 @@ const E = (function engine() {
       family: "fortune",
       ammo: "homing",
       charge: 3,
-      desc: "Gain 6 gold and arm a homing treasure shot.",
+      desc: "Get 6 gold and arm a homing shot.",
     },
   ];
   const mechanisms = [
@@ -2001,65 +2002,89 @@ const E = (function engine() {
       {
         id: "ember",
         name: "Foxfire Nova",
-        desc: "Arm an explosive shot that ignites a wide ring.",
+        desc: "Hit up to 6 neighbors and 14 bubbles in the outer ring.",
         ammo: "bomb",
       },
       {
         id: "lumi",
         name: "Winter's Mercy",
-        desc: "Arm a rainbow shot, lift the board and delay the guardian by 3 shots.",
+        desc: "Arm a rainbow shot and slow incoming rows. In Guardian fights, lift the board and delay the attack by 3 shots.",
         ammo: "rainbow",
       },
       {
         id: "volt",
         name: "Thunder Parade",
-        desc: "Arm a piercing bolt that strikes a whole column.",
+        desc: "Fire a piercing shot that hits up to 18 bubbles across 3 columns.",
         ammo: "pierce",
       },
       {
         id: "pip",
         name: "Trickshot Carnival",
-        desc: "Arm a splitting shot with extra side strikes.",
+        desc: "Fire up to 3 shots and hit up to 12 bubbles around the landing row.",
         ammo: "split",
       },
       {
         id: "moss",
         name: "Wildwood Helpers",
-        desc: "Arm a homing shot, save another and recover up to 3 misses.",
+        desc: "Fire a homing shot that hits up to 8 more of its color. Get a spare homing shot and clear up to 3 misses.",
         ammo: "homing",
       },
       {
         id: "nyx",
         name: "Midnight Spiral",
-        desc: "Arm a rainbow shot that consumes distant bubbles.",
+        desc: "Fire a rainbow shot that hits up to 10 distant bubbles on a match.",
         ammo: "rainbow",
       },
       {
         id: "tansy",
         name: "Bottled Rainbow",
-        desc: "Launch three adapting catalyst bubbles.",
+        desc: "Fire up to 3 rainbow shots.",
         ammo: "rainbow",
       },
       {
         id: "rook",
         name: "Clockwork Salvo",
-        desc: "Fire a three-projectile precision volley.",
+        desc: "Fire up to 3 shots and hit up to 12 bubbles around the landing row.",
         ammo: "split",
       },
     ],
     ammoTypes = [
-      { id: "rainbow", name: "Rainbow", desc: "Adapts to contact color; two bubbles can match." },
-      { id: "pierce", name: "Piercing", desc: "Strikes the impact column even without a match." },
-      { id: "bomb", name: "Explosive", desc: "Detonates a two-ring blast." },
-      { id: "split", name: "Splitting", desc: "Strikes both sides of the impact row." },
-      { id: "homing", name: "Homing", desc: "Steers toward a matching exposed bubble." },
+      { id: "rainbow", name: "Rainbow", desc: "Takes the color it hits. A pair makes a match." },
+      {
+        id: "pierce",
+        name: "Piercing",
+        desc: "Hit up to 10 bubbles in the same column, even without a match.",
+      },
+      {
+        id: "bomb",
+        name: "Explosive",
+        desc: "Hit up to 6 neighbors and 8 bubbles in the outer ring.",
+      },
+      {
+        id: "split",
+        name: "Splitting",
+        desc: "Fire up to 3 shots and hit up to 6 bubbles around the landing row.",
+      },
+      {
+        id: "homing",
+        name: "Homing",
+        desc: "Aim toward a matching bubble and hit up to 3 more of its color.",
+      },
     ],
     dailyModifiers = [
       { id: "cascade", name: "Cascade Carnival", desc: "Start with Chain Spark and Ember Burst." },
-      { id: "bank", name: "Bank Holiday", desc: "Ricochet Rune; banks generate ammunition." },
+      {
+        id: "bank",
+        name: "Bank Holiday",
+        desc: "Start with level 3 Ricochet Rune. Bank matches give you a split shot.",
+      },
       { id: "frost", name: "Frost Festival", desc: "Frost Ward and frozen bubbles." },
       { id: "prism", name: "Prism Party", desc: "Prism Shot and special ammunition." },
-      { id: "rush", name: "Guardian Gauntlet", desc: "Faster guardian attacks; Shell Breaker." },
+      {
+        id: "rush",
+        name: "Guardian Gauntlet",
+        desc: "Start with Shell Breaker. Guardians attack sooner.",
+      },
       { id: "gold", name: "Golden Hour", desc: "Golden Cascade and more coins." },
       { id: "orbit", name: "Orbit Circus", desc: "Portal boards and rotating rows." },
     ],
@@ -2240,7 +2265,7 @@ const E = (function engine() {
     {
       id: "tempo",
       name: "Quick hands",
-      desc: "One extra miss per level, up to 4.",
+      desc: "Every third match in a streak clears one miss and slows the board.",
       level: 3,
       cost: 25,
       max: 2,
@@ -2311,15 +2336,20 @@ const E = (function engine() {
       { op: "strike", when: "bomb", target: "near", n: 6 },
     ],
   };
+  function effectsFor(s, item, level = 1) {
+    const effects = (s.encounterRules && expeditionEffects[item.id]) || item.effects || [];
+    return effects.map((e) => ({ ...e, n: e.op === "adapt" ? e.n : e.n * level }));
+  }
+  function wildInterval(level) {
+    return Math.max(2, 6 - level);
+  }
   function modifiers(s) {
     const out = [];
     for (const a of abilities) {
       if ((a.id === "bounty" && s.streamRules === 1) || (a.id === "flare" && s.styleRules === 1))
         continue;
       const r = rank(s, a.id);
-      if (r)
-        for (const e of (s.encounterRules && expeditionEffects[a.id]) || a.effects || [])
-          out.push({ ...e, n: e.op === "adapt" ? e.n : e.n * r });
+      if (r) out.push(...effectsFor(s, a, r));
     }
     for (const id of s.relics || []) {
       if (id === "wardenkey" && s.streamRules === 1) continue;
@@ -5432,7 +5462,8 @@ const E = (function engine() {
       s.training = I.snapshot(opts.training || {}, s.hero, s.launcher, s.companion);
       if (s.launcher === "sprig" && s.training.launcher) addAmmo(s, "rainbow");
       if (s.training.masterworkLaunchers?.includes("sprig")) addAmmo(s, "rainbow");
-      if (s.rulesVersion >= 2 && !s.opening && !s.campaign && s.world >= 1) s.stageCount = 5;
+      if (s.rulesVersion >= 2 && !s.opening && !s.campaign && s.world >= 1)
+        s.stageCount = adventureBoards(s.world);
       const rawMods = opts.modifiers || opts.progression?.modifiers || [];
       if (Array.isArray(rawMods) && rawMods.length) {
         s.modifiers = [
@@ -5712,7 +5743,7 @@ const E = (function engine() {
           ? s.encounterShots % 3 === 0 ||
             s.encounterShots < rank(s, "wild") ||
             (rank(s, "wild") >= 4 && s.encounterShots % 2 === 0)
-          : rank(s, "wild") > 0 && (s.totalShots + 1) % Math.max(2, 6 - rank(s, "wild")) === 0) ||
+          : rank(s, "wild") > 0 && (s.totalShots + 1) % wildInterval(rank(s, "wild")) === 0) ||
       modifiers(s).some((e) => e.op === "adapt" && (s.totalShots + 1) % Math.max(2, e.n) === 0);
     const mechanismAmmo = used.has("forge") && !s.armed ? "bomb" : null;
     return {
@@ -6563,7 +6594,7 @@ const E = (function engine() {
       s.phase === "shop" &&
       !!s.fate &&
       !s.fate.taken.includes("dare") &&
-      (canThinColor(s) || rewardRelics(s, 1, "shop").length > 0)
+      (canThinColor(s) || rewardPool(s, "shop").length > 0)
     );
   }
   function merchantDare(s, kind = "relic", color = null) {
@@ -6771,14 +6802,17 @@ const E = (function engine() {
     r.used = true;
     return true;
   }
-  function rewardRelics(s, count, source) {
-    const pool = relics.filter(
+  function rewardPool(s, source) {
+    return relics.filter(
       (a) =>
         relicAllowed(s, a.id) &&
         !s.relics.includes(a.id) &&
         T.relicTier(a.id) !== "Legendary" &&
         (!a.guardian || source !== "forge")
     );
+  }
+  function rewardRelics(s, count, source) {
+    const pool = rewardPool(s, source);
     const result = [];
     while (pool.length && result.length < count) {
       const tier =
@@ -7257,6 +7291,14 @@ const E = (function engine() {
     );
     return guaranteed || s.offers[0];
   }
+  function overchargeAmmo(id) {
+    const fam = familyOf(id)?.id;
+    return (
+      { pyro: "bomb", volt: "pierce", ricochet: "split", gravity: "homing", prism: "rainbow" }[
+        fam
+      ] || "bomb"
+    );
+  }
   function chooseOvercharged(s, id) {
     if (s.phase !== "draft" || !s.fate) return false;
     const targetId = id || overchargeOffer(s);
@@ -7265,16 +7307,11 @@ const E = (function engine() {
       if (targetId !== overchargeOffer(s)) return false;
       s.offers.push(targetId);
     }
-    const fam = familyOf(targetId)?.id;
-    const bonusAmmo =
-      { pyro: "bomb", volt: "pierce", ricochet: "split", gravity: "homing", prism: "rainbow" }[
-        fam
-      ] || "bomb";
     s.fate.nextArmor = (s.fate.nextArmor || 0) + 2;
     s.fate.nextFastFeed = 1;
     s.fate.bonusMult = Math.round((s.fate.bonusMult + 0.1) * 100) / 100;
     s.fate.taken.push("overcharge:" + s.wave);
-    addAmmo(s, bonusAmmo);
+    addAmmo(s, overchargeAmmo(targetId));
     return choose(s, targetId);
   }
   function rerollPrice(s) {
@@ -8442,7 +8479,28 @@ const E = (function engine() {
       if (routeSpecific && s.expeditionTactics === 1 && !s.styleRules)
         for (const j of guardianResponse(s, sources, struck, gone)) strike(j);
       // A board cell is struck at most once per shot; each queued reaction has an explicit propagation depth.
-      for (let i = 0; i < queue.length; i++) {
+      // Resolve drop strikes once, after reactions disconnect bubbles but before
+      // removing them. Only attached targets can be hit. Their reactions join
+      // this queue and cannot trigger a second payout.
+      let dropStrike = mods.some((e) => e.op === "strike" && e.when === "drop");
+      for (let i = 0; i < queue.length || dropStrike; i++) {
+        if (i === queue.length) {
+          dropStrike = false;
+          const live = cells(s).filter((b) => !gone.has(key(b.r, b.c)));
+          const held = component(
+            s,
+            live.filter((b) => b.r === 0).map((b) => key(b.r, b.c)),
+            (b) => !gone.has(key(b.r, b.c))
+          );
+          const preview = { ...cxt, dropped: live.length - held.size };
+          for (const e of mods)
+            if (e.op === "strike" && e.when === "drop" && active(e, preview))
+              target(
+                selection(s, e, preview, cluster, around).filter((k) => held.has(k)),
+                e.n
+              );
+          if (i === queue.length) break;
+        }
         const j = queue[i],
           b = s.board[j];
         depth = (depths.get(j) || 0) + 1;
@@ -9228,11 +9286,13 @@ const E = (function engine() {
     prepareFight,
     buildHint,
     synergyPreview,
+    overchargeAmmo,
     overchargeOffer,
     chooseOvercharged,
     canThinColor,
     thinPrice,
     thinColor,
+    rewardPool,
     canMerchantDare,
     merchantDare,
     activePalette,
@@ -9256,6 +9316,8 @@ const E = (function engine() {
     arcadeExpedition,
     legendExpedition,
     fixedFeed,
+    effectsFor,
+    wildInterval,
     flowExpedition,
     legendPatterns,
     journeyChapter,
@@ -9360,11 +9422,13 @@ export const {
   prepareFight,
   buildHint,
   synergyPreview,
+  overchargeAmmo,
   overchargeOffer,
   chooseOvercharged,
   canThinColor,
   thinPrice,
   thinColor,
+  rewardPool,
   canMerchantDare,
   merchantDare,
   activePalette,
@@ -9388,6 +9452,8 @@ export const {
   arcadeExpedition,
   legendExpedition,
   fixedFeed,
+  effectsFor,
+  wildInterval,
   flowExpedition,
   legendPatterns,
   journeyChapter,
