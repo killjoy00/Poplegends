@@ -1,3 +1,4 @@
+import { vaultFields } from "./adventure.mjs";
 import { normalize } from "./profile.mjs";
 import { migrate, heroes, worlds } from "./engine.mjs";
 
@@ -118,6 +119,29 @@ export function prepareSave(value) {
     }
     if (r.phase === "prepare")
       check(r.progression && r.boss && (r.wave === 5 || r.wave === 6) && !r.progression.prep);
+    if (r.puzzle != null) {
+      const { left, earned, colors, suspended } = r.puzzle;
+      check(r.adventureRules === 1 && r.route === "vault" && r.phase === "play" && !r.boss);
+      check(
+        Number.isInteger(left) &&
+          left > 0 &&
+          left <= 5 &&
+          [0, 10, 20].includes(earned) &&
+          earned <= 10 * (5 - left)
+      );
+      check(
+        Array.isArray(colors) &&
+          colors.length === 3 &&
+          ["rose", "mint", "gold"].every((c) => colors.includes(c))
+      );
+      check(
+        object(suspended?.board) &&
+          Object.values(suspended.board).every(
+            (b) => object(b) && Number.isInteger(b.r) && Number.isInteger(b.c)
+          )
+      );
+      check(Object.keys(suspended).every((k) => vaultFields.includes(k)));
+    }
     if (r.phase === "draft") check(Array.isArray(r.offers));
   }
   const run = migrate(r);

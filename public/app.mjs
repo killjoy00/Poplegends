@@ -1,3 +1,5 @@
+import * as World from "./adventure.mjs";
+import * as Arena from "./adventure-art.mjs";
 import * as Shots from "./expedition-shots.mjs";
 import { adventure, effectText } from "./effect-copy.mjs";
 import { training, gifts, gifts2, gifts3, prices } from "./investments.mjs";
@@ -2123,6 +2125,40 @@ function merchantStock() {
   const stock = $("choices"),
     p = s.progression,
     free = s.route === "workshop";
+  const trades = E.shopTrades(s);
+  if (trades.length) {
+    const offers = campGroup(
+      "Trades",
+      trades.some((o) => o.pair) ? "Trade 2 powers" : "Choose 1 cursed relic",
+      stock
+    );
+    for (const offer of trades) {
+      const b = decorated(
+        button(
+          offer.name,
+          offer.detail,
+          () => {
+            if (b.dataset.confirm !== "yes") {
+              b.dataset.confirm = "yes";
+              b.querySelector("strong").textContent = offer.pair
+                ? "Confirm trade"
+                : "Take " + offer.name;
+              return;
+            }
+            if (E.trade(s, offer.id, offer.pair)) {
+              A.cue(offer.pair ? "evolve" : "draft");
+              selectAction();
+              if (offer.pair)
+                showRibbon("Evolution", World.evolutions[s.hero][0], icon("catalog:evolve"));
+            }
+          },
+          "choice"
+        ),
+        "catalog:" + offer.id
+      );
+      offers.append(b);
+    }
+  }
   // A paid lesson duplicates stock until that cheaper rank is purchased.
   const recipes = E.studyOptions(s).filter(
     (id) =>
@@ -3068,6 +3104,7 @@ function createAdventure(
           {
             rulesVersion: 2,
             shotRules: 1,
+            adventureRules: 1,
             campaign: !!story,
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
             firstPower: profile.bloomPower,
@@ -3757,7 +3794,7 @@ function sync() {
       }
     }
   }
-  const ringHint = Shots.hint(s);
+  const ringHint = World.tip(s) || Shots.hint(s);
   if (s.last?.partnerAmmo && !s.last.earnedDelay && s.phase === "play")
     $("hint").textContent =
       (s.last.ringGold ? "+" + s.last.ringGold + " gold · " : "") +
@@ -3767,6 +3804,20 @@ function sync() {
       " shot.";
   else if (ringHint && !s.last?.secondWind && !s.last?.guardianSurge)
     $("hint").textContent = ringHint;
+  if (s.puzzle) {
+    $("spellSlots").hidden = true;
+    $("goalName").textContent = "Treasure vault";
+    $("goalCount").textContent = s.puzzle.earned + " gold";
+    $("pressureText").textContent =
+      s.puzzle.left + (s.puzzle.left === 1 ? " shot left" : " shots left");
+    $("pressureBar").style.width = 100 - s.puzzle.left * 20 + "%";
+    $("incomingRows").hidden = true;
+    $("contextLine").textContent = "Match a key, then its chest";
+    $("hint").textContent = "Each chest holds 10 gold.";
+    $("ammo").disabled = true;
+    $("signature").disabled = true;
+    for (const b of $("spellSlots").querySelectorAll("button")) b.disabled = true;
+  }
   A.setIntensity({
     streak: s.momentum ?? s.streak,
     overdrive: s.overdrive,
@@ -4046,6 +4097,8 @@ function render(now = performance.now()) {
     if (arcade) paintAtmosphere(ctx, w.id, now, motionOff);
     if (!motionOff && !aim && !flight) biome(ctx, w.id, now, E.W, E.DANGER);
   }
+  if (s.adventureRules && profile.quality === "high")
+    Arena.depth(ctx, s.world, motionOff ? 0 : now, pressure);
   paintCataclysm(now, motionOff);
   const planned =
     (aim || pendingTarget) && !flight && !busy && s.phase === "play"
@@ -4142,6 +4195,10 @@ function render(now = performance.now()) {
   if (staticCells) {
     ctx.drawImage(staticBoard(offset), 0, 0, E.W, E.H);
     for (const b of Object.values(s.board)) {
+      if (b.feature) {
+        const q = E.center(b.r, b.c, offset);
+        Arena.marker(ctx, b, q.x, q.y, s, E.center, offset);
+      }
       if (b.goal || b.anchorBonus || b.guardRole) {
         const q = E.center(b.r, b.c, offset);
         FX.paintGoal(ctx, b, q.x, q.y, E.R - 1, now, motionOff);
@@ -4180,6 +4237,7 @@ function render(now = performance.now()) {
         ctx.restore();
       } else bubble(p.x, p.y, b.color, r, 1, b.type || "normal");
       FX.paintGoal(ctx, b, p.x, p.y, r, now, motionOff);
+      if (b.feature) Arena.marker(ctx, b, p.x, p.y, s, E.center, offset);
     }
   ctx.restore();
   if (s.ring && !s.boss) {
@@ -4235,6 +4293,21 @@ function render(now = performance.now()) {
       ctx.restore();
     }
   paintGuardianObjectives(offset, rowShift);
+  if (!motionOff && !aim && !flight && impactEvent) {
+    const age = (now - impactEvent.at) / motionScale;
+    if (impactEvent.stage) Arena.shatter(ctx, age / 650, s.hero);
+    if (impactEvent.near && age < 310) {
+      ctx.save();
+      ctx.globalAlpha = 1 - age / 310;
+      ctx.strokeStyle = "#ffbd79";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(impactEvent.x, impactEvent.y, 20 + age / 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
   // Keep portraits below the danger line and outside the aim and swap zones.
   if (pickingHero(s)) {
     for (const [id, x, label, move] of [
@@ -4358,24 +4431,30 @@ function render(now = performance.now()) {
     }
     if (aim || queuedAim || pendingTarget) {
       const lightsRing = s.ring && read.cluster.some((b) => s.board[E.key(b.r, b.c)]?.ring);
-      const desc = lightsRing
-        ? Shots.ringPreview(s)
-        : pickingHero(s) && read.kind === "match"
-          ? heroAt(t.slot) === "ember"
-            ? "Ember · Blast nearby bubbles"
-            : "Volt · Chain through one color"
-          : planned.length
-            ? E.mechanisms.find((m) => m.id === planned[0].id)?.name
-            : read.match >= 3 ||
-                (s.expeditionTactics === 1 && s.hero === "pip" && read.match === 2 && t.banks)
-              ? read.match +
-                " match" +
-                (read.drop >= 5 ? " · " + read.drop + " drop" : read.banks ? " · bank shot" : "")
-              : read.kind === "special"
-                ? ammoNames.get(s.armed) || "Special shot"
-                : read.kind === "blocked"
-                  ? "No space"
-                  : "";
+      const desc = s.puzzle
+        ? read.match === 3
+          ? "Unlock chest"
+          : read.match === 4
+            ? "10 gold"
+            : "No match"
+        : lightsRing
+          ? Shots.ringPreview(s)
+          : pickingHero(s) && read.kind === "match"
+            ? heroAt(t.slot) === "ember"
+              ? "Ember · Blast nearby bubbles"
+              : "Volt · Chain through one color"
+            : planned.length
+              ? E.mechanisms.find((m) => m.id === planned[0].id)?.name
+              : read.match >= 3 ||
+                  (s.expeditionTactics === 1 && s.hero === "pip" && read.match === 2 && t.banks)
+                ? read.match +
+                  " match" +
+                  (read.drop >= 5 ? " · " + read.drop + " drop" : read.banks ? " · bank shot" : "")
+                : read.kind === "special"
+                  ? ammoNames.get(s.armed) || "Special shot"
+                  : read.kind === "blocked"
+                    ? "No space"
+                    : "";
       if (desc) {
         ctx.save();
         ctx.textAlign = "center";
@@ -4423,7 +4502,10 @@ function render(now = performance.now()) {
       E.H - 3,
       now,
       motionOff,
-      motion.hero,
+      {
+        ...motion.hero,
+        ascended: !!s.ascended || (s.signatureUnlocked && s.energy >= E.signatureCost(s)),
+      },
       target?.x || 180,
       s.costume
     );
@@ -4477,6 +4559,8 @@ function render(now = performance.now()) {
     paintArmedAmmo(ctx, E.OX, E.OY, s.armed, ammoNames.get(s.armed));
   } else {
     V.paintShotTrail(ctx, flight, motionOff);
+    if (!motionOff && (s.ascended || s.signatureActive || flight.legend || s.armed))
+      Arena.launch(ctx, flight, s.hero, now, flight.legend);
     if (!motionOff && (s.signatureActive || s.boss?.riposte === s.totalShots + 1))
       FX.paintWake(ctx, flight, s.hero, now);
     bubble(flight.x, flight.y, flight.color, 19);
@@ -4503,7 +4587,7 @@ function render(now = performance.now()) {
   }
   if (callout && !aim && !flight && !motionOff)
     V.paintCallout(ctx, callout, (now - callout.at) / callout.duration, E.W, E.DANGER + 16);
-  if (!motionOff && !aim && !flight && now - arrivalAt < 740 * motionScale)
+  if (!s.puzzle && !motionOff && !aim && !flight && now - arrivalAt < 740 * motionScale)
     paintArrival(
       ctx,
       { ...E.journeyChapter(s), index: s.wave, stages: lastBoard(s) + 1 },
@@ -4665,6 +4749,8 @@ function showRibbon(label, title, symbol) {
   $("powerRibbon")?.remove();
   const card = element("aside", undefined, "power-ribbon");
   card.id = "powerRibbon";
+  if (!reduced() && (label === "Legendary power" || label === "Apex" || label === "Evolution"))
+    card.classList.add("power-reveal");
   card.setAttribute("role", "status");
   card.append(symbol, element("small", label), element("strong", title));
   $("game").append(card);
@@ -5138,6 +5224,7 @@ function showCoreResult() {
     const draw = (now) => {
       if (!seal.isConnected) return;
       paintVictorySeal(c, w, id, 440, 126, now, now - at, reduced());
+      if (!reduced()) Arena.shatter(c, (now - at) / 1100, s.hero, true);
       if (!reduced() && now - at < 1100) requestAnimationFrame(draw);
     };
     draw(at);
@@ -5572,7 +5659,7 @@ function showPhase() {
             },
             "choice route-" + id
           ),
-          id === "mystery" ? "star" : V.iconFor(r)
+          id === "vault" ? "catalog:vault" : id === "mystery" ? "star" : V.iconFor(r)
         )
       );
     }
@@ -6281,6 +6368,8 @@ function showBuild() {
       "primary pause-return"
     )
   );
+  if (s.ascended) strategyCard(...World.evolutions[s.hero]);
+  if (s.curse) strategyCard(...World.curses[s.curse]);
   for (const a of E.archetypes) {
     const n = E.archetypeRank(s, a.id);
     if (n) {
@@ -6545,8 +6634,12 @@ function showHistory(index) {
     }
     const log = (r.ledger || [])
       .filter((x) => x && x.id)
-      .map(
-        (x) => [E.abilities, E.relics, E.ammoTypes].flat().find((a) => a.id === x.id)?.name || x.id
+      .map((x) =>
+        x.kind === "trade"
+          ? x.id === "evolve"
+            ? World.evolutions[r.hero]?.[0]
+            : World.curses[x.id]?.[0]
+          : [E.abilities, E.relics, E.ammoTypes].flat().find((a) => a.id === x.id)?.name || x.id
       );
     strategyCard(
       [G.paths[r.hero]?.[r.heroPath]?.[0], "Ascension " + r.ascension].filter(Boolean).join(" · "),
@@ -6804,6 +6897,8 @@ function afterShot(result, previous, shot) {
     ? {
         ...impact,
         tier: magnitude(result?.removed?.length || 0),
+        near: result?.nearMiss,
+        stage: result?.stageCleared,
         hits: result?.bonusHits?.map((b) => E.center(b.r, b.c, previous.offset)),
         hero: previous.boss ? s.hero : null,
         signature: !!result?.signature,
@@ -7049,7 +7144,7 @@ function afterShot(result, previous, shot) {
     promptText = result.companionAction + " · " + promptText;
     A.cue("goal");
   }
-  if (result?.formationShift && !result?.attack && !result?.stageCleared)
+  if (!s.adventureRules && result?.formationShift && !result?.attack && !result?.stageCleared)
     promptText = "Formation shifted · " + promptText;
   if (result?.attack) {
     promptText = result.attack + "!";
@@ -7085,7 +7180,9 @@ function afterShot(result, previous, shot) {
     A.cue("boss", 0.8, { guardian: previous.boss?.id, world: E.worldOf(s).id });
   }
   if (result?.pressureLoss) promptText = "Out of misses in the final clear";
-  if (result?.ringGold || result?.earnedDelay) A.cue("reward");
+  if (result?.nearMiss && !result.attack && !result.guardianSurge && !result.rowArrival)
+    promptText = "One more makes a match.";
+  if (result?.ringGold || result?.earnedDelay || result?.vaultPaid) A.cue("reward");
   if (result?.heroFeat) promptText = heroFeats[result.heroFeat].name + " · " + promptText;
   if (result?.counter) {
     promptText = "Countered " + result.counter.name + " · " + promptText;
@@ -7277,6 +7374,7 @@ function fire(target) {
     delay: v.delay || 0,
   }));
   flight = {
+    legend: !s.puzzle && Object.keys(s.build).find((id) => id.startsWith("legend_") && s.build[id]),
     x: E.OX,
     y: E.OY,
     color: t.mechanismHits?.some((h) => h.id === "mirror") ? s.current : t.color,
@@ -7304,6 +7402,7 @@ function fire(target) {
   shotFlash = performance.now();
   director.shoot(shotFlash, { hero: s.hero, aimX: target.x });
   A.cue("launch");
+  if (flight.legend || s.ascended) A.cue("prism", 1);
   $("game").dataset.shotState = "flight";
   canvas.dataset.releaseAt = String(shotFlash);
   $("fireAim").disabled = true;

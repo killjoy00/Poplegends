@@ -4183,3 +4183,20 @@ body:has(#home:not([hidden])) {
     padding-block: 5px;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduced-fx) .power-ribbon.power-reveal img {
+    animation: power-turn 620ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
+  }
+  @keyframes power-turn {
+    from {
+      transform: perspective(160px) rotateY(-85deg) scale(0.4);
+    }
+    65% {
+      transform: perspective(160px) rotateY(12deg) scale(1.18);
+      filter: drop-shadow(0 0 8px #ffd688);
+    }
+    to {
+      transform: perspective(160px) rotateY(0) scale(1);
+    }
+  }
+}

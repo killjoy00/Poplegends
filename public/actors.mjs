@@ -400,6 +400,70 @@ function dressed(art, costume) {
   map.set(costume, el);
   return el;
 }
+// Eyes in normalized sprite coordinates. The eyelids follow the same
+// per-strip bend as the source painting and never cover the silhouette.
+const eyes = {
+  ember: [
+    [0.612, 0.235],
+    [0.72, 0.204],
+  ],
+  lumi: [
+    [0.622, 0.27],
+    [0.75, 0.24],
+  ],
+  volt: [
+    [0.5, 0.237],
+    [0.657, 0.212],
+  ],
+  pip: [
+    [0.49, 0.217],
+    [0.645, 0.248],
+  ],
+  rook: [
+    [0.483, 0.278],
+    [0.61, 0.274],
+  ],
+  moss: [
+    [0.413, 0.273],
+    [0.54, 0.227],
+  ],
+  nyx: [
+    [0.524, 0.177],
+    [0.7, 0.239],
+  ],
+  tansy: [
+    [0.596, 0.288],
+    [0.723, 0.267],
+  ],
+};
+function expression(c, id, w, h, p, now) {
+  const happy = ["celebrate", "cascadeHero", "match"].includes(p.name);
+  const tense = ["tense", "miss", "defeat"].includes(p.name);
+  const blink = p.name === "idle" && now % 4100 > 3960;
+  if (!blink && !happy && !tense) return;
+  c.save();
+  c.lineCap = "round";
+  for (const [i, [x, y]] of (eyes[id] || []).entries()) {
+    const v = (Math.floor(y * 12) + 0.5) / 12;
+    const bend = p.bend * (1 - v) ** 1.45 + p.twist * Math.sin(Math.PI * v) * (1 - v);
+    const xx = (x - 0.5) * w + bend,
+      yy = (y - 1) * h;
+    if (tense) {
+      line(c, xx - 2.4, yy - 3 + (i ? 1 : -1), xx + 2.4, yy - 3 + (i ? -1 : 1), "#321727", 1.6);
+    } else if (blink || (p.p > 0.15 && p.p < 0.85)) {
+      c.beginPath();
+      c.moveTo(xx - 2.4, yy);
+      c.quadraticCurveTo(xx, yy - (happy ? 3.4 : 0), xx + 2.4, yy);
+      c.lineWidth = 3.8;
+      c.strokeStyle = "#ffdbab";
+      c.stroke();
+      c.lineWidth = 1.45;
+      c.strokeStyle = "#30101c";
+      c.stroke();
+    }
+  }
+  c.restore();
+}
 export function paintActor(
   c,
   art,
@@ -433,6 +497,30 @@ export function paintActor(
     ring(c, x, y - 7, 31, "#ffe8b3", 1);
     c.restore();
   }
+  if (state?.ascended) {
+    c.save();
+    c.translate(x + p.x, y + p.y - h * 0.44);
+    const swing = reduced ? 0 : Math.sin(now * 0.004) * 0.07;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(side, 1);
+      for (let j = 0; j < 4; j++) {
+        c.rotate(0.22 + swing);
+        c.beginPath();
+        c.moveTo(4, 8);
+        c.quadraticCurveTo(15, -30, 32 - j * 2, -45);
+        c.quadraticCurveTo(34, -14, 4, 8);
+        c.fillStyle = spec.color + "b0";
+        c.fill();
+        c.strokeStyle = "#ffecb3";
+        c.lineWidth = 1.2;
+        c.stroke();
+      }
+      c.restore();
+    }
+    star(c, 0, -h * 0.58, 6, "#fff2b0");
+    c.restore();
+  }
   c.translate(x + p.x, y + p.y);
   c.rotate(p.lean);
   c.scale(p.sx, p.sy);
@@ -457,6 +545,7 @@ export function paintActor(
         (h * (ey - sy)) / ah + 0.35
       );
     }
+    if (!reduced) expression(c, id, w, h, p, now);
   } else if (ready(portrait)) {
     c.drawImage(portrait, -24, -52, 48, 48);
   } else {

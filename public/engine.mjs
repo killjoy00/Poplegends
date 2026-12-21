@@ -1,3 +1,4 @@
+import * as World from "./adventure.mjs";
 import * as Shots from "./expedition-shots.mjs";
 import * as I from "./investments.mjs";
 import {
@@ -1054,6 +1055,11 @@ const E = (function engine() {
     ],
     routes = [
       {
+        id: "vault",
+        name: "Treasure vault",
+        desc: "Match keys and chests in 5 shots. Earn 10 gold per chest.",
+      },
+      {
         id: "treasury",
         name: "Golden Vault",
         desc: "Double clear gold · Rows arrive sooner.",
@@ -1723,6 +1729,7 @@ const E = (function engine() {
     return true;
   }
   function castPower(s, id) {
+    if (s.puzzle) return false;
     const a = availablePowers(s).find((a) => a.id === id);
     if (
       s.phase !== "play" ||
@@ -1990,6 +1997,7 @@ const E = (function engine() {
   const threshold = (s, path) =>
     path.ammo === "rainbow" || (heroInnate(s) === "pip" && path.banks > 0) ? 2 : 3;
   const protection = (s, b, mods, path = null) => {
+    if (b.feature === "lock") return true;
     if (b.type === "stone") return false;
     const base =
       b.type === "chain" || b.type === "seal"
@@ -4215,6 +4223,7 @@ const E = (function engine() {
     s.goal = { kind: "seals", target: cells(s).filter((b) => b.goal === "seals").length, done: 0 };
     boss.attack = guardianAttackLabel(boss);
     s.last.coreExposed = true;
+    World.guardianHazards(s, neighbors);
     setupGuardianObjectives(s);
     fortifyGuardianV2(s);
     if (s.rulesVersion >= 2 && boss.chunked) {
@@ -4455,6 +4464,7 @@ const E = (function engine() {
     const descentBonus = Math.min(2, Math.ceil(totalMod(s, "descent") / 8));
     return (
       base -
+      Number(s.curse === "claw") -
       Number(s.progression?.rank >= 8) +
       Math.min(4, rank(s, "frost")) +
       Math.min(4, budget) +
@@ -4486,6 +4496,7 @@ const E = (function engine() {
     );
   }
   function transmuteAmmo(s, from, to) {
+    if (s.puzzle) return false;
     if (!canTransmuteAmmo(s, from, to)) return false;
     s.ammo[from] -= 2;
     addAmmo(s, to);
@@ -4493,6 +4504,7 @@ const E = (function engine() {
     return true;
   }
   function arm(s, id) {
+    if (s.puzzle) return false;
     if (s.phase !== "play" || s.armed || !s.ammo?.[id] || !ammoTypes.some((a) => a.id === id))
       return false;
     s.ammo[id]--;
@@ -4504,6 +4516,7 @@ const E = (function engine() {
     return Math.max(3, 6 - (s.heroSkills?.power || 0));
   }
   function activate(s) {
+    if (s.puzzle) return false;
     if (
       s.phase !== "play" ||
       !s.signatureUnlocked ||
@@ -5278,6 +5291,7 @@ const E = (function engine() {
         }
       }
     }
+    World.terrain(s);
   }
   function resolveRuleSet(mode, opts = {}) {
     if (opts?.rulesVersion >= 2) {
@@ -5474,6 +5488,7 @@ const E = (function engine() {
     if (s.plannedGuardian && s.guardianFormationRules === 1 && opts.expeditionTactics !== 0)
       s.expeditionTactics = 1;
     if (s.expeditionTactics && opts.shotRules === 1 && !opts.opening) s.shotRules = 1;
+    if (s.shotRules && opts.adventureRules === 1) s.adventureRules = 1;
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
     if (s.streamRules === 1 && opts.openingRules === 1) s.openingRules = 1;
@@ -5790,17 +5805,18 @@ const E = (function engine() {
     const afterBank =
       s.styleRules === 1 && rank(s, "trickster") > 0 && s.last?.banks > 0 && s.last?.matched > 0;
     const wild =
-      !!afterBank ||
-      hasMutation(s, "prismengine") ||
-      (rank(s, "legend_prism") > 0 && (s.totalShots + 1) % 3 === 0) ||
-      (s.mode === "intro" && s.introRules === 3
-        ? introPrismReady(s)
-        : s.firstPower === "wild"
-          ? s.encounterShots % 3 === 0 ||
-            s.encounterShots < rank(s, "wild") ||
-            (rank(s, "wild") >= 4 && s.encounterShots % 2 === 0)
-          : rank(s, "wild") > 0 && (s.totalShots + 1) % wildInterval(rank(s, "wild")) === 0) ||
-      modifiers(s).some((e) => e.op === "adapt" && (s.totalShots + 1) % Math.max(2, e.n) === 0);
+      !s.puzzle &&
+      (!!afterBank ||
+        hasMutation(s, "prismengine") ||
+        (rank(s, "legend_prism") > 0 && (s.totalShots + 1) % 3 === 0) ||
+        (s.mode === "intro" && s.introRules === 3
+          ? introPrismReady(s)
+          : s.firstPower === "wild"
+            ? s.encounterShots % 3 === 0 ||
+              s.encounterShots < rank(s, "wild") ||
+              (rank(s, "wild") >= 4 && s.encounterShots % 2 === 0)
+            : rank(s, "wild") > 0 && (s.totalShots + 1) % wildInterval(rank(s, "wild")) === 0) ||
+        modifiers(s).some((e) => e.op === "adapt" && (s.totalShots + 1) % Math.max(2, e.n) === 0));
     const mechanismAmmo = used.has("forge") && !s.armed ? "bomb" : null;
     return {
       points,
@@ -5824,7 +5840,7 @@ const E = (function engine() {
   }
   function volleyPaths(s, x, y) {
     const primary = trace(s, x, y);
-    if (!primary.slot) return [primary];
+    if (s.puzzle || !primary.slot) return [primary];
     const plans = [primary],
       seen = new Set([key(...primary.slot)]);
     const serial = s.totalShots + 1,
@@ -5943,6 +5959,21 @@ const E = (function engine() {
   function inspectShot(s, path) {
     if (!path?.slot)
       return { kind: "blocked", cluster: [], protected: 0, match: 0, banks: path?.banks || 0 };
+    if (s.puzzle) {
+      const hit = World.vaultTarget(s, path, neighbors);
+      const cluster = hit
+        ? cells(s)
+            .filter((b) => b.vault === hit.vault && b.feature === hit.feature)
+            .map(({ r, c }) => ({ r, c }))
+        : [];
+      return {
+        kind: hit ? "match" : "blocked",
+        cluster,
+        protected: 0,
+        match: hit ? cluster.length + 1 : 0,
+        banks: path.banks || 0,
+      };
+    }
     s = predictedMechanisms(s, [path]);
     const [r, c] = path.slot,
       seen = new Set(),
@@ -5987,7 +6018,7 @@ const E = (function engine() {
         !s.board[j].goal &&
         s.board[j].r >= impact - 2
     );
-    const roots = [...live].filter((j) => s.board[j].r === 0);
+    const roots = [...live].filter((j) => World.anchored(s, s.board[j]));
     let best = [],
       drop = 0;
     for (const first of near) {
@@ -6009,6 +6040,7 @@ const E = (function engine() {
   }
   // Conservative direct-match forecast: never counts extra power strikes or special shots.
   function projectedDrop(s, read, paths = []) {
+    if (s.puzzle) return 0;
     if (
       !(legendExpedition(s) || [2, 3].includes(s.introRules)) ||
       read?.kind !== "match" ||
@@ -6026,7 +6058,7 @@ const E = (function engine() {
     const kept = component(
       s,
       cells(s)
-        .filter((b) => b.r === 0 && !gone.has(key(b.r, b.c)))
+        .filter((b) => World.anchored(s, b, gone) && !gone.has(key(b.r, b.c)))
         .map((b) => key(b.r, b.c)),
       (b) => !gone.has(key(b.r, b.c))
     );
@@ -6803,6 +6835,9 @@ const E = (function engine() {
               ? pool[Math.floor(rand(s) * pool.length)]
               : null;
         }
+        if (s.adventureRules && [3, 5].includes(s.wave)) s.routeOffers.push("vault");
+        if (s.adventureRules && s.wave === 3 && !s.routeOffers.includes("shop"))
+          s.routeOffers.push("shop");
         s.phase = "route";
         if (s.opening) {
           s.routeOffers = ["trail", "shop"];
@@ -6929,6 +6964,7 @@ const E = (function engine() {
       s.phase = "mystery";
       return true;
     }
+    if (id === "vault") World.enterVault(s);
     if (id === "trail") s.gold += 8;
     if (id === "treasury") s.feedAt = Math.max(1, s.feedAt - 1);
     if (id === "sanctuary") {
@@ -7006,6 +7042,25 @@ const E = (function engine() {
       s.progression.ledger.push({ wave: s.wave, id: item.id, kind: item.kind, cost: item.cost });
     s.gold -= item.cost;
     item.sold = true;
+    return true;
+  }
+  function shopTrades(s) {
+    return World.bargains(
+      s,
+      abilities,
+      heroes.find((h) => h.id === s.hero)
+    );
+  }
+  function trade(s, id, expected = []) {
+    const offer = shopTrades(s).find((item) => item.id === id);
+    if (!offer) return false;
+    if (offer.pair) {
+      if (offer.pair.join() !== expected.join()) return false;
+      for (const power of offer.pair) delete s.build[power];
+      s.ascended = true;
+      evolve(s);
+    } else s.curse = id;
+    s.progression.ledger.push({ wave: s.wave, kind: "trade", id });
     return true;
   }
   function leaveShop(s) {
@@ -7482,7 +7537,8 @@ const E = (function engine() {
     return s.guardianPressureRules === 1 && objectiveState(s)?.phase === 2 ? 2 : 3;
   }
   function duelPeriod(s) {
-    if (s.rulesVersion >= 2 && s.boss?.chunked) return 2;
+    if (s.rulesVersion >= 2 && s.boss?.chunked)
+      return s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2;
     const gears = s.encounterRules && !s.progression.rank ? [5, 4] : [4, 3];
     const base = (
       s.guardianFormationRules === 1 && s.boss.id === "golem"
@@ -7831,6 +7887,8 @@ const E = (function engine() {
   }
   function shoot(s, x, y) {
     if (s.phase !== "play" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+    if (s.puzzle) return World.vaultShot(s, trace(s, x, y), neighbors);
+    if (s.adventureRules) s.motionChanges = [];
     const introWarning = introCounterReady(s),
       introV3 = s.mode === "intro" && s.introRules === 3,
       originalAmmo = s.current;
@@ -8070,6 +8128,24 @@ const E = (function engine() {
       }
       matched = gone.size;
       depth = 1;
+      if (s.adventureRules && sources.size) {
+        if ([...sources.keys()].some((j) => s.board[j]?.feature === "switch")) {
+          for (const b of cells(s).filter((b) => b.feature === "wall")) strike(key(b.r, b.c));
+        }
+        if (s.curse === "bell" && path.banks) s.gold += 3;
+        if (s.curse === "claw" || s.ascended) {
+          for (const b of World.evolutionHits(
+            s,
+            { r, c, color: v },
+            matchSize,
+            path.banks,
+            cells(s).filter((b) => !struck.has(key(b.r, b.c)))
+          )) {
+            bonusHits.push({ r: b.r, c: b.c });
+            strike(key(b.r, b.c));
+          }
+        }
+      }
       if (ring || (riposte && sources.has(k))) {
         const pool = cells(s).filter((b) => !struck.has(key(b.r, b.c)));
         const targets = ring
@@ -8274,7 +8350,7 @@ const E = (function engine() {
             // A Familiar should never spend a hit on a bubble already falling.
             const anchored = component(
               s,
-              low.filter((j) => s.board[j].r === 0),
+              low.filter((j) => World.anchored(s, s.board[j], gone)),
               (b) => !gone.has(key(b.r, b.c))
             );
             const live = low.filter((j) => anchored.has(j) && !struck.has(j));
@@ -8559,7 +8635,7 @@ const E = (function engine() {
           const live = cells(s).filter((b) => !gone.has(key(b.r, b.c)));
           const held = component(
             s,
-            live.filter((b) => b.r === 0).map((b) => key(b.r, b.c)),
+            live.filter((b) => World.anchored(s, b, gone)).map((b) => key(b.r, b.c)),
             (b) => !gone.has(key(b.r, b.c))
           );
           const preview = { ...cxt, dropped: live.length - held.size };
@@ -8630,7 +8706,7 @@ const E = (function engine() {
       const anchored = component(
         s,
         cells(s)
-          .filter((b) => b.r === 0)
+          .filter((b) => World.anchored(s, b, gone))
           .map((b) => key(b.r, b.c)),
         () => true
       );
@@ -8823,7 +8899,8 @@ const E = (function engine() {
       ...(cxt.response ? { guardianMove: cxt.response } : {}),
       ...(cxt.cut ? { cut: true } : {}),
     };
-    if (ring || riposte) s.last.bonusHits = bonusHits;
+    if (ring || riposte || bonusHits.length) s.last.bonusHits = bonusHits;
+    if (s.adventureRules && !matched && !special && primaryGroup.size === 2) s.last.nearMiss = true;
     if (ring) {
       const [pet, ammo] = Shots.partners[s.hero];
       if (pet === s.companion && (s.ammo[ammo] || 0) < 9) {
@@ -9091,14 +9168,16 @@ const E = (function engine() {
       }
     }
     s.motionChanges = [];
-    s.last.formationShift = !coreExpedition(s) && !s.last.rowArrival && rotateBoard(s);
+    s.last.formationShift = s.adventureRules
+      ? World.move(s, neighbors)
+      : !coreExpedition(s) && !s.last.rowArrival && rotateBoard(s);
     if (s.mode === "popocalypse" && s.wave >= 2 && s.totalShots % 2 === 0)
       addAmmo(
         s,
         s.event === "prism" ? "rainbow" : ammoTypes[(s.totalShots + s.wave) % ammoTypes.length].id
       );
     if (s.boss && duel?.due && s.boss.countdown <= 1 && countersIntent(duel, s.last, s.streak)) {
-      s.boss.countdown = s.rulesVersion >= 2 ? duelPeriod(s) : duelPeriod(s) + 1;
+      s.boss.countdown = s.rulesVersion >= 2 ? Math.max(2, duelPeriod(s)) : duelPeriod(s) + 1;
       if (perk(s, "countercraft") || s.relics.includes("guardian_coolingcore"))
         s.offset = Math.max(
           0,
@@ -9187,6 +9266,7 @@ const E = (function engine() {
         s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4;
       }
     }
+    World.guardianTurn(s, neighbors);
     if (s.last.attack && beforeAttack)
       s.last.attackCells = cells(s)
         .filter((b) => beforeAttack.get(key(b.r, b.c)) !== b.color + ":" + b.type)
@@ -9453,6 +9533,8 @@ const E = (function engine() {
     chooseRoute,
     chooseRelic,
     buy,
+    shopTrades,
+    trade,
     leaveShop,
     reroll,
     canBanishUpgrade,
@@ -9589,6 +9671,8 @@ export const {
   chooseRoute,
   chooseRelic,
   buy,
+  shopTrades,
+  trade,
   leaveShop,
   reroll,
   canBanishUpgrade,
