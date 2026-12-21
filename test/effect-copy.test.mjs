@@ -98,3 +98,21 @@ test("Dark Matter acts once at four falling bubbles without stealing drops or sk
           );
       }
 });
+
+test("checking a merchant deal does not roll a reward, and a depleted pool can't take the deal", () => {
+  const s = E.start(18, "expedition", "ember", 0, 0, {
+    rulesVersion: 2,
+    progression: { deep: true, masteryRules: 1 },
+  });
+  s.phase = "shop";
+  s.route = "shop";
+  s.thinnedColors = ["mint"];
+  const state = structuredClone(s);
+  assert.ok(E.canMerchantDare(s));
+  assert.ok(E.rewardPool(s, "shop").length);
+  assert.deepEqual(s, state);
+  s.relics = E.relics.map((r) => r.id);
+  assert.equal(E.canMerchantDare(s), false);
+  assert.equal(E.merchantDare(s, "relic"), false);
+  assert.equal(s.fate.bossEnraged, false);
+});

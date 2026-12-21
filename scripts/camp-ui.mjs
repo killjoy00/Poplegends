@@ -101,5 +101,54 @@ try{
   await tab(p,"Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak/);await p.getByRole("button",{name:"Continue",exact:true}).click();await p.getByRole("button",{name:"Resume Adventure",exact:true}).click();await p.locator("#canvas").waitFor({state:"visible"});assert.equal((await saved(p)).run.world,1);assert.equal((await saved(p)).run.hero,"lumi");assert.equal((await saved(p)).run.flowRules,1);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Save and return to camp"}).click();
   assert.deepEqual(errors,[]);results.push({viewport,tabs:5,savedRunUnchanged:true,forgePurchase:true});await ctx.close();
  }
+ // A resumed current-rules shop must show what the paid level will do and
+ // keep showing that same benefit once the stock is sold.
+ for (const stage of ["shop","altar","tools"]) {
+  const page=await browser.newPage({reducedMotion:"reduce"});
+  const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.goto(url);
+  const data=await page.evaluate(async stage=>{
+   const E=await import("/engine.mjs"), P=await import("/profile.mjs"), G=await import("/progression.mjs");
+   const profile=P.normalize({introDone:true, welcomeSeen:true, runs:6,forgeUnlocks:["relicaltar",...(stage==="tools"?["banishment"]:[])]});
+   const run=E.start(31,"expedition","ember",0,0,{rulesVersion:2,progression:G.options(profile,"ember",0),forgeUnlocks:profile.forgeUnlocks});
+   run.gold=40;
+   run.build={fire:1,precision:1};
+   if(stage==="shop"){
+    run.phase="shop";run.route="shop";
+    run.shop=[{kind:"ability",id:"precision",cost:18},{kind:"ammo",id:"bomb",cost:8}];
+    run.ammo.bomb=9;
+   }else{
+    run.phase="draft";run.offers=["fire","storm","frost"];run.checkpointRelics=["suncoin"];
+   }
+   return JSON.stringify({profile,run});
+  },stage);
+  await page.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);
+  await page.reload();
+  await page.getByRole("button",{name:"Continue",exact:true}).click();
+  if(stage==="shop"){
+   const card=page.locator("[data-purchase=stock-0]");
+   assert.match(await card.innerText(),/4 gold/);
+   assert.ok(await page.locator("[data-purchase=stock-1]").isDisabled());
+   await card.click();
+   assert.ok(await card.evaluate(b=>b.disabled&&b.classList.contains("purchase-glow")));
+   assert.match(await card.innerText(),/4 gold/);
+   assert.doesNotMatch(await card.innerText(),/6 gold/);
+   const run=(await saved(page)).run;
+   assert.equal(run.gold,22);assert.equal(run.build.precision,2);
+  }else{
+   const relic=page.locator(".relic-choice");
+   await relic.waitFor();
+   assert.equal(await page.locator(".expedition-confirm").count(),Number(stage==="tools"));
+   await relic.click();
+   if(stage==="tools"){
+    assert.equal((await saved(page)).run.phase,"draft");
+    await page.locator(".expedition-confirm").click();
+   }
+   assert.ok((await saved(page)).run.relics.includes("suncoin"));
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+ }
  await writeFile("ui-preview/camp-acceptance.json",JSON.stringify(results,null,2));console.log("CAMP_ACCEPTANCE "+JSON.stringify(results));
 }finally{await browser?.close();server.kill();}

@@ -297,8 +297,7 @@ export const forgeCapabilities = Object.freeze([
     name: "Relic Reforging",
     cost: 90,
     desc: "Swap one relic for a new one at Stage 3.",
-    detail:
-      "Trade an ordinary relic for a fresh one at the third checkpoint without losing your upgrade pick.",
+    detail: "After Stage 3, swap a non-Guardian relic and still pick an upgrade.",
   }),
   Object.freeze({
     id: "spellwright",

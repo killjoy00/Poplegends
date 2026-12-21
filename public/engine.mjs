@@ -6,6 +6,7 @@ import {
   heroAt,
   lastBoard,
   guardianWave,
+  adventureBoards,
 } from "./first-expedition.mjs";
 import * as M from "./mastery.mjs";
 import {
@@ -5461,7 +5462,8 @@ const E = (function engine() {
       s.training = I.snapshot(opts.training || {}, s.hero, s.launcher, s.companion);
       if (s.launcher === "sprig" && s.training.launcher) addAmmo(s, "rainbow");
       if (s.training.masterworkLaunchers?.includes("sprig")) addAmmo(s, "rainbow");
-      if (s.rulesVersion >= 2 && !s.opening && !s.campaign && s.world >= 1) s.stageCount = 5;
+      if (s.rulesVersion >= 2 && !s.opening && !s.campaign && s.world >= 1)
+        s.stageCount = adventureBoards(s.world);
       const rawMods = opts.modifiers || opts.progression?.modifiers || [];
       if (Array.isArray(rawMods) && rawMods.length) {
         s.modifiers = [
@@ -6592,7 +6594,7 @@ const E = (function engine() {
       s.phase === "shop" &&
       !!s.fate &&
       !s.fate.taken.includes("dare") &&
-      (canThinColor(s) || rewardRelics(s, 1, "shop").length > 0)
+      (canThinColor(s) || rewardPool(s, "shop").length > 0)
     );
   }
   function merchantDare(s, kind = "relic", color = null) {
@@ -6800,14 +6802,17 @@ const E = (function engine() {
     r.used = true;
     return true;
   }
-  function rewardRelics(s, count, source) {
-    const pool = relics.filter(
+  function rewardPool(s, source) {
+    return relics.filter(
       (a) =>
         relicAllowed(s, a.id) &&
         !s.relics.includes(a.id) &&
         T.relicTier(a.id) !== "Legendary" &&
         (!a.guardian || source !== "forge")
     );
+  }
+  function rewardRelics(s, count, source) {
+    const pool = rewardPool(s, source);
     const result = [];
     while (pool.length && result.length < count) {
       const tier =
@@ -7286,6 +7291,14 @@ const E = (function engine() {
     );
     return guaranteed || s.offers[0];
   }
+  function overchargeAmmo(id) {
+    const fam = familyOf(id)?.id;
+    return (
+      { pyro: "bomb", volt: "pierce", ricochet: "split", gravity: "homing", prism: "rainbow" }[
+        fam
+      ] || "bomb"
+    );
+  }
   function chooseOvercharged(s, id) {
     if (s.phase !== "draft" || !s.fate) return false;
     const targetId = id || overchargeOffer(s);
@@ -7294,16 +7307,11 @@ const E = (function engine() {
       if (targetId !== overchargeOffer(s)) return false;
       s.offers.push(targetId);
     }
-    const fam = familyOf(targetId)?.id;
-    const bonusAmmo =
-      { pyro: "bomb", volt: "pierce", ricochet: "split", gravity: "homing", prism: "rainbow" }[
-        fam
-      ] || "bomb";
     s.fate.nextArmor = (s.fate.nextArmor || 0) + 2;
     s.fate.nextFastFeed = 1;
     s.fate.bonusMult = Math.round((s.fate.bonusMult + 0.1) * 100) / 100;
     s.fate.taken.push("overcharge:" + s.wave);
-    addAmmo(s, bonusAmmo);
+    addAmmo(s, overchargeAmmo(targetId));
     return choose(s, targetId);
   }
   function rerollPrice(s) {
@@ -9278,11 +9286,13 @@ const E = (function engine() {
     prepareFight,
     buildHint,
     synergyPreview,
+    overchargeAmmo,
     overchargeOffer,
     chooseOvercharged,
     canThinColor,
     thinPrice,
     thinColor,
+    rewardPool,
     canMerchantDare,
     merchantDare,
     activePalette,
@@ -9412,11 +9422,13 @@ export const {
   prepareFight,
   buildHint,
   synergyPreview,
+  overchargeAmmo,
   overchargeOffer,
   chooseOvercharged,
   canThinColor,
   thinPrice,
   thinColor,
+  rewardPool,
   canMerchantDare,
   merchantDare,
   activePalette,

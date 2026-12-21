@@ -25,6 +25,7 @@ export function firstOptions(opening) {
   };
 }
 
+export const adventureBoards = (world) => (world >= 1 ? 5 : 4);
 export const lastBoard = (s) => s?.stageCount ?? openings[s?.opening]?.pairs.length ?? 4;
 export const guardianWave = (s) => (s?.opening ? 5 : lastBoard(s) + 1);
 export const pickingHero = (s) => openings[s.opening]?.heroShot && !s.heroShot;
