@@ -1,3 +1,4 @@
+import * as Shots from "./expedition-shots.mjs";
 import { adventure, effectText } from "./effect-copy.mjs";
 import { training, gifts, gifts2, gifts3, prices } from "./investments.mjs";
 import {
@@ -1412,7 +1413,7 @@ function heroLoadout(body, h) {
     pets.previousElementSibling.prepend(portrait);
     investmentPanel("companion", pet.id, pets);
   } else pets.previousElementSibling.prepend(icon("hero"));
-  companionPanel(pets, refreshManagement);
+  companionPanel(pets, refreshManagement, h);
   const outfit = button("Costume", look.name, () => costumeGallery(h.id), "costume-link");
   outfit.prepend(img(h.id));
   body.append(outfit);
@@ -2367,7 +2368,7 @@ function routeSummary() {
   if (x.discount)
     strategyCard("Shop discount", "Items cost " + x.discount + " gold less at the next shop.");
 }
-function companionPanel(parent = panel, refresh = home) {
+function companionPanel(parent = panel, refresh = home, hero = null) {
   const shelter = element("section", undefined, "section-card companion-shelter");
   parent.append(shelter);
   shelter.append(element("p", profile.rescued + " sprites rescued", "note"));
@@ -2375,9 +2376,18 @@ function companionPanel(parent = panel, refresh = home) {
   for (const pet of E.companions) {
     const owned = P.companionUnlocked(profile, pet.id),
       selected = profile.companion === pet.id,
+      pair = Shots.partners[hero?.id],
+      bonus =
+        pair?.[0] === pet.id
+          ? " With " +
+            hero.name +
+            ", match the gold ring for a " +
+            ammoNamesShort[pair[1]] +
+            " shot."
+          : "",
       b = button(
         pet.name + ", " + pet.title,
-        owned ? pet.desc + (selected ? " · Equipped" : "") : pet.unlock,
+        owned ? pet.desc + bonus + (selected ? " · Equipped" : "") : pet.unlock,
         () => {
           if (P.equipCompanion(profile, pet.id)) refresh();
         },
@@ -3057,6 +3067,7 @@ function createAdventure(
           story ? story.world : (setup?.world ?? profile.world),
           {
             rulesVersion: 2,
+            shotRules: 1,
             campaign: !!story,
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
             firstPower: profile.bloomPower,
@@ -3746,6 +3757,16 @@ function sync() {
       }
     }
   }
+  const ringHint = Shots.hint(s);
+  if (s.last?.partnerAmmo && !s.last.earnedDelay && s.phase === "play")
+    $("hint").textContent =
+      (s.last.ringGold ? "+" + s.last.ringGold + " gold · " : "") +
+      E.companions.find((p) => p.id === s.companion).name +
+      " found a " +
+      ammoNamesShort[s.last.partnerAmmo] +
+      " shot.";
+  else if (ringHint && !s.last?.secondWind && !s.last?.guardianSurge)
+    $("hint").textContent = ringHint;
   A.setIntensity({
     streak: s.momentum ?? s.streak,
     overdrive: s.overdrive,
@@ -4142,6 +4163,15 @@ function render(now = performance.now()) {
             (now - formationFX.at) / formationDuration
           );
       }
+      if (!motionOff && !aim && !flight && impactEvent && !rowShift) {
+        const age = (now - impactEvent.at) / impactDuration;
+        const d = Math.hypot(p.x - impactEvent.x, p.y - impactEvent.y);
+        if (age >= 0 && age < 1 && d < 96) {
+          const wave = FX.wobble(d, Math.max(0, age - d / 560));
+          sx += wave * 0.09;
+          sy = 1 / sx;
+        }
+      }
       if (sx !== 1 || sy !== 1) {
         ctx.save();
         ctx.translate(p.x, p.y);
@@ -4152,6 +4182,22 @@ function render(now = performance.now()) {
       FX.paintGoal(ctx, b, p.x, p.y, r, now, motionOff);
     }
   ctx.restore();
+  if (s.ring && !s.boss) {
+    const marked = Object.values(s.board).find((b) => b.ring);
+    if (marked) {
+      const p = E.center(marked.r, marked.c, offset);
+      const from = formationFX?.map.get(E.key(marked.r, marked.c));
+      const q =
+        !motionOff && from && now - formationFX.at < formationDuration
+          ? FX.formationPoint(
+              E.center(...from, offset),
+              p,
+              (now - formationFX.at) / formationDuration
+            )
+          : p;
+      FX.paintRing(ctx, q.x, q.y - rowShift, E.R);
+    }
+  }
   // The ceiling is a visible, physical anchor, not two decorative rows.
   ctx.save();
   ctx.fillStyle = "#19182ee8";
@@ -4168,7 +4214,12 @@ function render(now = performance.now()) {
     shockwave(ctx, impactEvent, (now - impactEvent.at) / motionScale);
   if (!motionOff)
     for (const p of particles) {
-      const age = (now - p.t) / p.duration;
+      const elapsed = (now - p.t) / p.duration;
+      // Brief hang before large clusters break apart, without delaying input.
+      const age =
+        p.cascadeTier >= 3 && elapsed > 0 && elapsed < 1
+          ? elapsed - 0.085 * Math.sin(2 * Math.PI * (elapsed - 0.25)) * Math.sin(Math.PI * elapsed)
+          : elapsed;
       if (age < 0 || age >= 1) continue;
       ctx.save();
       if (aim || flight) ctx.globalAlpha = 0.5;
@@ -4306,8 +4357,10 @@ function render(now = performance.now()) {
       ctx.stroke();
     }
     if (aim || queuedAim || pendingTarget) {
-      const desc =
-        pickingHero(s) && read.kind === "match"
+      const lightsRing = s.ring && read.cluster.some((b) => s.board[E.key(b.r, b.c)]?.ring);
+      const desc = lightsRing
+        ? Shots.ringPreview(s)
+        : pickingHero(s) && read.kind === "match"
           ? heroAt(t.slot) === "ember"
             ? "Ember · Blast nearby bubbles"
             : "Volt · Chain through one color"
@@ -4338,6 +4391,8 @@ function render(now = performance.now()) {
   }
   if (!motionOff && !aim && !flight) {
     FX.paintImpactRipples(ctx, impactEvent, now);
+    if (impactEvent?.hits?.length && !aim && !flight)
+      FX.paintLinks(ctx, impactEvent, (now - impactEvent.at) / (320 * motionScale));
     if (impactEvent?.signature)
       signatureImpact(
         ctx,
@@ -4422,6 +4477,8 @@ function render(now = performance.now()) {
     paintArmedAmmo(ctx, E.OX, E.OY, s.armed, ammoNames.get(s.armed));
   } else {
     V.paintShotTrail(ctx, flight, motionOff);
+    if (!motionOff && (s.signatureActive || s.boss?.riposte === s.totalShots + 1))
+      FX.paintWake(ctx, flight, s.hero, now);
     bubble(flight.x, flight.y, flight.color, 19);
     for (const echo of flight.echoes || []) {
       if (echo.waiting) continue;
@@ -4803,6 +4860,34 @@ function showCoreDraft() {
   );
   if (next < summary.stages && planned)
     context.append(element("small", "Guardian: " + planned.name));
+  if (Shots.canStake(s)) {
+    const label = element("label", undefined, "ring-challenge");
+    const toggle = element("input");
+    toggle.type = "checkbox";
+    toggle.checked = !!s.stakeNext;
+    toggle.onchange = () => {
+      if (Shots.setStake(s, toggle.checked)) save();
+      toggle.checked = !!s.stakeNext;
+    };
+    const reward =
+      s.wave === 3
+        ? "delay the Guardian’s first attack by 2 shots"
+        : "earn " + Shots.payout + " gold";
+    label.append(
+      toggle,
+      element(
+        "span",
+        "Spend " +
+          Shots.price +
+          " gold. Match the gold ring in " +
+          Shots.deadline +
+          " shots to " +
+          reward +
+          "."
+      )
+    );
+    context.replaceChildren(label);
+  }
   $("choices").append(context);
   // Keep preview/confirm for inventory tools that act on the selected card.
   const direct =
@@ -4946,11 +5031,13 @@ function showCoreDraft() {
     );
     $("choices").append(guide);
   }
-  // Keep upgrade cards right at the top.
+  // Keep the upgrade choices together.
   if (s.openingRules === 1) $("choices").prepend(...cards);
+  // On direct picks the stage starts as soon as a card is tapped.
+  if (Shots.canStake(s)) $("choices").prepend(context);
   if (direct) {
     for (const card of cards) card.removeAttribute("aria-pressed");
-    if (s.firstPower || s.secondTrip) context.remove();
+    if ((s.firstPower || s.secondTrip) && !Shots.canStake(s)) context.remove();
     $("choices").querySelector(".finish-award")?.remove();
     $("choices").querySelector(".expedition-metrics")?.remove();
   } else $("modalActions").append(confirm);
@@ -6717,6 +6804,8 @@ function afterShot(result, previous, shot) {
     ? {
         ...impact,
         tier: magnitude(result?.removed?.length || 0),
+        hits: result?.bonusHits?.map((b) => E.center(b.r, b.c, previous.offset)),
+        hero: previous.boss ? s.hero : null,
         signature: !!result?.signature,
         color: shot.color,
         at: now,
@@ -6725,7 +6814,9 @@ function afterShot(result, previous, shot) {
   reactionFX = (result?.reactions || []).slice(0, 40).map((e) => ({
     ...e,
     ...E.center(e.r, e.c, previous.offset),
-    at: now + Math.min(220, (e.depth || 0) * 62) * T.motionScale(profile.animationSpeed),
+    at:
+      now +
+      Math.min(220, 88 * Math.log2(1 + (e.depth || 0))) * T.motionScale(profile.animationSpeed),
   }));
   companionFX = (result?.companionFx || []).slice(0, 8).map((e, i) => ({
     ...e,
@@ -6994,6 +7085,7 @@ function afterShot(result, previous, shot) {
     A.cue("boss", 0.8, { guardian: previous.boss?.id, world: E.worldOf(s).id });
   }
   if (result?.pressureLoss) promptText = "Out of misses in the final clear";
+  if (result?.ringGold || result?.earnedDelay) A.cue("reward");
   if (result?.heroFeat) promptText = heroFeats[result.heroFeat].name + " · " + promptText;
   if (result?.counter) {
     promptText = "Countered " + result.counter.name + " · " + promptText;

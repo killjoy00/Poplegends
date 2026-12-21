@@ -1,3 +1,4 @@
+import * as Shots from "./expedition-shots.mjs";
 import * as I from "./investments.mjs";
 import {
   openings,
@@ -5223,6 +5224,60 @@ const E = (function engine() {
       if (target) target.type = "ice";
     }
     if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
+    if (s.shotRules && s.boss) {
+      delete s.ring;
+      if (s.guardianDelay === 2) {
+        s.boss.countdown += s.guardianDelay;
+        delete s.guardianDelay;
+        prepareDuelWarning(s);
+      }
+    }
+    if (s.shotRules && s.wave >= 2 && !s.boss) {
+      // Sample actual landing slots in alternating directions.
+      const exposed = [],
+        groups = [];
+      for (let i = 0; i <= 32; i++) {
+        const angle = (i - 16) * 0.07 * (s.wave % 2 ? 1 : -1);
+        const path = trace(s, OX + Math.tan(angle) * 100, OY - 100);
+        if (!path.slot) continue;
+        for (const [r, c] of neighbors(...path.slot)) {
+          const b = s.board[key(r, c)];
+          if (!b || b.type !== "normal") continue;
+          exposed.push(b);
+          if (neighbors(r, c).some((p) => s.board[key(...p)]?.color === b.color)) groups.push(b);
+        }
+      }
+      // Paid rings sit just behind a removable group. Skip colors that
+      // already connect to the edge, so a single opening match isn't enough.
+      const covered = [];
+      if (s.stakeNext) {
+        const edge = new Set(exposed.map((b) => key(b.r, b.c)));
+        for (const front of new Set(groups)) {
+          for (const pos of neighbors(front.r, front.c)) {
+            const j = key(...pos),
+              b = s.board[j];
+            if (!b || b.type !== "normal" || b.goal || b.r >= front.r || edge.has(j)) continue;
+            const pocket = component(s, [j], (v) => matching(v, b.color));
+            if (pocket.size >= 2 && ![...pocket].some((k) => edge.has(k))) covered.push(b);
+          }
+        }
+      }
+      Shots.placeRing(s, [
+        ...covered,
+        ...groups.filter((b) => b.color !== s.current && b.color !== s.next),
+        ...groups,
+        ...exposed,
+      ]);
+      if (s.world === 1 && s.ring) {
+        // Frostpeak: protect two supports on opposite sides of the board.
+        for (const side of [-1, 1]) {
+          const support = cells(s).find(
+            (b) => !b.ring && !b.goal && b.type === "normal" && (b.c - 4) * side > 0 && b.r === 1
+          );
+          if (support) support.type = "ice";
+        }
+      }
+    }
   }
   function resolveRuleSet(mode, opts = {}) {
     if (opts?.rulesVersion >= 2) {
@@ -5418,6 +5473,7 @@ const E = (function engine() {
         guardians[w][Math.imul((Number(seed) >>> 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 31].id;
     if (s.plannedGuardian && s.guardianFormationRules === 1 && opts.expeditionTactics !== 0)
       s.expeditionTactics = 1;
+    if (s.expeditionTactics && opts.shotRules === 1 && !opts.opening) s.shotRules = 1;
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
     if (s.streamRules === 1 && opts.openingRules === 1) s.openingRules = 1;
@@ -6138,7 +6194,7 @@ const E = (function engine() {
     const tier = Number.isInteger(o.tier) ? Math.min(5, Math.max(0, o.tier)) : 0;
     s.progression = {
       rank: Number.isInteger(o.rank) ? Math.min(10, Math.max(0, o.rank)) : 0,
-      path: tier && [0, 1].includes(o.path) ? o.path : null,
+      path: tier && [0, 1, 2].includes(o.path) ? o.path : null,
       tier,
       triggers: 0,
       alchemy: 0,
@@ -7859,6 +7915,10 @@ const E = (function engine() {
       cluster = new Set(sources.keys()),
       routeSpecific = !!objectiveState(s),
       guardianRouteHits = [];
+    const ring =
+      s.ring && !s.boss && [...sources.keys()].map((j) => s.board[j]).find((b) => b?.ring);
+    const riposte = s.boss?.riposte === s.totalShots;
+    const bonusHits = [];
     const primaryGroup = component(s, [k], (b) => matching(b, v));
     if (!cluster.size) for (const j of primaryGroup) cluster.add(j);
     const mods = modifiers(s),
@@ -8010,6 +8070,16 @@ const E = (function engine() {
       }
       matched = gone.size;
       depth = 1;
+      if (ring || (riposte && sources.has(k))) {
+        const pool = cells(s).filter((b) => !struck.has(key(b.r, b.c)));
+        const targets = ring
+          ? Shots.fieldTargets(s, ring, pool, neighbors, key)
+          : Shots.riposteTargets(s, { r, c, color: v }, pool);
+        for (const b of targets) {
+          bonusHits.push({ r: b.r, c: b.c });
+          strike(key(b.r, b.c));
+        }
+      }
       for (const h of mechanismHits.filter((h) => h.id === "lantern"))
         for (const b of h.targets) strike(key(b.r, b.c));
       if (introV3 && s.wave === 5 && s.styleRules === 1) {
@@ -8228,7 +8298,7 @@ const E = (function engine() {
           }
         for (const ray of rays) target(ray, rank(s, "flare"));
       }
-      if (s.fightRules && s.hero === "tansy" && s.progression.path != null && path.wild) {
+      if (s.fightRules && s.hero === "tansy" && [0, 1].includes(s.progression.path) && path.wild) {
         // Prism links rainbow pockets, Catalyst detonates planted charges.
         if (s.progression.path === 0)
           target(
@@ -8753,6 +8823,16 @@ const E = (function engine() {
       ...(cxt.response ? { guardianMove: cxt.response } : {}),
       ...(cxt.cut ? { cut: true } : {}),
     };
+    if (ring || riposte) s.last.bonusHits = bonusHits;
+    if (ring) {
+      const [pet, ammo] = Shots.partners[s.hero];
+      if (pet === s.companion && (s.ammo[ammo] || 0) < 9) {
+        addAmmo(s, ammo);
+        s.last.partnerAmmo = ammo;
+      }
+      delete ring.ring;
+    }
+    Shots.settleRing(s, ring);
     objectiveAfterShot(s, s.last);
     if (
       s.heroFeatRules === 1 &&
@@ -9041,6 +9121,7 @@ const E = (function engine() {
         );
       s.duelCounters = (s.duelCounters || 0) + 1;
       s.last.counter = { id: duel.id, name: duel.name, rule: duel.rule };
+      if (s.shotRules) s.boss.riposte = s.totalShots + 1;
       objectiveAfterCounter(s);
       if (s.progression?.mastery) M.interrupt(s);
       if (s.progression?.deep) T.reward(s, s.last, addAmmo, true);
@@ -9067,7 +9148,8 @@ const E = (function engine() {
         const fortify = cells(s)
           .filter((b) => !b.goal && b.type === "normal")
           .sort((a, b) => b.r - a.r || a.c - b.c);
-        for (const b of fortify.slice(0, 1 + (s.boss.stage || 1))) b.type = "armor";
+        if (s.shotRules) Shots.reinforce(s.boss, fortify);
+        else for (const b of fortify.slice(0, 1 + (s.boss.stage || 1))) b.type = "armor";
         // Uncountered boss attacks regenerate up to 2 lost wards per phase so ignoring warnings hurts.
         if (s.goal?.kind === "seals" && s.goal.done > 0 && (s.boss.regen || 0) < 2) {
           const regenCell = cells(s)
@@ -9094,7 +9176,7 @@ const E = (function engine() {
         wardDamage ||
         s.last.guardianObjective?.progress ||
         wardCracked ||
-        (!refined && s.last.counter)
+        ((!refined || s.shotRules) && s.last.counter)
           ? 0
           : (b.pressure || 0) + 1;
       if (b.pressure >= guardianPressureLimit(s)) {

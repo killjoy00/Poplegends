@@ -249,7 +249,9 @@ export function popPlan(removed, impact, center, now, max = 72, speed = 100) {
     const p = center(b.r, b.c, b.offset),
       distance = Math.hypot(p.x - source.x, p.y - source.y),
       delay =
-        (Math.min(125, distance * 0.32) + Math.min(220, (b.depth || 0) * 62) + (b.fall ? 55 : 0)) *
+        (Math.min(125, distance * 0.32) +
+          Math.min(220, 88 * Math.log2(1 + (b.depth || 0))) +
+          (b.fall ? 55 : 0)) *
         k;
     return {
       ...p,

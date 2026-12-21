@@ -21,7 +21,7 @@ function cross(s,wave){
 }
 const reload=s=>prepareSave({profile:P.normalize(),run:s}).run;
 test("new expeditions connect all paths to five mastery rewards and a matching build",()=>{
- for(const {id} of E.heroes)for(const path of [0,1]){
+ for(const {id} of E.heroes)for(const path of [0,1,2]){
   const f=G.affinity(id,path);assert.ok(f);
   for(const tier of [1,2,3,4,5]){
    const s=start(81,id,{path,tier});s.build={};
@@ -29,7 +29,7 @@ test("new expeditions connect all paths to five mastery rewards and a matching b
    assert.deepEqual(T.rules(reload(s)),T.rules(s));
   }
  }
- assert.equal(Object.values(T.schools).flat(2).length,80);
+ assert.equal(Object.values(T.schools).flat(2).length,120);
  for(const f of G.families){
   const s=start();s.build={};
   for(const [i,k] of T.thresholds.entries()){

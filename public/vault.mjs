@@ -92,7 +92,7 @@ export function prepareSave(value) {
         Number.isInteger(x.rank) &&
           x.rank >= 0 &&
           x.rank <= 10 &&
-          [null, 0, 1].includes(x.path) &&
+          [null, 0, 1, 2].includes(x.path) &&
           [0, 1, 2, 3, 4, 5].includes(x.tier)
       );
       for (const k of ["attuned", "defeats", "earned", "ledger"]) check(Array.isArray(x[k]));

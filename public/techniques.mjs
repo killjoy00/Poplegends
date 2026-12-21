@@ -6,34 +6,42 @@ export const schools = {
   ember: [
     ["large near 2", "six bomb", "bomb ring 6", "burn gold 3", "six ignite 3"],
     ["third ignite 2", "burn gold 3", "fire split 2", "large ring 3", "bomb ring 6"],
+    ["bank momentum", "burn gold 3", "bomb ring 6", "hotBank ring 5", "double split"],
   ],
   lumi: [
     ["third recover", "crack momentum 2", "hot delay", "large thaw 3", "full rainbow"],
     ["crack pierce", "bank shell 2", "pierce thaw 6", "third gold 3", "hot delay"],
+    ["large thaw 3", "crack momentum 2", "rainbow same 3", "large ring 2", "full rainbow"],
   ],
   volt: [
     ["large same 2", "charge split", "six chain 4", "charge gold 3", "six split"],
     ["bank pierce", "bank same 2", "double chain 5", "bank gold 3", "double sides 5"],
+    ["exact momentum", "charge gold 3", "split sides 4", "third split", "charge split"],
   ],
   pip: [
     ["bank momentum", "double echo 3", "hotBank ring 5", "bank gold 3", "double split"],
     ["exact gold 2", "smallDrop homing", "finish discount 4", "exact momentum", "exact rainbow"],
+    ["large low 2", "drop gold 3", "bigDrop momentum 3", "homing echo 2", "bigDrop rainbow"],
   ],
   moss: [
     ["third homing", "homing low 3", "fourth seed 3", "drop gold 3", "bigDrop rainbow"],
     ["drop bomb", "bigDrop momentum 3", "fall harvest", "drop homing", "bigDrop avalanche"],
+    ["exact momentum", "drop gold 2", "fourth seed 3", "exact gold 3", "exact rainbow"],
   ],
   nyx: [
     ["large low 2", "drop pierce", "pierce low 5", "bigDrop gold 3", "fall harvest"],
     ["six homing", "large ring 2", "six void 5", "large momentum", "six bomb"],
+    ["bank momentum", "bank shell 2", "hotBank ring 5", "double chain 5", "bank pierce"],
   ],
   tansy: [
     ["exact rainbow", "rainbow same 3", "colors delay 2", "special gold 3", "rainbow prism 3"],
     ["third split", "split sides 4", "special prism 2", "colors momentum", "thirdSpecial rainbow"],
+    ["bank gold 3", "exact momentum", "bank same 2", "third split", "double sides 5"],
   ],
   rook: [
     ["bank homing", "homing echo 2", "third echo 4", "bank gold 3", "double echo 5"],
     ["exact pierce", "exact delay", "pierce shell 5", "exact gold 3", "third shell 4"],
+    ["third gold 3", "crack momentum 2", "bomb ring 6", "third ignite 2", "six bomb"],
   ],
 };
 export const thresholds = [2, 3, 5];

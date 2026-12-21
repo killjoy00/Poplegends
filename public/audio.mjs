@@ -244,6 +244,7 @@ export function cue(event, power = 1, meta = {}) {
       goal: "reward",
       legend: "win",
       draft: "reward",
+      reward: "reward",
       win: "win",
       loss: "loss",
     };
@@ -281,7 +282,8 @@ export function cue(event, power = 1, meta = {}) {
     ].includes(event)
   )
     void impact(
-      ["boss", "win", "legend", "stage", "row"].includes(event) || (event === "drop" && power >= 15)
+      ["boss", "win", "legend", "stage", "row"].includes(event) ||
+        (["pop", "drop"].includes(event) && power >= 15)
         ? "HEAVY"
         : event === "counter" || ((event === "pop" || event === "drop") && power >= 3)
           ? "MEDIUM"
@@ -313,7 +315,13 @@ export function flourish(result) {
     m = result.momentum;
   if (size >= 15) {
     sample("bomb", size >= 40 ? 0.58 : 0.78, 0.22);
-    if (size >= 25) sample("chime", 1.5, 0.14, 0.13);
+    // One accelerating phrase per clear. Reserve the finish cadence for gold.
+    if (!result.finish?.gold) {
+      const notes = size >= 40 ? [0, 4, 7, 12, 16] : size >= 25 ? [0, 4, 7, 12] : [0, 7];
+      notes.forEach((n, i) =>
+        sample("chime", 0.82 * 2 ** (n / 12), 0.085 + i * 0.012, 0.06 + 0.092 * i - 0.008 * i * i)
+      );
+    }
   }
   if (m?.level === 10 && m.before < 10) sample("prism", 1.12, 0.22, 0.08);
   if (result.finish?.gold) {
