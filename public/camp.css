@@ -3707,16 +3707,44 @@ body:has(#home:not([hidden])) {
 #campPanel .ledger .hero-paths-card {
   margin: 12px 0;
 }
-#campPanel .ledger .path-info small {
-  white-space: pre-line;
-}
 #campPanel .ledger .camp-group > summary:focus-visible {
   outline-offset: -3px;
-}
-#campPanel .ledger .choice-pill {
-  font-size: 13px;
 }
 #campPanel .ledger .forge-row:focus-visible {
   outline: 2px solid #edc980;
   outline-offset: -2px;
+}
+#campPanel .ledger[data-task="loadout"] > .camp-group > summary,
+#campPanel .ledger .costume-link {
+  gap: 10px;
+  min-height: 64px;
+  padding-right: 36px;
+}
+#campPanel .ledger[data-task="loadout"] > .camp-group > summary img,
+#campPanel .ledger .costume-link img {
+  position: static;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  object-fit: contain;
+  margin: 0;
+}
+#campPanel .ledger[data-task="loadout"] > .camp-group > summary small,
+#campPanel .ledger .costume-link small {
+  margin-left: auto;
+}
+#campPanel .ledger .level-perks p:has(strong) {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 6px;
+  padding: 6px 0;
+}
+#campPanel .ledger .level-perks strong {
+  color: #ffda8b;
+}
+#campPanel .ledger .level-perks h3 {
+  margin: 10px 0 5px;
+}
+#campPanel .ledger .hero-paths-card .hero-card-header {
+  margin: 0 0 10px;
 }

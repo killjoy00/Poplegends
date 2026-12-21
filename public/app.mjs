@@ -356,9 +356,9 @@ function campHeading(title, sub) {
   wrap.append(element("h1", title), element("p", sub, "note"));
   panel.append(wrap);
 }
-function campGroup(title, caption, parent = panel, open = false) {
+function campGroup(title, caption, parent = panel, open = false, scope = "") {
   const d = element("details", undefined, "camp-group");
-  const key = tab + ":" + title;
+  const key = tab + ":" + title + scope;
   d.open = campOpenGroups.get(key) ?? open;
   d.addEventListener("toggle", () => {
     if (d.isConnected) campOpenGroups.set(key, d.open);
@@ -1054,11 +1054,13 @@ function managementTabs(label, options, selected, change, locked = false) {
       ArrowRight: i + 1,
       Home: 0,
       End: n - 1,
-      ...(label === "Forge" ? { ArrowDown: i + 3, ArrowUp: i - 3 } : {}),
+      ...(label === "Forge" ? { ArrowDown: (i + 3) % 6, ArrowUp: (i + 3) % 6 } : {}),
     }[e.key];
     if (target === undefined) return;
     e.preventDefault();
-    nav.children[(target + n) % n].click();
+    if (target === n && label === "Forge" && e.key !== "ArrowRight")
+      panel.querySelector(".blueprint-link").focus();
+    else nav.children[(target + n) % n].click();
   };
   panel.append(nav, body);
   return body;
@@ -1100,6 +1102,7 @@ function heroPanel() {
     },
     !owned
   );
+  body.dataset.task = heroSubTab;
   const header = element("div", undefined, "hero-portrait" + (overview ? "" : " compact"));
   const portrait = img(id);
   portrait.className = "hero-stage-actor";
@@ -1313,6 +1316,7 @@ function heroLoadout(body, h) {
   const pet = E.companions.find((p) => p.id === profile.companion);
 
   const launchers = campGroup("Launcher", launcher.name, body);
+  launchers.previousElementSibling.prepend(icon("launcher"));
   investmentPanel("launcher", launcher.id, launchers);
   for (const l of E.launchers) {
     const owned = profile.unlockedLaunchers.includes(l.id),
@@ -1336,13 +1340,22 @@ function heroLoadout(body, h) {
     launchers.append(b);
   }
   const pets = campGroup("Companion", pet?.name || "Traveling alone", body);
-  if (pet) investmentPanel("companion", pet.id, pets);
+  if (pet) {
+    const portrait = element("img");
+    portrait.src = Adventure.companionArt(pet.id);
+    portrait.alt = "";
+    pets.previousElementSibling.prepend(portrait);
+    investmentPanel("companion", pet.id, pets);
+  } else pets.previousElementSibling.prepend(icon("hero"));
   companionPanel(pets, refreshManagement);
-  body.append(button("Costume", look.name, () => costumeGallery(h.id), "costume-link"));
+  const outfit = button("Costume", look.name, () => costumeGallery(h.id), "costume-link");
+  outfit.prepend(img(h.id));
+  body.append(outfit);
   const active = E.heroes.filter(
     (v) => profile.unlockedHeroes.includes(v.id) && P.heroLevel(profile, v.id) >= 4
   );
   const auras = campGroup("Squad auras", active.length + " active", body);
+  auras.previousElementSibling.prepend(icon("prism"));
   if (profile.forgeUnlocks.includes("auraamplifier"))
     auras.append(
       element(
@@ -1353,7 +1366,7 @@ function heroLoadout(body, h) {
   for (const hero of [h, ...E.heroes.filter((v) => v.id !== h.id)]) {
     const lv = profile.unlockedHeroes.includes(hero.id) ? P.heroLevel(profile, hero.id) : 0;
     const row = element("div", undefined, "ledger-line");
-    row.append(img(hero.id), element("strong", hero.name));
+    row.append(img(hero.id), element("strong", hero.name + (lv >= 4 ? " · Active" : "")));
     for (const [level, gift] of [
       [4, gifts],
       [6, gifts2],
@@ -1362,8 +1375,7 @@ function heroLoadout(body, h) {
       row.append(
         element(
           "p",
-          (lv >= level ? "Active" : "Level " + level) +
-            " · " +
+          (lv >= level ? "" : "Level " + level + " · ") +
             gift[hero.id]
               .replace("your First", "your first")
               .replace(/(\d+)\+/g, "$1 or more")
@@ -1408,7 +1420,7 @@ function investmentPanel(kind, id, parent) {
     section.append(b);
   }
   if (level > 1 || level + 1 < max) {
-    const more = campGroup("All training levels", "", section);
+    const more = campGroup("All training levels", "", section, false, kind);
     training[id].forEach((desc, i) =>
       line(
         more,
@@ -1647,19 +1659,25 @@ function highlights(m, parent) {
     .map(([label, n]) => label + " ×" + n);
   if (items.length) strategyCard("Build highlights", items.join(" · "), parent);
 }
+function techniqueText(rule) {
+  const [goal, effect] = Techniques.describe(rule).split(": ");
+  const benefit = effect
+    .replace(
+      /^\+(\d+) (Bomb|Piercing|Split|Homing|Rainbow)\b/,
+      (_, n, type) => "get " + n + " " + type + (n === "1" ? " bubble" : " bubbles")
+    )
+    .replace(/^\+/, "gain ")
+    .replace(/^-(\d+)g at next shop/, "save $1 gold at the next shop")
+    .replace(" & ", " and ");
+  return (goal + " · " + benefit).replace(/(\d+)\+/g, "$1 or more").replace("guardian", "Guardian");
+}
 function heroPaths(parent, h) {
   const level = P.heroLevel(profile, h),
     q = profile.progress;
   const section = element("section", undefined, "section-card hero-paths-card");
   const headRow = element("div", undefined, "hero-card-header");
-  headRow.append(
-    element("strong", "Specialization"),
-    element(
-      "span",
-      G.paths[h][q.paths[h]]?.[0] || (level < 2 ? "Requires Level 2" : "Choose a path"),
-      "choice-pill" + (q.paths[h] !== undefined ? " active" : "")
-    )
-  );
+  headRow.append(element("h3", "Specialization"));
+  if (level < 2) headRow.append(element("small", "Requires Level 2"));
   section.append(headRow);
   const list = element("div", undefined, "training-list");
   for (const [i, [name]] of G.paths[h].entries()) {
@@ -1668,10 +1686,11 @@ function heroPaths(parent, h) {
     const current = M.moves[h][i].replace(/(\d+)\+/g, "$1 or more");
     const b = button(
       (q.badges[G.badgeKey(h, i)] ? "Badge earned · " : "") +
+        (picked ? "Equipped " : level >= 2 ? "Choose " : "") +
         name +
-        " · " +
+        " (" +
         d.name +
-        (picked ? " · Equipped" : ""),
+        ")",
       current,
       () => {
         q.paths[h] = i;
@@ -1689,22 +1708,28 @@ function heroPaths(parent, h) {
   const details = campGroup("Level perks", "", section);
   for (const [i, [name]] of G.paths[h].entries()) {
     const [power, guardian, ammo] = M.pairings[h][i];
-    strategyCard(
-      name,
-      Techniques.schools[h][i]
-        .map((rule, k) => "Level " + G.levels[k] + ": " + Techniques.describe(rule))
-        .join("\n") +
-        "\nWith " +
-        powerName(power) +
-        " and " +
-        partnerFor(guardian).name +
-        ", each " +
-        name +
-        " trigger gives you 1 " +
-        ammoNamesShort[ammo] +
-        " bubble.",
-      details
+    const path = element("section", undefined, "level-perks");
+    path.append(element("h3", name));
+    Techniques.schools[h][i].forEach((rule, k) => {
+      const row = element("p");
+      row.append(element("strong", "Level " + G.levels[k]), element("span", techniqueText(rule)));
+      path.append(row);
+    });
+    path.append(
+      element(
+        "p",
+        "With " +
+          powerName(power) +
+          " and " +
+          partnerFor(guardian).name +
+          ", each " +
+          name +
+          " trigger gives you 1 " +
+          ammoNamesShort[ammo] +
+          " bubble."
+      )
     );
+    details.append(path);
   }
   parent.append(section);
 }
@@ -2377,6 +2402,12 @@ function forgePanel() {
   );
   const blueprints = button("Blueprints", null, guardianBlueprintLibrary, "blueprint-link");
   blueprints.prepend(icon("book"));
+  blueprints.onkeydown = (e) => {
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      $("manage-treasury").focus();
+    }
+  };
   body.previousElementSibling.after(blueprints);
   const tier = G.stationTier(profile, station, E.perks);
   const header = element("div", undefined, "forge-heading");
@@ -2503,11 +2534,13 @@ function guardianBlueprintDetail(id) {
   );
   strategyCard(
     "Awakened effect",
-    Techniques.describe(Techniques.guards[g.id][2]) +
-      " · " +
-      M.awakenings[g.id] +
-      " · " +
+    techniqueText(Techniques.guards[g.id][2]) +
+      ". " +
+      M.awakenings[g.id].replace(/(\d+)\+/g, "$1 or more") +
+      " " +
       Techniques.challenge(g.id)
+        .replace("vs guardian", "against the Guardian")
+        .replace(/(\d+)\+/g, "$1 or more")
   );
   if (crafted) {
     const selected = q.preferred === id;
@@ -2619,11 +2652,11 @@ function forgeEffect(id, n) {
       return (
         "Save " +
         e.power +
-        " gold on regular powers and " +
+        " gold on regular Powers and " +
         e.relic +
-        " on relics and legendary powers." +
+        " on relics and legendary Powers." +
         (e.rare
-          ? " Shops offer an extra rare relic when available. Doesn’t stack with the shop expansion."
+          ? " Shops offer an extra rare relic when available. Shop Expansion shares this extra slot."
           : "")
       );
     case "countercraft":
