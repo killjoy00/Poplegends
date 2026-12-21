@@ -241,6 +241,14 @@ export function resultTiming(
   const k = motionScale(speed);
   return { lock: lock * k, visual: visual * k, descent: descent * k };
 }
+export function chainBeat(depth = 0) {
+  return Math.min(220, 88 * Math.log2(1 + depth));
+}
+// Slow the middle of a large clear and catch up before its last frame.
+// This curve is monotone and never changes the time input becomes available.
+export function clearAge(t, large) {
+  return large && t > 0 && t < 1 ? t + 0.132 * Math.sin(2 * Math.PI * t) : t;
+}
 export function popPlan(removed, impact, center, now, max = 72, speed = 100) {
   if (!removed?.length) return [];
   const k = motionScale(speed),
@@ -248,9 +256,7 @@ export function popPlan(removed, impact, center, now, max = 72, speed = 100) {
   return removed.slice(0, max).map((b, i) => {
     const p = center(b.r, b.c, b.offset),
       distance = Math.hypot(p.x - source.x, p.y - source.y),
-      delay =
-        (Math.min(125, distance * 0.32) + Math.min(220, (b.depth || 0) * 62) + (b.fall ? 55 : 0)) *
-        k;
+      delay = (Math.min(125, distance * 0.32) + chainBeat(b.depth) + (b.fall ? 55 : 0)) * k;
     return {
       ...p,
       rCell: b.r,

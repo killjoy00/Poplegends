@@ -133,18 +133,31 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
     gold,
     w - 28
   );
+  const approach = (1 - Math.min(1, q.p * 3)) ** 2;
+  const [dx, dy] = {
+    thorn: [0, 105],
+    slime: [0, -85],
+    snow: [-80, 34],
+    dragon: [100, -66],
+    forge: [0, -112],
+    golem: [0, 96],
+    manta: [-144, -26],
+    roc: [85, -110],
+    mirror: [-65, 0],
+    sorcerer: [0, 50],
+  }[info.id] || [0, 0];
   paintGuardianPainting(
     c,
     info.id,
     { name: "guardianEntry", progress: Math.min(1, q.p * 3) },
     now,
     {
-      x: w / 2,
-      y: y + q.slide,
+      x: w / 2 + dx * approach,
+      y: y + dy * approach,
       radius: 150,
       phase: info.stage,
-      remaining: info.stage === 2 ? 9 : 6,
-      total: info.stage === 2 ? 9 : 6,
+      remaining: info.wards || (info.stage === 2 ? 9 : 6),
+      total: info.wards || (info.stage === 2 ? 9 : 6),
     }
   );
   guardianCrest(c, info.id, w / 2, y, q.p, info.stage === 2 ? "core" : "entry");

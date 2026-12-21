@@ -1,3 +1,4 @@
+import { heroMotion } from "./actors.mjs";
 // Event-driven presentation primitives. Never mutate gameplay state.
 const TAU = Math.PI * 2,
   clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -408,5 +409,60 @@ export function paintImpactRipples(c, event, now) {
   c.save();
   c.globalAlpha = (1 - t) * 0.4;
   ring(c, event.x, event.y, 7 + t * 32, colors[event.color] || "#ffe8ae", 1.6);
+  c.restore();
+}
+
+export function paintRing(c, x, y, r) {
+  c.save();
+  ring(c, x, y, r - 3, "#231334", 8);
+  ring(c, x, y, r - 3, "#ffbe24", 4);
+  ring(c, x, y, r - 4, "#fff7cc", 2);
+  for (const sign of [-1, 1]) {
+    const yy = y + sign * (r - 3);
+    shard(c, x, yy, 7, 0, "#241332");
+    shard(c, x, yy, 5, 0, "#ffdf62");
+  }
+  c.restore();
+}
+
+export function paintLinks(c, event, t) {
+  if (t < 0 || t >= 1) return;
+  const tint = heroMotion[event.hero]?.color || "#ffda78";
+  c.save();
+  c.globalAlpha = 0.85 * (1 - t * t);
+  for (const p of event.hits) {
+    const k = ease(t * 2.5);
+    const x = event.x + (p.x - event.x) * k,
+      y = event.y + (p.y - event.y) * k;
+    const tail = clamp((t - 0.14) * 2);
+    line(c, event.x + (p.x - event.x) * tail, event.y + (p.y - event.y) * tail, x, y, tint, 2.4);
+    if (k === 1) ring(c, x, y, 4 + 16 * t, "#fff6d1", 2);
+  }
+  c.restore();
+}
+
+export function paintWake(c, flight, id, now) {
+  const trail = flight.trail;
+  if (!trail?.length) return;
+  const spec = heroMotion[id];
+  c.save();
+  for (let i = 1; i < trail.length; i++) {
+    const p = trail[i],
+      q = trail[i - 1],
+      dx = p.x - q.x,
+      dy = p.y - q.y;
+    const d = Math.hypot(dx, dy);
+    if (d < 1 || d > 60) continue;
+    const f = i / trail.length;
+    c.globalAlpha = f * 0.92;
+    const phase = now * 0.009 + f * 6;
+    const w = spec.cast === "lightning" ? (i % 2 ? 9 : -9) : Math.sin(phase) * 10;
+    const x = p.x - (dy / d) * w,
+      y = p.y + (dx / d) * w;
+    if (["snow", "gears", "alchemy"].includes(spec.cast)) ring(c, x, y, 2 + 3 * f, spec.color, 1.5);
+    else if (spec.cast === "lightning" || spec.cast === "arrows")
+      line(c, q.x, q.y, x, y, spec.color, 2.3);
+    else shard(c, x, y, 2 + 4 * f, phase, spec.color);
+  }
   c.restore();
 }

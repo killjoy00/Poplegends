@@ -767,13 +767,20 @@ export function fallPose(p, age) {
   const a = Math.max(0, Math.min(1, age)),
     pivot = p.groupPivot;
   if (!pivot) return { x: p.x + p.vx * a, y: p.y + p.vy * a + 220 * a * a, alpha: 1 - a };
-  const z = p.groupSpin * a * a,
+  // The group keeps its shared center of mass until the support snaps.
+  const z = p.groupSpin * (a + 1.8 * a * a),
     dx = p.x - pivot.x,
     dy = p.y - pivot.y;
   const fracture = p.fracture ? Math.max(0, (a - 0.58) / 0.42) : 0,
     spread = fracture * fracture;
   return {
-    x: pivot.x + dx * Math.cos(z) - dy * Math.sin(z) + p.vx * a + dx * spread * 0.65,
+    x:
+      pivot.x +
+      dx * Math.cos(z) -
+      dy * Math.sin(z) +
+      p.vx * a +
+      dx * spread * 0.65 +
+      Math.sin((p.c || 0) * 3) * spread * 24,
     y:
       pivot.y +
       dx * Math.sin(z) +
@@ -781,6 +788,7 @@ export function fallPose(p, age) {
       p.vy * a +
       255 * a * a +
       dy * spread * 0.45 +
+      Math.cos((p.rCell || 0) * 2) * spread * 16 +
       spread * 20,
     alpha: Math.min(1, (1 - a) * 3.5),
   };

@@ -3,34 +3,42 @@ export const paths = {
   ember: [
     ["Blast artist", "Match 5+", "bomb"],
     ["Kindler", "Three straight", "pierce"],
+    ["Fire trail", "Bank a match", "bomb"],
   ],
   lumi: [
     ["Winter ward", "Three straight", "relief"],
     ["Ice cutter", "Crack a shell", "pierce"],
+    ["Snowdrift", "Match 5+", "rainbow"],
   ],
   volt: [
     ["Conductor", "Match 5+", "split"],
     ["Switchback", "Bank a match", "pierce"],
+    ["Forked bolt", "Match exactly 3", "split"],
   ],
   pip: [
     ["Ricochet", "Bank a match", "split"],
     ["Sharpshooter", "Match exactly 3", "gold"],
+    ["High dive", "Match 5+", "homing"],
   ],
   moss: [
     ["Keeper", "Three straight", "homing"],
     ["Canopy", "Drop 4+", "bomb"],
+    ["Seed money", "Match exactly 3", "gold"],
   ],
   nyx: [
     ["Undertow", "Drop 4+", "pierce"],
     ["Eclipse", "Match 5+", "homing"],
+    ["Mirror shot", "Bank a match", "pierce"],
   ],
   tansy: [
     ["Prism", "Match exactly 3", "rainbow"],
     ["Catalyst", "Three straight", "split"],
+    ["Gold rush", "Bank a match", "gold"],
   ],
   rook: [
     ["Echo", "Bank a match", "homing"],
     ["Machinist", "Match exactly 3", "pierce"],
+    ["Demolition", "Three straight", "bomb"],
   ],
 };
 export const levels = [2, 4, 6, 8, 10];
@@ -453,9 +461,10 @@ export function normalizeProgress(p, heroes, guardians) {
   if (Array.isArray(old.modifiers)) {
     q.modifiers = [...new Set(old.modifiers.filter((id) => modifiers.some((m) => m.id === id)))];
   }
-  for (const h of heroes) if ([0, 1].includes(old.paths?.[h.id])) q.paths[h.id] = old.paths[h.id];
   for (const h of heroes)
-    for (const i of [0, 1]) {
+    if ([0, 1, 2].includes(old.paths?.[h.id])) q.paths[h.id] = old.paths[h.id];
+  for (const h of heroes)
+    for (const i of [0, 1, 2]) {
       const key = badgeKey(h.id, i);
       if (old.badges?.[key] === true) q.badges[key] = true;
     }
@@ -554,14 +563,14 @@ export const honor = (n) =>
 
 // Hero paths point to canonical 6-family ranks, never grant free ranks.
 export const affinities = {
-  ember: ["pyro", "volt"],
-  lumi: ["gravity", "volt"],
-  volt: ["volt", "ricochet"],
-  pip: ["ricochet", "ricochet"],
-  moss: ["gravity", "prism"],
-  nyx: ["gravity", "pyro"],
-  tansy: ["prism", "pyro"],
-  rook: ["ricochet", "volt"],
+  ember: ["pyro", "volt", "ricochet"],
+  lumi: ["gravity", "volt", "prism"],
+  volt: ["volt", "ricochet", "prism"],
+  pip: ["ricochet", "ricochet", "gravity"],
+  moss: ["gravity", "prism", "fortune"],
+  nyx: ["gravity", "pyro", "ricochet"],
+  tansy: ["prism", "pyro", "fortune"],
+  rook: ["ricochet", "volt", "pyro"],
 };
 export const affinity = (h, i) => familyOf(affinities[h]?.[i]);
 export const badgeKey = (h, i) => h + "-" + i;

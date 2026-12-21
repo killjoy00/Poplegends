@@ -223,6 +223,18 @@ export function arrange(scene, step, intensity = 0) {
     );
   if ((boss || level > 0.56) && (beat === 3 || beat === 7))
     note("wood", 57, d * 0.45, 0.022 + level * 0.025, -0.2);
+  // Answer the melody in the world's own timbre as pressure builds.
+  if (scene !== "camp" && level > 0.62 && (beat === 5 || beat === 7)) {
+    const k = beat === 5 ? 1 : 2;
+    note(
+      boss ? "horn" : arp,
+      s.root + chord[k] + (boss ? 0 : 12),
+      d * 0.86,
+      (level - 0.6) * 0.091,
+      -0.34,
+      0.02
+    );
+  }
   return { seconds: d, notes };
 }
 // Original timbres, rendered as short instrument samples instead of oscillator beeps.

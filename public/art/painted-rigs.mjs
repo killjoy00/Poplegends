@@ -155,6 +155,25 @@ export const guardianChoreography = Object.freeze({
 export function articulatedPose(id, state, now, options = {}) {
   const counter = state?.name === "guardianCounter",
     q = guardianRigPose(id, counter ? { ...state, name: "guardianHit" } : state, now, options);
+  if (options.phase === 2) {
+    const [head, arm, wing, tail] = {
+      thorn: [-0.09, 0.48, 0.15, 0.2],
+      slime: [0.12, -0.28, 0, 0.4],
+      snow: [-0.08, 0.29, 0.4, 0],
+      dragon: [-0.19, 0.1, 0.64, -0.3],
+      forge: [0.12, -0.48, 0, 0.12],
+      golem: [-0.12, 0.5, 0, 0],
+      manta: [0.05, 0, -0.5, 0.55],
+      roc: [-0.14, 0.12, 0.57, -0.1],
+      mirror: [0.16, -0.27, 0.35, 0],
+      sorcerer: [-0.05, 0.54, -0.12, 0.26],
+    }[id] || [0, 0, 0, 0];
+    q.head += head;
+    q.arm += arm;
+    q.wing += wing;
+    q.tail += tail;
+    q.scale *= 1.06;
+  }
   if (options.reduced) return q;
   const [head, arm, wing, tail, sweep, rise] =
       guardianChoreography[id] || guardianChoreography.thorn,

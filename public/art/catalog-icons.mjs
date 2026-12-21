@@ -63,6 +63,12 @@ const palettes = {
 };
 // Each named power/relic has an intentional subject and a second hand-chosen detail.
 const composition = {
+  emberglass: "fire/crystal/flame",
+  crownthorn: "void/crown/wing",
+  claw: "fire/paw/void",
+  bell: "void/coin/bolt",
+  vault: "gold/coin/shield",
+  evolve: "prism/wing/star",
   fire: "fire/flame/ember",
   storm: "storm/bolt/ring",
   frost: "frost/snow/shield",
