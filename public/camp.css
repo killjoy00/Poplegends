@@ -4200,3 +4200,16 @@ body:has(#home:not([hidden])) {
     }
   }
 }
+.trade-pair {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 14px;
+  color: #fff3d8;
+  background: #292039;
+  border: 1px solid #907a69;
+  border-radius: 8px;
+  padding: 6px;
+}

@@ -298,6 +298,26 @@ export function heroPose(id, state, now, reduced = false, aimX = 180) {
         break;
     }
   }
+  if (!reduced && name === "idle") {
+    const beat = Math.max(0, Math.cos(t * spec.breath * 0.65)) ** 6;
+    if (id === "ember") lean += beat * 0.067;
+    if (id === "lumi") y -= beat * 2.6;
+    if (id === "volt") bend += beat * 2.5 * Math.sin(t * 18);
+    if (id === "pip") {
+      lean -= beat * 0.09;
+      x -= beat * 2;
+    }
+    if (id === "moss") {
+      sy -= beat * 0.045;
+      sx += beat * 0.03;
+    }
+    if (id === "nyx") {
+      y -= 3 + breath * 3;
+      x += Math.cos(t) * 2;
+    }
+    if (id === "tansy") bend += Math.sin(t * 2) * 2;
+    if (id === "rook") y += beat * 2;
+  }
   let twist = 0;
   if (!reduced) {
     const [prep, release, travel, lift, turn, sway] =
@@ -500,25 +520,76 @@ export function paintActor(
   if (state?.ascended) {
     c.save();
     c.translate(x + p.x, y + p.y - h * 0.44);
-    const swing = reduced ? 0 : Math.sin(now * 0.004) * 0.07;
+    const t = reduced ? 0 : now * 0.001;
+    const ink = spec.color;
     for (const side of [-1, 1]) {
       c.save();
       c.scale(side, 1);
-      for (let j = 0; j < 4; j++) {
-        c.rotate(0.22 + swing);
+      const pulse = Math.sin(t * 2 + side) * 3;
+      const sheen = c.createLinearGradient(0, 12, 28, -40);
+      sheen.addColorStop(0, "#421e4a");
+      sheen.addColorStop(0.6, ink + "b0");
+      sheen.addColorStop(1, "#fff4be");
+      if (id === "rook") {
+        gear(c, 28, 3, 15, t * 0.6, ink);
+        gear(c, 22, -21, 9, -t, "#fff1ae");
+      } else if (id === "nyx") {
+        c.rotate(0.22 + Math.sin(t) * 0.12);
         c.beginPath();
-        c.moveTo(4, 8);
-        c.quadraticCurveTo(15, -30, 32 - j * 2, -45);
-        c.quadraticCurveTo(34, -14, 4, 8);
-        c.fillStyle = spec.color + "b0";
+        c.arc(0, 0, 42, -1.34, 1.34);
+        c.quadraticCurveTo(56, 0, 10, -41);
+        c.fillStyle = ink;
         c.fill();
-        c.strokeStyle = "#ffecb3";
-        c.lineWidth = 1.2;
-        c.stroke();
+        star(c, 44, pulse * 4, 5, "#fff1db");
+      } else if (id === "tansy") {
+        for (let j = 0; j < 4; j++) {
+          const xx = 33 + Math.cos(t + j) * 6,
+            yy = 22 - j * 16 + Math.sin(t * 2 + j) * 4;
+          ring(c, xx, yy, 5 + (j % 2) * 3, ["#f1e4a7", ink, "#ffbddd", ink][j], 2);
+          ellipse(c, xx - 2, yy - 2, 1.4, 1.4, "#fff");
+        }
+      } else if (id === "volt") {
+        for (let j = 0; j < 3; j++) {
+          const xx = 38 + j * 3,
+            yy = -42 + j * 26 + pulse;
+          line(c, 18, yy + 24, xx, yy, ink, 4);
+          line(c, xx, yy, xx - 2, yy + 11, "#fff4b8", 3);
+          line(c, xx - 2, yy + 11, xx + 8, yy - 5, ink, 2);
+        }
+      } else {
+        for (let j = 0; j < 4; j++) {
+          c.save();
+          c.rotate(0.12 + j * 0.36 + pulse * 0.012);
+          const reach = 43 - j * 4;
+          c.beginPath();
+          c.moveTo(6, 8);
+          if (id === "lumi") {
+            c.lineTo(15, -28);
+            c.lineTo(30, -reach);
+            c.lineTo(29, -15);
+          } else if (id === "pip") {
+            c.lineTo(28, -reach);
+            c.lineTo(34, -reach + 16);
+            c.lineTo(27, -reach + 14);
+          } else if (id === "moss") {
+            c.bezierCurveTo(9, -23, 18, -29, 29, -reach);
+            c.quadraticCurveTo(39, -10, 6, 8);
+          } else {
+            c.bezierCurveTo(14, -16, 35, -15, 23, -reach + pulse);
+            c.bezierCurveTo(42, -26, 32, -2, 6, 8);
+          }
+          c.closePath();
+          c.fillStyle = sheen;
+          c.fill();
+          c.strokeStyle = "#fff0c8";
+          c.lineWidth = 1.2;
+          c.stroke();
+          if (id === "moss") line(c, 9, 6, 28, -reach + 3, "#66854d", 1.3);
+          c.restore();
+        }
       }
       c.restore();
     }
-    star(c, 0, -h * 0.58, 6, "#fff2b0");
     c.restore();
   }
   c.translate(x + p.x, y + p.y);
@@ -681,7 +752,7 @@ export function paintGuardianPresence(
   if (!boss || !status) return;
   const bounds = portraitBounds(bottom, danger);
   if (!bounds) return;
-  const total = status.stage === 1 ? 6 : 9;
+  const total = status.total || (status.stage === 1 ? 6 : 9);
   c.save();
   c.beginPath();
   c.rect(0, bottom, 360, Math.max(0, danger - bottom - 13));
@@ -701,7 +772,7 @@ export function paintGuardianPresence(
   c.save();
   c.globalAlpha = aiming ? 0.55 : 0.92;
   for (let i = 0; i < total; i++) {
-    const x = 180 + (i - (total - 1) / 2) * 14;
+    const x = 180 + (i - (total - 1) / 2) * Math.min(14, 300 / total);
     ellipse(c, x, bounds.pipY, 4.3, 4.3, i < status.remaining ? spec.color : "#292138");
     if (i < status.remaining) ring(c, x, bounds.pipY, 5.2, spec.accent, 1);
   }

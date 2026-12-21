@@ -1,3 +1,4 @@
+import { chainBeat } from "./pacing.mjs";
 import { impact } from "./native-haptics.mjs";
 import { synthSample, soundPlan } from "./art/score.mjs";
 import { arrange, renderInstrument } from "./art/orchestration.mjs";
@@ -296,7 +297,7 @@ export function chain(events = []) {
   for (const e of events.slice(0, 18)) {
     if (!["bomb", "charge", "magnet", "prism"].includes(e.kind) || kinds.has(e.kind)) continue;
     kinds.add(e.kind);
-    const delay = Math.min(160, (e.depth || 0) * 32);
+    const delay = chainBeat(e.depth);
     if (delay)
       setTimeout(() => {
         if (!document.hidden && settings.sound) cue(e.kind);

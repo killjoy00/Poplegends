@@ -1765,7 +1765,7 @@ const E = (function engine() {
     return true;
   }
   function currentMystery(s) {
-    return mysteries[worlds.indexOf(worldOf(s))] || mysteries[0];
+    return World.detour(s, mysteries[worlds.indexOf(worldOf(s))] || mysteries[0]);
   }
   function chooseMystery(s, id) {
     if (s.phase !== "mystery") return false;
@@ -1775,6 +1775,9 @@ const E = (function engine() {
     s.routeHistory ??= [];
     const record = s.routeHistory.find((a) => a.wave === s.wave);
     if (record) record.choice = choice.name;
+    if (choice.gold) s.gold += choice.gold;
+    if (choice.ward) s.detourDelay = (s.detourDelay || 0) + choice.ward;
+    if (choice.delay) s.feedAt = Math.max(1, s.feedAt + choice.delay);
     if (choice.ammo) addAmmo(s, choice.ammo, choice.n);
     if (choice.relic) offerRelic(s, "play");
     return true;
@@ -4464,7 +4467,7 @@ const E = (function engine() {
     const descentBonus = Math.min(2, Math.ceil(totalMod(s, "descent") / 8));
     return (
       base -
-      Number(s.curse === "claw") -
+      Number(s.curse === "claw" || s.curse === "crownthorn") -
       Number(s.progression?.rank >= 8) +
       Math.min(4, rank(s, "frost")) +
       Math.min(4, budget) +
@@ -5239,8 +5242,9 @@ const E = (function engine() {
     if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
     if (s.shotRules && s.boss) {
       delete s.ring;
-      if (s.guardianDelay === 2) {
-        s.boss.countdown += s.guardianDelay;
+      if (s.guardianDelay === 2 || s.detourDelay) {
+        s.boss.countdown += (s.guardianDelay || 0) + (s.detourDelay || 0);
+        delete s.detourDelay;
         delete s.guardianDelay;
         prepareDuelWarning(s);
       }
@@ -5488,7 +5492,10 @@ const E = (function engine() {
     if (s.plannedGuardian && s.guardianFormationRules === 1 && opts.expeditionTactics !== 0)
       s.expeditionTactics = 1;
     if (s.expeditionTactics && opts.shotRules === 1 && !opts.opening) s.shotRules = 1;
-    if (s.shotRules && opts.adventureRules === 1) s.adventureRules = 1;
+    if (s.shotRules && opts.adventureRules === 1) {
+      s.adventureRules = 1;
+      s.adventureSeed = Number(seed) >>> 0;
+    }
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
     if (s.streamRules === 1 && opts.openingRules === 1) s.openingRules = 1;
@@ -5524,7 +5531,10 @@ const E = (function engine() {
       ) {
         s.build[opts.firstPower] = Math.min(5, (s.build[opts.firstPower] || 0) + 1);
         s.firstPower = opts.firstPower;
-        if (s.fightRules && s.world === 0) s.plannedGuardian = "slime";
+        // Keep the tutorial power and its upgrades, but retire the guided route
+        // and small shop after the second win.
+        if (s.adventureRules && opts.journey >= 3) s.fullRoutes = true;
+        if (s.fightRules && s.world === 0 && !s.fullRoutes) s.plannedGuardian = "slime";
       }
     }
     if (s.encounterRules) {
@@ -6512,7 +6522,8 @@ const E = (function engine() {
       routes.push(pool.splice(pool.indexOf(focus), 1)[0]);
     // Always retain a safe route on Standard, even after taking the trail.
     if (s.encounterRules && !hard && !routes.includes("trail")) routes.unshift("trail");
-    if (s.firstPower) return s.wave === 3 ? ["trail", "shop"] : ["trail", "sanctuary"];
+    if (s.firstPower && !s.fullRoutes)
+      return s.wave === 3 ? ["trail", "shop"] : ["trail", "sanctuary"];
     if (s.secondTrip && !p.target)
       return ["trail", s.wave === 2 ? "cache" : s.wave === 3 ? "shop" : "elite"];
     while (routes.length < (s.encounterRules ? 3 : 4)) {
@@ -6648,7 +6659,7 @@ const E = (function engine() {
       p.discount = 0;
     }
     p.replacement = null;
-    if (s.firstPower) {
+    if (s.firstPower && !s.fullRoutes) {
       const upgrade = goods.find((t) => t.kind === "ability" && rank(s, t.id));
       const relic = goods.find((t) => t.kind === "relic");
       const ammo = goods.find((t) => t.kind === "ammo" && t.id === "bomb");
@@ -6844,6 +6855,7 @@ const E = (function engine() {
           if (!openings[s.opening].shop || s.wave !== 3) chooseRoute(s, "trail");
         } else if (
           s.firstPower &&
+          !s.fullRoutes &&
           (s.wave === 2 || (s.fightRules && s.wave === 4)) &&
           s.routeOffers.includes("trail")
         )
@@ -6991,7 +7003,8 @@ const E = (function engine() {
       const low = cells(s)
         .sort((a, b) => b.r - a.r)
         .filter((b) => b.type === "normal");
-      if (id === "elite") for (const b of low.slice(0, 4)) b.type = "armor";
+      if (id === "elite" && s.adventureRules) World.armElite(s);
+      else if (id === "elite") for (const b of low.slice(0, 4)) b.type = "armor";
       else offerRelic(s, "play");
     }
     if (id === "shop") {
@@ -7055,8 +7068,14 @@ const E = (function engine() {
     const offer = shopTrades(s).find((item) => item.id === id);
     if (!offer) return false;
     if (offer.pair) {
-      if (offer.pair.join() !== expected.join()) return false;
-      for (const power of offer.pair) delete s.build[power];
+      if (
+        !Array.isArray(expected) ||
+        !offer.pairs.some(
+          (p) => p.ids[0] === expected[0] && p.ids[1] === expected[1] && expected.length === 2
+        )
+      )
+        return false;
+      for (const power of expected) delete s.build[power];
       s.ascended = true;
       evolve(s);
     } else s.curse = id;
@@ -8130,10 +8149,13 @@ const E = (function engine() {
       depth = 1;
       if (s.adventureRules && sources.size) {
         if ([...sources.keys()].some((j) => s.board[j]?.feature === "switch")) {
-          for (const b of cells(s).filter((b) => b.feature === "wall")) strike(key(b.r, b.c));
+          for (const b of cells(s).filter(
+            (b) => b.feature === "wall" || (s.boss?.id === "golem" && b.feature === "gate")
+          ))
+            strike(key(b.r, b.c));
         }
         if (s.curse === "bell" && path.banks) s.gold += 3;
-        if (s.curse === "claw" || s.ascended) {
+        if (s.curse === "claw" || s.curse === "emberglass" || s.ascended) {
           for (const b of World.evolutionHits(
             s,
             { r, c, color: v },
@@ -8156,6 +8178,18 @@ const E = (function engine() {
           strike(key(b.r, b.c));
         }
       }
+      if (riposte && sources.has(k))
+        for (const b of World.follow(
+          s,
+          { r, c, color: v },
+          matchSize,
+          path.banks,
+          cells(s).filter((b) => !struck.has(key(b.r, b.c))),
+          ROW
+        )) {
+          bonusHits.push({ r: b.r, c: b.c });
+          strike(key(b.r, b.c));
+        }
       for (const h of mechanismHits.filter((h) => h.id === "lantern"))
         for (const b of h.targets) strike(key(b.r, b.c));
       if (introV3 && s.wave === 5 && s.styleRules === 1) {
@@ -8900,6 +8934,7 @@ const E = (function engine() {
       ...(cxt.cut ? { cut: true } : {}),
     };
     if (ring || riposte || bonusHits.length) s.last.bonusHits = bonusHits;
+    if (s.curse === "crownthorn" && dropped >= 4) s.gold += 6;
     if (s.adventureRules && !matched && !special && primaryGroup.size === 2) s.last.nearMiss = true;
     if (ring) {
       const [pet, ammo] = Shots.partners[s.hero];
@@ -9215,7 +9250,9 @@ const E = (function engine() {
         : null;
     s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
     if (s.last.attack && s.boss?.chunked) {
-      const v2Bonus = s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
+      // Manta already adds a row of depth with the gust. Don't charge the same space twice.
+      const v2Bonus =
+        s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
       s.offset += s.boss.arcade
         ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
           s.world +
@@ -9232,7 +9269,7 @@ const E = (function engine() {
         // Uncountered boss attacks regenerate up to 2 lost wards per phase so ignoring warnings hurts.
         if (s.goal?.kind === "seals" && s.goal.done > 0 && (s.boss.regen || 0) < 2) {
           const regenCell = cells(s)
-            .filter((b) => !b.goal && b.r >= 1 && b.r <= 4)
+            .filter((b) => !b.feature && !b.goal && b.r >= 1 && b.r <= 4)
             .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4))[0];
           if (regenCell) {
             regenCell.goal = "seals";

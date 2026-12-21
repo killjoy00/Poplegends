@@ -122,13 +122,19 @@ export function prepareSave(value) {
     if (r.puzzle != null) {
       const { left, earned, colors, suspended } = r.puzzle;
       check(r.adventureRules === 1 && r.route === "vault" && r.phase === "play" && !r.boss);
+      check(Number.isInteger(left) && left > 0 && left <= 5);
+      const cells = Object.values(r.board);
+      const remaining = new Set(cells.map((b) => b.vault));
+      const keys = cells.filter((b) => b.feature === "key").length / 2;
+      const opened = 3 - remaining.size;
       check(
-        Number.isInteger(left) &&
-          left > 0 &&
-          left <= 5 &&
-          [0, 10, 20].includes(earned) &&
-          earned <= 10 * (5 - left)
+        cells.every(
+          (b) => [0, 1, 2].includes(b.vault) && ["lock", "chest", "key"].includes(b.feature)
+        )
       );
+      check(Number.isInteger(keys) && keys <= remaining.size && opened + 3 - keys <= 5 - left);
+      check(!r.puzzle.bonus || r.wave === 5);
+      check(earned === 10 * opened + (r.puzzle.bonus && keys === 0 ? 8 : 0));
       check(
         Array.isArray(colors) &&
           colors.length === 3 &&

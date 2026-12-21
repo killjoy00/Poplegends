@@ -115,7 +115,7 @@ try {
     assert.deepEqual(errors, []);
     console.log(width, "vault touch, reload, payout and return passed");
     const merchant = structuredClone(initial);
-    Object.assign(merchant.run.build, { bank: 1, focus: 1 });
+    Object.assign(merchant.run.build, { bank: 1, focus: 1, treasure: 1, void: 1 });
     await page.evaluate(
       (data) => localStorage.setItem("pop-save-v3", JSON.stringify(data)),
       merchant
@@ -124,10 +124,21 @@ try {
     await resume();
     await page.locator(".route-shop").tap();
     await page.locator("summary").filter({ hasText: "Trades" }).tap();
+    const pair = page.getByLabel("Powers to give up");
+    const offer = E.shopTrades(await state()).find((t) => t.pair);
+    const selected = offer.pairs.at(-1);
     await page.getByRole("button", { name: /Trade for Firewheel/ }).tap();
+    await pair.selectOption({ index: offer.pairs.length - 1 });
+    await page.getByRole("button", { name: /Trade for Firewheel/ }).tap();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.screenshot({ path: "ui-preview/trade-" + width + ".png" });
     assert.ok(!(await state()).ascended);
     await page.getByRole("button", { name: /Confirm trade/ }).tap();
     assert.ok((await state()).ascended);
+    const after = await state();
+    for (const id of selected.ids) assert.ok(!after.build[id]);
+    for (const id of offer.pair.filter((id) => !selected.ids.includes(id)))
+      assert.ok(after.build[id]);
     const claw = page.getByRole("button", { name: /Obsidian claw/ });
     await claw.tap();
     await claw.tap();
@@ -138,6 +149,36 @@ try {
     assert.ok((await state()).ascended);
     assert.deepEqual(errors, []);
     console.log(width, "merchant exchange and curse passed");
+    if (width === 820) {
+      await page.evaluate(async () => {
+        const { paintActor } = await import("/actors.mjs");
+        const { heroes } = await import("/engine.mjs");
+        const canvas = document.createElement("canvas");
+        canvas.id = "actors";
+        canvas.width = 520;
+        canvas.height = 240;
+        canvas.style = "position:fixed;left:0;top:0;z-index:99999;background:#241d3c";
+        document.body.append(canvas);
+        const c = canvas.getContext("2d");
+        for (const [i, h] of heroes.entries()) {
+          const img = new Image();
+          img.src = "/art/actors/" + h.id + ".webp";
+          await img.decode();
+          paintActor(
+            c,
+            img,
+            null,
+            h.id,
+            65 + (i % 4) * 130,
+            110 + Math.floor(i / 4) * 120,
+            1600,
+            false,
+            { name: "idle", ascended: true }
+          );
+        }
+      });
+      await page.locator("#actors").screenshot({ path: "ui-preview/actors.png" });
+    }
     await page.close();
   }
 } finally {

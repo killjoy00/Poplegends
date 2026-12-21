@@ -204,7 +204,28 @@ export function launch(c, f, hero, t, legend) {
     : 4;
   for (let i = 0; i < rays; i++) {
     c.rotate(tau / rays);
-    if (legend === "legend_prism")
+    if (legend === "legend_phoenix") {
+      c.beginPath();
+      c.moveTo(17, 0);
+      c.quadraticCurveTo(23, -7, 31, 4);
+      c.quadraticCurveTo(23, 1, 17, 5);
+      c.fillStyle = i % 2 ? "#ff9457" : "#ffe489";
+      c.fill();
+    } else if (legend === "legend_mirror") {
+      path(
+        c,
+        [
+          [18, -3],
+          [26, -5],
+          [26, 5],
+          [18, 3],
+          [18, -3],
+        ],
+        "#fff",
+        1,
+        "#a9dcff"
+      );
+    } else if (legend === "legend_prism")
       path(
         c,
         [

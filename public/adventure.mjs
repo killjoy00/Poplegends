@@ -16,6 +16,11 @@ export const evolutions = {
   rook: ["Crossfire", "Match exactly 3 to hit up to 6 bubbles in that row and column."],
 };
 export const curses = {
+  emberglass: [
+    "Ember glass",
+    "Match 4 or more to hit up to 3 shells. Missed counters push the board down farther.",
+  ],
+  crownthorn: ["Thorn crown", "Earn 6 gold per drop of 4 or more. You get 1 fewer miss."],
   claw: ["Obsidian claw", "Each match hits 2 extra bubbles. You get 1 fewer miss."],
   bell: ["Hollow bell", "Earn 3 gold per bank match. Missed counters push the board down farther."],
 };
@@ -34,9 +39,17 @@ export function bargains(s, abilities, hero) {
   const offers = [];
   if (!s.ascended && available.length >= 2) {
     const pair = available.slice(0, 2);
+    const pairs = available.flatMap((a, i) =>
+      available.slice(i + 1).map((b) => ({
+        ids: [a.id, b.id],
+        label: [a, b].map((x) => x.name + " (Lv. " + s.build[x.id] + ")").join(" and "),
+      }))
+    );
     const [name, detail] = evolutions[s.hero];
     offers.push({
       id: "evolve",
+      pairs,
+      effect: detail,
       pair: pair.map((a) => a.id),
       name: "Trade for " + name,
       detail:
@@ -47,13 +60,17 @@ export function bargains(s, abilities, hero) {
     });
   }
   if (!s.curse)
-    for (const [id, [name, detail]] of Object.entries(curses)) offers.push({ id, name, detail });
+    for (const id of ["claw", "bell", variation(s) % 2 ? "emberglass" : "crownthorn"]) {
+      const [name, detail] = curses[id];
+      offers.push({ id, name, detail });
+    }
   return offers;
 }
 export function evolutionHits(s, origin, match, banks, pool) {
   const dist = (b) => (origin.r - b.r) ** 2 + (origin.c - b.c) ** 2;
   const close = [...pool].sort((a, b) => dist(a) - dist(b));
   const hits = s.curse === "claw" ? close.slice(0, 2) : [];
+  if (s.curse === "emberglass" && match >= 4) hits.push(...close.filter(isShell).slice(0, 3));
   if (!s.ascended) return hits;
   const rest = close.filter((b) => !hits.includes(b));
   switch (s.hero) {
@@ -138,7 +155,7 @@ export function move(s, neighbors) {
   if (!s.adventureRules || s.boss || s.puzzle) return false;
   const all = list(s);
   s.motionChanges = [];
-  if (s.world === 4 && s.encounterShots % 3 === 0) {
+  if ((s.world === 4 || s.route === "elite") && s.encounterShots % 3 === 0) {
     const blight = all.filter((b) => b.feature === "blight" && isShell(b));
     if (blight.length < 5)
       for (const b of blight) {
@@ -152,7 +169,7 @@ export function move(s, neighbors) {
         }
       }
   }
-  if (s.last.rowArrival) return false;
+  if (s.last.rowArrival && s.world !== 3) return false;
   function cycle(group) {
     if (group.length < 2) return;
     group.forEach((b, i) => {
@@ -172,7 +189,7 @@ export function move(s, neighbors) {
       }
     }
   }
-  if (s.world === 3 && s.encounterShots % 3 === 0) {
+  if (s.world === 3 && s.wave >= 2 && s.encounterShots % 3 === 0) {
     for (const b of all.sort(byDepth)) {
       const group = neighbors(b.r, b.c)
         .map((p) => s.board[key(...p)])
@@ -218,13 +235,29 @@ export function guardianTurn(s, neighbors) {
     for (const b of list(s)) if (!seen.has(b)) delete s.board[key(b.r, b.c)];
   }
   if (s.last.counter) {
+    if (boss.id === "manta") s.offset = Math.max(0, s.offset - 18);
     boss.rage = 0;
     return;
   }
+  if (boss.stage === 2 && boss.id === "slime" && s.encounterShots % 2 === 0) {
+    for (const source of list(s).filter((b) => b.feature === "blight" && isShell(b))) {
+      const target = neighbors(source.r, source.c)
+        .map((p) => s.board[key(...p)])
+        .find(plain);
+      if (target) {
+        target.feature = "blight";
+        target.type = "armor";
+        break;
+      }
+    }
+  }
   if (!s.last.attack) return;
   boss.rage = Math.min(3, (boss.rage || 0) + 1);
-  if (boss.stage === 2 && boss.rage >= 2) boss.countdown = 1;
-  s.offset += (boss.rage - 1) * 14 + (s.curse === "bell" ? 24 : 0);
+  // In the last half of the core, a missed counter leads directly to another
+  // warning. A successful counter still gives the player a free follow-up.
+  const lastStand = s.goal?.kind === "seals" && s.goal.done * 2 >= s.goal.target;
+  if (boss.stage === 2 && (boss.rage >= 2 || lastStand)) boss.countdown = 1;
+  s.offset += (boss.rage - 1) * 14 + (["bell", "emberglass"].includes(s.curse) ? 24 : 0);
   guardianHazards(s, neighbors);
 }
 // Place the second phase's hazards before choosing a reachable counter.
@@ -245,11 +278,25 @@ export function guardianHazards(s, neighbors) {
   };
   switch (boss.id) {
     case "slime":
-    case "golem":
       if (boss.stage === 2)
-        for (const b of free.filter(plain).slice(0, 2))
-          b.type = boss.id === "slime" ? "armor" : "chain";
+        for (const b of free.filter(plain).slice(0, 2)) {
+          b.feature = "blight";
+          b.type = "armor";
+        }
       break;
+    case "golem": {
+      if (boss.stage !== 2) break;
+      // Chain alternating sides. A switch on the other side cracks the chains.
+      const left = boss.attacks % 2 === 0;
+      const side = (b) => (left ? b.c < 4 : b.c >= 4);
+      for (const b of free.filter(side).slice(0, 2)) {
+        b.type = "chain";
+        b.feature = "gate";
+      }
+      const lever = free.find((b) => !side(b) && plain(b));
+      if (lever) lever.feature = "switch";
+      break;
+    }
     case "thorn": {
       const root = all.find((b) => b.guardRole === "root");
       if (root)
@@ -260,12 +307,19 @@ export function guardianHazards(s, neighbors) {
       break;
     }
     case "snow":
-    case "dragon":
-      for (const b of free.slice(0, 2)) {
+    case "dragon": {
+      const lane = boss.id === "dragon" ? (boss.attacks % 2 ? 1 : 7) : 4;
+      const sorted = free.sort((a, b) => Math.abs(a.c - lane) - Math.abs(b.c - lane));
+      for (const b of sorted.slice(0, boss.stage === 2 ? 3 : 2)) {
         b.type = "ice";
         b.feature = "wall";
       }
+      if (boss.stage === 2) {
+        const lever = free.filter(plain).at(-1);
+        if (lever) lever.feature = "switch";
+      }
       break;
+    }
     case "forge":
       for (const b of free.slice(0, boss.stage === 2 ? 2 : 1)) {
         b.type = "bomb";
@@ -276,20 +330,33 @@ export function guardianHazards(s, neighbors) {
       break;
     case "roc":
     case "manta": {
-      const dir = -(boss.wind || -1);
+      const dir = -(boss.wind || (boss.id === "roc" ? 1 : -1));
       boss.wind = dir;
-      const edge = all.filter((b) => b.r < 9).sort((a, b) => dir * (a.c - b.c));
+      const edge = all
+        .filter((b) => b.r < 9 && b.feature !== "gust")
+        .sort((a, b) => dir * (a.c - b.c));
       let count = 0;
       for (const base of edge) {
-        if (add(base, { feature: "gust" }, dir) && ++count === 2) break;
+        if (
+          add(base, { feature: "gust", type: boss.id === "roc" ? "charge" : "normal" }, dir) &&
+          ++count === 2
+        )
+          break;
       }
       break;
     }
     case "mirror":
     case "sorcerer":
-      for (const b of free.filter((b) => b.r < 9).slice(0, 2)) {
+      const decoys = free.filter((b) => b.r < 9);
+      if (boss.id === "sorcerer") decoys.sort((a, b) => Math.abs(a.c - 4) - Math.abs(b.c - 4));
+      let added = 0;
+      for (const b of decoys) {
         const other = free.find((x) => x.color !== b.color);
-        add(b, { color: other?.color || b.color, feature: "illusion", life: 2 });
+        if (
+          add(b, { color: other?.color || b.color, feature: "illusion", life: 2 }) &&
+          ++added === 2
+        )
+          break;
       }
       break;
   }
@@ -315,7 +382,15 @@ export function enterVault(s) {
   for (const k of vaultFields) suspended[k] = s[k];
   const colors = ["rose", "mint", "gold"];
   if (s.wave === 5) colors.reverse();
-  s.puzzle = { suspended, left: 5, earned: 0, colors };
+  const layouts = [
+    [3, 5, 3],
+    [5, 3, 5],
+    [3, 3, 3],
+    [1, 3, 5],
+    [5, 3, 1],
+  ];
+  const heights = layouts[(s.world + (s.wave === 5 ? 2 : 0)) % layouts.length];
+  s.puzzle = { suspended, left: 5, earned: 0, colors, bonus: s.wave === 5 };
   Object.assign(s, {
     board: {},
     offset: 0,
@@ -333,20 +408,21 @@ export function enterVault(s) {
   // Each island has one lock and a matching pair with a key. Clearing a pair
   // unlocks the matching chest. A chest pays only on a subsequent match.
   for (let i = 0; i < 3; i++) {
-    const c = i * 3;
-    for (const r of [3, 5])
+    const c = i * 3,
+      top = heights[i];
+    for (const r of [top, top + 2])
       for (const j of [c, c + 1]) {
         s.board[key(r, j)] = {
           r,
           c: j,
           color: colors[i],
           type: "normal",
-          feature: r === 3 ? "lock" : "key",
+          feature: r === top ? "lock" : "key",
           vault: i,
         };
       }
-    s.board[key(4, c + 1)] = {
-      r: 4,
+    s.board[key(top + 1, c + 1)] = {
+      r: top + 1,
       c: c + 1,
       type: "normal",
       feature: "lock",
@@ -378,6 +454,8 @@ export function vaultShot(s, path, neighbors) {
       }
     }
     if (hit.feature === "chest") p.earned += 10;
+    if (p.bonus && hit.feature === "key" && !list(s).some((b) => b.feature === "key"))
+      p.earned += 8;
   }
   const result = {
     removed,
@@ -412,6 +490,12 @@ export function tip(s) {
   const cells = list(s);
   if (s.boss) {
     if (s.boss.riposte === s.totalShots + 1) return "";
+    if (cells.some((b) => b.feature === "switch"))
+      return s.boss.id === "golem"
+        ? "Match the switch to crack the chains."
+        : "Match the switch to break the ice.";
+    if (cells.some((b) => b.feature === "blight" && isShell(b)))
+      return "Crack the purple shells before they spread.";
     if (cells.some((b) => b.feature === "fuse")) return "Pop the bombs before they explode.";
     if (cells.some((b) => b.feature === "illusion"))
       return "Dotted bubbles disappear after 2 shots.";
@@ -424,6 +508,7 @@ export function tip(s) {
   }
   if (s.ring?.paid || s.last?.ringGold || s.last?.expiredRing || s.last?.earnedDelay) return "";
   if (
+    s.wave >= 2 &&
     s.encounterShots < 2 &&
     (s.world === 3 ||
       cells.some((b) => b.feature === ["anchor", "switch", "gate", null, "blight"][s.world]))
@@ -436,4 +521,100 @@ export function tip(s) {
       "Crack the purple shells before they spread.",
     ][s.world];
   return "";
+}
+
+// Keep detours stable while the player inspects choices or reloads a run.
+const variation = (s) => ((s.adventureSeed ?? s.rowSeed ?? 0) + s.wave + s.world) >>> 0;
+export function detour(s, ordinary) {
+  if (!s.adventureRules || variation(s) % 3 === 0) return ordinary;
+  const risk = variation(s) % 3 === 1;
+  const names = [
+    ["Briar bridge", "Firefly pond"],
+    ["The thaw", "Snow cache"],
+    ["The furnace", "Brass scales"],
+    ["Tailwind", "Sky ferry"],
+    ["Glass maze", "Mirror pool"],
+  ];
+  const [a, b] = names[s.world];
+  return {
+    ...ordinary,
+    id: risk ? "rush" : "salvage",
+    name: risk ? a : b,
+    desc: risk ? "Choose when the next rows arrive." : "Choose what to keep for the Guardian.",
+    options: risk
+      ? [
+          {
+            id: "rush",
+            name: "Take 18 gold",
+            desc: "The next rows arrive 2 shots sooner.",
+            gold: 18,
+            delay: -2,
+          },
+          { id: "rest", name: "Wait", desc: "Delay the next rows by 2 shots.", delay: 2 },
+        ]
+      : [
+          {
+            id: "ward",
+            name: "Delay the Guardian",
+            desc: "The first attack comes 1 shot later.",
+            ward: 1,
+          },
+          { id: "salvage", name: "Take 12 gold", desc: "Spend it at a shop.", gold: 12 },
+        ],
+  };
+}
+export function elite(s) {
+  const n = variation(s) % 3;
+  return {
+    type: ["ice", "armor", "chain"][n],
+    desc: [
+      "Ice covers the lowest bubbles.",
+      "Armor spreads every 3 shots.",
+      "Chains protect the top row.",
+    ][n],
+  };
+}
+export function armElite(s) {
+  const { type } = elite(s);
+  const targets = list(s).filter(plain).sort(byDepth);
+  if (type === "chain") targets.reverse();
+  for (const b of targets.slice(0, 4)) {
+    b.type = type;
+    if (type === "armor") b.feature = "blight";
+    if (type === "ice") b.feature = "wall";
+  }
+}
+// Each specialization adds a different tactical choice on the shot after a counter.
+export const followUps = {
+  ember: ["blast", "lift", "bank"],
+  lumi: ["lift", "shell", "color"],
+  volt: ["color", "bank", "pair"],
+  pip: ["bank", "pair", "lift"],
+  moss: ["lift", "blast", "pair"],
+  nyx: ["shell", "color", "bank"],
+  tansy: ["pair", "blast", "bank"],
+  rook: ["shell", "pair", "blast"],
+};
+const followText = {
+  blast: "Match 4 or more to hit up to 3 nearby bubbles.",
+  lift: "Match to lift the board half a row.",
+  bank: "Bank a match to delay the next attack by 1 shot.",
+  shell: "Match to hit up to 2 shells.",
+  pair: "Match exactly 3 to hit up to 2 low bubbles.",
+  color: "Match 4 or more to hit up to 3 others of that color.",
+};
+export const followRule = (hero, index) => followText[followUps[hero]?.[index]];
+export function follow(s, origin, n, banks, pool, row) {
+  if (!s.adventureRules || !s.boss || !s.progression?.tier) return [];
+  const rule = followUps[s.hero]?.[s.progression.path];
+  if (rule === "lift") s.offset = Math.max(0, s.offset - row / 2);
+  if (rule === "bank" && banks) s.boss.countdown++;
+  if (rule === "shell") return pool.filter(isShell).slice(0, 2);
+  if (rule === "pair" && n === 3) return pool.sort(byDepth).slice(0, 2);
+  if (rule === "color" && n >= 4) return pool.filter((b) => b.color === origin.color).slice(0, 3);
+  if (rule === "blast" && n >= 4) {
+    const dist = (b) => (b.r - origin.r) ** 2 + (b.c - origin.c) ** 2;
+    return pool.sort((a, b) => dist(a) - dist(b)).slice(0, 3);
+  }
+  return [];
 }

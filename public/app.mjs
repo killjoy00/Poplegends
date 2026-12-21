@@ -1703,6 +1703,10 @@ function rankTip(id) {
 function routeText(r) {
   const p = s.progression,
     id = r.id;
+  if (s.adventureRules && id === "vault" && s.wave === 5)
+    return "5 shots. Earn 10 gold per chest and 8 more for all 3 keys.";
+  if (s.adventureRules && id === "elite")
+    r = { ...r, desc: World.elite(s).desc + " Rows arrive sooner. Win a relic." };
   if (!p?.mastery) {
     let text = r.desc;
     if (id === "elite" && p?.prize) text += " +1 " + powerName(p.prize) + ".";
@@ -1711,7 +1715,9 @@ function routeText(r) {
   let text =
     id === "shop" && s.wave === lastBoard(s)
       ? "Last shop before the Guardian."
-      : M.routes[id] || r.desc;
+      : s.adventureRules && id === "elite"
+        ? r.desc + " Delay the first Guardian attack by 1 shot."
+        : M.routes[id] || r.desc;
   if (id === "elite") {
     if (p.prize) text += " Gain a level of " + powerName(p.prize) + " if available.";
     if (s.rulesVersion >= 2 && s.fate) text += " Earn 15% more Moonstones on victory.";
@@ -1770,7 +1776,10 @@ function heroPaths(parent, h) {
       row.append(element("strong", "Level " + G.levels[k]), element("span", techniqueText(rule)));
       path.append(row);
     });
-    path.append(element("p", comboText(h, i)));
+    path.append(
+      element("p", comboText(h, i)),
+      element("p", "After a counter, use your next shot. " + World.followRule(h, i))
+    );
     details.append(path);
   }
   parent.append(section);
@@ -2156,6 +2165,19 @@ function merchantStock() {
         ),
         "catalog:" + offer.id
       );
+      if (offer.pairs?.length > 1) {
+        const pick = element("select", undefined, "trade-pair");
+        pick.setAttribute("aria-label", "Powers to give up");
+        for (const pair of offer.pairs) pick.append(element("option", pair.label));
+        pick.onchange = () => {
+          const selected = offer.pairs[pick.selectedIndex];
+          offer.pair = selected.ids;
+          delete b.dataset.confirm;
+          b.querySelector("strong").textContent = offer.name;
+          b.querySelector("small").textContent = "Give up " + selected.label + ". " + offer.effect;
+        };
+        offers.append(pick);
+      }
       offers.append(b);
     }
   }
@@ -3282,6 +3304,7 @@ function sync() {
         stage: s.boss.stage || 1,
         stages: s.boss.stages || 1,
         objective: E.guardianStatus(s).objective,
+        wards: s.goal?.kind === "seals" ? s.goal.target : null,
         style:
           objectiveView(s)?.detail ||
           (s.duelRules >= 2
@@ -3813,7 +3836,9 @@ function sync() {
     $("pressureBar").style.width = 100 - s.puzzle.left * 20 + "%";
     $("incomingRows").hidden = true;
     $("contextLine").textContent = "Match a key, then its chest";
-    $("hint").textContent = "Each chest holds 10 gold.";
+    $("hint").textContent = s.puzzle.bonus
+      ? "10 gold per chest. All 3 keys earn 8 more."
+      : "Each chest holds 10 gold.";
     $("ammo").disabled = true;
     $("signature").disabled = true;
     for (const b of $("spellSlots").querySelectorAll("button")) b.disabled = true;
@@ -4150,7 +4175,7 @@ function render(now = performance.now()) {
       ctx,
       image("boss-" + visibleBoss.id),
       visibleBoss,
-      E.guardianStatus(s),
+      { ...E.guardianStatus(s), total: s.goal?.kind === "seals" ? s.goal.target : null },
       motion.guardian,
       now,
       motionOff,
@@ -4225,7 +4250,12 @@ function render(now = performance.now()) {
         const d = Math.hypot(p.x - impactEvent.x, p.y - impactEvent.y);
         if (age >= 0 && age < 1 && d < 96) {
           const wave = FX.wobble(d, Math.max(0, age - d / 560));
-          sx += wave * 0.09;
+          sx += wave * 0.115;
+          if (d > 0) {
+            const bounce = wave * 3.2;
+            p.x += ((p.x - impactEvent.x) * bounce) / d;
+            p.y += ((p.y - impactEvent.y) * bounce) / d;
+          }
           sy = 1 / sx;
         }
       }
@@ -4274,10 +4304,7 @@ function render(now = performance.now()) {
     for (const p of particles) {
       const elapsed = (now - p.t) / p.duration;
       // Brief hang before large clusters break apart, without delaying input.
-      const age =
-        p.cascadeTier >= 3 && elapsed > 0 && elapsed < 1
-          ? elapsed - 0.085 * Math.sin(2 * Math.PI * (elapsed - 0.25)) * Math.sin(Math.PI * elapsed)
-          : elapsed;
+      const age = T.clearAge(elapsed, p.massive || p.cascadeTier >= 3);
       if (age < 0 || age >= 1) continue;
       ctx.save();
       if (aim || flight) ctx.globalAlpha = 0.5;
@@ -4742,7 +4769,7 @@ function revealUpgrade(id) {
     return;
   }
   if (!power?.requires && !power?.legendary) return;
-  A.cue("evolve");
+  A.cue(power.legendary ? "legend" : "evolve");
   showRibbon(power.legendary ? "Legendary power" : "Evolution", power.name, icon(V.iconFor(power)));
 }
 function showRibbon(label, title, symbol) {
@@ -5218,13 +5245,29 @@ function showCoreResult() {
     seal.setAttribute("aria-label", "World cleared, guardian defeated");
     $("choices").append(seal);
     const at = performance.now(),
+      champion = s.hero,
+      costume = s.costume,
       c = seal.getContext("2d"),
       id = s.boss?.id,
       w = E.worldOf(s).id;
     const draw = (now) => {
       if (!seal.isConnected) return;
       paintVictorySeal(c, w, id, 440, 126, now, now - at, reduced());
-      if (!reduced()) Arena.shatter(c, (now - at) / 1100, s.hero, true);
+      const progress = Math.min(1, (now - at) / 1100);
+      if (!reduced()) Arena.shatter(c, progress, champion, true);
+      paintActor(
+        c,
+        image("actor-" + champion),
+        image(champion),
+        champion,
+        78,
+        113,
+        now,
+        reduced(),
+        { name: "celebrate", progress, ascended: true },
+        180,
+        costume
+      );
       if (!reduced() && now - at < 1100) requestAnimationFrame(draw);
     };
     draw(at);
@@ -6368,6 +6411,11 @@ function showBuild() {
       "primary pause-return"
     )
   );
+  if (s.adventureRules && s.progression?.tier && G.pathFor(s))
+    strategyCard(
+      G.pathFor(s)[0] + " · After a counter",
+      "On your next shot, " + World.followRule(s.hero, s.progression.path).toLowerCase()
+    );
   if (s.ascended) strategyCard(...World.evolutions[s.hero]);
   if (s.curse) strategyCard(...World.curses[s.curse]);
   for (const a of E.archetypes) {
@@ -6823,22 +6871,24 @@ function animateRemoval(result, impact, now) {
     }
   }
   for (const p of fresh) {
+    p.massive = result.removed.length >= 25;
     if (!p.fall) {
       const tier = magnitude(result.removed.length),
         scale = T.motionScale(profile.animationSpeed);
-      p.t = now + Math.min((40 + tier * 24) * scale, Math.max(0, p.t - now));
-      p.duration = (205 + tier * 28) * scale;
+      p.t = now + Math.min((40 + tier * 24 + T.chainBeat(p.depth)) * scale, Math.max(0, p.t - now));
+      p.duration = (205 + tier * 28 + (p.massive ? 130 : 0)) * scale;
     } else {
       p.t =
         now +
         Math.min(
-          80,
+          (80 + T.chainBeat(p.depth)) * T.motionScale(profile.animationSpeed),
           Math.max(0, p.t - now) +
             (p.groupPivot ? Math.round(Math.abs(p.groupPivot.x - E.OX) / 12) : 0)
         );
       p.duration = Math.min(
         p.duration,
-        (620 + 45 * magnitude(result.removed.length)) * T.motionScale(profile.animationSpeed)
+        (620 + 45 * magnitude(result.removed.length) + (p.massive ? 260 : 0)) *
+          T.motionScale(profile.animationSpeed)
       );
     }
   }
@@ -6909,9 +6959,7 @@ function afterShot(result, previous, shot) {
   reactionFX = (result?.reactions || []).slice(0, 40).map((e) => ({
     ...e,
     ...E.center(e.r, e.c, previous.offset),
-    at:
-      now +
-      Math.min(220, 88 * Math.log2(1 + (e.depth || 0))) * T.motionScale(profile.animationSpeed),
+    at: now + T.chainBeat(e.depth) * T.motionScale(profile.animationSpeed),
   }));
   companionFX = (result?.companionFx || []).slice(0, 8).map((e, i) => ({
     ...e,
