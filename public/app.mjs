@@ -4999,7 +4999,7 @@ function showCoreDraft() {
           "."
       )
     );
-    context.replaceChildren(label);
+    $("modalDesc").append(label);
   }
   $("choices").append(context);
   // Keep preview/confirm for inventory tools that act on the selected card.
@@ -5146,8 +5146,6 @@ function showCoreDraft() {
   }
   // Keep the upgrade choices together.
   if (s.openingRules === 1) $("choices").prepend(...cards);
-  // On direct picks the stage starts as soon as a card is tapped.
-  if (Shots.canStake(s)) $("choices").prepend(context);
   if (direct) {
     for (const card of cards) card.removeAttribute("aria-pressed");
     if ((s.firstPower || s.secondTrip) && !Shots.canStake(s)) context.remove();

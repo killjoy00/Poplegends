@@ -4153,7 +4153,7 @@ body:has(#home:not([hidden])) {
   }
 }
 
-.expedition-context .ring-challenge {
+#modalDesc .ring-challenge {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -4172,14 +4172,14 @@ body:has(#home:not([hidden])) {
   accent-color: #f4d68c;
 }
 @media (max-height: 620px) {
-  .expedition-draft .expedition-context:has(.ring-challenge) {
+  .expedition-draft #modalDesc:has(.ring-challenge) {
     padding-block: 0;
     margin-block: 0;
   }
-  .expedition-draft #choices:has(.ring-challenge) {
+  .expedition-draft:has(.ring-challenge) #choices {
     gap: 4px;
   }
-  .expedition-draft #choices:has(.ring-challenge) .expedition-upgrade {
+  .expedition-draft:has(.ring-challenge) #choices .expedition-upgrade {
     padding-block: 5px;
   }
 }
