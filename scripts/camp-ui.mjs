@@ -9,7 +9,7 @@ const url="http://127.0.0.1:3058",saved=p=>p.evaluate(()=>JSON.parse(localStorag
 let browser;
 async function shot(p,name){await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:"ui-preview/camp-"+name+".png",fullPage:true});}
 async function tab(p,name){await p.locator("#tabs").getByRole("button",{name,exact:true}).click();assert.equal(await p.locator("#tabs button[aria-current=page]").innerText(),name);await p.waitForFunction(()=>window.scrollY===0);}
-async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow");for(const l of [p.locator("#playerProfile"),p.locator("#settings"),...await p.locator("#tabs button").all()]){const b=await l.boundingBox();assert.ok(b&&b.width>=36&&b.height>=40,"small touch target");assert.ok(b.x>=0&&b.x+b.width<=await p.evaluate(()=>innerWidth)+1);}}
+async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow");for(const l of [p.locator("#playerProfile:visible, #home.managing #currencyBtn"),p.locator("#settings"),...await p.locator("#tabs button").all()]){const b=await l.boundingBox();assert.ok(b&&b.width>=36&&b.height>=40,"small touch target");assert.ok(b.x>=0&&b.x+b.width<=await p.evaluate(()=>innerWidth)+1);}}
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  await mkdir("ui-preview",{recursive:true});browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});

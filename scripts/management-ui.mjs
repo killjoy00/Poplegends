@@ -77,6 +77,32 @@ try {
     }
     await click('#tabs [data-tab="heroes"]');
     await check("Heroes");
+    if (height <= 740)
+      await p
+        .locator(".portrait-pick")
+        .last()
+        .evaluate((el) => {
+          if (
+            el.getBoundingClientRect().bottom >
+            document.querySelector("#tabs").getBoundingClientRect().top
+          )
+            throw Error("Roster obscured by navigation");
+        });
+    await p.evaluate(async () => {
+      for (const file of [
+        "icons",
+        "ember",
+        "arsenal",
+        "alchemist",
+        "treasury",
+        "astrolabe",
+        "sanctum",
+      ]) {
+        const image = new Image();
+        image.src = "./art/camp/" + file + ".webp";
+        await image.decode();
+      }
+    });
     if (mode === "fresh") {
       await click("#pick-moss");
       await check("Locked");
@@ -87,6 +113,7 @@ try {
     for (const t of ["training", "story", "loadout"]) {
       await click("#manage-" + t);
       await check(t);
+      assert.equal(await p.locator(".portrait-pick").count(), 0);
       if (t === "story" && ["max", "established"].includes(mode))
         assert.match(await p.locator(".ledger").innerText(), /Replay.*Lantern/);
       if (t === "training" && mode === "established") {
@@ -109,7 +136,24 @@ try {
     for (const station of ["arsenal", "alchemist", "astrolabe", "treasury", "sanctum"]) {
       await click("#manage-" + station);
       await check(station);
-      if (mode === "max") assert.equal(await p.locator(".buy").count(), 0);
+      if (mode === "max") {
+        assert.equal(await p.locator(".buy").count(), 0);
+        const owned = p.locator(".owned");
+        assert.ok(await owned.locator(".finished").first().isHidden());
+        assert.ok(
+          await p
+            .locator(".blueprint-link")
+            .evaluate(
+              (el) =>
+                el.getBoundingClientRect().bottom <=
+                document.querySelector("#tabs").getBoundingClientRect().top
+            )
+        );
+        await owned.locator("summary").click();
+        assert.ok(await owned.locator(".finished").first().isVisible());
+        await owned.locator("summary").click();
+        assert.ok(await owned.locator(".finished").first().isHidden());
+      }
       if (mode === "fresh") assert.equal(await p.locator(".buy:enabled").count(), 0);
       if (mode === "early" && station === "treasury") {
         assert.ok(await p.locator("#buy-fortune").isEnabled());

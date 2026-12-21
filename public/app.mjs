@@ -345,7 +345,10 @@ function head(text, parent = panel) {
   const h = element("h2", text, "ornate-heading");
   parent.append(h);
 }
+// Keep completed rows in place for this visit so repeated purchases don't move the list.
+const boughtHere = new Set();
 function chooseTab(name) {
+  boughtHere.clear();
   if (name === "heroes") {
     previewHero = null;
     heroSubTab = "overview";
@@ -643,6 +646,12 @@ function home() {
   settle();
   const world = campWorld();
   campAtmosphere(world);
+  const title = document.querySelector(".camp-header .management-title");
+  if (tab === "forge" || tab === "heroes") {
+    const heading = title || element("h1", undefined, "management-title");
+    heading.textContent = tab === "forge" ? "Forge" : "Heroes";
+    $("playerProfile").after(heading);
+  } else title?.remove();
   A.setScene("camp-" + world.id);
   A.setIntensity(0);
   $("game").hidden = true;
@@ -1039,6 +1048,13 @@ function guardianPanel() {
   tab = "worlds";
   worldPanel();
 }
+// Zero-based cells in the six-column illustration sheet.
+function glyph(cell) {
+  const art = element("span", undefined, "camp-glyph");
+  art.setAttribute("aria-hidden", "true");
+  art.style.backgroundPosition = (cell % 6) * 20 + "% " + Math.floor(cell / 6) * 20 + "%";
+  return art;
+}
 function managementTabs(label, options, selected, change, locked = false) {
   const nav = element("div", undefined, "management-tabs");
   nav.setAttribute("role", "tablist");
@@ -1056,8 +1072,8 @@ function managementTabs(label, options, selected, change, locked = false) {
     b.setAttribute("aria-controls", body.id);
     b.setAttribute("aria-selected", String(id === selected));
     b.tabIndex = id === selected ? 0 : -1;
-    if (art) {
-      b.prepend(icon(art));
+    if (art !== undefined) {
+      b.prepend(glyph(art));
       b.style.setProperty("--station-color", color);
     }
     if (id === selected) body.setAttribute("aria-labelledby", b.id);
@@ -1077,22 +1093,22 @@ function managementTabs(label, options, selected, change, locked = false) {
       ArrowRight: i + 1,
       Home: 0,
       End: n - 1,
-      ...(label === "Forge" ? { ArrowDown: (i + 3) % 6, ArrowUp: (i + 3) % 6 } : {}),
     }[e.key];
     if (target === undefined) return;
     e.preventDefault();
-    if (target === n && label === "Forge" && e.key !== "ArrowRight")
-      panel.querySelector(".blueprint-link").focus();
-    else nav.children[(target + n) % n].click();
+    nav.children[(target + n) % n].click();
   };
   panel.append(nav, body);
   return body;
 }
 function refreshManagement() {
   const scroll = $("managementBody")?.scrollTop || 0;
+  const ownedOpen = panel.querySelector(".owned")?.open;
   const key = document.activeElement.id;
   const item = document.activeElement.closest("[data-upgrade]")?.dataset.upgrade;
   home();
+  const owned = panel.querySelector(".owned");
+  if (owned && ownedOpen !== undefined) owned.open = ownedOpen;
   if ($("managementBody")) $("managementBody").scrollTop = scroll;
   if (key && $(key) && !$(key).disabled) $(key).focus({ preventScroll: true });
   else if (item)
@@ -1127,8 +1143,14 @@ function heroPanel() {
   );
   body.dataset.task = heroSubTab;
   const header = element("div", undefined, "hero-portrait" + (overview ? "" : " compact"));
-  const portrait = img(id);
-  portrait.className = "hero-stage-actor";
+  const portrait = id === "ember" ? element("div", undefined, "scene-ember") : img(id);
+  if (id !== "ember") {
+    const world =
+      { lumi: "frostpeak", volt: "storm-isles", nyx: "void-citadel", rook: "cinderforge" }[id] ||
+      "bloomwood";
+    header.style.backgroundImage = 'url("' + artPath("world-" + world) + '")';
+  }
+  portrait.classList.add("hero-stage-actor");
   const info = element("div", undefined, "hero-feature-info");
   info.append(element("h2", h.name), element("span", owned ? "Level " + level : "Locked"));
   if (owned) {
@@ -1160,7 +1182,7 @@ function heroPanel() {
     );
   }
   header.append(portrait, info);
-  body.append(header);
+  panel.prepend(header);
   if (!overview) {
     if (heroSubTab === "training") heroTraining(body, h, level);
     if (heroSubTab === "loadout") heroLoadout(body, h);
@@ -1212,26 +1234,42 @@ function heroPanel() {
     b.prepend(img(hero.id));
     grid.append(b);
   }
-  body.append(grid);
   const power = E.abilities.find((a) => a.id === h.ability),
     sig = E.signatures.find((v) => v.id === id);
   body.append(element("p", h.desc, "play-style"));
-  line(
-    body,
-    "Power · " + power.name,
-    effectText(power, adventure, E.perkEffects("arsenal", profile.upgrades.arsenal).power)
-  ).prepend(icon(V.iconFor(power)));
+  function ability(label, name, text, art) {
+    const row = element("div", undefined, "ability-row");
+    const copy = element("div");
+    copy.append(element("strong", label), element("h3", name), element("p", text));
+    row.append(art, copy);
+    body.append(row);
+    return copy;
+  }
+  ability(
+    "Power",
+    power.name,
+    effectText(power, adventure, E.perkEffects("arsenal", profile.upgrades.arsenal).power),
+    id === "ember" ? glyph(15) : icon(V.iconFor(power))
+  );
   const ready = profile.signatureHeroes.includes(id);
-  line(body, "Special · " + sig.name, sig.desc).append(
-    element(
-      "small",
-      ready
-        ? "Matches and mastery feats fill the Special meter."
-        : level >= 2
+  const special = ability(
+    "Special",
+    sig.name,
+    sig.desc,
+    glyph({ ember: 16, lumi: 4, volt: 14, pip: 17, moss: 8, nyx: 30, tansy: 33, rook: 21 }[id])
+  );
+  if (!ready)
+    special.append(
+      element(
+        "small",
+        level >= 2
           ? "Finish a run with " + h.name + " to unlock this Special."
           : "Reach Level 2 or win an Adventure with " + h.name + "."
-    )
-  );
+      )
+    );
+  // On short screens the powers would push the entire roster below the fold.
+  if (matchMedia("(max-height: 740px)").matches) body.querySelector(".play-style").before(grid);
+  else body.append(element("h2", "Roster"), grid);
   if (!owned) {
     line(body, heroFeats[id].name, heroFeats[id].desc);
     body.append(button("Preview costumes", null, () => costumeGallery(id)));
@@ -1245,6 +1283,8 @@ function heroTraining(body, h, level) {
     "Mastery",
     ((profile.heroXP[id] || 0) % 100) + " of 100 XP toward Level " + (level + 1)
   ).append(element("strong", feat.name), element("p", feat.desc));
+  if (profile.signatureHeroes.includes(id))
+    body.append(element("p", "Matches and mastery feats fill the Special meter."));
   investmentPanel("hero", id, body);
   heroPaths(body, id);
   const grants = campGroup("Mastery bonuses", "", body);
@@ -2397,12 +2437,131 @@ function draftSealsModal() {
   action("Done", close, "primary");
 }
 const stationLooks = {
-  arsenal: ["Arsenal", "fire", "#ffae79"],
-  alchemist: ["Lab", "leaf", "#9fe5a0"],
-  treasury: ["Treasury", "gold", "#ffdc8d"],
-  astrolabe: ["Astrolabe", "prism", "#dbb5ff"],
-  sanctum: ["Sanctum", "shield", "#87deff"],
+  arsenal: ["Arsenal", 0, "#ffcf61"],
+  alchemist: ["Lab", 1, "#adffae"],
+  treasury: ["Treasury", 2, "#ffdc8d"],
+  astrolabe: ["Astrolabe", 3, "#dbb5ff"],
+  sanctum: ["Sanctum", 4, "#87deff"],
 };
+const forgeArt = {
+  arsenal: 12,
+  fieldkit: 13,
+  spark: 14,
+  spellwright: 24,
+  reservechamber: 25,
+  alchemistbench: 26,
+  relicaltar: 27,
+  relicreforging: 28,
+  blueprintkeeper: 5,
+  banishment: 30,
+  fortune: 18,
+  market: 19,
+  shopexpansion: 2,
+  expeditioncontracts: 34,
+  resolve: 20,
+  focus: 21,
+  reroll: 22,
+  synergylens: 32,
+  secondwind: 35,
+  draftseals: 31,
+  ward: 4,
+  countercraft: 23,
+  auraamplifier: 3,
+};
+function forgeComparison(copy, id, rank, complete) {
+  const current = E.perkEffects(id, rank);
+  const next = complete ? current : E.perkEffects(id, rank + 1);
+  const show = (text, highlight = false) => {
+    const line = element("p", undefined, highlight ? "next-effect" : "");
+    for (const [i, part] of text.split(" → ").entries()) {
+      if (i) {
+        const arrow = element("span", " → ");
+        arrow.setAttribute("aria-hidden", "true");
+        line.append(arrow, element("span", " to ", "sr-only"));
+      }
+      line.append(part);
+    }
+    copy.append(line);
+  };
+  const pair = (format) => {
+    const from = format(current),
+      to = format(next);
+    return from === to ? from : from + " → " + to;
+  };
+  const bonus = (key, text) => {
+    if (next[key]) show((current[key] ? "" : "Next: ") + text, !current[key]);
+  };
+  switch (id) {
+    case "arsenal":
+      show("Starting Power");
+      show(pair((e) => "Level " + e.power));
+      if (next.momentum) show("Starting momentum: " + pair((e) => e.momentum));
+      break;
+    case "spark": {
+      const cap = E.signatureCost({ heroSkills: P.talents(profile, profile.hero) });
+      show("Special meter");
+      show(pair((e) => Math.min(cap, e.charge) + " of " + cap));
+      if (next.refund) show("Charge restored after the first use: " + pair((e) => e.refund));
+      bonus("splash", "Special matches hit up to 6 more bubbles.");
+      break;
+    }
+    case "fieldkit": {
+      const ammo = (key) =>
+        "1 " +
+        ({ bomb: "Bomb", split: "Split" }[key] || E.ammoTypes.find((a) => a.id === key).name);
+      if (rank) show("Start with " + current.ammo.map(ammo).join(", "));
+      if (!complete) show((rank ? "Add " : "Start with ") + ammo(next.ammo.at(-1)), true);
+      bonus("bonus", "Match 5 or more in the first 3 shots for an extra bomb once per board.");
+      break;
+    }
+    case "fortune":
+      show("Start with " + pair((e) => e.gold + " gold"));
+      if (next.elite) bonus("elite", "Earn " + next.elite + " more gold for your first elite win.");
+      break;
+    case "reroll":
+      show("Free rerolls: " + pair((e) => e.free));
+      bonus("discount", "The first paid reroll costs 5 gold.");
+      break;
+    case "ward":
+      show(
+        "Delay the first attack by " +
+          pair((e) => e.opening + (e.opening === 1 ? " shot" : " shots"))
+      );
+      if (next.core)
+        show(
+          "First attack in phase 2: " + pair((e) => e.core + (e.core === 1 ? " shot" : " shots"))
+        );
+      break;
+    case "market":
+      show("Regular Powers: save " + pair((e) => e.power) + " gold");
+      show("Relics and legendary Powers: save " + pair((e) => e.relic) + " gold");
+      bonus(
+        "rare",
+        "Shops offer an extra rare relic when available. Shop Expansion shares this extra slot."
+      );
+      break;
+    case "resolve":
+      show("Once per board, make 4 straight matches or drop 5 or more to clear one miss.");
+      if (rank) show(reliefText(current.lift));
+      if (!complete) show((rank ? "Next: " : "") + reliefText(next.lift), true);
+      break;
+    case "focus":
+      show("Extra points per matched bubble: " + pair((e) => 3 * e.strength));
+      show("Bubbles hit above a triple: up to " + pair((e) => e.strength));
+      bonus("split", "Get Split ammo on the first streak of 5 each board.");
+      if (next.gold) show("Gold per triple: " + pair((e) => e.gold));
+      break;
+    case "countercraft":
+      show(
+        "Counters lift the board by up to " +
+          pair((e) => Math.round((e.lift / E.ROW) * 100) + "%") +
+          " of a row."
+      );
+      bonus("pierce", "The first counter gives you Piercing ammo.");
+      if (next.momentum) show("Momentum per counter: " + pair((e) => e.momentum));
+      break;
+  }
+}
 function forgePanel() {
   const station = G.stations.find((v) => v.id === forgeStation);
   const body = managementTabs(
@@ -2410,27 +2569,21 @@ function forgePanel() {
     G.stations.map((v) => [v.id, ...stationLooks[v.id]]),
     forgeStation,
     (v) => {
+      boughtHere.clear();
       forgeStation = v;
     }
   );
-  const blueprints = button("Blueprints", null, guardianBlueprintLibrary, "blueprint-link");
-  blueprints.prepend(icon("book"));
-  blueprints.onkeydown = (e) => {
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      $("manage-treasury").focus();
-    }
-  };
-  body.previousElementSibling.after(blueprints);
   const tier = G.stationTier(profile, station, E.perks);
   const header = element("div", undefined, "forge-heading");
-  header.prepend(icon(stationLooks[station.id][1]));
+  header.dataset.station = station.id;
   header.style.setProperty("--ink", stationLooks[station.id][2]);
   header.append(
-    element("h2", station.name),
+    element("h2", stationLooks[station.id][0]),
     element("span", "Tier " + tier.tier + " of " + tier.maxTier)
   );
-  body.append(header);
+  panel.prepend(header);
+  const owned = element("details", undefined, "owned");
+  const tools = [];
   for (const id of [...station.perks, ...station.capabilities]) {
     const perk = E.perks.find((v) => v.id === id),
       item = perk || P.forgeCapabilities.find((v) => v.id === id);
@@ -2441,21 +2594,25 @@ function forgePanel() {
     row.dataset.purchase = "forge-" + id;
     row.tabIndex = -1;
     row.setAttribute("aria-label", item.name);
-    const heading = element("div", undefined, "forge-heading");
-    heading.append(
-      element("h3", item.name),
-      element("span", perk ? "Level " + rank + " of " + perk.max : complete ? "Unlocked" : "")
-    );
-    row.append(heading);
+    const copy = element("div", undefined, "forge-copy");
+    copy.append(element("h3", item.name));
+    const detail = element("div", undefined, "forge-detail");
+    row.append(glyph(forgeArt[id]), copy);
+    const compact =
+      perk &&
+      ((["arsenal", "fieldkit", "spark"].includes(id) && rank < 2) ||
+        id === "fortune" ||
+        id === "reroll" ||
+        id === "ward");
+    if (!compact) row.classList.add("wide");
     if (perk) {
+      copy.append(element("span", complete ? "Max level" : "Level " + rank));
+      forgeComparison(detail, id, rank, complete);
       if (id === "spark" && !profile.signatureHeroes.includes(profile.hero))
-        row.append(element("small", "Applies once your hero unlocks their Special power."));
-      const current = forgeEffect(id, rank);
-      if (rank || current !== "No bonus")
-        row.append(element("p", (complete ? "" : "Now · ") + current));
-      if (!complete) row.append(element("p", "Next · " + forgeEffect(id, rank + 1), "next-effect"));
-    } else
-      row.append(
+        detail.append(element("small", "Applies once your hero unlocks their Special power."));
+    } else {
+      if (complete) copy.append(element("span", "Unlocked"));
+      detail.append(
         element(
           "p",
           id === "draftseals"
@@ -2465,14 +2622,16 @@ function forgePanel() {
             : item.detail
         )
       );
+    }
     if (!complete) {
       const cost = perk ? P.perkPrice(item, rank) : item.cost;
       const label = perk ? "Buy Level " + (rank + 1) : "Unlock";
       const buy = button(
-        label + " for " + cost + " moonstones",
+        perk ? "Buy" : "Unlock",
         null,
         () => {
           if (perk ? P.buyPerk(profile, id) : P.buyCapability(profile, id)) {
+            boughtHere.add(id);
             A.cue("evolve");
             refreshManagement();
           }
@@ -2481,19 +2640,38 @@ function forgePanel() {
         profile.coins < cost
       );
       buy.id = "buy-" + id;
-      buy.setAttribute("aria-label", item.name + ", " + buy.textContent);
+      buy.setAttribute("aria-label", item.name + ", " + label + " for " + cost + " moonstones");
+      const price = element("span", String(cost));
+      price.prepend(glyph(11));
+      buy.append(price);
       row.append(buy);
-    } else if (id === "draftseals") row.append(button("Manage Draft Seals", null, draftSealsModal));
+    } else if (id === "draftseals")
+      tools.push(button("Manage Draft Seals", null, draftSealsModal, "forge-link"));
     else if (id === "expeditioncontracts")
-      row.append(
+      tools.push(
         button(
           "Choose contract",
           E.contractChoices.find((c) => c.id === profile.expeditionContract)?.name || "No contract",
-          contractSettings
+          contractSettings,
+          "forge-link"
         )
       );
-    body.append(row);
+    (compact ? copy : row).append(detail);
+    (complete && !boughtHere.has(id) ? owned : body).append(row);
   }
+  if (owned.childElementCount) {
+    owned.prepend(element("summary", "Owned (" + owned.childElementCount + ")", "forge-link"));
+    body.append(owned);
+  }
+  const blueprints = button(
+    "Guardian blueprints",
+    null,
+    guardianBlueprintLibrary,
+    "blueprint-link forge-link"
+  );
+  blueprints.setAttribute("aria-label", "Guardian Blueprints");
+  blueprints.prepend(glyph(5));
+  body.append(...tools, blueprints);
 }
 function guardianBlueprintLibrary() {
   modal("FORGE", "Guardian Blueprints", "");
@@ -2599,99 +2777,6 @@ function reliefText(amount) {
     Math.round((amount / E.ROW) * 100) +
     "% of a row."
   );
-}
-function forgeEffect(id, n) {
-  const e = E.perkEffects(id, n);
-  if (!n && !["arsenal", "fortune", "spark"].includes(id)) return "No bonus";
-  switch (id) {
-    case "arsenal":
-      return (
-        "Starting Power level " + e.power + (e.momentum ? " and " + e.momentum + " momentum" : "")
-      );
-    case "spark": {
-      const cap = E.signatureCost({ heroSkills: P.talents(profile, profile.hero) });
-      return (
-        "Start with " +
-        Math.min(cap, e.charge) +
-        " of " +
-        cap +
-        " on the Special meter." +
-        (e.refund ? " Get " + e.refund + " back after the first use." : "") +
-        (e.splash ? " Special matches hit up to 6 more bubbles." : "")
-      );
-    }
-    case "fieldkit":
-      return (
-        "Start with " +
-        e.ammo
-          .map(
-            (id) =>
-              "1 " +
-              ({ bomb: "Bomb", split: "Split" }[id] || E.ammoTypes.find((a) => a.id === id).name)
-          )
-          .join(", ") +
-        (e.bonus ? ". Match 5 or more in the first 3 shots for an extra bomb once per board." : "")
-      );
-    case "ward":
-      return (
-        "Delay the first attack by " +
-        e.opening +
-        (e.opening === 1 ? " shot." : " shots.") +
-        (e.core
-          ? " Delay the first attack in phase 2 by " +
-            e.core +
-            (e.core === 1 ? " shot." : " shots.")
-          : "")
-      );
-    case "resolve":
-      return (
-        "Once per board, make 4 straight matches or drop 5 or more to clear one miss. " +
-        reliefText(e.lift)
-      );
-    case "focus":
-      return (
-        "Earn " +
-        3 * e.strength +
-        " extra points per matched bubble. Triples hit up to " +
-        e.strength +
-        (e.strength === 1 ? " bubble above the match." : " bubbles above the match.") +
-        (e.split ? " Get Split ammo on the first streak of 5 each board." : "") +
-        (e.gold ? " Triples earn " + e.gold + " gold." : "")
-      );
-    case "fortune":
-      return (
-        "Start with " +
-        e.gold +
-        " gold." +
-        (e.elite ? " Earn " + e.elite + " more for your first elite win." : "")
-      );
-    case "reroll":
-      return (
-        e.free +
-        " free reroll" +
-        (e.free === 1 ? "" : "s") +
-        (e.discount ? ". The first paid reroll costs 5 gold." : "")
-      );
-    case "market":
-      return (
-        "Save " +
-        e.power +
-        " gold on regular Powers and " +
-        e.relic +
-        " on relics and legendary Powers." +
-        (e.rare
-          ? " Shops offer an extra rare relic when available. Shop Expansion shares this extra slot."
-          : "")
-      );
-    case "countercraft":
-      return (
-        "Counters lift the board by up to " +
-        Math.round((e.lift / E.ROW) * 100) +
-        "% of a row." +
-        (e.pierce ? " The first gives you Piercing ammo." : "") +
-        (e.momentum ? " Each adds " + e.momentum + " momentum." : "")
-      );
-  }
 }
 function contractSettings() {
   modal(
