@@ -57,10 +57,12 @@ try{
   await p.getByRole("tab",{name:"Training",exact:true}).click();
   await p.getByRole("button",{name:/Train for 45/}).click();
   assert.equal((await saved(p)).profile.investments.lumi,1);
+  assert.ok(await p.locator("[data-purchase=train-lumi].purchase-glow").isVisible());
   assert.ok(await p.getByRole("button",{name:/Train for 90.*Requires Level 4/}).isDisabled());
   await p.getByRole("tab",{name:"Loadout",exact:true}).click();
   await p.locator("summary").filter({hasText:"Launcher"}).click();await p.getByRole("button",{name:/Train for 40/}).click();
   assert.equal((await saved(p)).profile.investments.sprig,1);
+  assert.ok(await p.locator("[data-purchase=train-sprig].purchase-glow").isVisible());
   assert.deepEqual((await saved(p)).run,baseline);
   await p.locator("#manage-overview").click();const wallet=(await saved(p)).profile.coins;for(const tile of await p.locator(".portrait-pick.locked").all()){assert.ok(await tile.isEnabled());await tile.click();assert.match(await p.locator("#managementBody").innerText(),/Special/);assert.equal((await saved(p)).profile.coins,wallet);assert.ok(await p.locator("#manage-training").isDisabled());}
   await p.locator(".portrait-pick").first().click();assert.equal((await saved(p)).profile.hero,"lumi");await p.locator("#manage-loadout").click();await p.locator(".costume-link").click();
@@ -83,11 +85,14 @@ try{
   await p.locator("#buy-fieldkit").scrollIntoViewIfNeeded();
   const position=()=>p.locator("#managementBody").evaluate(el=>el.scrollTop),top=await position();
   await p.locator("#buy-fieldkit").click();assert.equal(await position(),top);
+  const glow=p.locator("[data-upgrade=fieldkit].purchase-glow");assert.ok(await glow.isVisible());assert.equal(await glow.evaluate(el=>el.getAnimations().length),0);
   assert.ok(await p.locator("#currencyBtn.purchase-glow").isVisible());const after=(await saved(p)).profile;assert.equal(after.upgrades[perk.id],(before.upgrades[perk.id]||0)+1);assert.equal(after.coins,before.coins-perk.cost*((before.upgrades[perk.id]||0)+1));assert.deepEqual((await saved(p)).run,baseline,"Camp purchases must not mutate the saved run");
   assert.match(await p.locator("[data-upgrade=spark]").innerText(),/Special power/);assert.deepEqual((await saved(p)).profile,after);
   await p.getByRole("tab",{name:"Astrolabe",exact:true}).click();
   assert.match(await p.locator("[data-upgrade=secondwind]").innerText(),/Once per run/);assert.deepEqual((await saved(p)).profile,after);
+  await p.emulateMedia({reducedMotion:"no-preference"});
   await p.locator("#buy-secondwind").click();const unlocked=(await saved(p)).profile;assert.ok(unlocked.forgeUnlocks.includes("secondwind"));assert.equal(unlocked.coins,after.coins-90);assert.deepEqual((await saved(p)).run,baseline);
+  const bought=p.locator("[data-upgrade=secondwind]");assert.ok(await bought.evaluate(el=>el.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.boxShadow))));await p.locator("[data-upgrade=secondwind].purchase-glow").waitFor({state:"detached"});await p.emulateMedia({reducedMotion:"reduce"});
   await p.getByRole("tab",{name:"Sanctum",exact:true}).click();
   await p.getByRole("button",{name:/Blueprints/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Guardian Blueprints");assert.equal(await p.locator("#choices button").count(),10);await p.getByRole("button",{name:/Rootheart/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isDisabled());assert.deepEqual((await saved(p)).profile,unlocked);await p.getByRole("button",{name:"All blueprints"}).click();await p.getByRole("button",{name:/Cooling Core/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isEnabled());await p.screenshot({path:"ui-preview/camp-guardian-blueprint-"+viewport.width+".png"});await p.getByRole("button",{name:/Craft for/}).click();const crafted=(await saved(p)).profile;assert.ok(crafted.craftedGuardianRelics.includes("guardian_coolingcore"));assert.equal(crafted.coins,unlocked.coins-45);assert.equal(await p.getByRole("button",{name:/Craft for/}).count(),0);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Close",exact:true}).click();
 

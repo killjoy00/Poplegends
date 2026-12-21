@@ -68,37 +68,37 @@ const roles = {
 };
 const goals = {
   ...roles,
-  large: "Match 5+",
-  six: "Match 6+",
-  bomb: "Bomb match",
-  pierce: "Piercing match",
-  homing: "Homing match",
-  rainbow: "Rainbow match",
-  split: "Split match",
-  third: "3-match streak",
-  fourth: "4-match streak",
+  large: "Match 5 or more",
+  six: "Match 6 or more",
+  bomb: "Match with a bomb",
+  pierce: "Match with piercing ammo",
+  homing: "Match with homing ammo",
+  rainbow: "Match with rainbow ammo",
+  split: "Match with split ammo",
+  third: "Every third match in a streak",
+  fourth: "Every fourth match in a streak",
   crack: "Crack a shell",
   burn: "Trigger a board bomb",
-  fire: "Trigger 2 board bombs",
+  fire: "Trigger at least 2 bombs in one shot",
   charge: "Trigger lightning",
-  hot: "Match at high momentum",
+  hot: "Match with at least 7 momentum",
   full: "Match at full momentum",
-  hotBank: "Bank at high momentum",
-  bank: "Bank match",
-  double: "Double-bank match",
-  exact: "Exact 3-match",
-  drop: "Drop 4+",
-  bigDrop: "Drop 6+",
-  fall: "Drop 8+",
-  smallDrop: "Drop 1–3",
+  hotBank: "Bank a match with at least 7 momentum",
+  bank: "Bank a match",
+  double: "Bank a match twice",
+  exact: "Match exactly 3",
+  drop: "Drop 4 or more",
+  bigDrop: "Drop 6 or more",
+  fall: "Drop 8 or more",
+  smallDrop: "Drop 1 to 3 bubbles",
   finish: "Clear a board",
-  special: "Special match",
-  thirdSpecial: "Every 3rd special",
-  colors: "Clear 3+ colors",
+  special: "Match with special ammo",
+  thirdSpecial: "Every third match with special ammo",
+  colors: "Clear at least 3 colors in one shot",
   miss: "Miss a shot",
-  rich: "Match with 60+ gold",
-  ward: "Break a shield",
-  counter: "Counter a guardian attack",
+  rich: "Match with at least 60 gold",
+  ward: "Damage a shield",
+  counter: "Counter a Guardian attack",
 };
 const ammoLabels = {
   bomb: "Bomb",
@@ -113,13 +113,13 @@ function plural(n, singular, many = singular + "s") {
 function describeEffect(op, n) {
   switch (op) {
     case "near":
-      return "pop " + n + " nearby " + plural(n, "bubble");
+      return "hit " + n + " nearby " + plural(n, "bubble");
     case "ring":
       return "blast " + n + " outer " + plural(n, "bubble");
     case "same":
-      return "pop " + n + " matching " + plural(n, "bubble");
+      return "hit " + n + " matching " + plural(n, "bubble");
     case "low":
-      return "pop " + n + " low " + plural(n, "bubble");
+      return "hit " + n + " low " + plural(n, "bubble");
     case "ignite":
       return "plant " + n + " " + plural(n, "bomb");
     case "seed":
@@ -131,55 +131,61 @@ function describeEffect(op, n) {
     case "shell":
       return "hit " + n + " " + plural(n, "shell or shield", "shells or shields");
     case "thaw":
-      return "thaw " + n + " icy " + plural(n, "bubble");
+      return "hit " + n + " icy " + plural(n, "bubble");
     case "void":
       return "cut " + n + " high " + plural(n, "anchor");
     case "sides":
-      return "pop " + n + " wall " + plural(n, "bubble");
+      return "hit " + n + " wall " + plural(n, "bubble");
     case "prism":
       return "plant " + n + " " + plural(n, "prism");
     case "recover":
-      return "restore " + n + " " + plural(n, "miss", "misses");
+      return "clear " + n + " " + plural(n, "miss", "misses");
     case "delay":
-      return n === 1 ? "slow rows or guardian" : "delay rows or guardian " + n + " shots";
+      return "delay incoming rows or the Guardian by up to " + n + (n === 1 ? " shot" : " shots");
     case "momentum":
-      return "+" + n + " momentum";
+      return "gain " + n + " momentum";
     case "gold":
-      return "+" + n + " gold";
+      return "earn " + n + " gold";
     case "discount":
-      return "-" + n + "g at next shop";
+      return "save " + n + " gold at the next shop";
     case "harvest":
-      return "+1 gold per dropped bubble (max 12)";
+      return "earn 1 gold per dropped bubble, up to 12 gold";
     case "cushion":
       return "lose only 1 momentum";
     case "avalanche":
-      return "+1 Bomb & slow the board";
+      return "get a bomb and delay incoming rows or the Guardian by one shot";
     case "feed":
       return "delay incoming rows";
     case "freeze":
       return "delay incoming rows 2 shots";
     case "bounty":
-      return "+1 gold per 3 saved bubbles";
+      return "earn 1 extra gold for every 3 gold from leftover bubbles";
     case "interest":
-      return "+10% gold interest (max 8)";
+      return "earn 1 gold per 10 you hold, up to 8 gold";
     case "quench":
-      return "clear heat & delay guardian 2 shots";
+      return "clear heat and delay the Guardian by 2 shots";
     case "cool":
-      return "lift board & reset guardian surge";
+      return "lift the board and reset the Guardian’s surge";
     case "seedReward":
-      return "+1 Rainbow & restore 1 miss";
+      return "get a rainbow shot and clear a miss";
     default:
-      return "+" + n + " " + (ammoLabels[op] || op);
+      return "get " + n + " " + (ammoLabels[op] || op) + (n === 1 ? " shot" : " shots");
   }
 }
 export function describe(rule) {
   const [g, op, raw = 1] = rule.split(" ");
   const n = Number(raw || 1);
-  return (goals[g] || g) + ": " + describeEffect(op, n);
+  const goal = goals[g] || g,
+    effect = describeEffect(op, n);
+  return goal + (goal.startsWith("Every") ? ", " : " to ") + effect;
 }
 export function challenge(id) {
   const [g, n] = guards[id];
-  return (goals[g] || g) + " (" + n + " times) vs guardian, then win";
+  const goal =
+    { third: "Make 3 matches in a row", bank: "Bank a match", special: "Match with special ammo" }[
+      g
+    ] || goals[g];
+  return goal + (n === 1 ? " once" : " " + n + " times") + " during the Guardian fight, then win.";
 }
 export function rules(s) {
   const p = s.progression,
@@ -349,7 +355,7 @@ export function reward(s, r, ammo, counter = false) {
 
 export function rarity(a) {
   if (a.legendary) return "Legendary";
-  if (a.requires) return a.desc.startsWith("Apex") ? "Apex" : "Evolution";
+  if (a.requires) return a.apex ? "Apex" : "Evolution";
   return a.effects ? "Advanced" : "Basic";
 }
 export const relicTier = (id) =>
