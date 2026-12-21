@@ -129,7 +129,8 @@ const campOpenGroups = new Map();
 let guardianIndex = 0,
   tab = "play",
   heroSubTab = "overview",
-  forgeStation = "all",
+  previewHero = null,
+  forgeStation = "arsenal",
   journalSubTab = "history",
   playing = false,
   busy = false,
@@ -342,6 +343,10 @@ function head(text, parent = panel) {
   parent.append(h);
 }
 function chooseTab(name) {
+  if (name === "heroes") {
+    previewHero = null;
+    heroSubTab = "overview";
+  }
   tab = name;
   home();
   window.scrollTo(0, 0);
@@ -351,9 +356,9 @@ function campHeading(title, sub) {
   wrap.append(element("h1", title), element("p", sub, "note"));
   panel.append(wrap);
 }
-function campGroup(title, caption, parent = panel, open = false) {
+function campGroup(title, caption, parent = panel, open = false, scope = "") {
   const d = element("details", undefined, "camp-group");
-  const key = tab + ":" + title;
+  const key = tab + ":" + title + scope;
   d.open = campOpenGroups.get(key) ?? open;
   d.addEventListener("toggle", () => {
     if (d.isConnected) campOpenGroups.set(key, d.open);
@@ -374,6 +379,7 @@ function campAtmosphere(w) {
     p = campTheme(w.id);
   el.dataset.world = w.id;
   el.dataset.tab = tab;
+  el.classList.toggle("managing", tab === "heroes" || tab === "forge");
   el.style.setProperty("--camp-scene", 'url("' + campVista(w.id) + '")');
   el.style.setProperty("--camp-sky", p[0]);
   el.style.setProperty("--camp-accent", p[2]);
@@ -568,9 +574,6 @@ function purchaseGlow(target) {
   setTimeout(() => target.classList.remove("purchase-glow"), 460);
 }
 function home() {
-  const spent = Number($("coins").textContent) > profile.coins;
-  const scroll = $("campPanel").scrollTop;
-
   $("powerRibbon")?.remove();
   resetEffects();
   if (playing) tab = "play";
@@ -625,7 +628,16 @@ function home() {
   $("overlay").hidden = true;
   $("home").inert = false;
   $("home").hidden = false;
-  $("coins").textContent = profile.coins;
+  const balance = $("home").classList.contains("managing")
+    ? profile.coins.toLocaleString()
+    : String(profile.coins);
+  $("coins").textContent = balance;
+  $("currencyBtn").setAttribute(
+    "aria-label",
+    $("home").classList.contains("managing")
+      ? "Open Forge, " + balance + " moonstones"
+      : "Open Forge"
+  );
   const hero = E.heroes.find((h) => h.id === profile.hero);
   setHeroPortrait($("playerArt"), hero.id);
   $("playerName").textContent = hero.name;
@@ -1004,404 +1016,427 @@ function guardianPanel() {
   tab = "worlds";
   worldPanel();
 }
-function heroPanel() {
-  campHeading("Heroes", profile.unlockedHeroes.length + " / " + E.heroes.length + " unlocked");
-  const h = E.heroes.find((v) => v.id === profile.hero),
-    xp = profile.heroXP[h.id] || 0,
-    level = P.heroLevel(profile, h.id),
-    sig = E.signatures.find((v) => v.id === h.id),
-    feat = heroFeats[h.id],
-    hs = profile.heroStats[h.id] || { wins: 0, feats: 0, counters: 0 },
-    story = E.heroCampaigns.find((v) => v.id === h.id),
-    sigReady = profile.signatureHeroes.includes(h.id),
-    feature = card("section-card hero-feature");
-  const stage = element("div", undefined, "hero-stage"),
-    sprite = element("img", undefined, "hero-stage-actor");
-  setHeroPortrait(sprite, h.id);
-  sprite.alt = "";
-  const spark = element("span", "✦", "hero-magic-spark");
-  spark.setAttribute("aria-hidden", "true");
-  stage.append(sprite, spark);
-  feature.append(stage);
-  const info = element("div", undefined, "hero-feature-info");
-  const topRow = element("div", undefined, "hero-feature-head");
-  const titleWrap = element("div");
-  titleWrap.append(
-    element(
-      "span",
-      "Lv " + level + " · " + (P.heroTitle(profile, h.id) || feat.name),
-      "camp-eyebrow"
-    ),
-    element("h2", h.name)
-  );
-  const lookBtn = element("button", "Costumes", "hero-look-btn");
-  lookBtn.type = "button";
-  lookBtn.onclick = () => {
-    A.unlock();
-    costumeGallery(h.id);
-  };
-  topRow.append(titleWrap, lookBtn);
-  info.append(topRow, element("p", h.desc, "note"));
-  const bar = element("div", undefined, "progress"),
-    fill = element("i");
-  fill.style.width = (xp % 100) + "%";
-  bar.append(fill);
-  const xpRow = element("div", undefined, "hero-xp-row");
-  xpRow.append(
-    element("small", (xp % 100) + " / 100 XP"),
-    element(
-      "span",
-      sigReady ? "✦ Special ready" : "Special at Mastery 2",
-      "hero-status-chip" + (sigReady ? " ready" : "")
-    )
-  );
-  info.append(bar, xpRow);
-  feature.append(info);
-
-  const grid = element("div", undefined, "cards camp-hero-roster");
-  for (const hero of E.heroes) {
-    const owned = profile.unlockedHeroes.includes(hero.id),
-      lv = P.heroLevel(profile, hero.id);
-    const b = button(
-      hero.name,
-      owned
-        ? profile.hero === hero.id
-          ? "Equipped"
-          : "Lv " + lv
-        : P.nextRecruit(profile)?.id === hero.id
-          ? "Next"
-          : "Locked",
-      () => heroPreview(hero.id),
-      "hero" + (profile.hero === hero.id ? " selected" : "") + (!owned ? " locked" : "")
-    );
-    b.setAttribute("aria-pressed", String(profile.hero === hero.id));
-    b.prepend(img(hero.id));
-    const crest = icon(V.iconFor(E.abilities.find((a) => a.id === hero.ability)));
-    crest.classList.add("hero-crest");
-    b.append(crest);
-    grid.append(b);
-  }
-  panel.append(grid);
-
-  const activeAuras = E.heroes.filter(
-    (hero) => profile.unlockedHeroes.includes(hero.id) && P.heroLevel(profile, hero.id) >= 4
-  ).length;
-  const subtabs = element("div", undefined, "camp-subtabs");
-  subtabs.setAttribute("role", "tablist");
-  for (const [id, label] of [
-    ["overview", "Overview"],
-    ["training", "Training"],
-    ["loadout", "Loadout"],
-    ["auras", "Auras" + (activeAuras ? " (" + activeAuras + ")" : "")],
-  ]) {
-    const b = element("button", label, "subtab" + (heroSubTab === id ? " active" : ""));
+function managementTabs(label, options, selected, change, locked = false) {
+  const nav = element("div", undefined, "management-tabs");
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", label);
+  const body = element("div", undefined, "ledger");
+  body.id = "managementBody";
+  body.tabIndex = 0;
+  body.setAttribute("role", "tabpanel");
+  for (const [id, name, art, color] of options) {
+    const b = element("button", name);
     b.type = "button";
+    b.disabled = locked && id !== "overview";
+    b.id = "manage-" + id;
     b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(heroSubTab === id));
+    b.setAttribute("aria-controls", body.id);
+    b.setAttribute("aria-selected", String(id === selected));
+    b.tabIndex = id === selected ? 0 : -1;
+    if (art) {
+      b.prepend(icon(art));
+      b.style.setProperty("--station-color", color);
+    }
+    if (id === selected) body.setAttribute("aria-labelledby", b.id);
     b.onclick = () => {
       A.unlock();
-      heroSubTab = id;
+      change(id);
       home();
+      $(b.id)?.focus({ preventScroll: true });
     };
-    subtabs.append(b);
+    nav.append(b);
   }
-  panel.append(subtabs);
-
-  const body = element("div", undefined, "hero-inspector-body");
-  panel.append(body);
-
-  if (heroSubTab === "overview") {
-    // 1. Signature Power + Mastery Feat card
-    const kit = element("section", undefined, "section-card hero-kit-card");
-    const sigRow = element("div", undefined, "hero-ability-row");
-    sigRow.append(icon(V.iconFor(E.abilities.find((a) => a.id === h.ability))));
-    const sigCopy = element("div", undefined, "hero-ability-copy");
-    const sigHead = element("div", undefined, "hero-ability-head");
-    sigHead.append(
-      element("strong", sig.name),
-      element("span", sigReady ? "Unlocked" : "Lv 2", "choice-pill" + (sigReady ? " active" : ""))
-    );
-    sigCopy.append(
-      element("span", "SPECIAL POWER", "hero-mini-label"),
-      sigHead,
-      element("small", sig.desc),
-      element(
-        "small",
-        sigReady ? "Charges from matches and hero feats." : "Unlocks at mastery level 2.",
-        "hero-muted-line"
-      )
-    );
-    sigRow.append(sigCopy);
-    kit.append(sigRow);
-
-    const featRow = element("div", undefined, "hero-ability-row feat-row");
-    featRow.append(icon("star"));
-    const featCopy = element("div", undefined, "hero-ability-copy");
-    featCopy.append(
-      element("span", "MASTERY FEAT", "hero-mini-label"),
-      element("strong", feat.name),
-      element("small", feat.desc)
-    );
-    featRow.append(featCopy);
-    kit.append(featRow);
-
-    const statsStrip = element("div", undefined, "hero-mini-stats");
-    for (const [k, v] of [
-      ["Wins", hs.wins || 0],
-      ["Feats", hs.feats || 0],
-      ["Counters", hs.counters || 0],
-    ]) {
-      const cell = element("div");
-      cell.append(element("strong", String(v)), element("small", k));
-      statsStrip.append(cell);
-    }
-    kit.append(statsStrip);
-    body.append(kit);
-
-    // 2. Active Loadout Quick Summary (jumps straight to Loadout tab)
-    const launcher = E.launchers.find((l) => l.id === profile.launcher) || E.launchers[0];
-    const comp = profile.companion ? E.companions.find((c) => c.id === profile.companion) : null;
-    const loadoutStrip = element("div", undefined, "hero-loadout-strip");
-    const lCard = button(
-      launcher.name,
-      "Launcher · Level " + (profile.investments[launcher.id] || 0) + "/5",
-      () => {
-        heroSubTab = "loadout";
-        home();
-      },
-      "camp-loadout-card"
-    );
-    lCard.prepend(icon(launcher.id === "sprig" ? "launcher" : V.iconFor(launcher)));
-    const cCard = button(
-      comp ? comp.name : "No companion",
-      comp ? comp.title + " · Level " + (profile.investments[comp.id] || 0) + "/5" : "Tap to equip",
-      () => {
-        heroSubTab = "loadout";
-        home();
-      },
-      "camp-loadout-card"
-    );
-    if (comp) {
-      const pic = element("img");
-      pic.src = Adventure.companionArt(comp.id);
-      pic.alt = "";
-      cCard.prepend(pic);
-    } else cCard.prepend(icon("star"));
-    loadoutStrip.append(lCard, cCard);
-    body.append(loadoutStrip);
-
-    // 3. Hero Story card
-    const storyCard = element("section", undefined, "section-card hero-story-card");
-    storyCard.append(
-      element("span", "HERO STORY", "hero-mini-label"),
-      element("p", story.story, "note"),
-      decorated(
-        button(
-          story.title,
-          profile.campaigns[h.id]?.completed
-            ? "Completed · Replay 3 chapters"
-            : "3 chapters · Exclusive costume",
-          () => begin("expedition", true),
-          "story-button"
-        ),
-        "book"
-      )
-    );
-    body.append(storyCard);
-
-    // 4. Hero Quests card
-    const tasks = P.heroQuests(profile, h.id);
-    const qCard = element("section", undefined, "section-card hero-quests-card");
-    const qHead = element("div", undefined, "hero-card-header");
-    qHead.append(
-      element("strong", "Hero quests"),
-      element("span", tasks.filter((q) => q.claimed).length + " / " + tasks.length, "choice-pill")
-    );
-    qCard.append(qHead);
-    for (const q of tasks) {
-      const row = element("div", undefined, "hero-quest-row" + (q.claimed ? " done" : ""));
-      const qTop = element("div", undefined, "hero-quest-top");
-      qTop.append(
-        element("span", q.desc),
-        element(
-          "strong",
-          q.claimed
-            ? "✓ Earned"
-            : q.reward + " ◈" + (q.costume ? " + Look" : q.title ? " + Title" : "")
-        )
-      );
-      const barWrap = element("div", undefined, "progress");
-      const qFill = element("i");
-      qFill.style.width =
-        Math.min(100, Math.round((Math.min(q.target, q.value) / Math.max(1, q.target)) * 100)) +
-        "%";
-      barWrap.append(qFill);
-      row.append(qTop, barWrap, element("small", Math.min(q.target, q.value) + " / " + q.target));
-      qCard.append(row);
-    }
-    body.append(qCard);
-  } else if (heroSubTab === "training") {
-    investmentPanel("hero", profile.hero, body, home);
-    heroPaths(body, home);
-  } else if (heroSubTab === "loadout") {
-    investmentPanel("launcher", profile.launcher, body, home);
-    if (profile.companion) investmentPanel("companion", profile.companion, body, home);
-    const launchers = element("section", undefined, "section-card hero-sub-card");
-    const lHead = element("div", undefined, "hero-card-header");
-    lHead.append(
-      element("strong", "Launchers"),
-      element("span", "Choose your launcher.", "hero-muted-line")
-    );
-    launchers.append(lHead);
-    const lList = element("div", undefined, "forge-list");
-    for (const l of E.launchers) {
-      const owned = profile.unlockedLaunchers.includes(l.id);
-      lList.append(
-        decorated(
-          button(
-            l.name + (profile.launcher === l.id ? " · Equipped" : ""),
-            l.desc + (owned ? "" : " · " + l.cost + " ◈"),
-            () => {
-              if (!owned) {
-                if (!P.unlock(profile, "launcher", l.id)) return;
-                A.cue("evolve");
-              }
-              profile.launcher = l.id;
-              save();
-              home();
-            },
-            "item" + (profile.launcher === l.id ? " selected" : ""),
-            !owned && profile.coins < l.cost
-          ),
-          l.id === "sprig" ? "launcher" : V.iconFor(l)
-        )
-      );
-    }
-    launchers.append(lList);
-    body.append(launchers);
-    companionPanel(body, () => {
-      save();
-      home();
-    });
-  } else {
-    const auraCard = element("section", undefined, "section-card hero-auras-card");
-    const aHead = element("div", undefined, "hero-card-header");
-    aHead.append(
-      element("strong", "Squad Auras"),
-      element(
-        "span",
-        activeAuras + " / " + E.heroes.length + " active",
-        "choice-pill" + (activeAuras ? " active" : "")
-      )
-    );
-    auraCard.append(
-      aHead,
-      element("p", "Every hero at Mastery 4+ boosts all of your runs.", "note")
-    );
-    const aGrid = element("div", undefined, "aura-list");
-    for (const hero of E.heroes) {
-      const owned = profile.unlockedHeroes.includes(hero.id),
-        lv = P.heroLevel(profile, hero.id),
-        ready = owned && lv >= 4,
-        ready2 = owned && lv >= 6,
-        ready3 = owned && lv >= 10;
-      const row = element("div", undefined, "aura-row" + (ready ? " active" : " locked"));
-      row.append(img(hero.id));
-      const copy = element("div", undefined, "aura-copy");
-      const rHead = element("div", undefined, "hero-ability-head");
-      const tierTag = ready3
-        ? "Tier III"
-        : ready2
-          ? "Tier II"
-          : ready
-            ? "Tier I"
-            : owned
-              ? "Unlocks Lv 4"
-              : "Locked";
-      rHead.append(
-        element("strong", hero.name),
-        element("span", tierTag, "choice-pill" + (ready ? " active" : ""))
-      );
-      const activeLines = ready
-        ? [gifts[hero.id], ready2 && gifts2[hero.id], ready3 && gifts3[hero.id]]
-            .filter(Boolean)
-            .join(" ")
-        : gifts[hero.id];
-      copy.append(rHead, element("small", activeLines));
-      row.append(copy);
-      aGrid.append(row);
-    }
-    auraCard.append(aGrid);
-    body.append(auraCard);
-  }
+  nav.onkeydown = (e) => {
+    const n = options.length,
+      i = options.findIndex(([id]) => id === selected);
+    const target = {
+      ArrowLeft: i - 1,
+      ArrowRight: i + 1,
+      Home: 0,
+      End: n - 1,
+      ...(label === "Forge" ? { ArrowDown: (i + 3) % 6, ArrowUp: (i + 3) % 6 } : {}),
+    }[e.key];
+    if (target === undefined) return;
+    e.preventDefault();
+    if (target === n && label === "Forge" && e.key !== "ArrowRight")
+      panel.querySelector(".blueprint-link").focus();
+    else nav.children[(target + n) % n].click();
+  };
+  panel.append(nav, body);
+  return body;
 }
-function squadAurasModal() {
-  heroSubTab = "auras";
-  chooseTab("heroes");
+function refreshManagement() {
+  const scroll = $("managementBody")?.scrollTop || 0;
+  const key = document.activeElement.id;
+  const item = document.activeElement.closest("[data-upgrade]")?.dataset.upgrade;
+  home();
+  if ($("managementBody")) $("managementBody").scrollTop = scroll;
+  if (key && $(key) && !$(key).disabled) $(key).focus({ preventScroll: true });
+  else if (item)
+    panel.querySelector('[data-upgrade="' + item + '"]')?.focus({ preventScroll: true });
 }
-function investmentPanel(kind, id, parent, onRefresh = null) {
-  const isHero = kind === "hero",
-    isLauncher = kind === "launcher",
-    item = P.investment(profile, kind, id);
-  if (!item) return;
-  const catalog = isHero ? E.heroes : isLauncher ? E.launchers : E.companions;
-  const name = catalog.find((v) => v.id === id).name;
-  const section = element("section", undefined, "section-card hero-training-card");
-  const headRow = element("div", undefined, "hero-card-header");
-  headRow.append(
-    element("strong", name + " training"),
-    element("span", item.level + " / " + item.max, "choice-pill" + (item.level ? " active" : ""))
+function line(parent, title, desc) {
+  const row = element("div", undefined, "ledger-line");
+  row.append(element("strong", title), element("p", desc));
+  parent.append(row);
+  return row;
+}
+function heroPanel() {
+  const h =
+    E.heroes.find((v) => v.id === previewHero) || E.heroes.find((v) => v.id === profile.hero);
+  const id = h.id,
+    owned = profile.unlockedHeroes.includes(id),
+    level = P.heroLevel(profile, id);
+  const overview = heroSubTab === "overview";
+  const body = managementTabs(
+    "Heroes",
+    [
+      ["overview", "Overview"],
+      ["training", "Training"],
+      ["loadout", "Loadout"],
+      ["story", "Story"],
+    ],
+    heroSubTab,
+    (v) => {
+      heroSubTab = v;
+    },
+    !owned
   );
-  const meter = element("div", undefined, "station-tier-meter training-meter");
-  for (let i = 0; i < item.max; i++)
-    meter.append(element("i", undefined, i < item.level ? "filled" : ""));
-  section.append(headRow, meter);
-  const list = element("div", undefined, "training-list");
-  training[id].forEach((desc, i) => {
-    const owned = i < item.level,
-      price = prices[kind][i],
-      locked = isHero && P.heroLevel(profile, id) < 2 + i * 2;
-    const label = owned
-      ? "Learned"
-      : (locked ? "Mastery " + (2 + i * 2) + " · " : "") + price + " ◈";
+  body.dataset.task = heroSubTab;
+  const header = element("div", undefined, "hero-portrait" + (overview ? "" : " compact"));
+  const portrait = img(id);
+  portrait.className = "hero-stage-actor";
+  const info = element("div", undefined, "hero-feature-info");
+  info.append(element("h2", h.name), element("span", owned ? "Level " + level : "Locked"));
+  if (owned) {
+    if (profile.hero === id) info.append(element("strong", "Equipped"));
+    else
+      info.append(
+        button(
+          "Equip " + h.name,
+          null,
+          () => {
+            profile.hero = id;
+            refreshManagement();
+          },
+          "primary"
+        )
+      );
+  } else {
+    const next = P.nextRecruit(profile)?.id === id;
+    info.append(
+      button(
+        next ? "Next recruit" : "Recruit next",
+        null,
+        () => {
+          if (P.selectRecruit(profile, id)) refreshManagement();
+        },
+        "primary",
+        next
+      )
+    );
+  }
+  header.append(portrait, info);
+  body.append(header);
+  if (!overview) {
+    if (heroSubTab === "training") heroTraining(body, h, level);
+    if (heroSubTab === "loadout") heroLoadout(body, h);
+    if (heroSubTab === "story") heroStory(body, h);
+    return;
+  }
+  if (!owned) {
+    // Keep returning players who missed an earlier recruitment on the correct requirement.
+    const catchUp =
+      profile.unlockedHeroes.length < 3 + profile.records.worlds.filter((w) => w.wins).length;
+    body.append(
+      element(
+        "p",
+        catchUp
+          ? "Win an Adventure to meet your next recruit."
+          : "Win an Adventure in a new world to meet your next recruit."
+      )
+    );
+  }
+  const grid = element("div", undefined, "portrait-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Hero roster");
+  for (const hero of E.heroes) {
+    const unlocked = profile.unlockedHeroes.includes(hero.id);
     const b = button(
-      name + " " + (i + 1) + " · " + label,
-      desc,
+      hero.name,
+      null,
       () => {
-        if (!P.buyInvestment(profile, kind, id)) return;
-        A.cue("evolve");
-        save();
-        if (onRefresh) onRefresh();
-        else {
-          home();
-          if (isHero) heroManagement();
-          else heroEquipment();
+        previewHero = hero.id;
+        home();
+        $("pick-" + hero.id).focus({ preventScroll: true });
+      },
+      "portrait-pick" + (unlocked ? "" : " locked")
+    );
+    b.id = "pick-" + hero.id;
+    b.setAttribute("aria-pressed", String(hero.id === id));
+    b.setAttribute(
+      "aria-label",
+      hero.name +
+        ", " +
+        (unlocked
+          ? "Level " +
+            P.heroLevel(profile, hero.id) +
+            (hero.id === profile.hero ? ", equipped" : "")
+          : P.nextRecruit(profile)?.id === hero.id
+            ? "next recruit"
+            : "locked")
+    );
+    b.prepend(img(hero.id));
+    grid.append(b);
+  }
+  body.append(grid);
+  const power = E.abilities.find((a) => a.id === h.ability),
+    sig = E.signatures.find((v) => v.id === id);
+  body.append(element("p", h.desc, "play-style"));
+  line(body, "Power · " + power.name, power.desc).prepend(icon(V.iconFor(power)));
+  const ready = profile.signatureHeroes.includes(id);
+  line(body, "Special · " + sig.name, sig.desc.replace("the guardian", "the Guardian")).append(
+    element(
+      "small",
+      ready
+        ? "Matches and mastery feats fill the Special meter."
+        : level >= 2
+          ? "Finish a run with " + h.name + " to unlock this Special."
+          : "Reach Level 2 or win an Adventure with " + h.name + "."
+    )
+  );
+  if (!owned) {
+    line(body, heroFeats[id].name, heroFeats[id].desc);
+    body.append(button("Preview costumes", null, () => costumeGallery(id)));
+  }
+}
+function heroTraining(body, h, level) {
+  const id = h.id,
+    feat = heroFeats[id];
+  line(
+    body,
+    "Mastery",
+    ((profile.heroXP[id] || 0) % 100) + " of 100 XP toward Level " + (level + 1)
+  ).append(element("strong", feat.name), element("p", feat.desc));
+  investmentPanel("hero", id, body);
+  heroPaths(body, id);
+  const grants = campGroup("Mastery bonuses", "", body);
+  const talents = P.talents(profile, id);
+  for (const skill of E.heroSkills) {
+    const n = talents[skill.id];
+    const effect = (rank) =>
+      ({
+        power:
+          "Fill the Special meter in " +
+          E.signatureCost({ heroSkills: { power: rank } }) +
+          " matches.",
+        supply: rank
+          ? "Start with " +
+            E.ammoTypes
+              .slice(0, rank)
+              .map((a) => a.name)
+              .join(", ") +
+            " ammo."
+          : "No extra ammo.",
+        tempo: rank
+          ? "Every third match in a streak restores one miss and lifts the board " +
+            rank * 4 +
+            " pixels."
+          : "No extra lift.",
+      })[skill.id];
+    const row = line(grants, skill.name, effect(n));
+    if (n < skill.max)
+      row.append(element("p", "Level " + (skill.level + 2 * n) + " · " + effect(n + 1)));
+  }
+}
+function heroStory(body, h) {
+  const id = h.id,
+    story = E.heroCampaigns.find((v) => v.id === id),
+    record = profile.campaigns[id],
+    stats = profile.heroStats[id];
+  const reward = { lumi: " and Flurry", rook: " and Cog", nyx: " and Dot" }[id] || "";
+  const row = line(body, story.title, story.story);
+  row.append(
+    element(
+      "p",
+      record?.completed
+        ? "Completed. Best score " + (record.best || 0).toLocaleString() + "."
+        : "Finish all " + story.chapters.length + " chapters for the Verdant costume" + reward + "."
+    ),
+    button(
+      (record?.completed ? "Replay " : "Start ") + story.title,
+      null,
+      () =>
+        begin("expedition", true, {
+          hero: id,
+          world: story.world,
+          companion: profile.companion,
+          contractId: profile.expeditionContract,
+        }),
+      "primary"
+    )
+  );
+  body.append(element("h3", "Hero quests"));
+  for (const q of P.heroQuests(profile, id)) {
+    const reward =
+      q.reward +
+      " moonstones" +
+      (q.costume
+        ? " and the Festival costume"
+        : q.title
+          ? " and the " + heroFeats[id].title + " title"
+          : q.signature && !profile.signatureHeroes.includes(id)
+            ? " and the Special power"
+            : "");
+    line(
+      body,
+      q.desc
+        .replace("mastery level", "Level")
+        .replace("guardians", "Guardians")
+        .replace("special shots", "Special shots"),
+      (q.claimed ? "Earned" : Math.min(q.target, q.value) + " of " + q.target) + " · " + reward
+    );
+  }
+  const records = campGroup(h.name + "’s stats", P.heroTitle(profile, id), body);
+  for (const [label, k] of [
+    ["Wins", "wins"],
+    ["Mastery feats", "feats"],
+    ["Guardian counters", "counters"],
+    ["Guardians defeated", "bosses"],
+    ["Bubbles cleared", "clears"],
+    ["Bank shots", "banks"],
+    ["Special shots", "specials"],
+    ["Largest cascade", "cascade"],
+  ])
+    records.append(element("p", label + " · " + (stats[k] || 0).toLocaleString()));
+}
+function heroLoadout(body, h) {
+  const look = P.costumeCatalog.find((c) => c.id === profile.equippedCostumes[h.id]);
+  const launcher = E.launchers.find((l) => l.id === profile.launcher);
+  const pet = E.companions.find((p) => p.id === profile.companion);
+
+  const launchers = campGroup("Launcher", launcher.name, body);
+  launchers.previousElementSibling.prepend(icon("launcher"));
+  investmentPanel("launcher", launcher.id, launchers);
+  for (const l of E.launchers) {
+    const owned = profile.unlockedLaunchers.includes(l.id),
+      active = l.id === launcher.id;
+    const b = button(
+      active
+        ? l.name + " equipped"
+        : owned
+          ? "Equip " + l.name
+          : "Buy " + l.name + " for " + l.cost + " moonstones",
+      l.desc,
+      () => {
+        if (!owned && !P.unlock(profile, "launcher", l.id)) return;
+        profile.launcher = l.id;
+        refreshManagement();
+      },
+      "choice" + (active ? " selected" : ""),
+      active || (!owned && profile.coins < l.cost)
+    );
+    b.id = "launcher-" + l.id;
+    launchers.append(b);
+  }
+  const pets = campGroup("Companion", pet?.name || "Traveling alone", body);
+  if (pet) {
+    const portrait = element("img");
+    portrait.src = Adventure.companionArt(pet.id);
+    portrait.alt = "";
+    pets.previousElementSibling.prepend(portrait);
+    investmentPanel("companion", pet.id, pets);
+  } else pets.previousElementSibling.prepend(icon("hero"));
+  companionPanel(pets, refreshManagement);
+  const outfit = button("Costume", look.name, () => costumeGallery(h.id), "costume-link");
+  outfit.prepend(img(h.id));
+  body.append(outfit);
+  const active = E.heroes.filter(
+    (v) => profile.unlockedHeroes.includes(v.id) && P.heroLevel(profile, v.id) >= 4
+  );
+  const auras = campGroup("Squad auras", active.length + " active", body);
+  auras.previousElementSibling.prepend(icon("prism"));
+  if (profile.forgeUnlocks.includes("auraamplifier"))
+    auras.append(
+      element(
+        "p",
+        "Aura Amplifier adds 50% to the gold shown here, rounded up. Auras that hit bubbles hit one more."
+      )
+    );
+  for (const hero of [h, ...E.heroes.filter((v) => v.id !== h.id)]) {
+    const lv = profile.unlockedHeroes.includes(hero.id) ? P.heroLevel(profile, hero.id) : 0;
+    const row = element("div", undefined, "ledger-line");
+    row.append(img(hero.id), element("strong", hero.name + (lv >= 4 ? " · Active" : "")));
+    for (const [level, gift] of [
+      [4, gifts],
+      [6, gifts2],
+      [10, gifts3],
+    ]) {
+      row.append(
+        element(
+          "p",
+          (lv >= level ? "" : "Level " + level + " · ") +
+            gift[hero.id]
+              .replace("your First", "your first")
+              .replace(/(\d+)\+/g, "$1 or more")
+              .replace(/\+(\d+)/g, "$1")
+        )
+      );
+      if (lv < level) break;
+    }
+    auras.append(row);
+  }
+}
+function investmentPanel(kind, id, parent) {
+  const item = P.investment(profile, kind, id);
+  const { level, max, required, cost } = item;
+  const section = element("section", undefined, "ledger-line");
+  section.append(element("h3", "Training level " + level + " of " + max));
+  const effect = (i) =>
+    training[id][i]
+      .replace("Masterwork · ", "")
+      .replace("That burst", "Every third match")
+      .replace("That echo", "Every fourth match")
+      .replace("That flare", "Your first match in the opening three shots")
+      .replace(/(\d+)\+/g, "$1 or more")
+      .replace(/\+(\d+)/g, "$1");
+  if (level) section.append(element("p", "Learned · " + effect(level - 1)));
+  if (level < max) {
+    const locked = kind === "hero" && P.heroLevel(profile, id) < required;
+    section.append(element("p", "Next · " + effect(level)));
+    const b = button(
+      "Train for " + cost + " moonstones",
+      locked ? "Requires Level " + required : null,
+      () => {
+        if (P.buyInvestment(profile, kind, id)) {
+          A.cue("evolve");
+          refreshManagement();
         }
       },
-      "choice training-step" +
-        (owned ? " learned" : item.level === i && item.available ? " next" : ""),
-      item.level !== i || !item.available
+      "primary",
+      !item.available
     );
-    list.append(b);
-  });
-  section.append(list);
-  if (isHero) {
-    const lv = P.heroLevel(profile, id);
-    const nextTier =
-      lv >= 10
-        ? "All Squad Auras unlocked."
-        : lv >= 6
-          ? "Next aura (Lv 10): " + gifts3[id]
-          : lv >= 4
-            ? "Next aura (Lv 6): " + gifts2[id]
-            : "Squad Aura unlocks at Lv 4: " + gifts[id];
-    section.append(element("p", nextTier, "note training-aura-note"));
+    b.id = "train-" + id;
+    section.append(b);
+  }
+  if (level > 1 || level + 1 < max) {
+    const more = campGroup("All training levels", "", section, false, kind);
+    training[id].forEach((desc, i) =>
+      line(
+        more,
+        i +
+          1 +
+          ". " +
+          (i < level
+            ? "Learned"
+            : (kind === "hero" ? "Level " + (2 + 2 * i) + " · " : "") +
+              prices[kind][i] +
+              " moonstones"),
+        effect(i)
+      )
+    );
   }
   parent.append(section);
-}
-function heroEquipment() {
-  heroSubTab = "loadout";
-  chooseTab("heroes");
 }
 function showcase(id, costume, world, caption, victory = false) {
   const stage = element("figure", undefined, "hero-showcase"),
@@ -1463,13 +1498,13 @@ function costumeGallery(id) {
     frame = element("div");
   function previewLook(costume) {
     frame.replaceChildren(
-      showcase(id, costume.id, E.worlds[story.world].id, costume.name + " · " + costume.desc)
+      showcase(id, costume.id, E.worlds[story.world].id, costume.name + ". " + costume.desc)
     );
     if (profile.unlockedHeroes.includes(id)) {
       const owned = profile.costumes[id].includes(costume.id),
         equipped = profile.equippedCostumes[id] === costume.id;
       const cost = costume.cost,
-        price = cost + " ◈";
+        price = cost + " moonstones";
       const source =
         costume.id === "festival" ? "Perform 10 mastery feats" : "Complete this hero’s story";
       frame.append(
@@ -1480,13 +1515,13 @@ function costumeGallery(id) {
               ? "Equip"
               : costume.quest
                 ? source
-                : "Unlock & equip · " + price,
+                : "Buy and equip for " + price,
           null,
           () => {
             if (P.equipCostume(profile, id, costume.id)) {
               A.cue("evolve");
               save();
-              home();
+              refreshManagement();
               costumeGallery(id);
             }
           },
@@ -1509,7 +1544,7 @@ function costumeGallery(id) {
   previewLook(
     P.costumeCatalog.find((a) => a.id === profile.equippedCostumes[id]) || P.costumeCatalog[0]
   );
-  action("Back to hero", () => heroPreview(id));
+  action("Back to hero", close);
 }
 
 function storyFinish() {
@@ -1526,70 +1561,6 @@ function storyFinish() {
   $("choices").prepend(card);
 }
 
-function heroPreview(id) {
-  const h = E.heroes.find((v) => v.id === id),
-    sig = E.signatures.find((v) => v.id === id),
-    feat = heroFeats[id],
-    owned = profile.unlockedHeroes.includes(id);
-  modal(owned ? "HERO" : "LOCKED HERO", h.name, h.desc, id);
-  const career = profile.heroStats[id],
-    story = E.heroCampaigns.find((x) => x.id === id);
-  const title = P.heroTitle(profile, id) || feat.name;
-  $("modalArt").hidden = true;
-  $("choices").append(
-    showcase(
-      id,
-      profile.equippedCostumes[id],
-      E.worlds[story.world].id,
-      title + " · " + career.feats + " feats · " + career.counters + " counters",
-      !!career.wins
-    ),
-    button("Preview costumes", null, () => costumeGallery(id)),
-    element("h3", "Special · " + sig.name),
-    element("p", sig.desc, "note"),
-    element("h3", "Mastery · " + feat.name),
-    element("p", feat.desc, "note")
-  );
-  if (owned) {
-    $("choices").append(
-      element(
-        "p",
-        "Mastery " +
-          P.heroLevel(profile, id) +
-          " · " +
-          (profile.signatureHeroes.includes(id)
-            ? "Special unlocked"
-            : "Unlock special at mastery 2"),
-        "note"
-      )
-    );
-    if (profile.hero !== id)
-      action(
-        "Equip " + h.name,
-        () => {
-          profile.hero = id;
-          close();
-          home();
-        },
-        "primary"
-      );
-  } else {
-    const selected = P.nextRecruit(profile)?.id === id;
-    action(
-      selected ? "Joins after the next new world" : "Recruit next · " + h.name,
-      () => {
-        if (P.selectRecruit(profile, id)) {
-          save();
-          close();
-          home();
-        }
-      },
-      "primary",
-      selected
-    );
-  }
-  action("Close", close);
-}
 function strategyCard(title, text, parent = $("choices")) {
   const el = element("div", undefined, "path-info");
   el.append(element("strong", title), element("small", text));
@@ -1688,57 +1659,77 @@ function highlights(m, parent) {
     .map(([label, n]) => label + " ×" + n);
   if (items.length) strategyCard("Build highlights", items.join(" · "), parent);
 }
-function heroPaths(parent, onRefresh = null) {
-  const h = profile.hero,
-    level = P.heroLevel(profile, h),
+function techniqueText(rule) {
+  const [goal, effect] = Techniques.describe(rule).split(": ");
+  const benefit = effect
+    .replace(
+      /^\+(\d+) (Bomb|Piercing|Split|Homing|Rainbow)\b/,
+      (_, n, type) => "get " + n + " " + type + (n === "1" ? " bubble" : " bubbles")
+    )
+    .replace(/^\+/, "gain ")
+    .replace(/^-(\d+)g at next shop/, "save $1 gold at the next shop")
+    .replace(" & ", " and ");
+  return (goal + " · " + benefit).replace(/(\d+)\+/g, "$1 or more").replace("guardian", "Guardian");
+}
+function heroPaths(parent, h) {
+  const level = P.heroLevel(profile, h),
     q = profile.progress;
   const section = element("section", undefined, "section-card hero-paths-card");
   const headRow = element("div", undefined, "hero-card-header");
-  headRow.append(
-    element("strong", "Specialization"),
-    element(
-      "span",
-      G.paths[h][q.paths[h]]?.[0] || (level < 2 ? "Unlocks at Lv 2" : "Choose a path"),
-      "choice-pill" + (q.paths[h] !== undefined ? " active" : "")
-    )
-  );
+  headRow.append(element("h3", "Specialization"));
+  if (level < 2) headRow.append(element("small", "Requires Level 2"));
   section.append(headRow);
   const list = element("div", undefined, "training-list");
   for (const [i, [name]] of G.paths[h].entries()) {
     const picked = q.paths[h] === i;
     const d = G.affinity(h, i);
-    const current = M.moves[h][i];
+    const current = M.moves[h][i].replace(/(\d+)\+/g, "$1 or more");
     const b = button(
-      (q.badges[G.badgeKey(h, i)] ? "★ " : "") +
+      (q.badges[G.badgeKey(h, i)] ? "Badge earned · " : "") +
+        (picked ? "Equipped " : level >= 2 ? "Choose " : "") +
         name +
-        " · " +
+        " (" +
         d.name +
-        (picked ? " · Equipped" : ""),
+        ")",
       current,
       () => {
         q.paths[h] = i;
         save();
-        if (onRefresh) onRefresh();
-        else heroManagement();
+        refreshManagement();
       },
       "choice mastery-choice" + (picked ? " selected" : ""),
       level < 2 || picked
     );
+    b.id = "specialize-" + i;
     b.dataset.family = d.id;
     list.append(b);
   }
   section.append(list);
-  const details = campGroup("Level perks", "Unlocked at Lv 2, 4, 6, 8, and 10", section);
+  const details = campGroup("Level perks", "", section);
   for (const [i, [name]] of G.paths[h].entries()) {
-    strategyCard(
-      name,
-      Techniques.schools[h][i]
-        .map((rule, k) => "Lv " + G.levels[k] + ": " + Techniques.describe(rule))
-        .join("\n") +
-        "\nCombo: " +
-        comboText(h, i),
-      details
+    const [power, guardian, ammo] = M.pairings[h][i];
+    const path = element("section", undefined, "level-perks");
+    path.append(element("h3", name));
+    Techniques.schools[h][i].forEach((rule, k) => {
+      const row = element("p");
+      row.append(element("strong", "Level " + G.levels[k]), element("span", techniqueText(rule)));
+      path.append(row);
+    });
+    path.append(
+      element(
+        "p",
+        "With " +
+          powerName(power) +
+          " and " +
+          partnerFor(guardian).name +
+          ", each " +
+          name +
+          " trigger gives you 1 " +
+          ammoNamesShort[ammo] +
+          " bubble."
+      )
     );
+    details.append(path);
   }
   parent.append(section);
 }
@@ -2323,110 +2314,16 @@ function routeSummary() {
   if (x.discount)
     strategyCard("Shop discount", "Items cost " + x.discount + "g less at next shop.");
 }
-function heroManagement() {
-  modal(
-    "HERO",
-    "Mastery & rewards",
-    E.heroes.find((v) => v.id === profile.hero).name,
-    profile.hero
-  );
-  investmentPanel("hero", profile.hero, $("choices"));
-  heroPaths($("choices"));
-  heroProgression($("choices"));
-  action("Close", close);
-}
-function heroProgression(parent = panel) {
-  const id = profile.hero,
-    h = E.heroes.find((v) => v.id === id),
-    sig = E.signatures.find((v) => v.id === id),
-    c = campGroup("Special power", sig.name, parent, true);
-  c.append(
-    element("p", sig.desc, "note"),
-    element(
-      "p",
-      profile.signatureHeroes.includes(id)
-        ? "Unlocked · Charge with successful matches and mastery feats."
-        : "Unlocks at mastery level 2.",
-      "note"
-    )
-  );
-  const feat = heroFeats[id],
-    hs = profile.heroStats[id];
-  const mastery = campGroup("Mastery feat", feat.name, parent, false);
-  mastery.append(
-    element("p", feat.desc, "talent-note"),
-    element(
-      "p",
-      (hs?.feats || 0) +
-        " feats · " +
-        (hs?.counters || 0) +
-        " guardian counters" +
-        (P.heroTitle(profile, id) ? " · " + P.heroTitle(profile, id) : ""),
-      "note"
-    )
-  );
-  const story = E.heroCampaigns.find((v) => v.id === id);
-  const storyBody = campGroup("Hero story", story.title, parent);
-  storyBody.append(
-    element("p", story.story, "note"),
-    decorated(
-      button(
-        story.title,
-        profile.campaigns[id]?.completed
-          ? "Completed · Replay adventure"
-          : "Three chapters · Exclusive costume",
-        () => begin("expedition", true),
-        "story-button"
-      ),
-      "book"
-    )
-  );
-  const tasks = P.heroQuests(profile, id);
-  const quests = campGroup(
-    "Hero quests",
-    tasks.filter((q) => q.claimed).length + " / " + tasks.length,
-    parent
-  );
-  for (const q of tasks)
-    quests.append(
-      element(
-        "p",
-        q.desc +
-          " · " +
-          (q.claimed
-            ? "Earned"
-            : Math.min(q.target, q.value) +
-              "/" +
-              q.target +
-              " · " +
-              q.reward +
-              " ◈" +
-              (q.costume ? " + Festival costume" : q.title ? " + title" : "")),
-        "note"
-      )
-    );
-  const talents = P.talents(profile, id);
-  for (const sk of E.heroSkills)
-    if (talents[sk.id])
-      mastery.append(element("p", sk.name + " " + talents[sk.id] + " · " + sk.desc, "note"));
-  parent.append(button("Costumes", null, () => costumeGallery(id)));
-}
 function companionPanel(parent = panel, refresh = home) {
   const shelter = element("section", undefined, "section-card companion-shelter");
   parent.append(shelter);
-  shelter.append(
-    element(
-      "p",
-      profile.rescued + " sprites rescued · Choose one companion for adventures and Popocalypse.",
-      "note"
-    )
-  );
+  shelter.append(element("p", profile.rescued + " sprites rescued", "note"));
   const list = element("div", undefined, "companion-grid");
   for (const pet of E.companions) {
     const owned = P.companionUnlocked(profile, pet.id),
       selected = profile.companion === pet.id,
       b = button(
-        pet.name + " · " + pet.title,
+        pet.name + ", " + pet.title,
         owned ? pet.desc + (selected ? " · Equipped" : "") : pet.unlock,
         () => {
           if (P.equipCompanion(profile, pet.id)) refresh();
@@ -2457,9 +2354,9 @@ function companionPanel(parent = panel, refresh = home) {
 function draftSealsModal() {
   const sealed = profile.sealedPowers || [];
   modal(
-    "ASTROLABE HALL",
-    "Draft Seals (" + sealed.length + " / " + P.MAX_SEALS + ")",
-    "Sealed powers stay out of ordinary checkpoint drafts on new Adventures."
+    "ASTROLABE",
+    "Draft Seals · " + sealed.length + " of " + P.MAX_SEALS,
+    "Sealed Powers won’t appear in regular upgrade choices on new Adventures."
   );
   for (const f of G.families) {
     const group = campGroup(f.name, f.desc, $("choices"), true);
@@ -2474,7 +2371,7 @@ function draftSealsModal() {
           () => {
             if (P.toggleSeal(profile, id)) {
               save();
-              home();
+              refreshManagement();
               draftSealsModal();
             }
           },
@@ -2486,168 +2383,108 @@ function draftSealsModal() {
   }
   action("Done", close, "primary");
 }
+const stationLooks = {
+  arsenal: ["Arsenal", "fire", "#ffae79"],
+  alchemist: ["Lab", "leaf", "#9fe5a0"],
+  treasury: ["Treasury", "gold", "#ffdc8d"],
+  astrolabe: ["Astrolabe", "prism", "#dbb5ff"],
+  sanctum: ["Sanctum", "shield", "#87deff"],
+};
 function forgePanel() {
-  const total = E.perks.reduce((n, u) => n + (profile.upgrades[u.id] || 0), 0),
-    max = E.perks.reduce((n, u) => n + u.max, 0);
-  campHeading(
+  const station = G.stations.find((v) => v.id === forgeStation);
+  const body = managementTabs(
     "Forge",
-    total +
-      " / " +
-      max +
-      " upgrades · " +
-      profile.forgeUnlocks.length +
-      " / " +
-      P.forgeCapabilities.length +
-      " unlocks"
+    G.stations.map((v) => [v.id, ...stationLooks[v.id]]),
+    forgeStation,
+    (v) => {
+      forgeStation = v;
+    }
   );
-  const summary = card("section-card forge-summary-card");
-  const sumHead = element("div", undefined, "hero-card-header");
-  sumHead.append(
-    element("strong", "Camp upgrades"),
-    element(
-      "span",
-      Math.round((total / Math.max(1, max)) * 100) + "% complete",
-      "choice-pill active"
-    )
-  );
-  const sumBar = element("div", undefined, "progress");
-  const sumFill = element("i");
-  sumFill.style.width = Math.round((total / Math.max(1, max)) * 100) + "%";
-  sumBar.append(sumFill);
-  summary.append(sumHead, sumBar);
-
-  const pills = element("div", undefined, "forge-filter-pills");
-  pills.setAttribute("role", "tablist");
-  const shortNames = {
-    arsenal: "Arsenal",
-    alchemist: "Alchemist",
-    treasury: "Treasury",
-    astrolabe: "Astrolabe",
-    sanctum: "Sanctum",
+  const blueprints = button("Blueprints", null, guardianBlueprintLibrary, "blueprint-link");
+  blueprints.prepend(icon("book"));
+  blueprints.onkeydown = (e) => {
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      $("manage-treasury").focus();
+    }
   };
-  for (const [id, label] of [
-    ["all", "All"],
-    ...G.stations.map((st) => [st.id, shortNames[st.id] || st.name]),
-  ]) {
-    const b = element("button", label, "forge-pill" + (forgeStation === id ? " active" : ""));
-    b.type = "button";
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(forgeStation === id));
-    b.onclick = () => {
-      A.unlock();
-      forgeStation = id;
-      home();
-    };
-    pills.append(b);
-  }
-  panel.append(pills);
-
-  const visibleStations =
-    forgeStation === "all" ? G.stations : G.stations.filter((st) => st.id === forgeStation);
-  for (const station of visibleStations) {
-    const st = G.stationTier(profile, station, E.perks);
-    const box = card("section-card forge-station-card");
-    box.dataset.station = station.id;
-    const header = element("div", undefined, "forge-station-head");
-    const hLeft = element("div");
-    hLeft.append(element("h3", station.name), element("small", station.desc));
-    const hRight = element("div", undefined, "forge-tier-col");
-    hRight.append(
-      element("span", "Tier " + st.tier + "/5", "choice-pill" + (st.tier ? " active" : ""))
+  body.previousElementSibling.after(blueprints);
+  const tier = G.stationTier(profile, station, E.perks);
+  const header = element("div", undefined, "forge-heading");
+  header.prepend(icon(stationLooks[station.id][1]));
+  header.style.setProperty("--ink", stationLooks[station.id][2]);
+  header.append(
+    element("h2", station.name),
+    element("span", "Tier " + tier.tier + " of " + tier.maxTier)
+  );
+  body.append(header);
+  for (const id of [...station.perks, ...station.capabilities]) {
+    const perk = E.perks.find((v) => v.id === id),
+      item = perk || P.forgeCapabilities.find((v) => v.id === id);
+    const rank = profile.upgrades[id] || 0;
+    const complete = perk ? rank >= perk.max : profile.forgeUnlocks.includes(id);
+    const row = element("section", undefined, "forge-row" + (complete ? " finished" : ""));
+    row.dataset.upgrade = id;
+    row.tabIndex = -1;
+    row.setAttribute("aria-label", item.name);
+    const heading = element("div", undefined, "forge-heading");
+    heading.append(
+      element("h3", item.name),
+      element("span", perk ? "Level " + rank + " of " + perk.max : complete ? "Unlocked" : "")
     );
-    const tMeter = element("div", undefined, "station-tier-meter");
-    for (let i = 0; i < 5; i++) tMeter.append(element("i", undefined, i < st.tier ? "filled" : ""));
-    hRight.append(tMeter);
-    header.append(hLeft, hRight);
-    box.append(header);
-
-    const list = element("div", undefined, "forge-list");
-    for (const id of station.perks) {
-      const u = E.perks.find((v) => v.id === id);
-      if (!u) continue;
-      const rank = profile.upgrades[u.id] || 0,
-        cost = P.perkPrice(u, rank),
-        maxed = rank === u.max,
-        canAfford = !maxed && profile.coins >= cost;
-      const b = decorated(
-        button(
-          u.name,
-          u.desc,
-          () => forgeDetail(u.id),
-          "item upgrade-item" + (canAfford ? " affordable" : "") + (maxed ? " maxed" : "")
-        ),
-        V.iconFor(u)
-      );
-      const meter = element("div", undefined, "rank-meter");
-      for (let i = 0; i < u.max; i++)
-        meter.append(element("i", undefined, i < rank ? "filled" : ""));
-      const footer = element("div", undefined, "forge-item-footer");
-      footer.append(
-        element("span", "Lv " + rank + "/" + u.max),
-        meter,
+    row.append(heading);
+    if (perk) {
+      if (id === "spark" && !profile.signatureHeroes.includes(profile.hero))
+        row.append(element("small", "Applies once your hero unlocks their Special power."));
+      const current = forgeEffect(id, rank);
+      if (rank || current !== "No bonus")
+        row.append(element("p", (complete ? "" : "Now · ") + current));
+      if (!complete) row.append(element("p", "Next · " + forgeEffect(id, rank + 1), "next-effect"));
+    } else
+      row.append(
         element(
-          "strong",
-          maxed ? "MAX" : cost + " ◈",
-          "forge-cost" + (maxed ? " maxed" : canAfford ? " ready" : "")
+          "p",
+          id === "draftseals"
+            ? "Keep up to " +
+                P.MAX_SEALS +
+                " Powers out of regular upgrade choices on new Adventures."
+            : item.detail
+                .replace("the guardian", "the Guardian")
+                .replace(/\bpowers?\b/g, (word) => (word === "power" ? "Power" : "Powers"))
         )
       );
-      b.append(footer);
-      list.append(b);
-    }
-    for (const id of station.capabilities) {
-      const u = P.forgeCapabilities.find((v) => v.id === id);
-      if (!u) continue;
-      const owned = profile.forgeUnlocks.includes(u.id),
-        canAfford = !owned && profile.coins >= u.cost;
-      const b = decorated(
-        button(
-          u.name,
-          u.desc,
-          () => forgeCapabilityDetail(u.id),
-          "item forge-unlock-item" + (owned ? " owned" : canAfford ? " affordable" : "")
-        ),
-        "forge"
+    if (!complete) {
+      const cost = perk ? P.perkPrice(item, rank) : item.cost;
+      const label = perk ? "Buy Level " + (rank + 1) : "Unlock";
+      const buy = button(
+        label + " for " + cost + " moonstones",
+        null,
+        () => {
+          if (perk ? P.buyPerk(profile, id) : P.buyCapability(profile, id)) {
+            A.cue("evolve");
+            refreshManagement();
+          }
+        },
+        "buy",
+        profile.coins < cost
       );
-      b.append(
-        element(
-          "span",
-          owned ? "✓ Owned" : u.cost + " ◈",
-          "choice-pill forge-unlock-pill" + (owned ? " owned" : canAfford ? " active" : "")
+      buy.id = "buy-" + id;
+      buy.setAttribute("aria-label", item.name + ", " + buy.textContent);
+      row.append(buy);
+    } else if (id === "draftseals") row.append(button("Manage Draft Seals", null, draftSealsModal));
+    else if (id === "expeditioncontracts")
+      row.append(
+        button(
+          "Choose contract",
+          E.contractChoices.find((c) => c.id === profile.expeditionContract)?.name || "No contract",
+          contractSettings
         )
       );
-      list.append(b);
-    }
-    if (station.id === "astrolabe" && profile.forgeUnlocks.includes("draftseals")) {
-      const b = decorated(
-        button(
-          "Manage Draft Seals",
-          (profile.sealedPowers?.length || 0) + " / " + P.MAX_SEALS + " powers hidden",
-          draftSealsModal,
-          "item forge-unlock-item"
-        ),
-        "forge"
-      );
-      b.append(element("span", "Edit ›", "choice-pill active"));
-      list.append(b);
-    }
-    if (station.id === "sanctum") {
-      const b = decorated(
-        button(
-          "Guardian Blueprints",
-          profile.craftedGuardianRelics.length + " / 10 crafted",
-          guardianBlueprintLibrary,
-          "item forge-unlock-item"
-        ),
-        "guardian"
-      );
-      b.append(element("span", "View ›", "choice-pill active"));
-      list.append(b);
-    }
-    box.append(list);
+    body.append(row);
   }
 }
 function guardianBlueprintLibrary() {
-  modal("FORGE", "Guardian Blueprints", "Craft relics discovered from defeated guardians.");
+  modal("FORGE", "Guardian Blueprints", "");
   setTopClose("Done", close);
   for (const r of E.relics.filter((v) => v.guardian)) {
     const g = E.guardians.flat().find((v) => v.id === r.guardian),
@@ -2659,7 +2496,7 @@ function guardianBlueprintLibrary() {
         crafted
           ? "Crafted · " + g.name
           : found
-            ? r.recipeCost + " ◈ · " + g.name
+            ? g.name + " · " + r.recipeCost + " moonstones"
             : "Defeat " + g.name + " to unlock",
         () => guardianBlueprintDetail(r.id),
         "choice choice-rich" + (crafted ? " selected" : "")
@@ -2692,16 +2529,18 @@ function guardianBlueprintDetail(id) {
   const q = profile.progress,
     m = q.marks[g.id];
   strategyCard(
-    m.crest ? "✦ Ascendant crest" : "Guardian crest",
-    m.crest ? "Earned on an Ascension victory." : "Beat this guardian on Ascension 1+."
+    m.crest ? "Ascendant crest" : "Guardian crest",
+    m.crest ? "Earned on an Ascension victory." : "Beat this Guardian on Ascension 1 or higher."
   );
   strategyCard(
     "Awakened effect",
-    Techniques.describe(Techniques.guards[g.id][2]) +
-      " · " +
-      M.awakenings[g.id] +
-      " · " +
+    techniqueText(Techniques.guards[g.id][2]) +
+      ". " +
+      M.awakenings[g.id].replace(/(\d+)\+/g, "$1 or more") +
+      " " +
       Techniques.challenge(g.id)
+        .replace("vs guardian", "against the Guardian")
+        .replace(/(\d+)\+/g, "$1 or more")
   );
   if (crafted) {
     const selected = q.preferred === id;
@@ -2721,12 +2560,12 @@ function guardianBlueprintDetail(id) {
   }
   if (!crafted)
     action(
-      "Craft · " + r.recipeCost + " ◈",
+      "Craft for " + r.recipeCost + " moonstones",
       () => {
         if (P.craftGuardianRelic(profile, id)) {
           A.cue("evolve");
           save();
-          home();
+          refreshManagement();
           guardianBlueprintDetail(id);
         }
       },
@@ -2738,33 +2577,31 @@ function guardianBlueprintDetail(id) {
 }
 function forgeEffect(id, n) {
   const e = E.perkEffects(id, n);
-  if (!n && !["arsenal", "fortune", "spark"].includes(id)) return "None";
+  if (!n && !["arsenal", "fortune", "spark"].includes(id)) return "No bonus";
   switch (id) {
     case "arsenal":
       return (
-        "Starting power level " + e.power + (e.momentum ? " and " + e.momentum + " momentum" : "")
+        "Starting Power level " + e.power + (e.momentum ? " and " + e.momentum + " momentum" : "")
       );
     case "spark": {
       const cap = E.signatureCost({ heroSkills: P.talents(profile, profile.hero) });
       return (
-        (!profile.signatureHeroes.includes(profile.hero)
-          ? "Unlock your special at Mastery 2. "
-          : "") +
         "Start with " +
         Math.min(cap, e.charge) +
         " of " +
         cap +
-        " on the special meter." +
+        " on the Special meter." +
         (e.refund ? " Get " + e.refund + " back after the first use." : "") +
         (e.splash ? " Special matches hit up to 6 more bubbles." : "")
       );
     }
     case "fieldkit":
       return (
+        "Start with " +
         e.ammo
           .map(
             (id) =>
-              "+1 " +
+              "1 " +
               ({ bomb: "Bomb", split: "Split" }[id] || E.ammoTypes.find((a) => a.id === id).name)
           )
           .join(", ") +
@@ -2815,11 +2652,11 @@ function forgeEffect(id, n) {
       return (
         "Save " +
         e.power +
-        " gold on regular powers and " +
+        " gold on regular Powers and " +
         e.relic +
-        " on relics and legendary powers." +
+        " on relics and legendary Powers." +
         (e.rare
-          ? " Shops offer an extra rare relic when available. Doesn’t stack with the shop expansion."
+          ? " Shops offer an extra rare relic when available. Shop Expansion shares this extra slot."
           : "")
       );
     case "countercraft":
@@ -2832,88 +2669,45 @@ function forgeEffect(id, n) {
       );
   }
 }
-function forgeDetail(id) {
-  const u = E.perks.find((v) => v.id === id);
-  if (!u) return;
-  const rank = profile.upgrades[id] || 0,
-    next = Math.min(u.max, rank + 1),
-    cost = P.perkPrice(u, rank),
-    maxed = rank >= u.max;
-  modal("FORGE", u.name, u.desc);
+function contractSettings() {
+  modal(
+    "FORGE",
+    "Contracts",
+    "Complete the goal and defeat the Guardian to earn bonus moonstones."
+  );
   const c = $("choices");
-  const meter = element("div", undefined, "station-tier-meter detail-meter");
-  for (let i = 0; i < u.max; i++) meter.append(element("i", undefined, i < rank ? "filled" : ""));
-  c.append(meter);
-  strategyCard("Current · Lv " + rank + "/" + u.max, forgeEffect(id, rank));
-  if (!maxed) strategyCard("Next · Lv " + next, forgeEffect(id, next));
-
-  if (!maxed)
-    action(
-      "Buy level " + next + " · " + cost + " ◈",
-      () => {
-        if (P.buyPerk(profile, id)) {
-          A.cue("evolve");
-          close();
-          home();
-        }
-      },
-      "primary",
-      profile.coins < cost
-    );
-  action("Close", close);
-}
-function forgeCapabilityDetail(id) {
-  const u = P.forgeCapabilities.find((v) => v.id === id);
-  if (!u) return;
-  const owned = profile.forgeUnlocks.includes(id);
-  modal("FORGE", u.name, u.desc);
-  const c = $("choices");
-  strategyCard(owned ? "Unlocked" : "Permanent unlock · " + u.cost + " ◈", u.detail);
-  if (owned && id === "expeditioncontracts") {
-    for (const spec of E.contractChoices)
-      c.append(
-        button(
-          (profile.expeditionContract === spec.id ? "Equipped: " : "Equip ") + spec.name,
-          spec.desc + " +" + spec.reward + " ◈",
-          () => {
-            if (P.setExpeditionContract(profile, spec.id)) {
-              save();
-              forgeCapabilityDetail(id);
-            }
-          },
-          "choice" + (profile.expeditionContract === spec.id ? " selected" : ""),
-          profile.expeditionContract === spec.id
-        )
-      );
+  for (const spec of E.contractChoices)
     c.append(
       button(
-        "No contract",
-        "No bonus objective",
+        (profile.expeditionContract === spec.id ? "Equipped: " : "Equip ") + spec.name,
+        spec.desc + " Earn " + spec.reward + " moonstones.",
         () => {
-          if (P.setExpeditionContract(profile, null)) {
+          if (P.setExpeditionContract(profile, spec.id)) {
             save();
-            forgeCapabilityDetail(id);
+            refreshManagement();
+            contractSettings();
           }
         },
-        "secondary",
-        profile.expeditionContract === null
+        "choice" + (profile.expeditionContract === spec.id ? " selected" : ""),
+        profile.expeditionContract === spec.id
       )
     );
-  }
-  if (!owned)
-    action(
-      "Unlock · " + u.cost + " ◈",
+  c.append(
+    button(
+      "No contract",
+      "No bonus objective",
       () => {
-        if (P.buyCapability(profile, id)) {
-          A.cue("evolve");
-          close();
-          home();
+        if (P.setExpeditionContract(profile, null)) {
+          save();
+          refreshManagement();
+          contractSettings();
         }
       },
-      "primary",
-      profile.coins < u.cost
-    );
-  action("Close", close);
+      "secondary",
+      profile.expeditionContract === null
+    )
+  );
+  action("Done", close);
 }
 function journalPanel() {
   campHeading("Journal", "Career stats, powers, and discoveries");
@@ -3145,7 +2939,7 @@ function createAdventure(
   introRulesOverride = null
 ) {
   const hero = setup?.hero || profile.hero;
-  const story = campaign ? E.heroCampaigns.find((v) => v.id === profile.hero) : null;
+  const story = campaign ? E.heroCampaigns.find((v) => v.id === hero) : null;
   const run =
     mode === "daily" || mode === "daily-modifier"
       ? E.daily(day())
