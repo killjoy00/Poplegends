@@ -801,6 +801,7 @@ export function adventureOptions(p, setup = {}) {
     rulesVersion: 2,
     shotRules: 1,
     adventureRules: 1,
+    paceRules: 1,
     campaign: !!setup.campaign,
     introRules: setup.introRules ?? 2,
     firstPower: p.bloomPower,

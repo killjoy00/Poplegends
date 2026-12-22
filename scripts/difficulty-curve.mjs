@@ -81,7 +81,7 @@ for (const [name, player] of Object.entries(players)) {
         rows.push({ ascension: true, world, rank, ...play(s, player, random) });
       }
   }
-  const rate = (v) => `${v.filter((r) => r.won).length}/${v.length}`,
+  const rate = (v, key = "won") => `${v.filter((r) => r[key]).length}/${v.length}`,
     climb = rows.filter((r) => !r.ascension),
     lost = climb.filter((r) => !r.won);
   const spans = [[0, 0], [1, 5], [6, 10], [11, 20], [21, 40]].filter((v) => v[0] <= runs);
@@ -95,6 +95,17 @@ for (const [name, player] of Object.entries(players)) {
           from ? `${from}-${Math.min(to, runs)}` : "opening",
           rate(climb.filter((r) => r.run >= from && r.run <= to)),
         ])
+      ),
+      guardianByRun: Object.fromEntries(
+        spans
+          .filter(([from]) => from)
+          .map(([from, to]) => [
+            `${from}-${Math.min(to, runs)}`,
+            rate(
+              climb.filter((r) => r.run >= from && r.run <= to),
+              "guardian"
+            ),
+          ])
       ),
       byWorld: [0, 1, 2, 3, 4].map((w) => rate(climb.filter((r) => r.run && r.world === w))),
       lossesAtGuardian: `${lost.filter((r) => r.guardian).length}/${lost.length}`,

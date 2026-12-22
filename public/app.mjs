@@ -7093,6 +7093,7 @@ function afterShot(result, previous, shot) {
   if (result?.pressureLoss) promptText = "Out of misses in the final clear";
   if (result?.nearMiss && !result.attack && !result.guardianSurge && !result.rowArrival)
     promptText = "One more makes a match.";
+  if (result?.rowsHeld && !result.nearMiss) promptText = "Rows are waiting. Make some room.";
   if (result?.ringGold || result?.earnedDelay || result?.vaultPaid) A.cue("reward");
   if (result?.heroFeat) promptText = heroFeats[result.heroFeat].name + " · " + promptText;
   if (result?.counter) {

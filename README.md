@@ -37,7 +37,7 @@ This is a substantial playable prototype, not a fully device-validated or balanc
 
 ### 0.7 expansion
 
-Heroes gain signatures, talents and quest rewards through play. Earn Verdant through a hero story and Festival through ten mastery feats. One UTC Daily Challenge alternates standard and modified rules. See the [progression guide](docs/PROGRESSION.md) and [menu and reward audit](docs/SIMPLIFICATION.md). Native builds can optionally configure Royal purchases and restoration. Cloud save and backup export are removed for now; saves stay on the device. See docs/NEXT_BUILD.md for implementation boundaries.
+Heroes gain signatures, talents and quest rewards through play. Earn Verdant through a hero story and Festival through ten mastery feats. One UTC Daily Challenge alternates standard and modified rules. See the [balance guide](docs/BALANCE.md), [progression guide](docs/PROGRESSION.md) and [menu and reward audit](docs/SIMPLIFICATION.md). Native builds can optionally configure Royal purchases and restoration. Cloud save and backup export are removed for now; saves stay on the device. See docs/NEXT_BUILD.md for implementation boundaries.
 
 ### 0.8 animation pass
 

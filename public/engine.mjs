@@ -3006,6 +3006,7 @@ const E = (function engine() {
       }
     s.flowCursor = 0;
     s.flowDelay = 0;
+    if (s.paceRules) s.rowHolds = 0;
     s.flowRelief = 0;
     s.flowAmmoSeed = flowSeed(seed, idx, s.wave, 0x0a66);
     s.flowRecent = [];
@@ -3732,6 +3733,56 @@ const E = (function engine() {
       push: arcadeExpedition(s) ? [22, 27, 32, 36][i] + s.world * 2 : 30 + s.world * 3,
     };
   }
+  // Extra room on ordinary boards. World 1 is calm and each later world gives a little
+  // less. A player who picks a risk for this board, or plays Ascension, gives it up.
+  // rows: extra shots between rows. misses: extra misses. holds: how many times per board
+  // new rows wait because there is no room for them.
+  const WORLD_EASE = [
+    { rows: 3, misses: 4, holds: 99 },
+    { rows: 2, misses: 3, holds: 3 },
+    { rows: 1, misses: 3, holds: 2 },
+    { rows: 1, misses: 2, holds: 1 },
+    { rows: 0, misses: 2, holds: 1 },
+  ];
+  function ease(s, kind) {
+    return s.paceRules &&
+      !s.boss &&
+      !s.progression?.rank &&
+      s.route !== "elite" &&
+      !s.fate?.activeFastFeed
+      ? WORLD_EASE[s.world][kind]
+      : 0;
+  }
+  // World 1 teaches the duel, so its Guardian is gentler unless the player asked for more.
+  function gentleGuardian(s) {
+    return !!(
+      s.paceRules &&
+      s.boss &&
+      s.world === 0 &&
+      !s.progression?.rank &&
+      !s.fate?.bossEnraged &&
+      !s.fate?.bossOvercharged &&
+      !hasMod(s, "enragedGuardians")
+    );
+  }
+  function holdRows(s, reason) {
+    if (reason === "empty" || (s.rowHolds || 0) >= ease(s, "holds")) return false;
+    // Leave one free row after the new pair lands, so the next miss is not the last.
+    if (
+      cells(s).every(
+        (b) => valid(b.r + 2, b.c) && center(b.r + 2, b.c, s.offset).y + R + ROW < DANGER
+      )
+    )
+      return false;
+    // A short board brings rows early. With no room, they keep to the countdown instead.
+    if (reason === "low-water") return true;
+    s.rowHolds = (s.rowHolds || 0) + 1;
+    s.shots = 0;
+    s.feedAt = s.encounterShots + feedInterval(s);
+    s.flowDelay = 0;
+    s.last.rowsHeld = true;
+    return true;
+  }
   function feedInterval(s, wave = s.wave) {
     if (!flowExpedition(s)) return arcadePlan(s).interval;
     const base =
@@ -3748,6 +3799,7 @@ const E = (function engine() {
       base +
         Number(!s.progression?.rank) +
         Number(s.styleRules === 1 && !s.progression?.rank && s.world >= 3) +
+        ease(s, "rows") +
         rank(s, "lullaby")
     );
   }
@@ -3965,14 +4017,15 @@ const E = (function engine() {
       .sort((a, b) => a.c - b.c);
     for (let i = 0; i < row1.length; i += 2) row1[i].type = "armor";
     // Add frontline guard shells below wards so the boss board demands real shield-breaking.
-    const frontCount = 4 + (stage === 2 ? 2 : 0) + s.world;
+    const gentle = gentleGuardian(s);
+    const frontCount = gentle ? 2 : 4 + (stage === 2 ? 2 : 0) + s.world;
     const front = cells(s)
       .filter((b) => b.r >= 2 && !b.goal && b.type === "normal")
       .sort((a, b) => b.r - a.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
     const frontType = s.world === 1 ? "ice" : "armor";
     for (const b of front.slice(0, frontCount)) b.type = frontType;
     // Add +2 extra armored wards on Phase 2 cores so Phase 2 is a real climax.
-    if (stage === 2) {
+    if (stage === 2 && !gentle) {
       const extraCandidates = cells(s)
         .filter((b) => !b.goal && b.r >= 1 && b.r <= 3)
         .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
@@ -3988,6 +4041,7 @@ const E = (function engine() {
       if ((stage === 2 || s.world >= 2) && b.type === "seal") b.type = "chain";
     }
     // Bring the guardian closer at the start of the fight, scaling smoothly from World 1 to World 5.
+    if (gentle) return;
     const minOffset = ROW * (stage === 2 ? 0.65 + s.world * 0.3 : 0.35 + s.world * 0.25);
     s.offset = Math.max(s.offset, minOffset);
   }
@@ -4469,6 +4523,8 @@ const E = (function engine() {
       Math.min(4, rank(s, "frost")) +
       Math.min(4, budget) +
       descentBonus +
+      ease(s, "misses") +
+      2 * Number(gentleGuardian(s)) +
       (s.mode === "intro" ? 8 : 0)
     );
   }
@@ -5492,6 +5548,7 @@ const E = (function engine() {
     if (s.shotRules && opts.adventureRules === 1) {
       s.adventureRules = 1;
       s.adventureSeed = Number(seed) >>> 0;
+      if (opts.paceRules === 1) s.paceRules = 1;
     }
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
@@ -7554,7 +7611,10 @@ const E = (function engine() {
   }
   function duelPeriod(s) {
     if (s.rulesVersion >= 2 && s.boss?.chunked)
-      return s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2;
+      return (
+        (s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2) +
+        Number(gentleGuardian(s))
+      );
     const gears = s.encounterRules && !s.progression.rank ? [5, 4] : [4, 3];
     const base = (
       s.guardianFormationRules === 1 && s.boss.id === "golem"
@@ -9023,7 +9083,7 @@ const E = (function engine() {
         )
           flowLift(s, 8);
         const reason = flowDue(s);
-        if (reason) {
+        if (reason && !holdRows(s, reason)) {
           s.shots = 0;
           s.last.rowArrival = { ...insertRows(s, incoming), reason };
         }
@@ -9248,8 +9308,15 @@ const E = (function engine() {
     s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
     if (s.last.attack && s.boss?.chunked) {
       // Manta already adds a row of depth with the gust. Don't charge the same space twice.
+      // On Standard its second phase also pushes less, because its counter is the hardest to land.
       const v2Bonus =
-        s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
+        s.adventureRules && s.boss.id === "manta"
+          ? s.paceRules && !s.progression?.rank && s.boss.stage === 2
+            ? -45
+            : 0
+          : s.rulesVersion >= 2
+            ? 20 + s.world * 4
+            : 0;
       s.offset += s.boss.arcade
         ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
           s.world +
