@@ -61,10 +61,30 @@ Run `node scripts/account-study.mjs novice` and `node scripts/account-study.mjs 
 
 | Spending priority | Novice runs | Greedy runs |
 | --- | ---: | ---: |
-| Hero training | 53 | 53 |
-| Forge ranks | 52 | 54 |
-| Income and contracts | 50 | 49 |
-| Costumes and crafting | 64 | 65 |
-| Cheapest available | 52 | 54 |
+| Hero training | Over 150 | Over 150 |
+| Forge ranks | 135 | 148 |
+| Income and contracts | Over 150 | 142 |
+| Costumes and crafting | Over 150 | Over 150 |
+| Cheapest available | 148 | 148 |
 
-Across these ten accounts the policies lost only three expeditions. These numbers describe high-win-rate, roster-rotating play. They do not estimate human retention, the time a single-hero player spends on mastery, or Ascension balance. The collector spent an additional 720 on costumes and 450 on blueprints. The bank contract paid out on 15 of 50 novice expeditions and 21 of 49 greedy expeditions, including runs before purchase in the denominators.
+Measured December 22, 2026 on the rules Camp starts. Each account stopped after 150 runs. The greedy accounts won 735 of 738 runs and the novice accounts won 699 of 733. Both aim perfectly, so these results describe the economy and not how hard the game feels.
+
+## Difficulty by skill and account age
+
+Run `node scripts/difficulty-curve.mjs 12 30`. Each simulated account plays the Grove opening and 30 Adventures, buys the cheapest upgrade it can afford, then replays all five worlds at five Ascension ranks. Measured December 22, 2026 with 12 accounts per player:
+
+| Player | Aim error | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Expert, plans drops | None | 57/60 | 60/60 | 119/120 | 120/120 |
+| Careful, takes the largest match | Up to 4° | 53/60 | 54/60 | 114/120 | 114/120 |
+| Casual, takes the largest match | Up to 10° | 20/60 | 40/60 | 80/120 | 104/120 |
+| Careless, 30% random shots | Up to 4° | 27/60 | 46/60 | 91/120 | 107/120 |
+
+| Player | Standard | Ascension 3 | Ascension 6 | Ascension 9 | Ascension 10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Expert | 60/60 | 58/60 | 59/60 | 39/60 | 18/60 |
+| Careful | 60/60 | 58/60 | 59/60 | 19/60 | 15/60 |
+| Casual | 57/60 | 50/60 | 49/60 | 4/60 | 0/60 |
+| Careless | 56/60 | 53/60 | 54/60 | 9/60 | 4/60 |
+
+All four players won all 12 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.
