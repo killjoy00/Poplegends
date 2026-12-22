@@ -78,9 +78,9 @@ Runs won:
 | Player | Aim error | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | Expert, plans drops | None | 59/60 | 60/60 | 120/120 | 120/120 |
-| Careful, takes the largest match | Up to 4° | 50/60 | 57/60 | 116/120 | 117/120 |
-| Casual, takes the largest match | Up to 10° | 32/60 | 45/60 | 94/120 | 105/120 |
-| Careless, 30% random shots | Up to 4° | 31/60 | 52/60 | 102/120 | 115/120 |
+| Careful, takes the largest match | Up to 4° | 54/60 | 58/60 | 116/120 | 120/120 |
+| Casual, takes the largest match | Up to 10° | 39/60 | 46/60 | 94/120 | 113/120 |
+| Careless, 30% random shots | Up to 4° | 38/60 | 49/60 | 107/120 | 115/120 |
 
 Runs that reached the Guardian:
 
@@ -88,16 +88,16 @@ Runs that reached the Guardian:
 | --- | ---: | ---: | ---: | ---: |
 | Expert | 60/60 | 60/60 | 120/120 | 120/120 |
 | Careful | 60/60 | 60/60 | 120/120 | 120/120 |
-| Casual | 56/60 | 60/60 | 118/120 | 119/120 |
-| Careless | 54/60 | 60/60 | 119/120 | 120/120 |
+| Casual | 57/60 | 60/60 | 118/120 | 120/120 |
+| Careless | 55/60 | 58/60 | 119/120 | 120/120 |
 
 Runs won after 30 Adventures, by Ascension rank:
 
 | Player | Standard | Ascension 3 | Ascension 6 | Ascension 9 | Ascension 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Expert | 60/60 | 59/60 | 59/60 | 48/60 | 37/60 |
-| Careful | 60/60 | 56/60 | 57/60 | 36/60 | 17/60 |
-| Casual | 57/60 | 45/60 | 41/60 | 13/60 | 4/60 |
-| Careless | 59/60 | 55/60 | 47/60 | 26/60 | 8/60 |
+| Careful | 60/60 | 58/60 | 58/60 | 41/60 | 18/60 |
+| Casual | 55/60 | 46/60 | 44/60 | 16/60 | 4/60 |
+| Careless | 58/60 | 54/60 | 56/60 | 27/60 | 15/60 |
 
 All four players won all 12 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.

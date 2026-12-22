@@ -34,8 +34,17 @@ The owner set these in words. The tests and studies read "almost every time" as 
 
 - Ascension gives up this room. An Elite route, an Overcharged power and Faster Rows keep only the extra misses.
 - The World 1 Guardian has less armor, attacks one shot later and allows two more misses. Choosing a harder Guardian removes this.
-- The World 4 manta's second phase pushes the board less on Standard. It was beating players who matched on nearly every shot.
+- `STANDARD_GUARD` tunes single Guardians so each world is a small step. The forge and manta pushed the board twice per attack, and golem and dragon fights ran out of room.
 - Saved Adventures keep the rules they started with.
+
+Percent of runs won on newer accounts, about 200 runs per world:
+
+| World | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Good | 96 | 91 | 94 | 89 | 85 |
+| Casual, aim off by up to 7° | 83 | 76 | 69 | 65 | 68 |
+
+These can be about 3 points off either way.
 
 ## Optional risks
 
@@ -45,18 +54,18 @@ Wins in 100 Standard runs on a newer account, with the same seeds and power choi
 
 | Choice | Extra Moonstones | Good | Casual |
 | --- | ---: | ---: | ---: |
-| None | 0% | 83 | 78 |
-| Risky Deal | 15% | 71 | 57 |
-| Elite Crossing | 15% each | 73 | 59 |
-| Overcharge Guardian | 40% | 72 | 53 |
-| Overcharge every power | 10% each | 65 | 58 |
-| All of these | About 115% | 28 | 22 |
-| Armored Boards | 15% | 76 | |
+| None | 0% | 87 | 78 |
+| Risky Deal | 15% | 75 | 60 |
+| Elite Crossing | 15% each | 75 | 62 |
+| Overcharge Guardian | 40% | 73 | 51 |
+| Overcharge every power | 10% each | 71 | 57 |
+| All of these | About 115% | 28 | 23 |
+| Armored Boards | 15% | 78 | |
 | Faster Rows | 20% | 70 | |
-| Chained Top | 20% | 75 | |
-| Extra Color | 25% | 79 | |
-| Fierce Guardians | 25% | 63 | |
-| Twin Guardians | 35% | 56 | |
+| Chained Top | 20% | 78 | |
+| Extra Color | 25% | 80 | |
+| Fierce Guardians | 25% | 71 | |
+| Twin Guardians | 35% | 59 | |
 
 Players taking these risks still reached the Guardian in at least 97 of 100 runs.
 
@@ -69,8 +78,8 @@ Wins in 60 runs after 30 Adventures:
 | Rank | 0 | 3 | 6 | 9 | 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Expert | 60 | 59 | 59 | 48 | 37 |
-| Good | 60 | 56 | 57 | 36 | 17 |
-| Casual, aim off by up to 10° | 57 | 45 | 41 | 13 | 4 |
+| Good | 60 | 58 | 58 | 41 | 18 |
+| Casual, aim off by up to 10° | 55 | 46 | 44 | 16 | 4 |
 
 Percent of runs won on an account with about 60% of its Forge upgrades:
 
@@ -81,7 +90,7 @@ Percent of runs won on an account with about 60% of its Forge upgrades:
 
 ## Known gaps
 
-- **World 3 Guardians are the hardest on Standard.** Worlds 4 and 5 should be harder.
+- **World 5 is about as hard as World 4 for casual players.** Pushing its Guardians a little harder made no measurable difference.
 - **Extra Color costs less than its reward suggests.**
 
 ## Checking a change

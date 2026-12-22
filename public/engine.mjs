@@ -3753,6 +3753,18 @@ const E = (function engine() {
       ? WORLD_EASE[s.world][kind]
       : 0;
   }
+  // Standard tuning per Guardian, so each world is a small step up from the last.
+  // push: pixels added to each phase-one and phase-two attack. drift: pixels added to every
+  // other shot that lets the board creep down.
+  const STANDARD_GUARD = {
+    dragon: { push: [-8, -20], drift: -5 },
+    forge: { push: [-22, -40], drift: -3 },
+    golem: { push: [-13, -35], drift: -9 },
+    manta: { push: [0, -45], drift: 0 },
+  };
+  function standardGuard(s) {
+    return (s.paceRules && !s.progression?.rank && STANDARD_GUARD[s.boss?.id]) || null;
+  }
   // How hard Guardians press the board at each Ascension rank. push: extra pixels per attack.
   // descent: rows the board drops on each shot that doesn't counter.
   const ASCENT = [
@@ -3776,6 +3788,7 @@ const E = (function engine() {
     if (!s.paceRules) return 0;
     return (
       ASCENT[s.progression?.rank || 0].push +
+      (standardGuard(s)?.push[(s.boss.stage || 1) - 1] || 0) +
       RISK.pick * overcharges(s) +
       // From rank 5 the Elite route isn't a choice, so it adds nothing.
       (s.progression?.rank >= 5 ? 0 : RISK.elite * elites(s)) +
@@ -9355,15 +9368,8 @@ const E = (function engine() {
     s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
     if (s.last.attack && s.boss?.chunked) {
       // Manta already adds a row of depth with the gust. Don't charge the same space twice.
-      // On Standard its second phase also pushes less, because its counter is the hardest to land.
       const v2Bonus =
-        s.adventureRules && s.boss.id === "manta"
-          ? s.paceRules && !s.progression?.rank && s.boss.stage === 2
-            ? -45
-            : 0
-          : s.rulesVersion >= 2
-            ? 20 + s.world * 4
-            : 0;
+        s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
       s.offset += attackPush(s);
       s.offset += s.boss.arcade
         ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
@@ -9412,7 +9418,7 @@ const E = (function engine() {
         s.offset += s.rulesVersion >= 2 ? (b.stage === 2 ? 42 : 32) : b.stage === 2 ? 30 : 22;
         s.last.guardianSurge = true;
       } else if (s.rulesVersion >= 2 && !s.last.counter && !s.last.attack && wardDamage < 2) {
-        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4;
+        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4 + (standardGuard(s)?.drift || 0);
       }
     }
     World.guardianTurn(s, neighbors);
