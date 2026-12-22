@@ -34,6 +34,7 @@ import {
 import { bankFinish, resolveMomentum, REROLL_PRICE } from "./finale.mjs";
 // Deterministic simulation, shared across both mobile targets.
 import { guardianIntent, countersIntent, earnedFeat } from "./duels.mjs";
+import * as Moves from "./guardian-moves.mjs";
 import {
   exchange,
   singleArena,
@@ -790,8 +791,8 @@ const E = (function engine() {
       {
         id: "archivist",
         name: "Archivist",
-        desc: "Guardian matches strike two armored or sealed bubbles.",
-        effects: [{ op: "strike", when: "boss", n: 2, target: "shell" }],
+        desc: "In a Guardian fight, matches also hit the 2 lowest bubbles.",
+        effects: [{ op: "strike", when: "boss", n: 2, target: "low" }],
       },
       {
         id: "deepcrown",
@@ -812,11 +813,11 @@ const E = (function engine() {
       },
       {
         id: "guardian_royalshell",
-        guardian: "slime",
-        name: "Royal Shell",
-        desc: "Guardian matches strike one extra armored or sealed bubble.",
+        guardian: "kraken",
+        name: "Tide Pearl",
+        desc: "In a Guardian fight, matches also hit the lowest bubble.",
         recipeCost: 45,
-        effects: [{ op: "strike", when: "boss", n: 1, target: "shell" }],
+        effects: [{ op: "strike", when: "boss", n: 1, target: "low" }],
       },
       {
         id: "guardian_thawstone",
@@ -995,10 +996,10 @@ const E = (function engine() {
           attack: "Grows two exposed vine bubbles",
         },
         {
-          id: "slime",
-          name: "Slime King",
-          kind: "armor",
-          attack: "Coats a bubble in sticky armor",
+          id: "kraken",
+          name: "Tide Kraken",
+          kind: "gust",
+          attack: "Pushes the board down",
         },
       ],
       [
@@ -1053,6 +1054,13 @@ const E = (function engine() {
         },
       ],
     ],
+    // Replaced by the Tide Kraken. Fights saved before the change still need it.
+    slimeKing = {
+      id: "slime",
+      name: "Slime King",
+      kind: "armor",
+      attack: "Coats a bubble in sticky armor",
+    },
     routes = [
       {
         id: "vault",
@@ -1210,9 +1218,9 @@ const E = (function engine() {
     {
       id: "bloomwood",
       name: "Bloomwood",
-      boss: "Slime King",
-      attack: "Coats a bubble in sticky armor",
-      kind: "armor",
+      boss: "Tide Kraken",
+      attack: "Pushes the board down",
+      kind: "gust",
       colors: 3,
     },
     {
@@ -1267,6 +1275,7 @@ const E = (function engine() {
     clear: { name: "Clear the board", desc: "Remove every bubble." },
     rescue: { name: "Rescue the sprites", desc: "Clear or drop the captive bubbles." },
     treasure: { name: "Recover the treasure", desc: "Clear or drop the treasure bubbles." },
+    guard: { name: "Beat the Guardian", desc: "Use its move to break its shield." },
     seals: { name: "Break the seals", desc: "Crack and clear the guardian's seal bubbles." },
   };
   const formations = [
@@ -2286,6 +2295,14 @@ const E = (function engine() {
   function dailyModifier(day) {
     return dailyModifiers[dailySeed(day) % dailyModifiers.length];
   }
+  const guardianById = (id) =>
+    id === slimeKing.id ? slimeKing : guardians.flat().find((g) => g.id === id);
+  // Adventures saved before the new Guardian moves keep the Slime King in World 1.
+  function roster(s, world) {
+    return world === 0 && s.mode === "expedition" && !s.moveRules && !s.campaign
+      ? [guardians[0][0], slimeKing]
+      : guardians[world];
+  }
   function rand(s) {
     s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0;
     return s.rng / 4294967296;
@@ -2311,6 +2328,21 @@ const E = (function engine() {
   function cells(s) {
     return Object.values(s.board);
   }
+  const moveHelpers = {
+    R,
+    ROW,
+    OX,
+    OY,
+    DANGER,
+    rand,
+    valid,
+    center,
+    neighbors,
+    matching: (b, color) => matching(b, color),
+    component: (...args) => component(...args),
+    trace: (...args) => tracePrecise(...args),
+    grow: (...args) => grow(...args),
+  };
   function rank(s, k) {
     return s.build[k] || 0;
   }
@@ -3763,7 +3795,9 @@ const E = (function engine() {
     manta: { push: [0, -45], drift: 0 },
   };
   function standardGuard(s) {
-    return (s.paceRules && !s.progression?.rank && STANDARD_GUARD[s.boss?.id]) || null;
+    return (
+      (s.paceRules && !s.boss?.move && !s.progression?.rank && STANDARD_GUARD[s.boss?.id]) || null
+    );
   }
   // How hard Guardians press the board at each Ascension rank. push: extra pixels per attack.
   // descent: rows the board drops on each shot that doesn't counter.
@@ -3969,6 +4003,20 @@ const E = (function engine() {
     return initGuardianObjectives(s, neighbors);
   }
   function expeditionGuardianBoard(s, palette, idx) {
+    if (s.moveRules) {
+      beginMove(s);
+      const { opening } = perkEffects("ward", perk(s, "ward"));
+      s.boss.countdown = Math.max(
+        1,
+        s.boss.countdown +
+          opening +
+          totalMod(s, "bossStart") -
+          Number(hasMod(s, "enragedGuardians")) -
+          Number(!!s.fate?.bossEnraged)
+      );
+      s.boss.move.head = s.boss.countdown;
+      return;
+    }
     s.layout = "classic";
     s.portals = [];
     s.board = {};
@@ -4258,6 +4306,19 @@ const E = (function engine() {
       ],
     },
   };
+  // A fresh board for the next phase. The old one falls away.
+  function nextMovePhase(s) {
+    for (const b of cells(s))
+      s.last.removed.push({ ...b, offset: s.offset, fall: true, depth: 2, collapse: true });
+    s.boss.stage++;
+    s.dryShots = 0;
+    beginMove(s);
+    s.boss.move.head = ++s.boss.countdown;
+    const surface = shotSurface(s);
+    s.current = drawSurfaceColor(s, surface, null, true);
+    s.next = drawSurfaceColor(s, surface, s.current, true);
+    Moves.prepareMove(s, moveTools(s));
+  }
   function exposeGuardianCore(s) {
     const boss = s.boss,
       palette = COLORS.slice(0, worldOf(s).colors),
@@ -4540,7 +4601,7 @@ const E = (function engine() {
     const fraction =
       s.phase === "won" || s.last?.bossDefeated
         ? 0
-        : goal?.kind === "seals" && goal.target
+        : ["seals", "guard"].includes(goal?.kind) && goal.target
           ? Math.max(0, 1 - goal.done / goal.target)
           : Math.min(1, cells(s).length / Math.max(1, s.boss.initial || s.sectionInitial || 1));
     return {
@@ -4551,14 +4612,18 @@ const E = (function engine() {
         s.phase === "won" || s.last?.bossDefeated
           ? 0
           : Math.max(0, Math.min(1, (stages - stage + fraction) / stages)),
-      objective: s.boss.chunked
-        ? stage === 2
-          ? "Break the exposed core"
-          : "Break the shields"
-        : goal?.kind === "seals"
-          ? "Break the jewels"
-          : "Clear the bubbles",
-      remaining: goal?.kind === "seals" ? Math.max(0, goal.target - goal.done) : cells(s).length,
+      objective: s.boss.move
+        ? Moves.moveView(s).detail
+        : s.boss.chunked
+          ? stage === 2
+            ? "Break the exposed core"
+            : "Break the shields"
+          : goal?.kind === "seals"
+            ? "Break the jewels"
+            : "Clear the bubbles",
+      remaining: ["seals", "guard"].includes(goal?.kind)
+        ? Math.max(0, goal.target - goal.done)
+        : cells(s).length,
     };
   }
   function limit(s) {
@@ -4844,7 +4909,8 @@ const E = (function engine() {
   }
   function goalComplete(s) {
     return (
-      !cells(s).length ||
+      // A Guardian refills an empty board. Only its health ends a phase.
+      (!cells(s).length && s.goal?.kind !== "guard") ||
       !!(s.goal && s.goal.kind !== "clear" && s.goal.target > 0 && s.goal.done >= s.goal.target)
     );
   }
@@ -5165,10 +5231,9 @@ const E = (function engine() {
           : [];
     }
     const drawnGuardian = boss
-        ? guardians[idx][coreExpedition(s) ? Math.floor(rand(s) * 2) : s.wave % 5 === 3 ? 0 : 1]
+        ? roster(s, idx)[coreExpedition(s) ? Math.floor(rand(s) * 2) : s.wave % 5 === 3 ? 0 : 1]
         : null,
-      plannedGuardian =
-        boss && s.plannedGuardian ? guardians[idx].find((g) => g.id === s.plannedGuardian) : null;
+      plannedGuardian = boss && s.plannedGuardian ? guardianById(s.plannedGuardian) : null;
     s.boss = boss
       ? {
           ...(plannedGuardian || drawnGuardian),
@@ -5352,6 +5417,7 @@ const E = (function engine() {
       }
       if (target) target.type = "ice";
     }
+    if (s.boss?.move) Moves.prepareMove(s, moveTools(s));
     if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
     if (s.shotRules && s.boss) {
       delete s.ring;
@@ -5609,7 +5675,9 @@ const E = (function engine() {
       s.adventureRules = 1;
       s.adventureSeed = Number(seed) >>> 0;
       if (opts.paceRules === 1) s.paceRules = 1;
+      if (opts.moveRules === 1 && s.paceRules && s.duelRules === 4) s.moveRules = 1;
     }
+    if (s.plannedGuardian === "kraken" && !s.moveRules) s.plannedGuardian = slimeKing.id;
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
     if (s.streamRules === 1 && opts.openingRules === 1) s.openingRules = 1;
@@ -5648,7 +5716,7 @@ const E = (function engine() {
         // Keep the tutorial power and its upgrades, but retire the guided route
         // and small shop after the second win.
         if (s.adventureRules && opts.journey >= 3) s.fullRoutes = true;
-        if (s.fightRules && s.world === 0 && !s.fullRoutes) s.plannedGuardian = "slime";
+        if (s.fightRules && s.world === 0 && !s.fullRoutes) s.plannedGuardian = roster(s, 0)[1].id;
       }
     }
     if (s.encounterRules) {
@@ -6882,7 +6950,7 @@ const E = (function engine() {
     const result = s.last,
       start = s.stageStart,
       best = s.stageBest;
-    s.plannedGuardian = guardians[s.world].find((g) => g.id !== s.boss.id).id;
+    s.plannedGuardian = roster(s, s.world).find((g) => g.id !== s.boss.id).id;
     // At the summit, keeping the first board high buys room for the
     // second fight. Never carry enough descent to start in danger.
     const pressure = s.encounterRules && p.rank === 10 ? Math.min(2 * ROW, s.offset) : 0;
@@ -7647,6 +7715,27 @@ const E = (function engine() {
       added++;
     }
   }
+  // Everything a Guardian's move needs from the board. See guardian-moves.mjs.
+  function moveTools(s) {
+    return {
+      ...moveHelpers,
+      palette: activePalette,
+      rank: s.progression?.rank || 0,
+      period: (s) => Moves.movePeriod(s, { rank: s.progression?.rank || 0 }),
+    };
+  }
+  // Whether this shot would make progress on the Guardian's move.
+  const guardianMoveAim = (s, path) => Moves.moveAim(s, path, moveTools(s));
+  function beginMove(s) {
+    const rank = s.progression?.rank || 0;
+    Moves.beginMove(s, {
+      ...moveTools(s),
+      // Two Guardians in a row share one long fight between them.
+      health: rank >= 9 || hasMod(s, "twinGuardians") ? 0.6 : 1,
+      armor: (hasMod(s, "armoredVanguard") ? 5 : 0) + (rank >= 7 ? 3 : 0),
+      start: rank >= 9 ? ROW * (rank - 8) : 0,
+    });
+  }
   function guardianAttackLabel(boss) {
     const stage = boss.stage || 1,
       n = stage - 1;
@@ -7654,6 +7743,7 @@ const E = (function engine() {
       {
         thorn: "Grow " + (2 + n) + " vine bubbles",
         slime: "Coat " + (1 + n) + " bubbles in armor",
+        kraken: "Push the board down",
         snow: "Freeze " + (3 + n) + " bubbles",
         dragon: "Freeze " + (2 + n) + " bubbles" + (n ? " and grow ice" : ""),
         forge: "Armor " + (1 + n) + " and push board",
@@ -7684,7 +7774,7 @@ const E = (function engine() {
     return s.duelRules >= 2 ? Math.max(2, base - 1 - Number(s.progression?.rank >= 3)) : base;
   }
   function prepareDuelWarning(s) {
-    if (!(s.duelRules >= 2) || !s.boss?.chunked) return;
+    if (!(s.duelRules >= 2) || !s.boss?.chunked || s.boss.move) return;
     const b = s.boss;
     if (b.countdown !== 1) {
       b.warningTargets = null;
@@ -7899,6 +7989,7 @@ const E = (function engine() {
       [
         "thorn",
         "slime",
+        "kraken",
         "snow",
         "dragon",
         "forge",
@@ -7932,7 +8023,8 @@ const E = (function engine() {
         if (objective.rotate) s.boss.objective.active = (s.boss.objective.active + 1) % 3;
         return objective.label;
       }
-      if (id === "thorn") {
+      if (id === "kraken") s.offset += 14 + n * 6;
+      else if (id === "thorn") {
         if (intent) growMarked(s, targets, 2 + n);
         else grow(s, 2 + n);
       } else if (id === "slime" || id === "forge" || id === "golem") {
@@ -8174,6 +8266,7 @@ const E = (function engine() {
         const b = s.board[j];
         if (!b || gone.has(j) || struck.has(j)) return;
         struck.add(j);
+        if (s.boss?.move && Moves.moveLocked(s, b, depth === 0 && sources.has(j))) return;
         const matchedPaths = depth === 0 ? sources.get(j) : null,
           actual = routeSpecific ? via || null : path;
         if (
@@ -9063,6 +9156,21 @@ const E = (function engine() {
     }
     Shots.settleRing(s, ring);
     objectiveAfterShot(s, s.last);
+    if (s.boss?.move)
+      Moves.resolveMove(
+        s,
+        {
+          slot: path.slot,
+          color: v,
+          banks: path.banks,
+          wall: path.banks ? (path.bankPoints[0].x < OX ? 0 : 1) : null,
+          size: sources.has(k) ? primaryGroup.size : 0,
+          misses: missesBefore,
+          matched: new Set(sources.keys()),
+          cracks: reactionEvents.filter((e) => e.kind === "crack"),
+        },
+        moveTools(s)
+      );
     if (
       s.heroFeatRules === 1 &&
       earnedFeat(s.hero, s.last, { streak: s.streak, misses: missesBefore })
@@ -9190,7 +9298,8 @@ const E = (function engine() {
         s.gold += 3;
         s.last.stageCleared = s.boss.stage;
         const result = s.last;
-        if (s.boss.chunked) exposeGuardianCore(s);
+        if (s.boss.move) nextMovePhase(s);
+        else if (s.boss.chunked) exposeGuardianCore(s);
         else stageGuardian(s);
         const delay = s.coreDelay ?? (s.training && perk(s, "ward") === 5 ? 2 : 0);
         if (delay) {
@@ -9328,8 +9437,16 @@ const E = (function engine() {
         s,
         s.event === "prism" ? "rainbow" : ammoTypes[(s.totalShots + s.wave) % ammoTypes.length].id
       );
-    if (s.boss && duel?.due && s.boss.countdown <= 1 && countersIntent(duel, s.last, s.streak)) {
-      s.boss.countdown = s.rulesVersion >= 2 ? Math.max(2, duelPeriod(s)) : duelPeriod(s) + 1;
+    if (
+      s.boss?.move
+        ? s.last.move.hit
+        : s.boss && duel?.due && s.boss.countdown <= 1 && countersIntent(duel, s.last, s.streak)
+    ) {
+      s.boss.countdown = s.boss.move
+        ? Moves.movePeriod(s, moveTools(s))
+        : s.rulesVersion >= 2
+          ? Math.max(2, duelPeriod(s))
+          : duelPeriod(s) + 1;
       if (perk(s, "countercraft") || s.relics.includes("guardian_coolingcore"))
         s.offset = Math.max(
           0,
@@ -9351,7 +9468,10 @@ const E = (function engine() {
           (s.momentum || 0) + perkEffects("countercraft", perk(s, "countercraft")).momentum
         );
       s.duelCounters = (s.duelCounters || 0) + 1;
-      s.last.counter = { id: duel.id, name: duel.name, rule: duel.rule };
+      s.last.counter = duel
+        ? { id: duel.id, name: duel.name, rule: duel.rule }
+        : { id: s.boss.id, name: s.last.move.note, rule: "move" };
+      if (s.boss.move) s.offset = Math.max(0, s.offset - ROW / 2);
       if (s.shotRules) s.boss.riposte = s.totalShots + 1;
       objectiveAfterCounter(s);
       if (s.progression?.mastery) M.interrupt(s);
@@ -9365,8 +9485,20 @@ const E = (function engine() {
       s.boss && s.boss.countdown <= 1
         ? new Map(cells(s).map((b) => [key(b.r, b.c), b.color + ":" + b.type]))
         : null;
-    s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
-    if (s.last.attack && s.boss?.chunked) {
+    if (s.boss?.move) {
+      const attack = Moves.moveAttack(s, moveTools(s));
+      if (attack) {
+        s.last.attack = attack.label;
+        s.offset += Math.max(
+          0,
+          attack.push +
+            attackPush(s) -
+            perk(s, "resolve") +
+            (["bell", "emberglass"].includes(s.curse) ? 24 : 0)
+        );
+      }
+    } else s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
+    if (s.last.attack && s.boss?.chunked && !s.boss.move) {
       // Manta already adds a row of depth with the gust. Don't charge the same space twice.
       const v2Bonus =
         s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
@@ -9398,7 +9530,7 @@ const E = (function engine() {
         }
       }
     }
-    if (s.duelRules >= 2 && s.boss?.chunked) {
+    if (s.duelRules >= 2 && s.boss?.chunked && !s.boss.move) {
       const b = s.boss;
       const refined = s.guardianPressureRules === 1 && !!objectiveState(s),
         wardCracked =
@@ -9421,7 +9553,7 @@ const E = (function engine() {
         s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4 + (standardGuard(s)?.drift || 0);
       }
     }
-    World.guardianTurn(s, neighbors);
+    if (!s.boss?.move) World.guardianTurn(s, neighbors);
     if (s.last.attack && beforeAttack)
       s.last.attackCells = cells(s)
         .filter((b) => beforeAttack.get(key(b.r, b.c)) !== b.color + ":" + b.type)
@@ -9504,6 +9636,7 @@ const E = (function engine() {
         s.dryShots >= 2 && !surface.matches[s.current]
       );
     }
+    if (s.boss?.move) Moves.prepareMove(s, moveTools(s));
     prepareDuelWarning(s);
     return s.last;
   }
@@ -9678,6 +9811,8 @@ const E = (function engine() {
     launchers,
     perks,
     guardians,
+    guardianById,
+    guardianMoveAim,
     routes,
     key,
     center,
@@ -9816,6 +9951,8 @@ export const {
   launchers,
   perks,
   guardians,
+  guardianById,
+  guardianMoveAim,
   routes,
   key,
   center,

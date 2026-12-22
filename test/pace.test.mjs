@@ -159,7 +159,7 @@ test("an Adventure saved before the change keeps its Guardian rules", () => {
 });
 
 // Simulated win rates are too slow and noisy to check here. scripts/difficulty-curve.mjs has them.
-test("World 3 Guardians push less on Standard, and only on current rules", () => {
+test("World 3 Guardians in saved Adventures push less on Standard", () => {
   const push = (change = () => {}) => {
     const s = structuredClone(fight(change));
     s.phase = "play";
@@ -174,7 +174,8 @@ test("World 3 Guardians push less on Standard, and only on current rules", () =>
       }
     assert.fail("no shot let the attack land");
   };
-  const now = push();
+  const old = (o) => delete o.moveRules,
+    now = push(old);
   assert.ok(now > 0, "an attack still costs space");
-  assert.ok(push((o) => delete o.paceRules) > now + 20);
+  assert.ok(push((o) => delete o.paceRules && old(o)) > now + 20);
 });

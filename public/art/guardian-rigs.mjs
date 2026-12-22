@@ -19,6 +19,14 @@ const profiles = {
     eye: "#fff39a",
     motion: 1.25,
   },
+  kraken: {
+    kind: "kraken",
+    dark: "#2b1660",
+    mid: "#8c66e8",
+    light: "#bdf6ff",
+    eye: "#ffb52e",
+    motion: 1.2,
+  },
   snow: {
     kind: "beast",
     dark: "#284867",
@@ -509,6 +517,27 @@ export function paintGuardianRig(
     ellipse(c, 0, 3, 13, 8, p.dark);
     ellipse(c, 0, 7, 7, 3, p.light);
     crown(c, p, -68);
+  } else if (p.kind === "kraken") {
+    for (const k of [-1, 1])
+      for (let i = 0; i < 3; i++)
+        joint(c, k * (18 + i * 15), 42 - i * 6, k * (q.arm * (0.5 + i * 0.2) + q.tail * 0.2), () =>
+          curve(
+            c,
+            [
+              [0, 0],
+              [k * (14 + i * 8), 30 - i * 6],
+              [k * (34 + i * 9), 26 - i * 16],
+              [k * (30 + i * 9), 10 - i * 18],
+            ],
+            14 - i * 2,
+            i % 2 ? p.mid : "#d978c4"
+          )
+        );
+    ellipse(c, 0, -12, 54, 62, shade(c, p, -76, 140), p.dark, 2);
+    ellipse(c, -20, -46, 14, 8, "#ffffff55");
+    eyes(c, p, 0, -8, 20);
+    ellipse(c, 0, 18, 18, 7, p.dark);
+    crown(c, p, -70);
   } else if (p.kind === "dragon" || p.kind === "bird" || p.kind === "manta") {
     for (const k of [-1, 1]) wing(c, p, k, q.wing + (p.kind === "dragon" ? -0.1 : 0), p.kind);
     if (p.kind === "dragon") {

@@ -3813,3 +3813,37 @@ canvas#canvas {
 .expedition-dialog .modal #modalActions button {
   min-height: 44px;
 }
+
+/* Guardian health runs along the bottom edge, below the instruction. */
+#game .game-hud #boss[data-move="true"]:not([hidden]) {
+  position: relative;
+}
+#game #boss[data-move="true"] > div {
+  position: static;
+}
+#game #boss[data-move="true"] .bossbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  margin: 0;
+  border-radius: 0;
+}
+#game #boss[data-move="true"][data-stunned="true"] {
+  border-color: #ffe16c;
+}
+@media (max-width: 679px) {
+  #game .game-hud #boss[data-move="true"]:not([hidden]) {
+    padding: 1px 6px 5px;
+  }
+  #game #boss[data-move="true"] img {
+    width: 36px;
+    height: 36px;
+  }
+  #game
+    #boss[data-move="true"]:is([data-duel], [role="button"])
+    :is(#bossName, #bossAttack, #bossObjective) {
+    line-height: 13px;
+  }
+}

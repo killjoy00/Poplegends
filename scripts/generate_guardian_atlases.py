@@ -3,14 +3,14 @@ The head/torso cutouts preserve character identity; the remaining pieces use sha
 material patches from the same source. All parts occupy independent atlas regions.
 """
 from pathlib import Path
-import json, hashlib, base64, math
+import sys, json, hashlib, base64, math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 from scipy.ndimage import distance_transform_edt
 ROOT=Path(__file__).resolve().parents[1]/'public/art'
 OUT=ROOT/'guardian-atlases'; OUT.mkdir(exist_ok=True)
 S=2; ORIGIN=120; DIM=480
-IDS=['thorn','slime','snow','dragon','forge','golem','manta','roc','mirror','sorcerer']
+IDS=['thorn','slime','snow','dragon','forge','golem','manta','roc','mirror','sorcerer','kraken']
 P={
  'thorn':('#324228','#c7d98b',(15,163,115,254),(4,137,95,226)),
  'slime':('#3c205c','#f3bf7a',(48,99,183,173),(50,105,180,170)),
@@ -21,6 +21,7 @@ P={
  'manta':('#3d427c','#ffda93',(7,9,103,90),(8,109,102,165)),
  'roc':('#432d71','#ffd98e',(6,34,107,112),(18,131,137,242)),
  'mirror':('#4b3b83','#f2d9ff',(4,157,103,250),(151,146,251,245)),
+ 'kraken':('#2b1660','#c9f6ff',(70,60,186,100),(20,180,110,225)),
  'sorcerer':('#322045','#e5b5ff',(3,133,100,228),(52,127,131,225)),
 }
 
@@ -176,10 +177,33 @@ def make(id):
     r.cut('head','body',(0,-22),6,[['head',1.35]],[(3,57),(8,26),(17,0),(43,0),(60,35),(81,40),(105,27),(132,4),(143,18),(145,35),(164,26),(172,47),(181,61),(185,75),(177,94),(161,107),(149,124),(118,144),(96,139),(66,132),(40,124),(26,106),(6,97)],(-55,-98,56,-9))
     for k in [-1,1]:r.limb(k,(k*36,-9),(k*61,20),(k*77,7),31,26,-2,tip='claw')
     r.cut('orb','right-hand',(81,-8),7,[['wing',.38],['head',.7]],[(193,87),(215,84),(238,88),(255,109),(255,138),(244,163),(219,170),(197,157),(183,137),(183,107)],(60,-53,104,-9))
+ elif id=='kraken':
+    # Pieces keep their places from the portrait, so each arm swings from its own root.
+    def part(name,parent,pivot,z,motion,poly):
+        xs=[p[0] for p in poly];ys=[p[1] for p in poly];k=.69
+        at=lambda x,y:(round((x-128)*k),round((y-132)*k))
+        r.cut(name,parent,at(*pivot),z,motion,poly,at(min(xs),min(ys))+at(max(xs),max(ys)))
+    part('body',None,(128,132),2,[['breath',.022]],[(62,58),(76,34),(98,19),(128,13),(158,19),(180,34),(194,58),(201,86),(199,116),(193,146),(188,166),(178,182),(150,184),(106,184),(78,182),(68,166),(63,146),(57,116),(55,86)])
+    part('crown','body',(128,86),7,[['head',.9],['breath',.03]],[(57,90),(60,74),(84,65),(108,61),(114,34),(119,27),(128,48),(138,27),(143,34),(148,61),(172,65),(196,74),(199,90),(172,82),(146,80),(128,99),(110,80),(84,82)])
+    for side,m in (('left',lambda x:x),('right',lambda x:256-x)):
+        k=-1 if side=='left' else 1
+        flip=lambda pts:[(m(x),y) for x,y in pts]
+        part(side+'-wing','body',(m(60),90),1,[['wing',k*.5],['strike',k*.1]],flip([(24,45),(46,49),(61,62),(62,86),(62,111),(46,114),(30,119),(33,103),(24,91),(15,86),(26,78),(31,66)]))
+        part(side+'-upper','body',(m(80),178),-2,[['arm',k*.5],['tail',k*.18]],flip([(0,72),(12,60),(27,58),(29,74),(15,82),(15,120),(24,150),(46,180),(80,172),(84,184),(60,194),(34,196),(14,186),(0,168)]))
+        part(side+'-lower','body',(m(104),182),4,[['arm',k*-.42],['strike',k*.16]],flip([(122,178),(108,175),(84,186),(56,188),(28,196),(10,214),(6,236),(14,255),(56,255),(66,240),(62,226),(50,218),(58,222),(78,226),(100,216),(114,206),(120,192)]))
+    part('tail-base','body',(128,186),5,[['tail',.5],['breath',.02]],[(116,186),(128,181),(142,186),(150,204),(154,228),(148,250),(140,255),(104,255),(98,244),(100,232),(112,226),(122,228),(121,212)])
  else:raise ValueError(id)
  return r.export()
 
 def main():
+ only=sys.argv[1:]
+ if only:
+    # Rebuild the named rigs and leave the others untouched.
+    path=ROOT/'guardian-atlas-manifest.mjs';text=path.read_text();start=text.index('{');end=text.rindex('}')+1
+    manifest=json.loads(text[start:end])
+    for id in only:
+        manifest[id],idle=make(id);print(id,len(manifest[id]['parts']))
+    path.write_text(text[:start]+json.dumps(manifest,indent=2)+text[end:]);return
  manifest={}; sheet=Image.new('RGB',(1200,510),'#202238');d=ImageDraw.Draw(sheet)
  for i,id in enumerate(IDS):
     m,idle=make(id);manifest[id]=m

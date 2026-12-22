@@ -37,6 +37,24 @@ const guardianThemes = {
       7, 3,
     ],
   },
+  "guardian-kraken": {
+    bpm: 94,
+    root: 57,
+    chords: [
+      [0, 3, 7],
+      [8, 12, 15],
+      [3, 7, 10],
+      [10, 14, 17],
+      [5, 8, 12],
+      [0, 3, 7],
+      [2, 5, 9],
+      [7, 11, 14],
+    ],
+    melody: [
+      0, 7, 12, 10, 8, 12, 15, 12, 7, 3, 7, 10, 14, 10, 7, 5, 8, 5, 12, 8, 7, 3, 0, 3, 5, 9, 14, 9,
+      11, 7, 5, 2,
+    ],
+  },
   "guardian-snow": {
     bpm: 90,
     root: 63,
@@ -381,6 +399,7 @@ export function synthSample(id, sampleRate = 22050) {
 export const guardianSound = Object.freeze({
   thorn: "wood",
   slime: "wood",
+  kraken: "wind",
   snow: "frost",
   dragon: "frost",
   forge: "forge",
@@ -400,6 +419,7 @@ export const worldSound = Object.freeze({
 const guardianTone = Object.freeze({
   thorn: 0.91,
   slime: 1.18,
+  kraken: 0.86,
   snow: 1.13,
   dragon: 0.77,
   forge: 0.78,

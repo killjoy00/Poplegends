@@ -1,3 +1,4 @@
+import { oldGuardians } from "./old-roster.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
@@ -8,7 +9,7 @@ const opts={routes:true,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
  guardianPlanRules:1,guardianFormationRules:1,guardianAmmoRules:1,guardianPressureRules:1,
  heroDraftRules:1,companion:"moth"};
 function fight(id,seed,version=1){
- const w=E.guardians.findIndex(a=>a.some(g=>g.id===id));
+ const w=oldGuardians.findIndex(a=>a.some(g=>g.id===id));
  const s=E.start(seed,"expedition","ember",0,w,{...opts,expeditionTactics:version,progression:G.options(P.normalize(),"ember",w)});
  s.wave=4;s.phase="draft";s.offers=["focus"];
  assert.ok(E.choose(s,"focus")&&E.prepareFight(s,"reserve"));
@@ -18,7 +19,7 @@ function fight(id,seed,version=1){
 const fire=(s,angle)=>E.shoot(s,E.OX+Math.tan(angle*Math.PI/180)*100,E.OY-100);
 
 test("shield openings retain sizes, objective budgets and attack timing",()=>{
- for(const [i,{id}] of E.guardians.flat().entries()){
+ for(const [i,{id}] of oldGuardians.flat().entries()){
   const seed=i%2+1,s=fight(id,seed),old=fight(id,seed,0);
   assert.deepEqual(Object.keys(s.board),Object.keys(old.board));
   assert.deepEqual(s.goal,old.goal);

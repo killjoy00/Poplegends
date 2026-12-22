@@ -126,7 +126,13 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
   c.textAlign = "center";
   text(
     c,
-    info.stage === 2 ? "THE CORE AWAKENS" : "FINAL GUARDIAN",
+    info.move
+      ? info.stage === 1
+        ? "FINAL GUARDIAN"
+        : "PART " + info.stage + " OF " + info.stages
+      : info.stage === 2
+        ? "THE CORE AWAKENS"
+        : "FINAL GUARDIAN",
     w / 2,
     62,
     "700 15px system-ui",
@@ -137,6 +143,7 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
   const [dx, dy] = {
     thorn: [0, 105],
     slime: [0, -85],
+    kraken: [0, 110],
     snow: [-80, 34],
     dragon: [100, -66],
     forge: [0, -112],
@@ -160,7 +167,7 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
       total: info.wards || (info.stage === 2 ? 9 : 6),
     }
   );
-  guardianCrest(c, info.id, w / 2, y, q.p, info.stage === 2 ? "core" : "entry");
+  guardianCrest(c, info.id, w / 2, y, q.p, info.stage >= 2 ? "core" : "entry");
   c.fillStyle = "#101225da";
   c.beginPath();
   c.roundRect(20, h * 0.66, w - 40, 112, 10);

@@ -123,6 +123,7 @@ test("each awakened relic has a distinct additional effect requiring ownership",
   const s=start(),m=s.progression.mastery;s.streak=3;s.progression.links[a.guardian]=a.id;
   const run=()=>{
    M.resolve(s,result({cracked:1,dropped:4,removed:[1,2,3].map(color=>({color}))}),()=>{});
+   if(a.guardian==="kraken")M.resolve(s,result({matched:0}),()=>{});
    M.interrupt(s);volley(s,result({special:"rainbow",banks:2}));
   };
   run();assert.deepEqual(m.counts,{});s.relics=[a.id];run();assert.equal(Object.keys(m.counts).length,1,a.id);

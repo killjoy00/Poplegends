@@ -5,6 +5,7 @@ export const painted = Object.freeze({
   "boss-manta": "./art/painted/boss-manta.webp",
   "boss-mirror": "./art/painted/boss-mirror.webp",
   "boss-roc": "./art/painted/boss-roc.webp",
+  "boss-kraken": "./art/painted/boss-kraken.webp",
   "boss-slime": "./art/painted/boss-slime.webp",
   "boss-snow": "./art/painted/boss-snow.webp",
   "boss-sorcerer": "./art/painted/boss-sorcerer.webp",

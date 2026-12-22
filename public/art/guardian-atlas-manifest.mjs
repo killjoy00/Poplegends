@@ -3165,5 +3165,243 @@ export const guardianAtlas=Object.freeze({
         ]
       }
     ]
+  },
+  "kraken": {
+    "url": "./art/guardian-atlases/kraken.webp",
+    "width": 1024,
+    "height": 374,
+    "sha256": "f1585daaf3c52baaed0d0dd86eb5967bdf0c72448dcf5f15344527e4b836cffe",
+    "parts": [
+      {
+        "id": "body",
+        "parent": null,
+        "rect": [
+          4,
+          4,
+          206,
+          242
+        ],
+        "x": 0,
+        "y": 0,
+        "px": 103,
+        "py": 167,
+        "z": 2,
+        "scale": 0.5,
+        "motion": [
+          [
+            "breath",
+            0.022
+          ]
+        ]
+      },
+      {
+        "id": "crown",
+        "parent": "body",
+        "rect": [
+          218,
+          4,
+          202,
+          104
+        ],
+        "x": 0,
+        "y": -32,
+        "px": 101,
+        "py": 83,
+        "z": 7,
+        "scale": 0.5,
+        "motion": [
+          [
+            "head",
+            0.9
+          ],
+          [
+            "breath",
+            0.03
+          ]
+        ]
+      },
+      {
+        "id": "left-wing",
+        "parent": "body",
+        "rect": [
+          428,
+          4,
+          70,
+          108
+        ],
+        "x": -47,
+        "y": -29,
+        "px": 65,
+        "py": 65,
+        "z": 1,
+        "scale": 0.5,
+        "motion": [
+          [
+            "wing",
+            -0.5
+          ],
+          [
+            "strike",
+            -0.1
+          ]
+        ]
+      },
+      {
+        "id": "left-upper",
+        "parent": "body",
+        "rect": [
+          506,
+          4,
+          122,
+          196
+        ],
+        "x": -33,
+        "y": 32,
+        "px": 113,
+        "py": 169,
+        "z": -2,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            -0.5
+          ],
+          [
+            "tail",
+            -0.18
+          ]
+        ]
+      },
+      {
+        "id": "left-lower",
+        "parent": "body",
+        "rect": [
+          636,
+          4,
+          166,
+          116
+        ],
+        "x": -17,
+        "y": 34,
+        "px": 137,
+        "py": 11,
+        "z": 4,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            0.42
+          ],
+          [
+            "strike",
+            -0.16
+          ]
+        ]
+      },
+      {
+        "id": "right-wing",
+        "parent": "body",
+        "rect": [
+          810,
+          4,
+          70,
+          108
+        ],
+        "x": 47,
+        "y": -29,
+        "px": 5,
+        "py": 65,
+        "z": 1,
+        "scale": 0.5,
+        "motion": [
+          [
+            "wing",
+            0.5
+          ],
+          [
+            "strike",
+            0.1
+          ]
+        ]
+      },
+      {
+        "id": "right-upper",
+        "parent": "body",
+        "rect": [
+          888,
+          4,
+          122,
+          196
+        ],
+        "x": 33,
+        "y": 32,
+        "px": 9,
+        "py": 169,
+        "z": -2,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            0.5
+          ],
+          [
+            "tail",
+            0.18
+          ]
+        ]
+      },
+      {
+        "id": "right-lower",
+        "parent": "body",
+        "rect": [
+          4,
+          254,
+          166,
+          116
+        ],
+        "x": 17,
+        "y": 34,
+        "px": 29,
+        "py": 11,
+        "z": 4,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            -0.42
+          ],
+          [
+            "strike",
+            0.16
+          ]
+        ]
+      },
+      {
+        "id": "tail-base",
+        "parent": "body",
+        "rect": [
+          178,
+          254,
+          84,
+          108
+        ],
+        "x": 0,
+        "y": 37,
+        "px": 45,
+        "py": 9,
+        "z": 5,
+        "scale": 0.5,
+        "motion": [
+          [
+            "tail",
+            0.5
+          ],
+          [
+            "breath",
+            0.02
+          ]
+        ]
+      }
+    ]
   }
 });

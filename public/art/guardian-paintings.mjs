@@ -10,6 +10,7 @@ import {
 const P = {
   thorn: { ink: "#9bcf65", warm: "#e8cf83", focus: [0.6, 0.44], style: "leaves", bend: 0.8 },
   slime: { ink: "#bd89fa", warm: "#f7cc72", focus: [0.53, 0.49], style: "bubbles", bend: 1.5 },
+  kraken: { ink: "#5fd9ee", warm: "#ffb7cf", focus: [0.5, 0.45], style: "bubbles", bend: 1.35 },
   snow: { ink: "#8ad9ff", warm: "#e2f9ff", focus: [0.64, 0.32], style: "snow", bend: 0.65 },
   dragon: { ink: "#83e5ff", warm: "#d8f8ff", focus: [0.4, 0.28], style: "ice", bend: 1.0 },
   forge: { ink: "#ff9a52", warm: "#ffe19a", focus: [0.48, 0.4], style: "embers", bend: 0.85 },

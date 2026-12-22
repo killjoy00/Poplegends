@@ -473,7 +473,8 @@ export function normalizeProgress(p, heroes, guardians) {
     q.best[i] = clamp(old.best?.[i]);
     q.selected[i] = Math.min(rankOptions(p, i).max, clamp(old.selected?.[i]));
     for (const g of gs) {
-      const m = old.marks?.[g.id];
+      // The Tide Kraken takes over what players earned from the Slime King.
+      const m = old.marks?.[g.id] || (g.id === "kraken" && old.marks?.slime);
       q.marks[g.id] = { counter: m?.counter === true, crest: m?.crest === true };
       if (m?.counter === true) q.attuned.push(g.id);
       if (m?.paid === true) q.marks[g.id].paid = true;
@@ -514,7 +515,8 @@ export function awardProgress(p, s) {
   }
   q.best[s.world] = Math.max(q.best[s.world], x.rank);
   const overchargedBoss = !!s.fate?.taken?.includes("overcharge-boss");
-  for (const { id, counters, awakened } of x.defeats) {
+  for (const { id: fought, counters, awakened } of x.defeats) {
+    const id = fought === "slime" ? "kraken" : fought;
     if (!q.marks[id]) continue;
     if (!p.discoveredGuardianBlueprints.includes(id)) p.discoveredGuardianBlueprints.push(id);
     if (overchargedBoss || (awakened ?? counters >= 2)) {
@@ -529,7 +531,7 @@ export function awardProgress(p, s) {
 // Awakened blueprints keep their usual effect and add a loadout at the guardian gate.
 export const awakened = {
   thorn: ["homing", 2, 0],
-  slime: ["bomb", 1, 1],
+  kraken: ["bomb", 1, 1],
   snow: ["rainbow", 1, 1],
   dragon: ["rainbow", 2, 0],
   forge: ["pierce", 1, 1],
