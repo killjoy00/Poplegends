@@ -3144,28 +3144,17 @@ function createAdventure(
           hero,
           profile.upgrades.focus,
           story ? story.world : (setup?.world ?? profile.world),
-          {
-            rulesVersion: 2,
-            shotRules: 1,
-            adventureRules: 1,
+          P.adventureOptions(profile, {
+            // A saved setup without a contract or companion had none equipped.
+            ...(setup && {
+              ...setup,
+              contractId: setup.contractId ?? null,
+              companion: setup.companion ?? null,
+            }),
+            hero,
             campaign: !!story,
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
-            firstPower: profile.bloomPower,
-            journey: P.nextExpedition(profile),
-            progression: G.options(profile, hero, setup?.world ?? profile.world),
-            modifiers: profile.progress?.modifiers || [],
-            sealedPowers: profile.sealedPowers || [],
-            training: P.trainingOptions(profile),
-            perks: profile.upgrades,
-            forgeUnlocks: profile.forgeUnlocks,
-            blueprintRelics: profile.craftedGuardianRelics,
-            contractId: setup ? setup.contractId : profile.expeditionContract,
-            launcher: setup?.launcher || profile.launcher,
-            signatureUnlocked: profile.signatureHeroes.includes(hero),
-            heroSkills: P.talents(profile, hero),
-            costume: setup?.costume || profile.equippedCostumes[hero],
-            companion: setup ? setup.companion : profile.companion,
-          }
+          })
         );
   if (mode === "expedition" && !campaign) run.startingSetup = equipment(run);
   return run;
