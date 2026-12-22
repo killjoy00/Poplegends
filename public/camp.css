@@ -548,7 +548,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  padding: 12px 35px 12px 13px;
+  padding: 12px 44px 12px 13px;
   min-height: 58px;
 }
 .camp-group > summary::-webkit-details-marker {

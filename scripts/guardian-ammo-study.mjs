@@ -4,6 +4,7 @@
 import * as E from '../public/engine.mjs';
 import * as P from '../public/profile.mjs';
 import {profiles,heroes,entry,candidates,execute,play} from './guardian-strategy.mjs';
+import {advance} from './balance-expedition.mjs';
 import assert from 'node:assert/strict';
 const rows=[];
 for(const [ordinal,profile] of profiles.entries())for(const id of E.guardians.flat().map(v=>v.id)){
@@ -19,12 +20,13 @@ for(const profile of profiles)for(const policy of ['match','tactical','novice','
 function ordinary(s){let best=null;for(const swap of [false,true]){const z=swap?{...s,current:s.next,next:s.current}:s,seen=new Set();for(let i=0;i<=32;i++){const x=E.OX+Math.tan(-1.19+i*2.38/32)*70,y=E.OY-70,t=E.trace(z,x,y);if(!t.slot)continue;const k=[...t.slot,t.banks,t.bankPoints?.[0]?.x<180?'L':'R',t.color,t.contact?.r,t.contact?.c].join(':');if(seen.has(k))continue;seen.add(k);const m=E.inspectShot(z,t),drop=E.projectedDrop(z,m,[t]),same=E.neighbors(...t.slot).filter(([r,c])=>z.board[E.key(r,c)]?.color===t.color).length;const score=(m.match>=3?m.match+drop*1.1:0)+same*.35+t.slot[0]*.02-(swap?.05:0)+(m.kind==='special'?2:0);if(!best||score>best.score)best={x,y,swap,score,match:m.match};}}return best;}
 function run(hero,w,tier,seed,rule){
  const profile=profiles[tier],p=P.normalize({coins:10000,campaigns:{lumi:{completed:true},rook:{completed:true},nyx:{completed:true}},rescued:6});if(!p.unlockedHeroes.includes(hero))p.unlockedHeroes.push(hero);for(const [id,n] of Object.entries(profile.perks))for(let j=0;j<n;j++)assert.ok(P.buyPerk(p,id));for(const id of profile.forgeUnlocks)assert.ok(P.buyCapability(p,id));if(tier>=1)p.signatureHeroes.push(hero);const companion=tier===0?'moth':['moth','frostling','clockling','wisp','orbitling',null,'moth','clockling'][heroes.indexOf(hero)];assert.ok(P.equipCompanion(p,companion));if(tier===2){const r=E.relics.find(a=>a.guardian===E.guardians[w][0].id);p.discoveredGuardianBlueprints.push(r.guardian);assert.ok(P.craftGuardianRelic(p,r.id));}p.coins=0;
- let s=E.start(seed,'expedition',hero,p.upgrades.focus,w,{routes:true,flowRules:1,formationRules:2,duelRules:4,guardianPressureRules:1,heroDraftRules:1,guardianFormationRules:1,guardianPlanRules:1,guardianAmmoRules:rule,perks:p.upgrades,forgeUnlocks:p.forgeUnlocks,blueprintRelics:p.craftedGuardianRelics,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero),companion:p.companion});
+ let s=E.start(seed,'expedition',hero,p.upgrades.focus,w,{...P.adventureOptions(p,{hero,world:w,companion}),guardianAmmoRules:rule});
  let loops=0,guardianShots=0,specials=0,attacks=0,counters=0,guardStartAmmo=null,generated=0,spent=0;
  const sum=s=>Object.values(s.ammo||{}).reduce((n,v)=>n+v,0),school=E.archetypes.find(a=>a.powers.includes(E.heroes.find(h=>h.id===hero).ability));
  while(!['won','lost'].includes(s.phase)&&loops++<650){
   if(s.phase==='draft'){if(tier===2&&s.wave===2&&s.checkpointRelics?.length){assert.ok(E.chooseCheckpointRelic(s,s.checkpointRelics[0]));continue;}const id=s.offers.find(id=>school.powers.includes(id)&&E.archetypeRank(s,school.id)<3)||['fire','storm','familiar','void','shell','frost','gravity'].find(id=>s.offers.includes(id))||s.offers[0];if(id)assert.ok(E.choose(s,id));else if(s.checkpointRelics?.length)assert.ok(E.chooseCheckpointRelic(s,s.checkpointRelics[0]));else throw Error('empty draft');continue;}
   if(s.phase==='route'){assert.ok(E.chooseRoute(s,s.routeOffers.includes('cache')&&tier===2?'cache':'trail'));continue;}if(s.phase==='relic'){assert.ok(E.chooseRelic(s,s.relicOffers[0]));continue;}if(s.phase==='shop'){E.leaveShop(s);continue;}if(s.phase==='board-next'){assert.ok(E.continueBoard(s));continue;}
+  if(s.phase==='mystery'||s.phase==='prepare'){advance(E,s,'tactical',()=>0);continue;}
   assert.equal(s.phase,'play');if(E.canOpenRoute(s)){E.openRoute(s);continue;}
   if(s.boss&&guardStartAmmo===null)guardStartAmmo=sum(s);
   if(!s.armed){if(s.signatureUnlocked&&s.energy>=E.signatureCost(s))E.activate(s);if(!s.armed){const spell=E.availablePowers(s).find(a=>s.powerSlots.includes(a.id)&&s.powerCharge[a.id]>=a.charge&&(a.ammo||s.boss));if(spell)E.castPower(s,spell.id);}}

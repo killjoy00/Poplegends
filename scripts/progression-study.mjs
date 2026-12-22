@@ -1,5 +1,4 @@
 import * as E from "../public/engine.mjs";
-import * as G from "../public/progression.mjs";
 import * as P from "../public/profile.mjs";
 import assert from "node:assert/strict";
 
@@ -95,23 +94,12 @@ function select(s, policy) {
   return best;
 }
 
-function run(p, seed, hero, world, policy, refined, contract = null, candidate = false) {
+function run(p, seed, hero, world, policy, refined, contract = null) {
   const h = E.heroes.find((h) => h.id === hero),
     school = E.archetypes.find((a) => a.powers.includes(h.ability)),
     s = E.start(seed, "expedition", hero, p.upgrades.focus, world, {
-      rulesVersion: 2,
-      guardianFormationRules: candidate ? 1 : 0,
-      guardianPlanRules: candidate ? 1 : 0,
+      ...P.adventureOptions(p, { hero, world, contractId: contract }),
       heroDraftRules: refined ? 1 : 0,
-      progression: G.options(p, hero, world),
-      training: P.trainingOptions(p),
-      perks: p.upgrades,
-      forgeUnlocks: p.forgeUnlocks,
-      blueprintRelics: p.craftedGuardianRelics,
-      contractId: contract,
-      signatureUnlocked: p.signatureHeroes.includes(hero),
-      heroSkills: P.talents(p, hero),
-      companion: p.companion,
     });
   let turns = 0,
     unlockStage = E.archetypeRank(s, school.id) >= 3 ? 1 : null;
@@ -195,7 +183,6 @@ function run(p, seed, hero, world, policy, refined, contract = null, candidate =
     policy,
     refined,
     contract,
-    candidate,
     plannedGuardian: s.plannedGuardian || null,
     phase: s.phase,
     shots: s.totalShots,
@@ -221,7 +208,7 @@ for (const tier of ["fresh", "intermediate", "developed", "maxed"]) {
   for (let i = 0; i < 10; i++) {
     const p = profile(tier);
     const hero = E.heroes[i % 3].id;
-    const r = run(p, (51001 + i * 7919) >>> 0, hero, i % 5, "random", true, null, true);
+    const r = run(p, (51001 + i * 7919) >>> 0, hero, i % 5, "random", true);
     if (r.phase === "won") wins++;
   }
   assert.equal(wins, 0, `Random-throw policy must win 0 runs on ${tier} profile`);
@@ -244,25 +231,8 @@ for (const tier of Object.keys(plans))
         refined,
         tier === "fresh" ? null : E.contractChoices[i % 3].id
       );
+      assert.equal(r.guardian ?? r.plannedGuardian, r.plannedGuardian);
       rows.push({ tier, ...r });
     }
   }
-const candidateRows = [];
-for (const tier of Object.keys(plans))
-  for (const [i, h] of E.heroes.entries()) {
-    const p = profile(tier);
-    if (!p.unlockedHeroes.includes(h.id)) p.unlockedHeroes.push(h.id);
-    const r = run(
-      p,
-      (67001 + i * 7919) >>> 0,
-      h.id,
-      i % 5,
-      "tactical",
-      true,
-      tier === "fresh" ? null : E.contractChoices[i % 3].id,
-      true
-    );
-    if (r.guardian) assert.equal(r.guardian, r.plannedGuardian);
-    candidateRows.push({ tier, ...r });
-  }
-console.log(JSON.stringify({ randomThrowGate, rows, candidateRows }, null, 2));
+console.log(JSON.stringify({ randomThrowGate, rows }, null, 2));

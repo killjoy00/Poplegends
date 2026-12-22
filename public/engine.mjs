@@ -2962,7 +2962,7 @@ const E = (function engine() {
         .slice(0, 2))
         b.type = "armor";
     const extraArmor =
-      (hasMod(s, "armoredVanguard") ? 2 : 0) +
+      (hasMod(s, "armoredVanguard") ? (s.paceRules ? 5 : 2) : 0) +
       (hasMod(s, "prismaticSurge") && s.world >= 3 ? 2 : 0) +
       (s.fate?.nextArmor || 0);
     if (extraArmor > 0)
@@ -2975,7 +2975,7 @@ const E = (function engine() {
       for (const b of cells(s)
         .filter((b) => b.r === 0 && b.type === "normal")
         .sort((a, b) => a.c - b.c)
-        .slice(0, 2))
+        .slice(0, s.paceRules && hasMod(s, "chainedCrown") ? 5 : 2))
         b.type = "chain";
     // Embed high-value Golden & Prism Anchor Bubbles in upper rows to reward clever bank/anchor cuts.
     if (s.rulesVersion >= 2 && !s.opening) {
@@ -3006,6 +3006,7 @@ const E = (function engine() {
       }
     s.flowCursor = 0;
     s.flowDelay = 0;
+    if (s.paceRules) s.rowHolds = 0;
     s.flowRelief = 0;
     s.flowAmmoSeed = flowSeed(seed, idx, s.wave, 0x0a66);
     s.flowRecent = [];
@@ -3732,12 +3733,118 @@ const E = (function engine() {
       push: arcadeExpedition(s) ? [22, 27, 32, 36][i] + s.world * 2 : 30 + s.world * 3,
     };
   }
+  // Extra room on ordinary boards. World 1 is calm and each later world gives a little
+  // less. Ascension gives it up. A risk that speeds up rows keeps only the extra misses.
+  // rows: extra shots between rows. misses: extra misses. holds: how many times per board
+  // new rows wait because there is no room for them.
+  const WORLD_EASE = [
+    { rows: 3, misses: 4, holds: 99 },
+    { rows: 2, misses: 3, holds: 3 },
+    { rows: 1, misses: 3, holds: 2 },
+    { rows: 1, misses: 2, holds: 1 },
+    { rows: 0, misses: 2, holds: 1 },
+  ];
+  function ease(s, kind) {
+    return s.paceRules &&
+      !s.boss &&
+      !s.progression?.rank &&
+      (kind === "misses" ||
+        (s.route !== "elite" && !s.fate?.activeFastFeed && !hasMod(s, "relentlessTide")))
+      ? WORLD_EASE[s.world][kind]
+      : 0;
+  }
+  // Standard tuning per Guardian, so each world is a small step up from the last.
+  // push: pixels added to each phase-one and phase-two attack. drift: pixels added to every
+  // other shot that lets the board creep down.
+  const STANDARD_GUARD = {
+    dragon: { push: [-8, -20], drift: -5 },
+    forge: { push: [-22, -40], drift: -3 },
+    golem: { push: [-13, -35], drift: -9 },
+    manta: { push: [0, -45], drift: 0 },
+  };
+  function standardGuard(s) {
+    return (s.paceRules && !s.progression?.rank && STANDARD_GUARD[s.boss?.id]) || null;
+  }
+  // How hard Guardians press the board at each Ascension rank. push: extra pixels per attack.
+  // descent: rows the board drops on each shot that doesn't counter.
+  const ASCENT = [
+    { push: 0, descent: 0 },
+    { push: 0, descent: 0 },
+    { push: 0, descent: 0 },
+    { push: 14, descent: 0 },
+    { push: 20, descent: 0.2 },
+    { push: 28, descent: 0.35 },
+    { push: 32, descent: 0.55 },
+    { push: 36, descent: 0.85 },
+    { push: 36, descent: 1.3 },
+    { push: 36, descent: 2 },
+    { push: 36, descent: 3 },
+  ];
+  const RISK = { guardian: 14, deal: 30, pick: 8, elite: 30, modifier: 16 };
+  const overcharges = (s) => s.fate?.taken.filter((id) => id.startsWith("overcharge:")).length || 0;
+  const elites = (s) => s.fate?.taken.filter((id) => id.startsWith("elite:")).length || 0;
+  // Extra pixels per Guardian attack. Every risk the player takes on adds some.
+  function attackPush(s) {
+    if (!s.paceRules) return 0;
+    return (
+      ASCENT[s.progression?.rank || 0].push +
+      (standardGuard(s)?.push[(s.boss.stage || 1) - 1] || 0) +
+      RISK.pick * overcharges(s) +
+      // From rank 5 the Elite route isn't a choice, so it adds nothing.
+      (s.progression?.rank >= 5 ? 0 : RISK.elite * elites(s)) +
+      RISK.deal * Number(!!s.fate?.bossEnraged) +
+      RISK.guardian * (Number(!!s.fate?.bossOvercharged) + Number(hasMod(s, "enragedGuardians"))) +
+      RISK.modifier * (s.modifiers?.length || 0)
+    );
+  }
+  // Rows a Guardian board drops on each shot that doesn't counter.
+  function guardianDescent(s) {
+    if (!s.paceRules) return 0;
+    return (
+      ASCENT[s.progression?.rank || 0].descent +
+      0.4 * Number(!!s.fate?.bossEnraged) +
+      0.5 * Number(!!s.fate?.bossOvercharged) +
+      0.08 * overcharges(s) +
+      (s.progression?.rank >= 5 ? 0 : 0.4 * Math.min(2, elites(s))) +
+      0.4 * (s.modifiers?.length || 0)
+    );
+  }
+  // World 1 teaches the duel, so its Guardian is gentler unless the player asked for more.
+  function gentleGuardian(s) {
+    return !!(
+      s.paceRules &&
+      s.boss &&
+      s.world === 0 &&
+      !s.progression?.rank &&
+      !s.fate?.bossEnraged &&
+      !s.fate?.bossOvercharged &&
+      !hasMod(s, "enragedGuardians")
+    );
+  }
+  function holdRows(s, reason) {
+    if (reason === "empty" || (s.rowHolds || 0) >= ease(s, "holds")) return false;
+    // Leave one free row after the new pair lands, so the next miss is not the last.
+    if (
+      cells(s).every(
+        (b) => valid(b.r + 2, b.c) && center(b.r + 2, b.c, s.offset).y + R + ROW < DANGER
+      )
+    )
+      return false;
+    // A short board brings rows early. With no room, they keep to the countdown instead.
+    if (reason === "low-water") return true;
+    s.rowHolds = (s.rowHolds || 0) + 1;
+    s.shots = 0;
+    s.feedAt = s.encounterShots + feedInterval(s);
+    s.flowDelay = 0;
+    s.last.rowsHeld = true;
+    return true;
+  }
   function feedInterval(s, wave = s.wave) {
     if (!flowExpedition(s)) return arcadePlan(s).interval;
     const base =
       flowPlan(s.world, wave).interval -
       Number(s.progression?.rank >= 2) -
-      Number(hasMod(s, "relentlessTide")) -
+      Number(hasMod(s, "relentlessTide")) * (s.paceRules ? 2 : 1) -
       (s.fate?.activeFastFeed || 0);
     if (s.streamRules !== 1) return Math.max(2, base);
     // Standard stages allow one more shot per scheduled pair. Early clears still feed immediately.
@@ -3748,6 +3855,7 @@ const E = (function engine() {
       base +
         Number(!s.progression?.rank) +
         Number(s.styleRules === 1 && !s.progression?.rank && s.world >= 3) +
+        ease(s, "rows") +
         rank(s, "lullaby")
     );
   }
@@ -3931,13 +4039,15 @@ const E = (function engine() {
       s.boss.arcade = true;
       const wardDelay =
         s.rulesVersion >= 2 ? perkEffects("ward", perk(s, "ward")).opening : perk(s, "ward");
+      // Guardians already attack every 2 shots, so a sooner first attack has to be allowed at 1.
       s.boss.countdown = Math.max(
-        2,
+        s.paceRules ? 1 : 2,
         duelPeriod(s) +
           wardDelay +
           totalMod(s, "bossStart") -
           Number(hasMod(s, "enragedGuardians")) -
-          Number(!!s.fate?.bossEnraged)
+          Number(!!s.fate?.bossEnraged) -
+          Number(!!s.paceRules && s.progression?.rank >= 3)
       );
       s.boss.style = plan.style;
     }
@@ -3965,14 +4075,17 @@ const E = (function engine() {
       .sort((a, b) => a.c - b.c);
     for (let i = 0; i < row1.length; i += 2) row1[i].type = "armor";
     // Add frontline guard shells below wards so the boss board demands real shield-breaking.
-    const frontCount = 4 + (stage === 2 ? 2 : 0) + s.world;
+    const gentle = gentleGuardian(s);
+    const frontCount =
+      (gentle ? 2 : 4 + (stage === 2 ? 2 : 0) + s.world) +
+      (s.paceRules && hasMod(s, "armoredVanguard") ? 5 : 0);
     const front = cells(s)
       .filter((b) => b.r >= 2 && !b.goal && b.type === "normal")
       .sort((a, b) => b.r - a.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
     const frontType = s.world === 1 ? "ice" : "armor";
     for (const b of front.slice(0, frontCount)) b.type = frontType;
     // Add +2 extra armored wards on Phase 2 cores so Phase 2 is a real climax.
-    if (stage === 2) {
+    if (stage === 2 && !gentle) {
       const extraCandidates = cells(s)
         .filter((b) => !b.goal && b.r >= 1 && b.r <= 3)
         .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
@@ -3988,6 +4101,7 @@ const E = (function engine() {
       if ((stage === 2 || s.world >= 2) && b.type === "seal") b.type = "chain";
     }
     // Bring the guardian closer at the start of the fight, scaling smoothly from World 1 to World 5.
+    if (gentle) return;
     const minOffset = ROW * (stage === 2 ? 0.65 + s.world * 0.3 : 0.35 + s.world * 0.25);
     s.offset = Math.max(s.offset, minOffset);
   }
@@ -4469,6 +4583,8 @@ const E = (function engine() {
       Math.min(4, rank(s, "frost")) +
       Math.min(4, budget) +
       descentBonus +
+      ease(s, "misses") +
+      2 * Number(gentleGuardian(s)) +
       (s.mode === "intro" ? 8 : 0)
     );
   }
@@ -5492,6 +5608,7 @@ const E = (function engine() {
     if (s.shotRules && opts.adventureRules === 1) {
       s.adventureRules = 1;
       s.adventureSeed = Number(seed) >>> 0;
+      if (opts.paceRules === 1) s.paceRules = 1;
     }
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
@@ -6739,7 +6856,7 @@ const E = (function engine() {
       s.fate.bossOvercharged = true;
       s.fate.bonusMult = Math.round((s.fate.bonusMult + 0.4) * 100) / 100;
       s.fate.taken.push("overcharge-boss");
-      s.boss.countdown = Math.max(2, s.boss.countdown - 1);
+      s.boss.countdown = Math.max(s.paceRules ? 1 : 2, s.boss.countdown - 1);
       for (const b of cells(s)
         .filter((b) => !b.goal && b.type === "normal")
         .sort((a, b) => b.r - a.r || a.c - b.c)
@@ -7554,7 +7671,10 @@ const E = (function engine() {
   }
   function duelPeriod(s) {
     if (s.rulesVersion >= 2 && s.boss?.chunked)
-      return s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2;
+      return (
+        (s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2) +
+        Number(gentleGuardian(s))
+      );
     const gears = s.encounterRules && !s.progression.rank ? [5, 4] : [4, 3];
     const base = (
       s.guardianFormationRules === 1 && s.boss.id === "golem"
@@ -9023,7 +9143,7 @@ const E = (function engine() {
         )
           flowLift(s, 8);
         const reason = flowDue(s);
-        if (reason) {
+        if (reason && !holdRows(s, reason)) {
           s.shots = 0;
           s.last.rowArrival = { ...insertRows(s, incoming), reason };
         }
@@ -9250,6 +9370,7 @@ const E = (function engine() {
       // Manta already adds a row of depth with the gust. Don't charge the same space twice.
       const v2Bonus =
         s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
+      s.offset += attackPush(s);
       s.offset += s.boss.arcade
         ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
           s.world +
@@ -9297,7 +9418,7 @@ const E = (function engine() {
         s.offset += s.rulesVersion >= 2 ? (b.stage === 2 ? 42 : 32) : b.stage === 2 ? 30 : 22;
         s.last.guardianSurge = true;
       } else if (s.rulesVersion >= 2 && !s.last.counter && !s.last.attack && wardDamage < 2) {
-        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4;
+        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4 + (standardGuard(s)?.drift || 0);
       }
     }
     World.guardianTurn(s, neighbors);
@@ -9307,22 +9428,33 @@ const E = (function engine() {
         .map((b) => ({ r: b.r, c: b.c, type: b.type, color: b.color }));
     // At the summit every shot costs space. Countering buys back a row.
     // Use the same descent, danger line and rescue rules as ordinary attacks.
-    if (s.encounterRules && s.fightRules && s.boss && s.progression.rank >= 8) {
+    const descent = guardianDescent(s);
+    if (
+      s.encounterRules &&
+      s.fightRules &&
+      s.boss &&
+      (s.paceRules ? descent : s.progression.rank >= 8)
+    ) {
       const summit = s.progression.rank === 10;
       const step =
         ROW *
-        (summit
-          ? s.boss.aimed
-            ? 2.5
-            : 3.5
-          : s.progression.rank === 9
+        (s.paceRules
+          ? descent * (s.boss.aimed ? 0.6 : 1)
+          : summit
             ? s.boss.aimed
-              ? 2
-              : 3
-            : 0.5);
+              ? 2.5
+              : 3.5
+            : s.progression.rank === 9
+              ? s.boss.aimed
+                ? 2
+                : 3
+              : 0.5);
       delete s.boss.aimed;
       delete s.boss.lift;
-      s.offset = Math.max(0, s.offset + (s.last.counter ? -ROW : step));
+      s.offset = Math.max(
+        0,
+        s.offset + (s.last.counter ? (s.progression.rank >= 8 ? -ROW : 0) : step)
+      );
     }
     if (
       s.last.rowArrival?.overflow ||

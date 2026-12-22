@@ -1,6 +1,11 @@
 import { prices, gifts, gifts2, gifts3 } from "./investments.mjs";
 import { masteryText } from "./mastery.mjs";
-import { normalizeProgress, awardProgress, modifiers } from "./progression.mjs";
+import {
+  normalizeProgress,
+  awardProgress,
+  modifiers,
+  options as progressionOptions,
+} from "./progression.mjs";
 import { readRecords, recordRun } from "./records.mjs";
 import {
   guardians,
@@ -785,4 +790,34 @@ export function equipCompanion(p, id) {
 // Hero stories count toward lifetime wins, but never skip the early routes.
 export function nextExpedition(p) {
   return 1 + p.records.worlds.reduce((n, w) => n + w.wins, 0);
+}
+
+// The settings of every run started from Camp. The app and the balance studies both
+// call this, so a study can't measure rules that players don't get.
+export function adventureOptions(p, setup = {}) {
+  const hero = setup.hero || p.hero,
+    world = setup.world ?? p.world;
+  return {
+    rulesVersion: 2,
+    shotRules: 1,
+    adventureRules: 1,
+    paceRules: 1,
+    campaign: !!setup.campaign,
+    introRules: setup.introRules ?? 2,
+    firstPower: p.bloomPower,
+    journey: nextExpedition(p),
+    progression: progressionOptions(p, hero, world),
+    modifiers: p.progress?.modifiers || [],
+    sealedPowers: p.sealedPowers || [],
+    training: trainingOptions(p),
+    perks: p.upgrades,
+    forgeUnlocks: p.forgeUnlocks,
+    blueprintRelics: p.craftedGuardianRelics,
+    contractId: setup.contractId === undefined ? p.expeditionContract : setup.contractId,
+    launcher: setup.launcher || p.launcher,
+    signatureUnlocked: p.signatureHeroes.includes(hero),
+    heroSkills: talents(p, hero),
+    costume: setup.costume || p.equippedCostumes[hero],
+    companion: setup.companion === undefined ? p.companion : setup.companion,
+  };
 }

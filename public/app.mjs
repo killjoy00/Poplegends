@@ -949,7 +949,7 @@ function modifiersModal() {
     "Modifiers",
     activeMods.length
       ? "Earn " + modMult + "% more Moonstones on victory."
-      : "Make Adventures harder and earn more Moonstones on victory."
+      : "Make Adventures harder and earn more Moonstones on victory. Each one also makes Guardian boards drop faster."
   );
   setTopClose("Done", close);
   for (const m of G.modifiers) {
@@ -1707,7 +1707,12 @@ function routeText(r) {
     id === "shop" && s.wave === lastBoard(s)
       ? "Last shop before the Guardian."
       : s.adventureRules && id === "elite"
-        ? r.desc + " Delay the first Guardian attack by 1 shot."
+        ? r.desc +
+          (!s.paceRules
+            ? " Delay the first Guardian attack by 1 shot."
+            : p.rank >= 5
+              ? ""
+              : " The Guardian’s board drops faster.")
         : M.routes[id] || r.desc;
   if (id === "elite") {
     if (p.prize) text += " Gain a level of " + powerName(p.prize) + " if available.";
@@ -2376,7 +2381,9 @@ function merchantStock() {
   if (E.canMerchantDare(s) && s.route === "shop") {
     const dare = campGroup(
       "Risky Deal",
-      "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
+      s.paceRules
+        ? "Earn 15% more Moonstones on victory. The Guardian attacks sooner and its board drops faster."
+        : "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
       stock,
       false
     );
@@ -3144,28 +3151,17 @@ function createAdventure(
           hero,
           profile.upgrades.focus,
           story ? story.world : (setup?.world ?? profile.world),
-          {
-            rulesVersion: 2,
-            shotRules: 1,
-            adventureRules: 1,
+          P.adventureOptions(profile, {
+            // A saved setup without a contract or companion had none equipped.
+            ...(setup && {
+              ...setup,
+              contractId: setup.contractId ?? null,
+              companion: setup.companion ?? null,
+            }),
+            hero,
             campaign: !!story,
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
-            firstPower: profile.bloomPower,
-            journey: P.nextExpedition(profile),
-            progression: G.options(profile, hero, setup?.world ?? profile.world),
-            modifiers: profile.progress?.modifiers || [],
-            sealedPowers: profile.sealedPowers || [],
-            training: P.trainingOptions(profile),
-            perks: profile.upgrades,
-            forgeUnlocks: profile.forgeUnlocks,
-            blueprintRelics: profile.craftedGuardianRelics,
-            contractId: setup ? setup.contractId : profile.expeditionContract,
-            launcher: setup?.launcher || profile.launcher,
-            signatureUnlocked: profile.signatureHeroes.includes(hero),
-            heroSkills: P.talents(profile, hero),
-            costume: setup?.costume || profile.equippedCostumes[hero],
-            companion: setup ? setup.companion : profile.companion,
-          }
+          })
         );
   if (mode === "expedition" && !campaign) run.startingSetup = equipment(run);
   return run;
@@ -5101,7 +5097,8 @@ function showCoreDraft() {
             ((s.ammo[bonus] || 0) < 9
               ? "Get 1 " + ammoNamesShort[bonus].toLowerCase() + " shot. "
               : "") +
-            (next === summary.stages ? "" : "The next stage adds armor and faster rows."),
+            (next === summary.stages ? "" : "The next stage adds armor and faster rows. ") +
+            (s.paceRules ? "The Guardian’s board drops faster." : ""),
           () => {
             if (E.chooseOvercharged(s, spicyId)) {
               A.cue("evolve");
@@ -7104,6 +7101,7 @@ function afterShot(result, previous, shot) {
   if (result?.pressureLoss) promptText = "Out of misses in the final clear";
   if (result?.nearMiss && !result.attack && !result.guardianSurge && !result.rowArrival)
     promptText = "One more makes a match.";
+  if (result?.rowsHeld && !result.nearMiss) promptText = "Rows are waiting. Make some room.";
   if (result?.ringGold || result?.earnedDelay || result?.vaultPaid) A.cue("reward");
   if (result?.heroFeat) promptText = heroFeats[result.heroFeat].name + " · " + promptText;
   if (result?.counter) {

@@ -1,6 +1,7 @@
 // Reproducible simulation of actual engine shots, not modified board fixtures.
 import * as current from "../public/engine.mjs";
 import {pathToFileURL} from "node:url";
+import * as P from "../public/profile.mjs";
 
 export function chooseShot(E,s,policy,random){
  const choices=[],steps=policy==="novice"?20:32;
@@ -28,12 +29,34 @@ export function chooseUpgrade(s,policy,random){
  const ids=["fire","storm","void","familiar","gravity","combo","shell","frost","lullaby","chainlink","rebound"];
  return policy==="novice"?s.offers[Math.floor(random()*s.offers.length)]:[...s.offers].sort((a,b)=>(ids.includes(a)?ids.indexOf(a):99)-(ids.includes(b)?ids.indexOf(b):99))[0];
 }
-export function simulate(E,n,policy,noDraft=false,{seedBase=1009,independentHeroes=true}={}){
+// Every screen between shots. Throws on one it doesn't know, so a new screen can't
+// silently end a simulated run.
+export function advance(E,s,policy,random){
+ let ok=false;
+ if(s.phase==="draft")ok=s.offers.length?E.choose(s,chooseUpgrade(s,policy,random)):E.chooseCheckpointRelic(s,s.checkpointRelics[0]);
+ else if(s.phase==="route")ok=E.chooseRoute(s,["trail","shop"].find(id=>s.routeOffers.includes(id))||s.routeOffers[0]);
+ else if(s.phase==="relic")ok=E.chooseRelic(s,s.relicOffers[0]);
+ else if(s.phase==="mystery")ok=E.chooseMystery(s,E.currentMystery(s).options[0].id);
+ else if(s.phase==="shop"){const j=s.shop.findIndex(v=>v.kind==="ability"&&s.build[v.id]&&s.gold>=v.cost);if(j>=0)E.buy(s,j);ok=E.leaveShop(s);}
+ else if(s.phase==="prepare")ok=E.prepareFight(s,"ward")||E.prepareFight(s,"reserve");
+ else if(s.phase==="board-next")ok=E.continueBoard(s);
+ if(!ok)throw Error("Simulation stuck on "+s.phase);
+}
+// Turn a chosen shot by up to `degrees`, with small errors more likely than large ones.
+export function misaim(E,shot,degrees,random){
+ if(!degrees)return shot;
+ const angle=Math.atan2(shot.x-E.OX,E.OY-shot.y)+(random()+random()-1)*degrees*Math.PI/180,a=Math.max(-1.19,Math.min(1.19,angle));
+ return {...shot,x:E.OX+Math.tan(a)*70,y:E.OY-70};
+}
+// A new account with every world open, on the rules the app starts.
+const account=P.normalize({introDone:true,unlockedWorld:4});
+const shipped=(hero,world)=>P.adventureOptions(account,{hero,world});
+export function simulate(E,n,policy,noDraft=false,{seedBase=1009,independentHeroes=true,options=()=>({})}={}){
  let wins=0,losses=0,capped=0;
- const stages=Array.from({length:5},()=>({reached:0,cleared:0,shots:[],losses:0,danger:0,feeds:0,pressureShots:0,shotCount:0})),runs=[];
+ const stages=Array.from({length:6},()=>({reached:0,cleared:0,shots:[],losses:0,danger:0,feeds:0,pressureShots:0,shotCount:0})),runs=[];
  for(let i=0;i<n;i++){
   let rand=(seedBase+i*7919)>>>0;const random=()=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand/4294967296;};
-  const s=E.start(rand,"expedition",["ember","lumi","volt","pip","moss"][independentHeroes?Math.floor(i/5)%5:i%5],0,i%5);let guard=0,lastWave=0,bankShots=0,largeCascades=0,megaCascades=0,maxDrop=0,guardianAttacks=0,shieldShots=0,coreShots=0,wardDrops=0,wardHits=0,bossId=null;
+  const hero=["ember","lumi","volt","pip","moss"][independentHeroes?Math.floor(i/5)%5:i%5],s=E.start(rand,"expedition",hero,0,i%5,options(hero,i%5));let guard=0,lastWave=0,bankShots=0,largeCascades=0,megaCascades=0,maxDrop=0,guardianAttacks=0,shieldShots=0,coreShots=0,wardDrops=0,wardHits=0,bossId=null;
   while(guard++<450){
    if(s.wave!==lastWave){stages[s.wave-1].reached++;lastWave=s.wave;}
    if(s.phase==="play"){
@@ -44,7 +67,7 @@ export function simulate(E,n,policy,noDraft=false,{seedBase=1009,independentHero
     z.danger=Math.max(z.danger,danger);z.shotCount++;if(danger>=.75)z.pressureShots++;
    }else if(s.phase==="draft"){
     const id=chooseUpgrade(s,policy,random),rank=s.build[id]||0;E.choose(s,id);if(noDraft){if(rank)s.build[id]=rank;else delete s.build[id];}
-   }else if(s.phase==="won"){wins++;break;}else if(s.phase==="lost"){losses++;stages[s.wave-1].losses++;break;}else{capped++;break;}
+   }else if(s.phase==="won"){wins++;break;}else if(s.phase==="lost"){losses++;stages[s.wave-1].losses++;break;}else advance(E,s,policy,random);
   }
   if(guard>450)capped++;
   for(const x of s.stageResults||[]){const z=stages[x.stage-1];z.cleared++;z.shots.push(x.shots);z.feeds+=x.rows;}
@@ -54,9 +77,9 @@ export function simulate(E,n,policy,noDraft=false,{seedBase=1009,independentHero
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const n=Math.max(1,Number(process.argv[2])||40),baseline=process.argv[3]?await import(pathToFileURL(process.argv[3]).href):null,results=[];
- for(const [name,E] of [...(baseline?[["baseline",baseline]]:[]),["revised",current]])for(const policy of ["novice","greedy","tactical"])results.push({name,...simulate(E,n,policy)});
- results.push({name:"revised",...simulate(current,n,"tactical",true)});
- for(const [name,E] of [...(baseline?[["holdout-baseline",baseline]]:[]),["holdout-revised",current]])for(const policy of ["novice","tactical"])results.push({name,...simulate(E,n,policy,false,{seedBase:450109,independentHeroes:true})});
+ for(const [name,E] of [...(baseline?[["baseline",baseline]]:[]),["shipped",current]])for(const policy of ["novice","greedy","tactical"])results.push({name,...simulate(E,n,policy,false,{options:E===current?shipped:undefined})});
+ results.push({name:"shipped",...simulate(current,n,"tactical",true,{options:shipped})});
+ for(const [name,E] of [...(baseline?[["holdout-baseline",baseline]]:[]),["holdout-shipped",current]])for(const policy of ["novice","tactical"])results.push({name,...simulate(E,n,policy,false,{seedBase:450109,independentHeroes:true,options:E===current?shipped:undefined})});
  console.log(JSON.stringify(results,null,2));
  if(results.some(r=>r.capped))process.exitCode=1;
 }

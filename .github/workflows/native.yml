@@ -76,6 +76,11 @@ jobs:
         with:
           name: progression-study
           path: progression-results.json
+      - run: node scripts/difficulty-curve.mjs 2 10 | tee difficulty-curve.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: difficulty-curve
+          path: difficulty-curve.json
       - run: node scripts/guardian-ammo-study.mjs > guardian-ammo-results.json
       - uses: actions/upload-artifact@v4
         with:

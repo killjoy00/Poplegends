@@ -1,0 +1,101 @@
+# Balance guide
+
+What Pop Legends should feel like, set by the owner in December 2026. Check gameplay changes against it. See the [progression guide](PROGRESSION.md) for full measurements.
+
+## Principles
+
+1. A calm, satisfying bubble shooter comes first. Challenge is not the point, least of all at the start.
+2. World 1 is very easy. Worlds 2 to 5 each step up a little.
+3. Players choose when to make a run harder. There should be many ways to do it.
+4. Guardians are the interesting, challenging end of a run.
+5. Powers and upgrades make the game more explosive and easier over time. That is intended. Don't raise difficulty to cancel it out.
+6. Ascension is where true difficulty lies.
+
+## Targets on Standard, with no optional risk
+
+| Player | Reaches the Guardian |
+| --- | --- |
+| Good | Every time |
+| Casual | Almost every time |
+
+The owner set these in words. The tests and studies read "almost every time" as at least 95%, and at least 18 of 20 in the World 1 test. Those numbers are working assumptions.
+
+## How the rules follow this
+
+`WORLD_EASE` in `public/engine.mjs` gives ordinary boards extra room:
+
+| World | Extra shots between rows | Extra misses | Times rows can wait for room, per board |
+| --- | ---: | ---: | ---: |
+| 1 | 3 | 4 | Always |
+| 2 | 2 | 3 | 3 |
+| 3 | 1 | 3 | 2 |
+| 4 | 1 | 2 | 1 |
+| 5 | 0 | 2 | 1 |
+
+- Ascension gives up this room. An Elite route, an Overcharged power and Faster Rows keep only the extra misses.
+- The World 1 Guardian has less armor, attacks one shot later and allows two more misses. Choosing a harder Guardian removes this.
+- `STANDARD_GUARD` tunes single Guardians so each world is a small step. The forge and manta pushed the board twice per attack, and golem and dragon fights ran out of room.
+- Saved Adventures keep the rules they started with.
+
+Percent of runs won on newer accounts, about 200 runs per world:
+
+| World | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Good | 96 | 91 | 94 | 89 | 85 |
+| Casual, aim off by up to 7° | 83 | 76 | 69 | 65 | 68 |
+
+These can be about 3 points off either way.
+
+## Optional risks
+
+Every risk pays more Moonstones and must lower the chance of winning, even counting its power, relic or ammo. Bigger rewards should cost more. Ordinary boards stay calm, so most of the cost lands on the Guardian: `attackPush` moves its board further on each attack and `guardianDescent` drops it on each shot that doesn't counter.
+
+Wins in 100 Standard runs on a newer account, with the same seeds and power choices:
+
+| Choice | Extra Moonstones | Good | Casual |
+| --- | ---: | ---: | ---: |
+| None | 0% | 87 | 78 |
+| Risky Deal | 15% | 75 | 60 |
+| Elite Crossing | 15% each | 75 | 62 |
+| Overcharge Guardian | 40% | 73 | 51 |
+| Overcharge every power | 10% each | 71 | 57 |
+| All of these | About 115% | 28 | 23 |
+| Armored Boards | 15% | 78 | |
+| Faster Rows | 20% | 70 | |
+| Chained Top | 20% | 78 | |
+| Extra Color | 25% | 80 | |
+| Fierce Guardians | 25% | 71 | |
+| Twin Guardians | 35% | 59 | |
+
+Players taking these risks still reached the Guardian in at least 97 of 100 runs.
+
+## Ascension
+
+`ASCENT` in `public/engine.mjs` sets how hard Guardians press at each rank. Each rank should be about as hard as the last or harder, with no cliff. Players reach rank 10 only by clearing the ranks below it, so judge the top ranks on accounts that have played a lot.
+
+Wins in 60 runs after 30 Adventures:
+
+| Rank | 0 | 3 | 6 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Expert | 60 | 59 | 59 | 48 | 37 |
+| Good | 60 | 58 | 58 | 41 | 18 |
+| Casual, aim off by up to 10° | 55 | 46 | 44 | 16 | 4 |
+
+Percent of runs won on an account with about 60% of its Forge upgrades:
+
+| Rank | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Expert, 40 runs | 100 | 100 | 100 | 100 | 98 | 100 | 93 | 88 | 88 | 78 | 33 |
+| Good, 60 runs | 97 | 92 | 95 | 88 | 85 | 80 | 82 | 63 | 67 | 23 | 3 |
+
+## Known gaps
+
+- **World 5 is about as hard as World 4 for casual players.** Pushing its Guardians a little harder made no measurable difference.
+- **Extra Color costs less than its reward suggests.**
+
+## Checking a change
+
+- `node scripts/difficulty-curve.mjs 12 30` follows accounts as they grow. `guardianByRun` shows how often each player reaches the Guardian.
+- `node scripts/risk-study.mjs 100 good new` compares every risk and Ascension rank.
+
+These players are simulated and their aim errors are assumptions. Differences of a few wins are noise.
