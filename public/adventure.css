@@ -31,7 +31,7 @@
   color: #f6e7c4;
 }
 .companion-card small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0;
   line-height: 1.25;
 }
@@ -112,7 +112,7 @@
 }
 .journey-node small {
   font:
-    10px/1.1 system-ui,
+    11px/1.1 system-ui,
     sans-serif;
   letter-spacing: 0;
   min-width: 0;
@@ -137,17 +137,10 @@
 .journey-strip .journey-node small {
   display: none;
 }
-.map-button {
-  min-height: 26px;
-  font-size: 10px;
-  padding: 4px 9px;
-  white-space: nowrap;
-  background: #51465b;
-}
 .mechanism-info {
   color: #edd8b0;
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   background: #3c3047;
   border: 1px solid #cbb18b55;
@@ -172,7 +165,7 @@
   min-width: 0;
 }
 .spell-slots button small {
-  font-size: 9px;
+  font-size: 11px;
   margin-top: 1px;
   letter-spacing: 0;
 }
@@ -193,14 +186,6 @@
   min-height: 34px;
   font-size: 12px;
 }
-.merchant-picture {
-  width: min(240px, 100%);
-  height: auto;
-  display: block;
-  margin: 0 auto 8px;
-  border: 1px solid #d1b27b;
-  border-radius: 12px;
-}
 .route-fork {
   padding-top: 8px;
   border-top: 1px dashed #cbb28b80;
@@ -219,26 +204,6 @@
 }
 .route-shop {
   border-left-color: #a8d4bf !important;
-}
-.run-history {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-.run-history > img {
-  width: 40px;
-  height: 40px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-.run-history strong {
-  flex: 1;
-}
-.run-history small {
-  width: 100%;
-  padding-left: 47px;
-  margin-top: -5px;
 }
 .evolution-path {
   margin: 5px 0;
@@ -310,7 +275,7 @@
   }
   .journey-strip .journey-node small {
     display: block;
-    font-size: 8px;
+    font-size: 11px;
   }
   .spell-slots button {
     min-height: 43px;

@@ -310,7 +310,7 @@ export const forgeCapabilities = Object.freeze([
     id: "expeditioncontracts",
     name: "Contracts",
     cost: 80,
-    desc: "Take an optional goal for bonus moonstones.",
+    desc: "Take an optional goal for bonus Moonstones.",
     detail:
       "Pick a bonus challenge before a run. Complete it and beat the Guardian for extra Moonstones.",
   }),

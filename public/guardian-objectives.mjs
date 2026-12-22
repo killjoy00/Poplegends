@@ -20,7 +20,7 @@ export const guardianAttackDescriptions = Object.freeze({
   thorn: "Surviving roots regrow their own hanging groups.",
   slime: "Coats marked bubbles in armor; the core coats more.",
   snow: "Freezes marked bubbles while thawed jewels have a shot window.",
-  dragon: "Freezes the announced lanes; the sweep advances after the attack.",
+  dragon: "Freezes the marked lanes, then moves on to the next lane.",
   forge: "Surviving vents armor their lanes. Heat increases the core attack.",
   golem: "Reinforces marked bubbles; core attacks add layered armor.",
   manta: "Swaps the colors of marked bubbles and pushes the board.",
@@ -426,7 +426,7 @@ export function objectiveAttack(s, announced = null) {
         targets,
         type: "ice",
         rotate: true,
-        label: "Frost " + groups.map((i) => labels[i]).join(" + "),
+        label: "Frost · " + groups.map((i) => labels[i]).join(" and "),
       };
     }
     case "slime": {
@@ -539,59 +539,51 @@ export function objectiveView(s) {
   if (!o) return null;
   const id = s.boss.id,
     d = guardianObjectives[id],
-    remaining = wards(s).length;
+    remaining = wards(s).length,
+    count = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many),
+    toGo = " · " + count(remaining, s.boss.stage === 2 ? "jewel" : "shield") + " to go";
   let summary = d.title,
     detail = d.phases[singleArena(s) && id === "manta" ? 1 : o.phase - 1];
   switch (id) {
     case "thorn":
-      summary = "Roots " + roles(s, "root").length + " · wards " + remaining;
+      summary = count(roles(s, "root").length, "root") + toGo;
       break;
     case "slime":
       summary =
-        "Shells " +
         roles(s, "shell").filter((b) => ["chain", "armor"].includes(b.type)).length +
-        " · wards " +
-        remaining;
+        " armored" +
+        toGo;
       break;
     case "snow":
-      summary =
-        "Frozen " +
-        roles(s, "ice").filter((b) => b.type === "ice").length +
-        " · jewels " +
-        remaining;
+      summary = roles(s, "ice").filter((b) => b.type === "ice").length + " frozen" + toGo;
       break;
     case "dragon":
       summary =
-        "Frost " +
+        "Frost: " +
         threatenedBands(s)
           .map((i) => labels[i])
-          .join(" + ") +
-        " · " +
-        remaining +
-        " left";
+          .join(" and ") +
+        toGo;
       break;
     case "forge":
-      summary =
-        "Vents " + roles(s, "vent").length + " · heat " + o.heat + "/3 · " + remaining + " left";
+      summary = count(roles(s, "vent").length, "vent") + " · Heat " + o.heat + "/3" + toGo;
       break;
     case "golem":
-      summary = "Open gear: " + labels[o.active] + " · " + remaining + " left";
+      summary = "Open gear: " + labels[o.active] + toGo;
       break;
     case "manta":
       summary =
-        (o.phase === 2 || singleArena(s) ? "Bank " + windWall(s) + " wall" : "Bank to pierce") +
-        " · " +
-        remaining +
-        " left";
+        (o.phase === 2 || singleArena(s) ? "Bank off " + windWall(s) + " wall" : "Bank to pierce") +
+        toGo;
       break;
     case "roc":
-      summary = "Pylons " + roles(s, "pylon").length + " · " + remaining + " left";
+      summary = count(roles(s, "pylon").length, "pylon") + toGo;
       break;
     case "mirror":
-      summary = "Open image: " + sides[o.active] + " · " + remaining + " left";
+      summary = "Open image: " + sides[o.active] + toGo;
       break;
     case "sorcerer":
-      summary = "Open: " + textColor(o.palette[o.active]) + " · " + remaining + " left";
+      summary = "Open: " + textColor(o.palette[o.active]) + toGo;
       break;
   }
   return { title: d.title, summary, detail, remaining };

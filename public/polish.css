@@ -19,17 +19,6 @@
 .camp-header {
   gap: 9px;
 }
-.player-medallion img {
-  border: 2px solid #ffe0a0;
-  outline: 1px solid #ab763d;
-  box-shadow:
-    0 2px 0 #634128,
-    0 0 11px #e5a95155;
-}
-.player-medallion strong {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 17px;
-}
 .currency {
   box-shadow:
     inset 0 1px 0 #f5d29838,
@@ -70,7 +59,7 @@
 #tabs button {
   min-height: 57px;
   font-weight: 700;
-  font-size: 10px;
+  font-size: 11px;
   color: #eee1d9;
   line-height: 1.05;
   padding: 4px 0 6px;
@@ -135,27 +124,6 @@ button:disabled {
 .tutorial {
   background: linear-gradient(125deg, #435b44, #374343 53%, #342246);
   border: 1px solid #e1c378;
-}
-.primary {
-  background: linear-gradient(
-    180deg,
-    #bde978 0%,
-    #5aab36 14%,
-    #3b872d 48%,
-    #256021 49%,
-    #235420 100%
-  );
-  border: 2px solid #ffe3a0;
-  box-shadow:
-    inset 0 1px 0 #fff8c5,
-    0 3px 0 #9d662f,
-    0 5px 15px #0f0b1b88;
-}
-.primary strong {
-  color: #fff2c6;
-  text-shadow:
-    0 2px 0 #274a21,
-    0 0 7px #214c2a;
 }
 .modecard {
   min-height: 73px;
@@ -249,7 +217,7 @@ button:disabled {
   font-size: 13px;
 }
 .quick-actions small {
-  font-size: 10px;
+  font-size: 11px;
 }
 .stats div {
   border-color: #c49a5a;
@@ -272,92 +240,16 @@ button:disabled {
 .selection strong {
   line-height: 1.3;
 }
-.world-gallery {
-  gap: 8px;
-}
-.world-gallery .world {
-  aspect-ratio: 2/3;
-  border-radius: 14px;
-  box-shadow:
-    0 2px 0 #74502b,
-    0 4px 9px #0d081e88;
-}
-.world-gallery .world > img:not(.jewel-icon) {
-  object-fit: cover;
-  filter: brightness(0.98) saturate(1.05);
-}
-.world-gallery .world > img.world-crest {
-  width: 33px;
-  height: 33px;
-  position: absolute;
-  left: 50%;
-  top: 5px;
-  right: auto;
-  bottom: auto;
-  transform: translateX(-50%);
-  filter: drop-shadow(0 2px 2px #261a3a);
-  border: none;
-}
-.world-gallery .world > span {
-  font-size: 13px;
-  line-height: 1.1;
-  padding: 22px 2px 7px;
-  background: linear-gradient(transparent, #211131e6 37%, #211131);
-}
-.world span small {
-  font-size: 10px;
-  color: #f5dbaf;
-}
-.world-gallery .world:disabled > img:not(.jewel-icon) {
-  filter: saturate(0.6) brightness(0.7);
-}
-.world.selected,
 .hero.selected,
-.guardian.selected,
 .item.selected {
   box-shadow:
     0 0 0 1px #e3a44e,
     0 0 13px #ffcf6f75,
     0 3px 0 #6b421d;
 }
-.world-detail,
-.guardian-detail {
-  align-items: stretch;
-  border-width: 1px;
-  border-radius: 15px;
-}
-.world-detail > img {
-  height: auto;
-  min-height: 150px;
-}
-.guardian-detail > img {
-  align-self: center;
-}
-.guardian-grid {
-  gap: 8px;
-}
-.guardian {
-  border: 1px solid #d1a563;
-  border-radius: 13px;
-  box-shadow:
-    0 3px 0 #72502f,
-    0 5px 10px #0f0a2188;
-  padding-bottom: 7px;
-}
-.guardian img {
-  aspect-ratio: 1.03;
-  object-position: center 39%;
-}
-.guardian strong {
-  font-size: 13px;
-}
-.guardian small {
-  font-size: 10px;
-  color: #e2c6ef;
-}
 .card-rank {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.3;
   font-weight: 650;
   color: #efd7a2;
@@ -432,13 +324,6 @@ button:disabled {
   background: linear-gradient(#fff1ae, #d99c4e);
   border-color: #ffe5a5;
 }
-.journal-grid .entry {
-  position: relative;
-  min-height: 90px;
-  padding: 10px;
-  line-height: 1.3;
-  background: linear-gradient(140deg, #4c2c70, #25163d);
-}
 .entry > .jewel-icon {
   float: left;
   width: 32px;
@@ -486,7 +371,7 @@ button:disabled {
   color: #ffe6ad;
 }
 .game-header small {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.7px;
 }
 .game-header .compact {
@@ -725,7 +610,7 @@ button:disabled {
 }
 @media (max-width: 360px) {
   #tabs button {
-    font-size: 9px;
+    font-size: 11px;
     min-height: 53px;
   }
   #tabs button .jewel-icon {
@@ -739,16 +624,6 @@ button:disabled {
     font-size: 16px;
   }
   .game-header small {
-    font-size: 8px;
-  }
-  .world-gallery .world > img.world-crest {
-    width: 28px;
-    height: 28px;
-  }
-  .world-gallery .world > span {
-    font-size: 11px;
-  }
-  .guardian strong {
     font-size: 11px;
   }
   .choice.with-icon {
@@ -772,23 +647,6 @@ button:disabled {
 .reduced-fx *::after {
   animation-duration: 0.001ms !important;
   transition-duration: 0.001ms !important;
-}
-
-/* v0.6: retain the approved complete party composition on narrow and wide phones. */
-#campBanner {
-  aspect-ratio: 20/9;
-  height: auto;
-}
-#campBanner > img {
-  object-fit: contain;
-  object-position: center;
-}
-#campBanner .banner-caption {
-  bottom: 4px;
-  font-size: clamp(10px, 2.5vw, 12px);
-}
-#campBanner:after {
-  background: linear-gradient(0deg, #281238cc 0%, transparent 17%);
 }
 
 /* 0.7: quieter storybook framing and high-energy combat controls. */
@@ -828,10 +686,6 @@ button:disabled {
   min-height: 36px;
   font-size: 12px;
   padding: 5px 8px;
-}
-.power-controls #signature {
-  background: linear-gradient(#9f66a4, #593974);
-  border-color: #ffe19e;
 }
 .chaos-meter {
   font-size: 11px;
@@ -1206,7 +1060,7 @@ button:disabled {
   border-radius: 5px;
   color: #fff3be;
   font-weight: 800;
-  font-size: 10px;
+  font-size: 11px;
 }
 .boss-stages {
   display: flex;
@@ -1306,7 +1160,7 @@ button:disabled {
 }
 
 .formation-warning:not([hidden]) {
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.1;
   color: #d8e8ff;
   border: 1px solid #969ec1;
@@ -1359,7 +1213,7 @@ button:disabled {
     width: 23px;
   }
   .formation-warning:not([hidden]) {
-    font-size: 8px;
+    font-size: 11px;
     padding: 3px;
   }
   .combo-badge:not([hidden]) {

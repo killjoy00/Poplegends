@@ -35,7 +35,7 @@ import {
 } from "./art/flourish.mjs";
 import { portraitBounds } from "./art/guardian-paintings.mjs";
 import { equipment, availableSetup } from "./records.mjs";
-import { vault, prepareSave, describeSave } from "./vault.mjs";
+import { vault } from "./vault.mjs";
 import { policy } from "./privacy.mjs";
 import * as E from "./engine.mjs";
 import * as P from "./profile.mjs";
@@ -49,7 +49,6 @@ import {
   objectiveAttack,
 } from "./guardian-objectives.mjs";
 import * as A from "./audio.mjs";
-import * as C from "./cloud-save.mjs";
 import * as Shop from "./commerce.mjs";
 import { paintArrival, paintGuardianReveal, paintVictorySeal } from "./art/cinematics.mjs";
 import {
@@ -117,7 +116,7 @@ try {
   saved = loaded.value;
   damage = loaded.damaged;
 } catch {
-  saveNotice = "Storage unavailable. Export your progress before closing.";
+  saveNotice = "Storage unavailable. Your progress won’t be saved.";
 }
 function storageNotice(message) {
   saveNotice = message;
@@ -339,14 +338,11 @@ function img(path) {
   a.decoding = "async";
   return a;
 }
+const plural = (n, one, many = one + "s") => n.toLocaleString() + " " + (n === 1 ? one : many);
 function card(cls = "section-card") {
   const e = element("section", undefined, cls);
   panel.append(e);
   return e;
-}
-function head(text, parent = panel) {
-  const h = element("h2", text, "ornate-heading");
-  parent.append(h);
 }
 // Keep completed rows in place for this visit so repeated purchases don't move the list.
 const boughtHere = new Set();
@@ -359,11 +355,6 @@ function chooseTab(name) {
   tab = name;
   home();
   window.scrollTo(0, 0);
-}
-function campHeading(title, sub) {
-  const wrap = element("div", undefined, "camp-page-heading");
-  wrap.append(element("h1", title), element("p", sub, "note"));
-  panel.append(wrap);
 }
 function campGroup(title, caption, parent = panel, open = false, scope = "") {
   const d = element("details", undefined, "camp-group");
@@ -381,14 +372,13 @@ function campGroup(title, caption, parent = panel, open = false, scope = "") {
   return body;
 }
 function campWorld() {
-  return tab === "play" ? E.worlds[0] : E.worlds[profile.world];
+  return E.worlds[profile.world];
 }
 function campAtmosphere(w) {
   const el = $("home"),
     p = campTheme(w.id);
   el.dataset.world = w.id;
   el.dataset.tab = tab;
-  el.classList.toggle("managing", tab === "heroes" || tab === "forge");
   el.style.setProperty("--camp-scene", 'url("' + campVista(w.id) + '")');
   el.style.setProperty("--camp-sky", p[0]);
   el.style.setProperty("--camp-accent", p[2]);
@@ -649,38 +639,21 @@ function home() {
   settle();
   const world = campWorld();
   campAtmosphere(world);
-  const title = document.querySelector(".camp-header .management-title");
-  if (tab === "forge" || tab === "heroes") {
-    const heading = title || element("h1", undefined, "management-title");
-    heading.textContent = tab === "forge" ? "Forge" : "Heroes";
-    $("playerProfile").after(heading);
-  } else title?.remove();
-  A.setScene("camp-" + world.id);
+  $("featuredWorld").textContent =
+    { play: "Pop Camp", heroes: "Heroes", forge: "Forge", journal: "Journal" }[tab] || "Worlds";
+  A.setScene("camp-" + (tab === "play" ? E.worlds[0] : world).id);
   A.setIntensity(0);
   $("game").hidden = true;
   $("overlay").hidden = true;
   $("home").inert = false;
   $("home").hidden = false;
-  const balance = $("home").classList.contains("managing")
-    ? profile.coins.toLocaleString()
-    : String(profile.coins);
+  const balance = profile.coins.toLocaleString();
   $("coins").textContent = balance;
-  $("currencyBtn").setAttribute(
-    "aria-label",
-    $("home").classList.contains("managing")
-      ? "Open Forge, " + balance + " moonstones"
-      : "Open Forge"
-  );
-  const hero = E.heroes.find((h) => h.id === profile.hero);
-  setHeroPortrait($("playerArt"), hero.id);
-  $("playerName").textContent = hero.name;
-  $("playerMastery").textContent =
-    "Mastery " + (1 + Math.floor((profile.heroXP[hero.id] || 0) / 100));
+  $("currencyBtn").setAttribute("aria-label", "Open Forge, " + plural(profile.coins, "Moonstone"));
   $("campBanner").hidden = tab !== "play";
   const banner = $("campBanner");
-  banner.querySelector(".banner-art").src = campVista(world.id);
+  banner.querySelector(".banner-art").src = artPath("world-" + world.id);
   setHeroScene(banner.querySelector(".camp-world-painting"), profile.hero);
-  $("featuredWorld").textContent = "Pop Camp";
   for (const b of $("tabs").querySelectorAll("button")) {
     b.classList.toggle(
       "active",
@@ -706,7 +679,6 @@ function playPanel() {
   const active = status() ? s : null,
     w = active ? E.worldOf(active) : E.worlds[profile.world],
     h = E.heroes.find((v) => v.id === (active?.hero || profile.hero));
-  $("featuredWorld").textContent = "Pop Camp";
   const adventure = $("campAdventure");
   adventure.replaceChildren();
   const loadout = element("div", undefined, "camp-loadout"),
@@ -735,7 +707,6 @@ function playPanel() {
     if (active && (active.mode === "intro" || active.styleRules === 1)) enter();
     else campPreview(!!active);
   };
-  play.append(icon("play"));
   const playCopy = element("span", undefined, "camp-cta-copy");
   playCopy.append(element("strong", active ? "Continue" : "Launch adventure"));
   if (active) {
@@ -772,15 +743,21 @@ function playPanel() {
   const title = element("h2", "Other modes");
   title.id = "campModesTitle";
   const row = element("div", undefined, "camp-other-modes-row");
-  const popBtn = decorated(
-    button("Popocalypse", "Endless waves", () => begin("popocalypse"), "camp-mode-link mode-pop"),
-    "guardian"
+  const popBtn = button(
+    "Popocalypse",
+    "Endless waves",
+    () => begin("popocalypse"),
+    "camp-mode-link"
   );
+  popBtn.prepend(glyph(30));
   popBtn.setAttribute("aria-label", "Popocalypse");
-  const dailyBtn = decorated(
-    button("Daily Challenge", "Today’s board", () => begin("daily"), "camp-mode-link mode-daily"),
-    "daily"
+  const dailyBtn = button(
+    "Daily Challenge",
+    "Today’s board",
+    () => begin("daily"),
+    "camp-mode-link"
   );
+  dailyBtn.prepend(glyph(21));
   dailyBtn.setAttribute("aria-label", "Daily Challenge");
   row.append(popBtn, dailyBtn);
   other.append(title, row);
@@ -819,79 +796,91 @@ function leaveOpening(start) {
 }
 
 function worldPanel() {
-  campHeading("Worlds", "Choose a world.");
   const w = E.worlds[profile.world],
-    detail = card("section-card world-detail camp-world-feature"),
-    hero = element("div", undefined, "world-feature-vista");
-  hero.style.backgroundImage = 'url("' + campVista(w.id) + '")';
-  hero.append(img("world-" + w.id));
-  const title = element("div", undefined, "world-feature-title");
-  title.append(element("span", "SELECTED WORLD", "camp-eyebrow"), element("h2", w.name));
-  hero.append(title);
-  detail.append(hero);
-  const ws = element("div", undefined, "worlds world-gallery");
-  E.worlds.forEach((v, i) => {
-    const b = element("button", undefined, "world" + (i === profile.world ? " selected" : ""));
-    b.disabled = i > profile.unlockedWorld;
-    b.setAttribute("aria-pressed", String(i === profile.world));
-    b.append(img("world-" + v.id));
-    const crest = icon(V.themes[v.id].glyph);
-    crest.classList.add("world-crest");
-    b.append(crest);
-    const label = element("span", v.name);
-    label.append(
-      element("small", b.disabled ? "Locked" : i === profile.world ? "Selected" : "Select")
-    );
-    b.append(label);
-    b.onclick = () => {
-      profile.world = i;
-      home();
-    };
-    ws.append(b);
-  });
-  panel.append(ws);
-  const record = profile.records.worlds[profile.world];
-  detail.append(
+    progress = profile.progress,
+    record = profile.records.worlds[profile.world],
+    heading = element("header", undefined, "forge-heading world-feature-title"),
+    honor = G.honor(progress.best[profile.world]);
+  heading.style.backgroundImage = 'url("' + artPath("world-" + w.id) + '")';
+  heading.append(
+    element("h2", w.name),
     element(
-      "p",
-      record.wins +
-        " Adventure wins · Best " +
-        record.score.toLocaleString() +
-        " · Largest drop " +
-        record.drop,
+      "span",
+      record.wins
+        ? plural(record.wins, "win") +
+            " · Best score " +
+            record.score.toLocaleString() +
+            " · Largest drop " +
+            record.drop
+        : "No wins yet",
       "atlas-score"
     )
   );
-  const progress = profile.progress;
-  const honor = G.honor(progress.best[profile.world]);
   if (honor)
-    title.append(
+    heading.append(
       element(
         "span",
-        "✦ " + honor + " · " + progress.best[profile.world],
+        "✦ " + honor + " · Ascension " + progress.best[profile.world],
         "rank-seal " + honor.toLowerCase()
       )
     );
-  if (record.wins)
-    detail.append(
-      button(
-        "Ascension · " + progress.selected[profile.world],
-        "Highest clear " + progress.best[profile.world] + " / 10 · Change level",
-        () => ascensionPanel(profile.world)
-      )
+  const body = element("div", undefined, "ledger");
+  body.id = "managementBody";
+  body.tabIndex = 0;
+  body.dataset.task = "worlds";
+  panel.append(heading, body);
+  const ws = element("div", undefined, "world-gallery");
+  E.worlds.forEach((v, i) => {
+    const b = element("button", undefined, "world" + (i === profile.world ? " selected" : ""));
+    b.type = "button";
+    b.disabled = i > profile.unlockedWorld;
+    b.setAttribute("aria-pressed", String(i === profile.world));
+    b.append(img("world-" + v.id));
+    const label = element("span", v.name);
+    if (b.disabled) label.append(element("small", "Locked"));
+    b.append(label);
+    b.onclick = () => {
+      profile.world = i;
+      refreshManagement();
+    };
+    ws.append(b);
+  });
+  body.append(ws);
+  const link = (cell, name, text, open) => {
+    const b = element("button", undefined, "forge-link"),
+      copy = element("span");
+    b.type = "button";
+    copy.append(element("strong", name), element("small", text));
+    b.append(glyph(cell), copy);
+    b.onclick = () => {
+      A.unlock();
+      open();
+    };
+    body.append(b);
+  };
+  if (record.wins) {
+    const level = progress.selected[profile.world];
+    link(
+      23,
+      "Difficulty · " + (level ? "Ascension " + level : "Standard"),
+      progress.best[profile.world]
+        ? "Highest cleared: Ascension " + progress.best[profile.world] + " of 10"
+        : "Win again with harder rules, one level at a time",
+      () => ascensionPanel(profile.world)
     );
+  }
   const activeMods = progress.modifiers || [];
-  const modMult = Math.round(G.modifierMultiplier(activeMods) * 100);
-  detail.append(
-    button(
-      "Challenge Modifiers" + (activeMods.length ? " · " + activeMods.length + " on" : ""),
-      activeMods.length
-        ? "+" + modMult + "% moonstones on victory"
-        : "Add board twists for bonus moonstones",
-      modifiersModal
-    )
+  link(
+    22,
+    "Challenge Modifiers" + (activeMods.length ? " · " + activeMods.length + " on" : ""),
+    activeMods.length
+      ? "Earn " +
+          Math.round(G.modifierMultiplier(activeMods) * 100) +
+          "% more Moonstones on victory in any world"
+      : "Make Adventures harder in any world for more Moonstones",
+    modifiersModal
   );
-  head("Guardians");
+  body.append(element("h2", "Guardians"));
   const grid = element("div", undefined, "guardian-grid");
   E.guardians.flat().forEach((g, i) => {
     const b = element("button", undefined, "guardian");
@@ -908,7 +897,7 @@ function worldPanel() {
     const wins = profile.records.trophies[g.id];
     if (wins || profile.discoveredGuardianBlueprints.includes(g.id)) {
       const medal = element("span", wins ? "★ " + wins : "★", "atlas-medal");
-      medal.setAttribute("aria-label", wins ? wins + " victories" : "Defeated");
+      medal.setAttribute("aria-label", wins ? plural(wins, "victory", "victories") : "Defeated");
       sub.append(medal);
     }
     meta.append(sub);
@@ -916,7 +905,7 @@ function worldPanel() {
     b.append(meta);
     grid.append(b);
   });
-  panel.append(grid);
+  body.append(grid);
 }
 function guardianPreview(i) {
   const g = E.guardians.flat()[i],
@@ -946,7 +935,7 @@ function guardianPreview(i) {
               ? "Discovered"
               : "Defeat to discover") +
           ". " +
-          r.desc,
+          effectText(r),
         "note"
       )
     );
@@ -959,8 +948,8 @@ function modifiersModal() {
     "CHALLENGE",
     "Modifiers",
     activeMods.length
-      ? "+" + modMult + "% bonus moonstones on victory"
-      : "Turn on optional twists for bonus moonstones."
+      ? "Earn " + modMult + "% more Moonstones on victory."
+      : "Make Adventures harder and earn more Moonstones on victory."
   );
   setTopClose("Done", close);
   for (const m of G.modifiers) {
@@ -1014,7 +1003,9 @@ function guardianHelp() {
     element("p", attack?.label || guardianAttackDescriptions[b.id], "note"),
     element(
       "p",
-      intent?.due ? intent.counter + " to interrupt." : "Attack in " + b.countdown + " shots.",
+      intent?.due
+        ? intent.counter + " to interrupt."
+        : "Attack in " + plural(b.countdown, "shot") + ".",
       "note"
     ),
     element(
@@ -1037,11 +1028,11 @@ function guardianHelp() {
     $("choices").append(
       element(
         "p",
-        "Pressure: " +
-          (b.pressure || 0) +
-          "/" +
+        "Surge: the board drops after " +
           E.guardianPressureLimit(s) +
-          ". Crack or break a ward or advance its objective to reset pressure. Counters stop the announced attack, but do not by themselves stop a surge.",
+          " shots in a row without progress. Crack or break a jewel" +
+          (s.shotRules ? ", stop an attack" : "") +
+          " or advance the objective to start the count again. Countering an attack alone doesn’t stop a surge.",
         "note"
       )
     );
@@ -1283,8 +1274,8 @@ function heroTraining(body, h, level) {
     feat = heroFeats[id];
   line(
     body,
-    "Mastery",
-    ((profile.heroXP[id] || 0) % 100) + " of 100 XP toward Level " + (level + 1)
+    "Level " + level,
+    ((profile.heroXP[id] || 0) % 100) + " of 100 XP to Level " + (level + 1)
   ).append(element("strong", feat.name), element("p", feat.desc));
   if (profile.signatureHeroes.includes(id))
     body.append(element("p", "Matches and mastery feats fill the Special meter."));
@@ -1351,7 +1342,7 @@ function heroStory(body, h) {
   for (const q of P.heroQuests(profile, id)) {
     const reward =
       q.reward +
-      " moonstones" +
+      " Moonstones" +
       (q.costume
         ? " and the Festival costume"
         : q.title
@@ -1394,7 +1385,7 @@ function heroLoadout(body, h) {
         ? l.name + " equipped"
         : owned
           ? "Equip " + l.name
-          : "Buy " + l.name + " for " + l.cost + " moonstones",
+          : "Buy " + l.name + " for " + l.cost + " Moonstones",
       effectText(l),
       () => {
         if (!owned && !P.unlock(profile, "launcher", l.id)) return;
@@ -1459,7 +1450,7 @@ function investmentPanel(kind, id, parent) {
     const locked = kind === "hero" && P.heroLevel(profile, id) < required;
     section.append(element("p", "Next · " + effect(level)));
     const b = button(
-      "Train for " + cost + " moonstones",
+      "Train for " + cost + " Moonstones",
       locked ? "Requires Level " + required : null,
       () => {
         if (P.buyInvestment(profile, kind, id)) {
@@ -1485,7 +1476,7 @@ function investmentPanel(kind, id, parent) {
             ? "Learned"
             : (kind === "hero" ? "Level " + (2 + 2 * i) + " · " : "") +
               prices[kind][i] +
-              " moonstones"),
+              " Moonstones"),
         effect(i)
       )
     );
@@ -1559,7 +1550,7 @@ function costumeGallery(id) {
       const owned = profile.costumes[id].includes(costume.id),
         equipped = profile.equippedCostumes[id] === costume.id;
       const cost = costume.cost,
-        price = cost + " moonstones";
+        price = cost + " Moonstones";
       const source =
         costume.id === "festival" ? "Perform 10 mastery feats" : "Complete this hero’s story";
       frame.append(
@@ -2042,46 +2033,104 @@ function buildGuide(back, reset = true) {
     }
   }
 }
+const sentence = (text) => (/[.!?]$/.test(text) ? text : text + ".");
 function battlePrep() {
   const p = s.progression,
     b = s.boss;
-  modal("GUARDIAN PREP", b.name, s.gold + " gold", "boss-" + b.id);
+  modal("GUARDIAN", b.name, plural(s.gold, "gold", "gold"), "boss-" + b.id);
+  $("overlay").classList.add("guardian-prep");
+  // One boost at most. Nothing is spent until the fight starts.
+  let picked = null;
+  const boosts = [];
+  const start = button(
+    "Start fight",
+    " ",
+    () => {
+      if (E.prepareFight(s, picked?.id || "reserve")) {
+        lastEncounter = "";
+        selectAction();
+      }
+    },
+    "primary prep-start"
+  );
+  const update = () => {
+    for (const v of boosts) v.card.setAttribute("aria-pressed", String(v === picked));
+    start.querySelector("small").textContent = picked
+      ? picked.cost
+        ? "Buy " + picked.name + " for " + picked.cost + " gold"
+        : "Face the stronger Guardian"
+      : "Win without a boost for 250 extra points";
+  };
+  $("choices").append(start);
   if (!s.firstPower)
     strategyCard(
       p.defeats.length ? "Second Guardian" : "How to beat " + b.name,
-      objectiveView(s)?.detail || guardianObjectives[b.id].phases[0]
+      sentence(objectiveView(s)?.detail || guardianObjectives[b.id].phases[0])
     );
-  const choose = (id, name, text, off = false) =>
-    $("choices").append(
-      button(
-        name,
-        text,
-        () => {
-          if (E.prepareFight(s, id)) {
-            lastEncounter = "";
-            selectAction();
-          }
-        },
-        "choice",
-        off
-      )
+  const boost = (id, name, text, blocked = false) => {
+    const cost = M.price(s, id),
+      card = element("button", undefined, "choice prep-boost"),
+      v = { id, name, cost, card };
+    card.type = "button";
+    card.append(
+      element("strong", name),
+      element("span", cost ? cost + " gold" : "Challenge", "choice-pill"),
+      element("small", text)
     );
+    card.disabled = blocked || cost > s.gold;
+    card.onclick = () => {
+      A.unlock();
+      picked = picked === v ? null : v;
+      update();
+    };
+    boosts.push(v);
+  };
   if (p.deep) {
-    const [, , effect, title, rule, ammo] = Techniques.guards[b.id],
-      cost = M.price(s, "tactic");
-    if (!profile.progress.marks[b.id].counter)
-      strategyCard(
-        "Awakening challenge",
-        Techniques.challenge(b.id) + " · " + Techniques.describe(effect)
-      );
-    choose(
+    const [, , , title, rule, ammo] = Techniques.guards[b.id];
+    boost(
       "tactic",
-      title + " · " + cost + " gold",
-      ((s.ammo[ammo] || 0) < 9 ? "Get a " + ammoNamesShort[ammo] + " shot. " : "") +
-        Techniques.describe(rule),
-      s.gold < cost
+      title,
+      ((s.ammo[ammo] || 0) < 9 ? "Get 1 " + ammoNamesShort[ammo].toLowerCase() + " shot. " : "") +
+        sentence(Techniques.describe(rule))
     );
   }
+  if (!s.firstPower && !s.secondTrip) {
+    boost(
+      "pierce",
+      "Piercing ammo",
+      s.ammo.pierce === 8 ? "Get 1 piercing shot. You can carry 9." : "Get 2 piercing shots.",
+      (s.ammo.pierce || 0) >= 9
+    );
+    boost("ward", "Delay attack", "The Guardian’s first attack comes 2 shots later.");
+    if (s.signatureUnlocked)
+      boost(
+        "charge",
+        "Full Special meter",
+        "Start the fight with your Special ready.",
+        s.energy >= E.signatureCost(s)
+      );
+    if (s.fate && !s.fate.bossOvercharged)
+      boost(
+        "overcharge",
+        "Overcharge Guardian",
+        "Fight a stronger Guardian. Win to awaken its relic and earn 40% more Moonstones."
+      );
+  }
+  if (boosts.length) {
+    const group = element("div", undefined, "prep-boosts");
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "Boosts");
+    group.append(element("h3", "Choose up to one boost"), ...boosts.map((v) => v.card));
+    $("choices").append(group);
+  }
+  update();
+  if (p.deep && !profile.progress.marks[b.id].counter)
+    strategyCard(
+      "Awakening challenge",
+      sentence(Techniques.challenge(b.id)) +
+        " Reward: " +
+        sentence(Techniques.describe(Techniques.guards[b.id][2]))
+    );
   if (p.mastery) {
     const m = p.mastery;
     const list = [
@@ -2090,38 +2139,7 @@ function battlePrep() {
     ].filter(Boolean);
     if (list.length) strategyCard("Active bonuses", list.join(" · "));
   }
-  choose("reserve", "Start fight", "Earn 250 extra points for beating the Guardian.");
-  if (s.fate && !s.firstPower && !s.secondTrip && !s.fate.bossOvercharged) {
-    choose(
-      "overcharge",
-      "Overcharge Guardian",
-      "Win against a stronger Guardian to awaken the relic and earn 40% more Moonstones."
-    );
-  }
-  if (s.firstPower || s.secondTrip) {
-    pauseAction();
-    return;
-  }
-  choose(
-    "pierce",
-    "Buy Piercing ammo for " + M.price(s, "pierce") + " gold",
-    s.ammo.pierce === 8 ? "Get 1 piercing shot. You can carry 9." : "Get 2 piercing shots.",
-    s.gold < M.price(s, "pierce") || (s.ammo.pierce || 0) >= 9
-  );
-  choose(
-    "ward",
-    "Delay attack · " + M.price(s, "ward") + " gold",
-    "Guardian attacks 2 shots later.",
-    s.gold < M.price(s, "ward")
-  );
-  if (s.signatureUnlocked)
-    choose(
-      "charge",
-      "Fill Special meter for " + M.price(s, "charge") + " gold",
-      "Start the fight with your special ready.",
-      s.gold < M.price(s, "charge") || s.energy >= E.signatureCost(s)
-    );
-  if (p.rank >= 9 && !p.defeats.length)
+  if (p.rank >= 9 && !p.defeats.length && !s.firstPower && !s.secondTrip)
     strategyCard("Twin Guardians", "Fight both Guardians back-to-back. Unspent gold carries over.");
   pauseAction();
 }
@@ -2708,7 +2726,7 @@ function forgePanel() {
         profile.coins < cost
       );
       buy.id = "buy-" + id;
-      buy.setAttribute("aria-label", item.name + ", " + label + " for " + cost + " moonstones");
+      buy.setAttribute("aria-label", item.name + ", " + label + " for " + cost + " Moonstones");
       const price = element("span", String(cost));
       price.prepend(glyph(11));
       buy.append(price);
@@ -2754,7 +2772,7 @@ function guardianBlueprintLibrary() {
         crafted
           ? "Crafted · " + g.name
           : found
-            ? g.name + " · " + r.recipeCost + " moonstones"
+            ? g.name + " · " + r.recipeCost + " Moonstones"
             : "Defeat " + g.name + " to unlock",
         () => guardianBlueprintDetail(r.id),
         "choice choice-rich" + (crafted ? " selected" : "")
@@ -2818,7 +2836,7 @@ function guardianBlueprintDetail(id) {
   }
   if (!crafted)
     action(
-      "Craft for " + r.recipeCost + " moonstones",
+      "Craft for " + r.recipeCost + " Moonstones",
       () => {
         if (P.craftGuardianRelic(profile, id)) {
           A.cue("evolve");
@@ -2850,14 +2868,14 @@ function contractSettings() {
   modal(
     "FORGE",
     "Contracts",
-    "Complete the goal and defeat the Guardian to earn bonus moonstones."
+    "Complete the goal and defeat the Guardian to earn bonus Moonstones."
   );
   const c = $("choices");
   for (const spec of E.contractChoices)
     c.append(
       button(
         (profile.expeditionContract === spec.id ? "Equipped: " : "Equip ") + spec.name,
-        spec.desc + " Earn " + spec.reward + " moonstones.",
+        spec.desc + " Earn " + spec.reward + " Moonstones.",
         () => {
           if (P.setExpeditionContract(profile, spec.id)) {
             save();
@@ -2887,50 +2905,47 @@ function contractSettings() {
   action("Done", close);
 }
 function journalPanel() {
-  campHeading("Journal", "Career stats, powers, and discoveries");
-  const stats = element("div", undefined, "stats camp-journal-stats");
+  const heading = element("header", undefined, "forge-heading journal-heading");
+  heading.append(img("nyx"));
+  const stats = element("div", undefined, "camp-journal-stats");
   for (const [k, v] of [
-    ["Runs", profile.runs],
-    ["Guardians", profile.bosses],
-    ["Bubbles", profile.totalClears],
+    [profile.runs === 1 ? "Run" : "Runs", profile.runs],
+    [profile.bosses === 1 ? "Guardian beaten" : "Guardians beaten", profile.bosses],
+    [profile.totalClears === 1 ? "Bubble cleared" : "Bubbles cleared", profile.totalClears],
   ]) {
     const d = element("div");
     d.append(element("strong", v.toLocaleString()), element("small", k));
     stats.append(d);
   }
-  panel.append(stats);
-
-  const subtabs = element("div", undefined, "camp-subtabs");
-  subtabs.setAttribute("role", "tablist");
-  for (const [id, label] of [
-    ["history", "History"],
-    ["powers", "Powers"],
-    ["relics", "Relics"],
-    ["bubbles", "Bubbles"],
-  ]) {
-    const b = element("button", label, "subtab" + (journalSubTab === id ? " active" : ""));
-    b.type = "button";
-    b.setAttribute("role", "tab");
-    b.setAttribute("aria-selected", String(journalSubTab === id));
-    b.onclick = () => {
-      A.unlock();
-      journalSubTab = id;
-      home();
-    };
-    subtabs.append(b);
-  }
-  panel.append(subtabs);
-
+  heading.append(stats);
+  panel.append(heading);
+  const body = managementTabs(
+    "Journal",
+    [
+      ["history", "History", 34, "#f3cf8a"],
+      ["powers", "Powers", 15, "#ff9f6e"],
+      ["relics", "Relics", 11, "#8fd3ff"],
+      ["bubbles", "Bubbles", 12, "#d6a8ff"],
+    ],
+    journalSubTab,
+    (id) => (journalSubTab = id)
+  );
+  body.dataset.task = "journal";
+  const card = (cls) => {
+    const e = element("section", undefined, cls);
+    body.append(e);
+    return e;
+  };
   if (journalSubTab === "history") {
-    const recent = card("section-card journal-card");
+    const recent = card("journal-card");
     const rHead = element("div", undefined, "hero-card-header");
     rHead.append(
       element("strong", "Recent runs"),
-      element("span", profile.history.length + " saved", "choice-pill")
+      element("span", profile.history.length + " saved", "hero-muted-line")
     );
     recent.append(rHead);
     if (!profile.history.length) {
-      recent.append(element("p", "Finished adventures will appear here.", "note"));
+      recent.append(element("p", "Your finished runs appear here.", "note"));
     } else {
       const list = element("div", undefined, "forge-list");
       for (const [i, r] of profile.history.entries()) {
@@ -2938,7 +2953,7 @@ function journalPanel() {
           w = E.worlds[r.world];
         const b = button(
           (r.won ? "Victory" : "Run ended") + " · " + (h?.name || r.hero),
-          (r.campaign ? "Hero story" : r.mode?.startsWith("daily") ? "Daily Challenge" : r.mode) +
+          (r.campaign ? "Hero story" : campModeLabel(r.mode)) +
             " · " +
             (w?.name || "") +
             " · " +
@@ -2954,40 +2969,49 @@ function journalPanel() {
       recent.append(list);
     }
 
-    const legends = card("section-card journal-card");
-    const lHead = element("div", undefined, "hero-card-header");
-    lHead.append(
-      element("strong", "Hero records"),
-      element("span", "Career bests", "hero-muted-line")
-    );
-    legends.append(lHead);
-    const lList = element("div", undefined, "aura-list");
-    for (const h of E.heroes) {
-      const r = profile.records.heroes[h.id],
-        career = profile.heroStats[h.id];
-      if (!profile.unlockedHeroes.includes(h.id) && !career.runs) continue;
-      const row = element("div", undefined, "legend-row");
-      row.append(
-        img(h.id),
-        element("strong", h.name + " · " + career.wins + " wins / " + career.runs + " runs"),
-        element(
-          "small",
-          career.feats +
-            " feats · " +
-            career.counters +
-            " counters · Best " +
-            r.score.toLocaleString() +
-            " · Drop " +
-            r.drop
-        )
+    if (E.heroes.some((h) => profile.heroStats[h.id].runs)) {
+      const legends = card("journal-card");
+      const lHead = element("div", undefined, "hero-card-header");
+      lHead.append(
+        element("strong", "Hero records"),
+        element("span", "Career bests", "hero-muted-line")
       );
-      lList.append(row);
+      legends.append(lHead);
+      const lList = element("div", undefined, "aura-list");
+      for (const h of E.heroes) {
+        const r = profile.records.heroes[h.id],
+          career = profile.heroStats[h.id];
+        if (!career.runs) continue;
+        const row = element("div", undefined, "legend-row");
+        row.append(
+          img(h.id),
+          element(
+            "strong",
+            h.name + " · " + plural(career.wins, "win") + " in " + plural(career.runs, "run")
+          ),
+          element(
+            "small",
+            "Best score " +
+              r.score.toLocaleString() +
+              " · Largest drop " +
+              r.drop +
+              " · " +
+              plural(career.feats, "feat") +
+              " · " +
+              plural(career.counters, "counter")
+          )
+        );
+        lList.append(row);
+      }
+      legends.append(lList);
     }
-    legends.append(lList);
   } else if (journalSubTab === "powers") {
-    const famCard = card("section-card journal-card");
+    const famCard = card("journal-card");
     const fHead = element("div", undefined, "hero-card-header");
-    fHead.append(element("strong", "Power families"), element("span", "6 families", "choice-pill"));
+    fHead.append(
+      element("strong", "Power families"),
+      element("span", "6 families", "hero-muted-line")
+    );
     famCard.append(fHead);
     const paths = element("div", undefined, "journal-grid");
     for (const f of G.families) {
@@ -3010,12 +3034,12 @@ function journalPanel() {
     }
     famCard.append(paths);
 
-    const evoCard = card("section-card journal-card");
+    const evoCard = card("journal-card");
     const evos = E.abilities.filter((a) => a.requires);
     const eHead = element("div", undefined, "hero-card-header");
     eHead.append(
       element("strong", "Evolutions"),
-      element("span", profile.discovered.length + " / " + evos.length, "choice-pill active")
+      element("span", profile.discovered.length + " / " + evos.length, "hero-muted-line")
     );
     evoCard.append(eHead);
     const eg = element("div", undefined, "journal-grid");
@@ -3037,12 +3061,9 @@ function journalPanel() {
     }
     evoCard.append(eg);
 
-    const legCard = card("section-card journal-card");
+    const legCard = card("journal-card");
     const lHead = element("div", undefined, "hero-card-header");
-    lHead.append(
-      element("strong", "Legendary powers"),
-      element("span", "Rare", "choice-pill active")
-    );
+    lHead.append(element("strong", "Legendary powers"), element("span", "Rare", "hero-muted-line"));
     legCard.append(lHead);
     const lg = element("div", undefined, "journal-grid");
     for (const a of E.abilities.filter((v) => v.legendary)) {
@@ -3052,11 +3073,11 @@ function journalPanel() {
     }
     legCard.append(lg);
   } else if (journalSubTab === "relics") {
-    const relCard = card("section-card journal-card");
+    const relCard = card("journal-card");
     const rHead = element("div", undefined, "hero-card-header");
     rHead.append(
       element("strong", "Relic collection"),
-      element("span", profile.foundRelics.length + " / " + E.relics.length, "choice-pill active")
+      element("span", profile.foundRelics.length + " / " + E.relics.length, "hero-muted-line")
     );
     const rBar = element("div", undefined, "progress");
     const rFill = element("i");
@@ -3077,11 +3098,11 @@ function journalPanel() {
     }
     relCard.append(rg);
   } else {
-    const bubCard = card("section-card journal-card");
+    const bubCard = card("journal-card");
     const bHead = element("div", undefined, "hero-card-header");
     bHead.append(
       element("strong", "Special bubbles"),
-      element("span", Object.keys(E.specials).length + " types", "choice-pill")
+      element("span", Object.keys(E.specials).length + " types", "hero-muted-line")
     );
     bubCard.append(bHead);
     const bg = element("div", undefined, "journal-grid");
@@ -3328,13 +3349,13 @@ function sync() {
           subtitle: s.boss
             ? "Guardian stage " + (s.boss.stage || 1) + "/" + (s.boss.stages || 1)
             : legend
-              ? E.journeyChapter(s).name.toUpperCase() + " · " + s.boardTitle
+              ? s.boardTitle
               : arcade
                 ? "Stage " + s.wave + " · " + s.boardTitle
                 : s.mode === "popocalypse"
                   ? "Wave " + s.wave
                   : s.mode === "expedition"
-                    ? "Level " +
+                    ? "Stage " +
                       s.wave +
                       (E.sectionCount(s) > 1
                         ? " · Section " + (s.section || 1) + "/" + E.sectionCount(s)
@@ -3356,9 +3377,11 @@ function sync() {
         intro: "FIRST ADVENTURE",
       }[s.mode];
   $("wave").textContent =
-    (s.mode === "popocalypse" ? "Wave " : s.mode === "expedition" ? "Level " : "Board ") +
-    s.wave +
-    (E.sectionCount(s) > 1 ? " · " + (s.section || 1) + "/" + E.sectionCount(s) : "");
+    s.boss && s.mode === "expedition"
+      ? "Guardian"
+      : (s.mode === "popocalypse" ? "Wave " : s.mode === "expedition" ? "Stage " : "Board ") +
+        s.wave +
+        (E.sectionCount(s) > 1 ? " · " + (s.section || 1) + "/" + E.sectionCount(s) : "");
   $("score").parentElement.hidden = $("gold").parentElement.hidden = !s.totalMatches && !s.clears;
   $("score").textContent = s.score.toLocaleString();
   $("gold").textContent = s.gold;
@@ -3385,12 +3408,7 @@ function sync() {
     $("bossName").textContent =
       s.boss.name +
       (s.boss.chunked
-        ? " · " +
-          (status.stage === 2 ? "Core" : "Shields") +
-          " " +
-          status.stage +
-          "/" +
-          status.stages
+        ? " · " + (status.stage === 2 ? "Core" : "Shields")
         : " · " + status.stage + "/" + status.stages);
     $("bossObjective").textContent =
       objectiveView(s)?.summary ||
@@ -3437,13 +3455,7 @@ function sync() {
                 .replace("to clear", "")
                 .replace(/ +/g, " ")
             : intent.counter + " to stop attack!"
-          : "Attack in " +
-            s.boss.countdown +
-            " · " +
-            (s.boss.pressure || 0) +
-            "/" +
-            E.guardianPressureLimit(s) +
-            " surge"
+          : "Attack in " + plural(s.boss.countdown, "shot")
         : intent
           ? (intent.due ? "Counter now: " : "In " + s.boss.countdown + ": ") + intent.counter
           : (s.boss.countdown === 1
@@ -3485,12 +3497,20 @@ function sync() {
   if (expedition) {
     $("goalName").textContent = s.boss
       ? objectiveView(s)?.title || (s.boss.stage === 2 ? "Break the core" : "Break the shields")
-      : "Clear board";
+      : s.finaleRules === 1
+        ? "Leave " + TARGET + " or fewer"
+        : "Clear the board";
     $("goalCount").textContent = s.boss
-      ? goal.target - goal.done + " wards"
+      ? plural(goal.target - goal.done, "jewel") + " left"
       : Object.keys(s.board).length +
-        " left · " +
-        (expedition.flow ? expedition.rows + " rows" : expedition.supply + " feeds");
+        " left" +
+        (expedition.flow
+          ? expedition.rows
+            ? " · " + plural(expedition.rows, "row") + " to come"
+            : ""
+          : expedition.supply
+            ? " · More rows to come"
+            : "");
     $("goalMeter").style.width = 100 * expedition.progress + "%";
   }
   const shifting =
@@ -3508,17 +3528,18 @@ function sync() {
   $("comboBadge").hidden = s.streak <= 1;
   const finalFlow = expedition?.flow && !expedition.supply,
     missBudget = E.limit(s) + (finalFlow ? 2 : 0),
-    remaining = Math.max(0, missBudget - s.shots);
+    remaining = Math.max(0, missBudget - s.shots),
+    missesLeft = plural(remaining, "miss", "misses") + " left";
   $("pressureText").textContent = finalFlow
-    ? "Final clear · " + remaining + " misses"
+    ? "No more rows · " + missesLeft
     : expedition?.flow
-      ? "Rows in " + expedition.shotsUntilFeed + " · " + remaining + " misses"
+      ? "Rows in " + plural(expedition.shotsUntilFeed, "shot") + " · " + missesLeft
       : s.boss?.chunked
         ? remaining === 1
-          ? "Next miss drops roof"
-          : remaining + " misses to drop"
+          ? "Next miss lowers the board"
+          : remaining + " misses before the board drops"
         : expedition?.supply
-          ? "Rows in " + expedition.shotsUntilFeed + " · " + remaining + " misses"
+          ? "Rows in " + plural(expedition.shotsUntilFeed, "shot") + " · " + missesLeft
           : s.mode === "intro"
             ? remaining === 1
               ? "Rows on next miss"
@@ -3530,8 +3551,8 @@ function sync() {
     const left = E.guardianPressureLimit(s) - (s.boss.pressure || 0);
     $("pressureText").textContent =
       left === 1
-        ? "Surge next · " + remaining + " misses"
-        : "Surge in " + left + " · " + remaining + " misses";
+        ? "Surge next shot · " + missesLeft
+        : "Surge in " + plural(left, "shot") + " · " + missesLeft;
   }
   $("pressureBar").style.width =
     Math.min(
@@ -3598,8 +3619,7 @@ function sync() {
       " · " +
       (s.cataclysm.eruptionReady ? "CATACLYSM READY!" : "CATACLYSM " + s.cataclysm.energy + "/12") +
       " · " +
-      s.cataclysm.mutations.length +
-      " mutations"
+      plural(s.cataclysm.mutations.length, "mutation")
     : "CHAOS " + s.chaosLevel + " · OVERDRIVE " + s.overdrive + "/12";
   $("chaosMeter").classList.toggle("eruption-ready", !!s.cataclysm?.eruptionReady);
   if (s.cataclysm) $("chaosMeter").title = E.currentCalamity(s).desc;
@@ -3704,19 +3724,10 @@ function sync() {
             ? "Board " + s.wave + " of 5"
             : s.boardTitle
               ? s.boardTitle + " · " + (s.section || 1) + "/" + E.sectionCount(s)
-              : w.name +
-                " · " +
-                (s.route
-                  ? E.routes.find((x) => x.id === s.route)?.name || "Adventure"
-                  : "Adventure");
+              : [w.name, E.routes.find((x) => x.id === s.route)?.name].filter(Boolean).join(" · ");
   if (legend && !s.boss) {
-    const chapter = E.journeyChapter(s);
-    $("contextLine").textContent =
-      chapter.name +
-      " · " +
-      s.boardTitle +
-      (gate ? " · " + E.mechanisms.find((m) => m.id === gate.id).name : "");
-    $("contextLine").title = chapter.lesson;
+    $("contextLine").textContent = s.boardTitle;
+    $("contextLine").title = E.journeyChapter(s).lesson;
   } else $("contextLine").title = arcade && !s.boss ? E.arcadePlan(s).identity : "";
   if (objectiveView(s)) {
     $("contextLine").textContent = objectiveView(s).detail;
@@ -3729,10 +3740,6 @@ function sync() {
     s.boss ? "guardian-" + (s.boss.id || "thorn") : s.mode === "popocalypse" ? "popocalypse" : w.id
   );
   if (s.finaleRules === 1 && finalFlow) {
-    $("goalName").textContent = "Leave " + TARGET + " bubbles or fewer.";
-    $("goalCount").textContent = Object.keys(s.board).length + " left";
-    $("pressureText").textContent =
-      "Final clear · " + remaining + (remaining === 1 ? " miss" : " misses");
     $("hint").textContent = promptText;
   }
   if (isIntroV3()) {
@@ -3747,12 +3754,12 @@ function sync() {
     if (s.wave === 4) {
       $("goalName").textContent = s.introFeedRemaining
         ? "Clear the incoming bubbles"
-        : "Leave 12 bubbles or fewer.";
+        : "Leave 12 or fewer";
       $("goalCount").textContent =
         Object.keys(s.board).length + " bubbles · " + s.introFeedRemaining * 2 + " rows left";
       $("pressureText").textContent = s.introFeedRemaining
         ? "Next rows in " + Math.max(1, s.introFeedAt - s.encounterShots) + " shots"
-        : "Final clear";
+        : "No more rows";
       $("incomingRows").hidden = s.introFeedRemaining === 0;
     }
     if (s.boss) {
@@ -4691,6 +4698,7 @@ function modal(tag, title, desc, art) {
     "expedition-victory",
     "camp-settings",
     "guardian-help",
+    "guardian-prep",
     "intro-draft",
     "intro-victory",
     "intro-loss"
@@ -4709,7 +4717,7 @@ function modal(tag, title, desc, art) {
     [
       "GUARDIAN DEFEATED",
       "BOARD CLEARED",
-      "LEVEL CLEARED",
+      "STAGE CLEARED",
       "OBJECTIVE COMPLETE",
       "CROSSROADS",
       "RELIC DISCOVERED",
@@ -4741,6 +4749,7 @@ function close() {
     "expedition-victory",
     "camp-settings",
     "guardian-help",
+    "guardian-prep",
     "intro-draft",
     "intro-victory",
     "intro-loss"
@@ -4973,33 +4982,32 @@ function showCoreDraft() {
   );
   if (next < summary.stages && planned)
     context.append(element("small", "Guardian: " + planned.name));
+  let ring = null;
   if (Shots.canStake(s)) {
-    const label = element("label", undefined, "ring-challenge");
-    const toggle = element("input");
+    ring = element("label", undefined, "choice ring-challenge");
+    const toggle = element("input"),
+      copy = element("span", undefined, "ring-copy"),
+      mark = element("span", undefined, "ring-mark");
+    mark.setAttribute("aria-hidden", "true");
     toggle.type = "checkbox";
     toggle.checked = !!s.stakeNext;
     toggle.onchange = () => {
       if (Shots.setStake(s, toggle.checked)) save();
       toggle.checked = !!s.stakeNext;
     };
-    const reward =
-      s.wave === 3
-        ? "delay the Guardian’s first attack by 2 shots"
-        : "earn " + Shots.payout + " gold";
-    label.append(
-      toggle,
+    copy.append(
+      element("strong", "Gold ring · " + Shots.price + " gold"),
       element(
-        "span",
-        "Spend " +
-          Shots.price +
-          " gold. Match the gold ring in " +
+        "small",
+        "Match the gold ring in " +
           Shots.deadline +
           " shots to " +
-          reward +
-          "."
+          (s.wave === 3
+            ? "delay the Guardian’s first attack by 2 shots."
+            : "earn " + Shots.payout + " gold.")
       )
     );
-    $("modalDesc").append(label);
+    ring.append(mark, copy, toggle);
   }
   $("choices").append(context);
   // Keep preview/confirm for inventory tools that act on the selected card.
@@ -5090,7 +5098,9 @@ function showCoreDraft() {
           (spicySparks.length ? "✦ Unlocks " + spicySparks.join(" + ") + " · " : "") +
             upgradeText(spicyPower) +
             " " +
-            ((s.ammo[bonus] || 0) < 9 ? "Get 1 " + ammoNamesShort[bonus] + " shot. " : "") +
+            ((s.ammo[bonus] || 0) < 9
+              ? "Get 1 " + ammoNamesShort[bonus].toLowerCase() + " shot. "
+              : "") +
             (next === summary.stages ? "" : "The next stage adds armor and faster rows."),
           () => {
             if (E.chooseOvercharged(s, spicyId)) {
@@ -5152,6 +5162,7 @@ function showCoreDraft() {
     $("choices").querySelector(".finish-award")?.remove();
     $("choices").querySelector(".expedition-metrics")?.remove();
   } else $("modalActions").append(confirm);
+  if (ring) $("modalDesc").append(ring);
   const tool = s.forgeDraft;
   if (tool) {
     const kept = tool.reserved;
@@ -5325,7 +5336,7 @@ function showCoreResult() {
           "/" +
           contract.goal +
           " · " +
-          (contract.earned ? "Fulfilled: +" + contract.reward + " moonstones" : "Not fulfilled"),
+          (contract.earned ? "Fulfilled: +" + contract.reward + " Moonstones" : "Not fulfilled"),
         "note"
       )
     );
@@ -5588,7 +5599,7 @@ function showPhase() {
         ? "GUARDIAN DEFEATED"
         : s.goal?.kind !== "clear"
           ? "OBJECTIVE COMPLETE"
-          : "LEVEL CLEARED",
+          : "STAGE CLEARED",
       s.checkpointRelics?.length ? "Choose one reward" : "Choose an upgrade",
       s.mode === "intro"
         ? "Pick an upgrade for the next two boards."
@@ -5710,8 +5721,7 @@ function showPhase() {
   }
   if (s.phase === "mystery") {
     const m = E.currentMystery(s);
-    modal("ENCHANTED DETOUR", m.name, m.desc);
-    $("choices").append(merchantPicture(s.world));
+    modal("ENCHANTED DETOUR", m.name, m.desc, "world-" + E.worldOf(s).id);
     for (const a of m.options)
       $("choices").append(
         decorated(
@@ -5820,13 +5830,12 @@ function showPhase() {
       won ? (intro ? "Your legend begins!" : "Guardian defeated!") : "Defeat",
       s.score.toLocaleString() +
         " points · " +
-        (won ? s.wave : s.wave - 1) +
-        " boards cleared · " +
-        s.bossWins +
-        " guardians" +
+        plural(won ? s.wave : s.wave - 1, "stage") +
+        " cleared · " +
+        plural(s.bossWins, "Guardian") +
         (daily
           ? " · Daily best " + profile.daily[s.day]?.score
-          : " · +" + (s.paid || 0) + " moonstones"),
+          : " · +" + (s.paid || 0) + " Moonstones"),
       won && s.boss?.id ? "boss-" + s.boss.id : null
     );
     $("overlay").classList.add("motion-result");
@@ -5943,7 +5952,7 @@ function showAmmo() {
     $("choices").append(
       decorated(
         button(
-          am.name + " ×" + (s.ammo[am.id] || 0),
+          am.name + " · " + (s.ammo[am.id] || 0),
           am.desc,
           () => {
             if (E.arm(s, am.id)) {
@@ -6246,151 +6255,6 @@ function showPrivacy() {
   action("Back to settings", showSettings);
   body.focus({ preventScroll: true });
 }
-function restoreProgress(raw) {
-  const value = prepareSave(raw);
-  if (!confirm("Replace local progress?\n" + describeSave(value))) return "Canceled.";
-  const error = saves.write(value, true);
-  if (error) throw Error(error);
-  profile = value.profile;
-  s = value.run;
-  A.configure(profile);
-  refreshMotion();
-  home();
-}
-function showCloud() {
-  modal(
-    "SAVE TRANSFER",
-    "Keep your progress",
-    "Export an encrypted backup or use a configured HTTPS sync server. Transfers are explicit; restoring replaces the local save."
-  );
-  try {
-    const backups = saves.backups();
-    if (backups.length) $("choices").append(element("h3", "Local recovery"));
-    for (const backup of backups)
-      $("choices").append(
-        button(
-          backup.beforeRestore ? "Undo last restore" : "Restore snapshot",
-          describeSave(backup),
-          () => {
-            try {
-              restoreProgress(backup);
-            } catch (error) {
-              msg.textContent = error.message;
-            }
-          }
-        )
-      );
-  } catch {
-    $("choices").append(element("p", "Recovery storage unavailable."));
-  }
-  const endpoint = element("input"),
-    code = element("input");
-  endpoint.type = "url";
-  endpoint.placeholder = "HTTPS sync server URL";
-  endpoint.value = store.get("pop-cloud-url", "");
-  code.type = "text";
-  code.placeholder = "Recovery code";
-  code.value = store.get("pop-cloud-code", "");
-  code.autocomplete = "off";
-  const msg = element("p", "", "note"),
-    confirmBox = element("div", "", "cloud-confirm");
-  confirmBox.hidden = true;
-  $("choices").append(
-    endpoint,
-    code,
-    msg,
-    confirmBox,
-    button(
-      "Generate recovery code",
-      null,
-      () => {
-        code.value = C.newCode();
-      },
-      "secondary"
-    )
-  );
-  const askCloudOverwrite = (revision) =>
-    new Promise((resolve) => {
-      confirmBox.replaceChildren();
-      confirmBox.hidden = false;
-      const finish = (ok) => {
-        confirmBox.hidden = true;
-        confirmBox.replaceChildren();
-        resolve(ok);
-      };
-      confirmBox.append(
-        element("p", "Replace cloud revision " + revision + " with this local save?", "note"),
-        button("Replace revision " + revision, null, () => finish(true), "primary"),
-        button("Keep cloud save", null, () => finish(false), "secondary")
-      );
-    });
-  const report = (fn) => async () => {
-    confirmBox.hidden = true;
-    confirmBox.replaceChildren();
-    try {
-      const result = await fn();
-      msg.textContent = result || "Done.";
-    } catch (e) {
-      msg.textContent = e.message || "Transfer failed.";
-    }
-  };
-  function settings() {
-    store.set("pop-cloud-url", endpoint.value.trim());
-    store.set("pop-cloud-code", code.value.trim());
-  }
-  action(
-    "Export encrypted backup",
-    report(async () => {
-      const envelope = await C.encryptSave({ profile, run: s, savedAt: Date.now() }, code.value);
-      const b = new Blob([JSON.stringify(envelope)], { type: "application/json" }),
-        link = document.createElement("a");
-      link.href = URL.createObjectURL(b);
-      link.download = "pop-legends-backup.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      settings();
-      return "Encrypted backup exported. Keep the recovery code separately.";
-    })
-  );
-  const input = element("input");
-  input.type = "file";
-  input.accept = ".json,application/json";
-  $("choices").append(input);
-  action(
-    "Restore backup file",
-    report(async () => {
-      const file = input.files[0];
-      if (!file || file.size > 2000000) throw Error("Choose a valid backup under 2 MB.");
-      const value = await C.decryptSave(JSON.parse(await file.text()), code.value);
-      const canceled = restoreProgress(value);
-      if (!canceled) settings();
-      return canceled;
-    })
-  );
-  action(
-    "Upload encrypted cloud save",
-    report(async () => {
-      settings();
-      const result = await C.upload(
-        endpoint.value,
-        code.value,
-        { profile, run: s, savedAt: Date.now() },
-        { confirmOverwrite: askCloudOverwrite }
-      );
-      return "Cloud revision " + result.revision + " saved.";
-    })
-  );
-  action(
-    "Restore cloud save",
-    report(async () => {
-      const value = await C.download(endpoint.value, code.value);
-      const canceled = restoreProgress(value);
-      if (!canceled) settings();
-      return canceled;
-    })
-  );
-  action("Back", showSettings);
-}
 function showBuild() {
   if (busy) return;
   modal(
@@ -6427,21 +6291,42 @@ function showBuild() {
       $("choices").append(e);
     }
   }
-  for (const [id, n] of Object.entries(s.build)) {
-    const a = E.abilities.find((x) => x.id === id);
-    if (a && n) $("choices").append(element("p", a.name + " " + n + ". " + effectText(a, s, n)));
-  }
+  const powerCard = (art, name, rank, text, family) => {
+    const e = element("div", undefined, "entry power-card");
+    if (family) e.dataset.family = family;
+    e.append(icon(art), element("b", name));
+    if (rank) e.append(element("span", rank, "choice-pill"));
+    e.append(element("small", text));
+    $("choices").append(e);
+  };
+  const powers = Object.entries(s.build)
+      .map(([id, n]) => [E.abilities.find((x) => x.id === id), n])
+      .filter(([a, n]) => a && n),
+    relics = s.relics.map((id) => E.relics.find((x) => x.id === id)).filter(Boolean);
+  if (powers.length) $("choices").append(element("h3", "Powers"));
+  for (const [a, n] of powers)
+    powerCard(
+      V.iconFor(a),
+      a.name,
+      a.legendary ? "Legendary" : a.requires ? "Combo" : "Level " + n,
+      effectText(a, s, n),
+      G.familyOf(a.id)?.id
+    );
+  if (relics.length) $("choices").append(element("h3", "Relics"));
+  for (const a of relics) powerCard(V.iconFor(a), a.name, "", relicText(a));
+  if (!powers.length && !relics.length)
+    $("choices").append(element("p", "Powers and relics you collect appear here.", "note"));
   if (s.cataclysm) {
     $("choices").append(element("h3", "Reality mutations"));
     for (const id of s.cataclysm.mutations) {
       const m = E.mutations.find((a) => a.id === id);
-      $("choices").append(element("p", m.name + ". " + m.desc));
+      powerCard("prism", m.name, "", m.desc);
     }
     $("choices").append(
       element(
         "p",
-        s.cataclysm.eruptions +
-          " eruptions · Largest volley " +
+        plural(s.cataclysm.eruptions, "eruption") +
+          " · Largest volley " +
           s.cataclysm.largestVolley +
           " · Largest cascade " +
           s.cataclysm.chainRecord
@@ -6451,8 +6336,10 @@ function showBuild() {
   if (s.routes) action("Adventure map", showJourney);
   if (s.progression) action("Build guide", () => buildGuide(showBuild));
   const gate = (s.mechanisms || []).find((m) => !m.used);
-  if (gate)
-    $("choices").append(element("p", E.mechanisms.find((m) => m.id === gate.id).desc, "note"));
+  if (gate) {
+    const m = E.mechanisms.find((m) => m.id === gate.id);
+    strategyCard(m.name, m.desc);
+  }
   if (s.cataclysm) $("choices").append(element("p", E.currentCalamity(s).desc, "note"));
   const evolutions = E.abilities
     .filter(
@@ -6483,15 +6370,11 @@ function showBuild() {
       $("choices").append(e);
     }
   }
-  for (const id of s.relics) {
-    const a = E.relics.find((x) => x.id === id);
-    if (a) $("choices").append(element("p", "◈ " + a.name + ". " + relicText(a)));
-  }
 }
 function merchantPicture(world) {
   const img = element("img", undefined, "merchant-picture");
   img.src = Adventure.merchantArt(world);
-  img.alt = Adventure.merchantNames[world] || "";
+  img.alt = "";
   return img;
 }
 function makeJourneyMap(history, wave, end) {
@@ -6502,11 +6385,11 @@ function makeJourneyMap(history, wave, end) {
       n.id === "guardian"
         ? "Guardian"
         : n.id === "crossroads"
-          ? "Stage"
+          ? "Stage " + n.wave
           : E.routes.find((r) => r.id === n.id)?.name || "Trail";
     node.append(
       element("span", Adventure.routeSymbols[n.id] || "✦", "journey-gem"),
-      element("small", n.wave + " · " + name)
+      element("small", Adventure.routeLabels[n.id] || name)
     );
     node.title = n.choice || name;
     map.append(node);
@@ -6534,20 +6417,11 @@ function showJourney() {
     );
   $("choices").append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
   if (E.legendExpedition(s)) {
-    for (let i = 1; i <= 5; i++) {
-      const chapter = E.journeyChapter(s, i);
-      $("choices").append(
-        element(
-          "p",
-          (i === s.wave ? "▶ " : "") + i + ". " + chapter.name + " · " + chapter.description,
-          "note"
-        )
-      );
-    }
+    const { mechanic, lesson } = E.journeyChapter(s);
+    strategyCard(mechanic, lesson);
   }
   for (const r of s.routeHistory || [])
-    if (r.choice)
-      $("choices").append(element("p", "Encounter " + r.wave + ": " + r.choice, "note"));
+    if (r.choice) $("choices").append(element("p", "Stage " + r.wave + ": " + r.choice, "note"));
   action("Return to board", () => {
     close();
     showPhase();
@@ -6665,7 +6539,11 @@ function showHistory(index) {
   modal(
     "ADVENTURE JOURNAL",
     (r.won ? "Victory" : "Run ended") + " · " + (h?.name || r.hero),
-    r.score.toLocaleString() + " points · " + r.clears + " cleared · " + r.bosses + " guardians"
+    r.score.toLocaleString() +
+      " points · " +
+      r.clears +
+      " cleared · " +
+      plural(r.bosses, "Guardian")
   );
   if (h) {
     const pic = element("img", undefined, "chapter-actor");
@@ -6688,7 +6566,9 @@ function showHistory(index) {
           : [E.abilities, E.relics, E.ammoTypes].flat().find((a) => a.id === x.id)?.name || x.id
       );
     strategyCard(
-      [G.paths[r.hero]?.[r.heroPath]?.[0], "Ascension " + r.ascension].filter(Boolean).join(" · "),
+      [G.paths[r.hero]?.[r.heroPath]?.[0], r.ascension ? "Ascension " + r.ascension : "Standard"]
+        .filter(Boolean)
+        .join(" · "),
       log.join(", ") || "No upgrades logged"
     );
   }
@@ -6708,7 +6588,7 @@ function showHistory(index) {
   $("choices").append(
     element(
       "p",
-      (r.heroFeats || 0) + " feats · " + (r.duelCounters || 0) + " guardian counters",
+      plural(r.heroFeats || 0, "feat") + " · " + plural(r.duelCounters || 0, "Guardian counter"),
       "note"
     )
   );
@@ -6737,7 +6617,7 @@ function showHistory(index) {
           "/" +
           r.contract.goal +
           " · " +
-          (r.contract.earned ? "+" + r.contract.reward + " moonstones" : "Not fulfilled"),
+          (r.contract.earned ? "+" + r.contract.reward + " Moonstones" : "Not fulfilled"),
         "note"
       )
     );
@@ -7011,7 +6891,7 @@ function afterShot(result, previous, shot) {
         ? {
             title: result.guardianObjective.event,
             subtitle: result.wardDamage
-              ? result.wardDamage + " ward" + (result.wardDamage === 1 ? "" : "s") + " broken"
+              ? plural(result.wardDamage, "jewel") + " broken"
               : "Guardian vulnerability opened",
             kind: "gold",
           }
@@ -7053,11 +6933,7 @@ function afterShot(result, previous, shot) {
                       }
                     : result?.wardDamage && !result?.stageCleared && !result?.bossDefeated
                       ? {
-                          title:
-                            result.wardDamage +
-                            " ward" +
-                            (result.wardDamage === 1 ? "" : "s") +
-                            " broken",
+                          title: plural(result.wardDamage, "jewel") + " broken",
                           subtitle: "Guardian shield damaged",
                           kind: "gold",
                         }
@@ -7220,7 +7096,7 @@ function afterShot(result, previous, shot) {
   if (result?.guardianSurge) {
     promptText =
       s.guardianPressureRules === 1
-        ? "Guardian surge! Crack or break a ward to reset pressure."
+        ? "Surge! The board dropped. Crack or break a jewel to delay the next one."
         : "Guardian surge! Break jewels or counter attacks to stop it.";
     bossPulse = now;
     A.cue("boss", 0.8, { guardian: previous.boss?.id, world: E.worldOf(s).id });
@@ -7688,7 +7564,6 @@ $("boss").onkeydown = (e) => {
     guardianHelp();
   }
 };
-$("playerProfile").onclick = () => chooseTab("heroes");
 $("currencyBtn").onclick = () => chooseTab("forge");
 $("settings").onclick = showSettings;
 $("gameSettings").onclick = showSettings;

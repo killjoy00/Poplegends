@@ -97,7 +97,6 @@ const requiredCore = [
   "art/painted-rigs.mjs",
   "art/guardian-atlas-manifest.mjs",
   "art/app-icon.svg",
-  "cloud-save.mjs",
   "commerce.mjs",
   "native-haptics.mjs",
 ];

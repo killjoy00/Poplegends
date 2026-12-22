@@ -17,8 +17,7 @@ Use the generated listing JSON, 512x512 icon and 1024x500 feature graphic as can
 ## Data Safety review (not a submitted declaration)
 
 - The ordinary offline game stores progress, preferences, achievements, history and scores locally. No account or enabled ad, analytics, tracking, billing or developer cloud endpoint in the pinned candidate.
-- Optional encrypted backup export/import and user-configured save transfer exist. Review Google Play's user-directed transfer and end-to-end encryption exceptions before selecting collected/shared answers; do not claim no collection solely because the game is offline-first.
-- A user-configured server receives the encrypted backup, recovery-code-derived identifier, revision and ordinary network connection metadata. No default developer server. Recovery code and endpoint settings are stored on the device.
+- Cloud save and backup export are removed. Confirm the exact build has neither before completing the form.
 - The compiled release check rejects unexpected permissions or native libraries. Independently verify any SDK or dependency changes before declaring Data Safety.
 - Review the public [privacy policy](../../PRIVACY.md), including retention, deletion and support contact, before submitting.
 - Complete the Console's app access, ads, target audience, content rating, Data Safety, and any applicable declarations. Confirm existing developer-account verification and production testing eligibility.

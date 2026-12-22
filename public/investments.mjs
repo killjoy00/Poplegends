@@ -164,7 +164,7 @@ export const training = {
 
 // Squad Aura I (Mastery 4)
 export const gifts = {
-  ember: "Your first explosive shot hits an extra outer bubble.",
+  ember: "Your first bomb shot hits an extra outer bubble.",
   lumi: "Ignore your first miss.",
   volt: "First bank match gives 1 momentum.",
   pip: "First bank match gives 3 gold.",

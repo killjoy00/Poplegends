@@ -211,7 +211,7 @@ export function vault(storage, now = Date.now) {
   function write(value, restore = false) {
     try {
       if (unreadable && !restore)
-        return "Original save unreadable. Restore a backup before saving.";
+        return "Couldn’t read your saved game. New progress won’t be saved.";
       const json = JSON.stringify({ profile: value.profile, run: value.run });
       if (!restore && last === json) return "";
       const raw = json.slice(0, -1) + ',"savedAt":' + now() + "}";
@@ -223,7 +223,7 @@ export function vault(storage, now = Date.now) {
           if (restore) storage.setItem("pop-before-restore", valid);
         } catch {
           if (restore) return "Restore canceled. Could not preserve the previous save.";
-          warning = "Saved, but recovery storage is full. Export a backup.";
+          warning = "Saved. Storage is almost full, so there’s no recovery copy.";
         }
       }
       storage.setItem(main, raw);
@@ -232,7 +232,7 @@ export function vault(storage, now = Date.now) {
       unreadable = false;
       return warning;
     } catch (e) {
-      return "Progress not saved. Free storage or export a backup.";
+      return "Progress not saved. Free up storage on this device.";
     }
   }
   function backups() {

@@ -64,7 +64,7 @@ const ammo = {
   pierce: "piercing",
   rainbow: "rainbow",
   homing: "homing",
-  bomb: "explosive",
+  bomb: "bomb",
 };
 function control(s) {
   return flowExpedition(s)

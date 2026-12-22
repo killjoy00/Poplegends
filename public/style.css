@@ -65,7 +65,7 @@ button strong {
 }
 .kicker,
 small {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 1.3px;
   color: #c5dbcf;
@@ -203,23 +203,13 @@ h3 {
   background: linear-gradient(115deg, #536f55, #335252);
   border-color: #d4ce99;
 }
-.primary,
-.danger,
-.secondary {
+.danger {
   width: 100%;
   margin: 4px 0;
-}
-.primary {
-  color: #16352e;
-  background: linear-gradient(#b9edca, #69c19c);
-  border-color: #d3ffdf;
 }
 .danger {
   background: linear-gradient(#be7965, #943f54);
   border-color: #f1ba9a;
-}
-.secondary {
-  background: linear-gradient(#3d575f, #29434d);
 }
 .modecard {
   position: relative;
@@ -274,41 +264,6 @@ h3 {
 .selection button {
   font-size: 12px;
 }
-.worlds {
-  display: flex;
-  overflow-x: auto;
-  gap: 7px;
-  padding: 3px 1px 8px;
-}
-.world {
-  position: relative;
-  flex: 0 0 112px;
-  height: 87px;
-  padding: 0;
-  overflow: hidden;
-  text-align: center;
-}
-.world img {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  inset: 0;
-  filter: brightness(0.6);
-}
-.world span {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 7px 4px;
-  background: #132e39b8;
-  font-size: 11px;
-}
-.world.selected {
-  border: 2px solid #ffe0a2;
-}
-.world:disabled {
-  opacity: 0.45;
-}
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -330,7 +285,7 @@ h3 {
   margin: 0 auto 2px;
 }
 .hero small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0;
 }
 .hero.selected,
@@ -366,11 +321,6 @@ h3 {
   height: 100%;
   background: #dfc177;
 }
-.journal-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
 .entry {
   border: 1px solid #b6cab02a;
   background: #23434d;
@@ -380,7 +330,7 @@ h3 {
 }
 .entry small {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0;
   line-height: 1.4;
 }
@@ -409,7 +359,7 @@ h3 {
   margin: 0 0 6px;
 }
 .game-header small {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.8px;
 }
 .game-header strong {
@@ -456,7 +406,7 @@ h3 {
 }
 .boss span {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   color: #f2c8c9;
 }
@@ -536,7 +486,7 @@ canvas {
   white-space: nowrap;
 }
 .build span {
-  font-size: 10px;
+  font-size: 11px;
   border: 1px solid #ffffff26;
   background: #223a48;
   padding: 3px 6px;

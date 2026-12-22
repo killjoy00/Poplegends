@@ -154,7 +154,7 @@ export const pairings = {
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
 export const capstones = {
-  pyro: "Explosive shots hit up to 3 bombs. End a match at full momentum to protect your next miss.",
+  pyro: "Bomb shots hit up to 3 bombs on the board. End a match at full momentum to protect your next miss.",
   volt: "Bank matches hit up to 3 shells, or 3 seals in a Guardian fight.",
   ricochet:
     "Double-bank matches hit the opposite column. Exact triples hit a high bubble in the same column.",
