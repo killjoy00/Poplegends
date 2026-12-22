@@ -187,12 +187,12 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | 0 | Standard expedition |
 | 1 | Armor on two exposed bubbles per board |
 | 2 | Incoming pairs arrive one shot sooner |
-| 3 | Faster attacks. Counter as the core opens. |
-| 4 | Chained anchors on the top row of each board |
+| 3 | Guardians attack sooner and their boards drop faster. |
+| 4 | Chained anchors on the top row of each board. Guardian boards drop every shot unless countered. |
 | 5 | Armored elite crossings replace the easy trail |
 | 6 | One chained bubble in each incoming pair |
 | 7 | Guardian shields reinforce two extra bubbles with armor |
-| 8 | One fewer miss. Guardian boards descend each shot. |
+| 8 | One fewer miss. Guardian boards drop faster, and counters lift them. |
 | 9 | Defeat both guardians. Match wards to slow descent. |
 | 10 | Armored supports. Descent carries over. Counter to lift. |
 
@@ -204,7 +204,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Workshop | Train a missing recipe rank for free instead of buying supplies. | Keep a free lesson for the next shop. |
 | Sanctuary | Restore momentum to full and gain a rainbow bubble. | Start each guardian with a protected miss. |
 | Lantern Trail | Standard board, gain 5 gold. | Carry a 3 gold stock discount into the next shop. |
-| Elite Crossing | Extra pressure and armor, a relic on victory. | Win a rare relic and delay each guardian’s opening attack by one shot. |
+| Elite Crossing | Extra pressure and armor, a relic on victory. | Win a rare relic. The Guardian’s board drops faster. |
 | Relic Hollow | Choose a relic now, board begins lower. | The next merchant stocks an extra rare relic. |
 | Wandering Merchant | Spend run gold on relics or upgrades. | The merchant skips the next crossing. Save gold for the guardian. |
 | Enchanted Detour | Discover a world-specific magical encounter and choose its reward. | Gain a free upgrade reroll for this expedition. |

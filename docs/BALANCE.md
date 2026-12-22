@@ -32,17 +32,61 @@ The owner set these in words. The tests and studies read "almost every time" as 
 | 4 | 1 | 2 | 1 |
 | 5 | 0 | 2 | 1 |
 
-- Ascension, an Elite route and an Overcharged power give up this room.
+- Ascension gives up this room. An Elite route, an Overcharged power and Faster Rows keep only the extra misses.
 - The World 1 Guardian has less armor, attacks one shot later and allows two more misses. Choosing a harder Guardian removes this.
 - The World 4 manta's second phase pushes the board less on Standard. It was beating players who matched on nearly every shot.
 - Saved Adventures keep the rules they started with.
 
+## Optional risks
+
+Every risk pays more Moonstones and must lower the chance of winning, even counting its power, relic or ammo. Bigger rewards should cost more. Ordinary boards stay calm, so most of the cost lands on the Guardian: `attackPush` moves its board further on each attack and `guardianDescent` drops it on each shot that doesn't counter.
+
+Wins in 100 Standard runs on a newer account, with the same seeds and power choices:
+
+| Choice | Extra Moonstones | Good | Casual |
+| --- | ---: | ---: | ---: |
+| None | 0% | 83 | 78 |
+| Risky Deal | 15% | 71 | 57 |
+| Elite Crossing | 15% each | 73 | 59 |
+| Overcharge Guardian | 40% | 72 | 53 |
+| Overcharge every power | 10% each | 65 | 58 |
+| All of these | About 115% | 28 | 22 |
+| Armored Boards | 15% | 76 | |
+| Faster Rows | 20% | 70 | |
+| Chained Top | 20% | 75 | |
+| Extra Color | 25% | 79 | |
+| Fierce Guardians | 25% | 63 | |
+| Twin Guardians | 35% | 56 | |
+
+Players taking these risks still reached the Guardian in at least 97 of 100 runs.
+
+## Ascension
+
+`ASCENT` in `public/engine.mjs` sets how hard Guardians press at each rank. Each rank should be about as hard as the last or harder, with no cliff. Players reach rank 10 only by clearing the ranks below it, so judge the top ranks on accounts that have played a lot.
+
+Wins in 60 runs after 30 Adventures:
+
+| Rank | 0 | 3 | 6 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Expert | 60 | 59 | 59 | 48 | 37 |
+| Good | 60 | 56 | 57 | 36 | 17 |
+| Casual, aim off by up to 10° | 57 | 45 | 41 | 13 | 4 |
+
+Percent of runs won on an account with about 60% of its Forge upgrades:
+
+| Rank | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Expert, 40 runs | 100 | 100 | 100 | 100 | 98 | 100 | 93 | 88 | 88 | 78 | 33 |
+| Good, 60 runs | 97 | 92 | 95 | 88 | 85 | 80 | 82 | 63 | 67 | 23 | 3 |
+
 ## Known gaps
 
-- **Optional risks don't make a run harder.** Their rewards outweigh their costs.
-- **Ascension is flat, then a cliff.** Ranks 1 to 8 play about the same. Rank 9 is close to unwinnable for players without a developed account.
 - **World 3 Guardians are the hardest on Standard.** Worlds 4 and 5 should be harder.
+- **Extra Color costs less than its reward suggests.**
 
 ## Checking a change
 
-Run `node scripts/difficulty-curve.mjs 12 30`. `guardianByRun` shows how often each player reaches the Guardian. These players are simulated and their aim errors are assumptions.
+- `node scripts/difficulty-curve.mjs 12 30` follows accounts as they grow. `guardianByRun` shows how often each player reaches the Guardian.
+- `node scripts/risk-study.mjs 100 good new` compares every risk and Ascension rank.
+
+These players are simulated and their aim errors are assumptions. Differences of a few wins are noise.

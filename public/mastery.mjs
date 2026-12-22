@@ -206,7 +206,8 @@ export function visit(s, id) {
 export function gate(s) {
   const m = s.progression.mastery;
   m.guard = m.routes.includes("sanctuary");
-  s.boss.countdown += m.routes.filter((id) => id === "elite").length;
+  // An Elite route is a risk, so it no longer buys time against the Guardian.
+  if (!s.paceRules) s.boss.countdown += m.routes.filter((id) => id === "elite").length;
 }
 export function tally(m, name) {
   m.counts[name] = (m.counts[name] || 0) + 1;

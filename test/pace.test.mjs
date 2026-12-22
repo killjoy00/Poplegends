@@ -22,17 +22,17 @@ test("Standard boards give the most time in World 1 and a little less in each la
   assert.deepEqual(gain, [7, 5, 4, 3, 2]);
 });
 
-test("Ascension and a chosen risk give up the extra time", () => {
+test("Ascension gives up the extra time, and a chosen risk gives up the extra row time", () => {
   const ranked = (o) => (o.progression.rank = 1),
     oldRanked = (o) => (ranked(o), delete o.paceRules);
   assert.deepEqual(timing(start(0, ranked)), timing(start(0, oldRanked)));
   const s = start(0),
     [rows, misses] = timing(s);
   s.route = "elite";
-  assert.deepEqual(timing(s), [rows - 3, misses - 4]);
+  assert.deepEqual(timing(s), [rows - 3, misses]);
   s.route = "trail";
   s.fate.activeFastFeed = 1;
-  assert.equal(timing(s)[1], misses - 4);
+  assert.deepEqual(timing(s), [rows - 4, misses]);
 });
 
 test("a save from before the change keeps its own timing", () => {
@@ -93,4 +93,67 @@ test("rows never wait at Ascension", () => {
       (o) => (o.progression.rank = 1),
       (s) => assert.ok(!s.last.rowsHeld)
     );
+});
+
+// Fights the same Guardian with one option changed and reports how far the board drops.
+function fight(change = () => {}, world = 2) {
+  const s = start(world, change);
+  while (s.phase !== "prepare") {
+    if (s.phase === "play") {
+      const shot = chooseShot(E, s, "tactical", () => 0.5);
+      if (shot.swap) E.swap(s);
+      E.shoot(s, shot.x, shot.y);
+    } else advance(E, s, "tactical", () => 0.5);
+    assert.notEqual(s.phase, "lost");
+  }
+  return s;
+}
+// One shot into the wall side that neither matches nor counters.
+function drop(s, risk = () => {}) {
+  s = structuredClone(s);
+  risk(s);
+  s.phase = "play";
+  s.offset = 0;
+  s.boss.countdown = 2;
+  // Search the fan of aims for one that attaches without a match.
+  const wide = Array.from({ length: 33 }, (_, i) => [20 + i * 10, 300])
+    .concat(Array.from({ length: 33 }, (_, i) => [20 + i * 10, 150]))
+    .find(([x, y]) => {
+      const trial = structuredClone(s);
+      const r = E.shoot(trial, x, y);
+      return r && !r.matched && !r.counter && !r.attack && trial.phase === "play";
+    });
+  assert.ok(wide, "no missing shot found");
+  E.shoot(s, ...wide);
+  return s.offset;
+}
+
+test("a Risky Deal and an Elite route make the Guardian board drop faster", () => {
+  const s = fight(),
+    base = drop(s);
+  assert.ok(drop(s, (v) => (v.fate.bossEnraged = true)) > base + 5);
+  assert.ok(drop(s, (v) => v.fate.taken.push("elite:2")) > base + 5);
+  assert.ok(drop(s, (v) => (v.modifiers = ["chainedCrown"])) > base + 5);
+});
+
+test("Fierce Guardians and a Risky Deal bring the first attack forward", () => {
+  const calm = fight().boss.countdown;
+  assert.ok(fight((o) => (o.modifiers = ["enragedGuardians"])).boss.countdown < calm);
+});
+
+test("each Ascension rank from 4 drops the Guardian board at least as fast as the last", () => {
+  const s = fight(),
+    drops = [0, 4, 5, 6, 7, 8, 9, 10].map((rank) => drop(s, (v) => (v.progression.rank = rank)));
+  for (let i = 1; i < drops.length; i++) assert.ok(drops[i] > drops[i - 1] - 0.01, drops.join(" "));
+  // Rank 9 used to drop six times as far as rank 8.
+  const step = (rank) => drops[rank - 3] - drops[0];
+  assert.ok(step(9) < 2 * step(8), drops.join(" "));
+});
+
+test("an Adventure saved before the change keeps its Guardian rules", () => {
+  const s = fight((o) => delete o.paceRules);
+  assert.equal(
+    drop(s, (v) => (v.fate.bossEnraged = true)),
+    drop(s)
+  );
 });

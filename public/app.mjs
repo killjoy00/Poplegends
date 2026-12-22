@@ -949,7 +949,7 @@ function modifiersModal() {
     "Modifiers",
     activeMods.length
       ? "Earn " + modMult + "% more Moonstones on victory."
-      : "Make Adventures harder and earn more Moonstones on victory."
+      : "Make Adventures harder and earn more Moonstones on victory. Each one also makes Guardian boards drop faster."
   );
   setTopClose("Done", close);
   for (const m of G.modifiers) {
@@ -1707,7 +1707,12 @@ function routeText(r) {
     id === "shop" && s.wave === lastBoard(s)
       ? "Last shop before the Guardian."
       : s.adventureRules && id === "elite"
-        ? r.desc + " Delay the first Guardian attack by 1 shot."
+        ? r.desc +
+          (!s.paceRules
+            ? " Delay the first Guardian attack by 1 shot."
+            : p.rank >= 5
+              ? ""
+              : " The Guardian’s board drops faster.")
         : M.routes[id] || r.desc;
   if (id === "elite") {
     if (p.prize) text += " Gain a level of " + powerName(p.prize) + " if available.";
@@ -2376,7 +2381,9 @@ function merchantStock() {
   if (E.canMerchantDare(s) && s.route === "shop") {
     const dare = campGroup(
       "Risky Deal",
-      "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
+      s.paceRules
+        ? "Earn 15% more Moonstones on victory. The Guardian attacks sooner and its board drops faster."
+        : "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
       stock,
       false
     );
@@ -5090,7 +5097,8 @@ function showCoreDraft() {
             ((s.ammo[bonus] || 0) < 9
               ? "Get 1 " + ammoNamesShort[bonus].toLowerCase() + " shot. "
               : "") +
-            (next === summary.stages ? "" : "The next stage adds armor and faster rows."),
+            (next === summary.stages ? "" : "The next stage adds armor and faster rows. ") +
+            (s.paceRules ? "The Guardian’s board drops faster." : ""),
           () => {
             if (E.chooseOvercharged(s, spicyId)) {
               A.cue("evolve");

@@ -95,9 +95,9 @@ Runs won after 30 Adventures, by Ascension rank:
 
 | Player | Standard | Ascension 3 | Ascension 6 | Ascension 9 | Ascension 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Expert | 60/60 | 58/60 | 59/60 | 40/60 | 18/60 |
-| Careful | 60/60 | 57/60 | 60/60 | 17/60 | 11/60 |
-| Casual | 57/60 | 52/60 | 49/60 | 10/60 | 3/60 |
-| Careless | 59/60 | 52/60 | 59/60 | 12/60 | 3/60 |
+| Expert | 60/60 | 59/60 | 59/60 | 48/60 | 37/60 |
+| Careful | 60/60 | 56/60 | 57/60 | 36/60 | 17/60 |
+| Casual | 57/60 | 45/60 | 41/60 | 13/60 | 4/60 |
+| Careless | 59/60 | 55/60 | 47/60 | 26/60 | 8/60 |
 
 All four players won all 12 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.
