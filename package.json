@@ -14,11 +14,10 @@
     "native:android": "npm run build:mobile && npx cap add android && npx cap sync android",
     "native:ios": "npm run build:mobile && npx cap add ios && npx cap sync ios && node scripts/lock-ios.mjs",
     "test:ui": "node scripts/first-expedition-ui.mjs && node scripts/smoke-ui.mjs && node scripts/expedition-shots-ui.mjs && node scripts/adventure-ui.mjs && node scripts/intro-study.mjs && node scripts/intro-study.mjs --v3 && node scripts/intro-recovery-ui.mjs && node scripts/native-intro-preview-ui.mjs && node scripts/shooter-layout-ui.mjs && node scripts/audit-shot-performance.cjs",
-    "cloud:serve": "node server/cloud-save.mjs",
     "render:icon": "node scripts/render-icon.mjs",
-    "check:syntax": "node -e 'const fs=require(\"node:fs\"),cp=require(\"node:child_process\"),p=require(\"node:path\");const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):e.name.endsWith(\".mjs\")?[p.join(d,e.name)]:[]);for(const f of [...walk(\"public\"),...walk(\"server\")]){cp.execFileSync(process.execPath,[\"--check\",f],{stdio:\"inherit\"});}'",
-    "format": "prettier --write \"public/**/*.mjs\" \"public/**/*.css\" \"server/**/*.mjs\"",
-    "format:check": "prettier --check \"public/**/*.mjs\" \"public/**/*.css\" \"server/**/*.mjs\""
+    "check:syntax": "node -e 'const fs=require(\"node:fs\"),cp=require(\"node:child_process\"),p=require(\"node:path\");const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(p.join(d,e.name)):e.name.endsWith(\".mjs\")?[p.join(d,e.name)]:[]);for(const f of walk(\"public\")){cp.execFileSync(process.execPath,[\"--check\",f],{stdio:\"inherit\"});}'",
+    "format": "prettier --write \"public/**/*.mjs\" \"public/**/*.css\"",
+    "format:check": "prettier --check \"public/**/*.mjs\" \"public/**/*.css\""
   },
   "dependencies": {
     "@capacitor/core": "8.6.3",

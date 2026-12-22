@@ -118,7 +118,7 @@ try {
         assert.match(await p.locator(".ledger").innerText(), /Replay.*Lantern/);
       if (t === "training" && mode === "established") {
         await p.locator(".mastery-choice").last().click();
-        assert.equal((await saved()).progress.paths.ember, 1);
+        assert.equal((await saved()).progress.paths.ember, 2);
       }
     }
     await p.locator("summary").filter({ hasText: "Launcher" }).click();

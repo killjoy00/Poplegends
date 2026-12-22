@@ -9,7 +9,7 @@ const url="http://127.0.0.1:3058",saved=p=>p.evaluate(()=>JSON.parse(localStorag
 let browser;
 async function shot(p,name){await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:"ui-preview/camp-"+name+".png",fullPage:true});}
 async function tab(p,name){await p.locator("#tabs").getByRole("button",{name,exact:true}).click();assert.equal(await p.locator("#tabs button[aria-current=page]").innerText(),name);await p.waitForFunction(()=>window.scrollY===0);}
-async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow");for(const l of [p.locator("#playerProfile:visible, #home.managing #currencyBtn"),p.locator("#settings"),...await p.locator("#tabs button").all()]){const b=await l.boundingBox();assert.ok(b&&b.width>=36&&b.height>=40,"small touch target");assert.ok(b.x>=0&&b.x+b.width<=await p.evaluate(()=>innerWidth)+1);}}
+async function fit(p){assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"horizontal overflow");for(const l of [p.locator("#currencyBtn"),p.locator("#settings"),...await p.locator("#tabs button").all()]){const b=await l.boundingBox();assert.ok(b&&b.width>=36&&b.height>=40,"small touch target");assert.ok(b.x>=0&&b.x+b.width<=await p.evaluate(()=>innerWidth)+1);}}
 try{
  for(let i=0;i<60;i++){try{if((await fetch(url)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  await mkdir("ui-preview",{recursive:true});browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -19,8 +19,8 @@ try{
   const seed=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),profile=P.normalize({introDone:true,welcomeSeen:true,coins:319,discoveredGuardianBlueprints:["forge"],hero:"lumi",world:0,unlockedWorld:2,heroXP:{lumi:137},runs:14,bosses:5,totalClears:1720,history:[{won:true,mode:"expedition",hero:"lumi",world:0,score:13850,wave:5,clears:193,bosses:1,build:{fire:1},relics:[],powerCasts:0,rescued:0}],daily:{[new Date().toISOString().slice(0,10)]:{won:true,score:4560,attempts:2}}});const run=E.start(71,"expedition","lumi",0,1,{flowRules:1});run.wave=1;run.phase="draft";run.stageResults=[{stage:1,shots:21,rows:8,bubbles:124,score:2200}];run.offers=["focus"];E.choose(run,"focus");return JSON.stringify({profile,run});});
   await p.addInitScript(seed=>localStorage.setItem("pop-save-v3",seed),seed);await p.reload();await p.locator("#home").waitFor({state:"visible"});
   const baseline=(await saved(p)).run;
-  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-other-modes button").count(),2);assert.equal(await p.locator("#playerName").innerText(),"Lumi");
-  assert.equal(await p.locator("#home .camp-weather").evaluate(el=>getComputedStyle(el).animationName),"none");await fit(p);
+  assert.equal(await p.locator("#featuredWorld").innerText(),"Pop Camp");assert.match(await p.locator(".camp-saved").innerText(),/Frostpeak.*Lumi.*Stage 2/);assert.equal(await p.locator(".camp-stage").count(),0);assert.equal(await p.locator(".camp-other-modes button").count(),2);assert.match(await p.locator(".camp-loadout-card").first().innerText(),/Lumi/);
+  await fit(p);
   const homeBounds=await p.locator("#campBanner").boundingBox(),nav=await p.locator("#tabs").boundingBox();assert.ok(homeBounds.y+homeBounds.height<=nav.y+1,"home below navigation");assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),"camp home scrolls");await shot(p,"play-"+viewport.width);
   for(const mode of ["Daily Challenge","Popocalypse"]){
    const b=p.getByRole("button",{name:mode,exact:true}),bounds=await b.boundingBox();
@@ -42,7 +42,7 @@ try{
   const guardianOverlap=await p.evaluate(()=>[...document.querySelectorAll(".guardian-grid .guardian")].some(g=>{const m=g.querySelector(".atlas-medal"),n=g.querySelector("strong");if(!m||!n)return false;const a=m.getBoundingClientRect(),b=n.getBoundingClientRect();return !(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);}));
   assert.equal(guardianOverlap,false,"guardian star overlaps guardian name");
   for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.ok(await p.getByText("How to win",{exact:true}).isVisible());assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
-  await p.locator("#playerProfile").click();assert.equal(await p.locator(".portrait-pick").count(),8);assert.equal(await p.locator(".hero-stage-actor").count(),1);assert.equal(await p.locator(".hero-feature-info h2").innerText(),"Lumi");await fit(p);await shot(p,"heroes-"+viewport.width);
+  await tab(p,"Camp");await p.locator(".camp-loadout-card").first().click();assert.equal(await p.locator(".portrait-pick").count(),8);assert.equal(await p.locator(".hero-stage-actor").count(),1);assert.equal(await p.locator(".hero-feature-info h2").innerText(),"Lumi");await fit(p);await shot(p,"heroes-"+viewport.width);
   await p.evaluate(()=>{
    const draw=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
@@ -127,6 +127,7 @@ try{
   await page.reload();
   await page.getByRole("button",{name:"Continue",exact:true}).click();
   if(stage==="shop"){
+   assert.ok(await page.locator(".merchant-picture").evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
    const card=page.locator("[data-purchase=stock-0]");
    assert.match(await card.innerText(),/4 gold/);
    assert.ok(await page.locator("[data-purchase=stock-1]").isDisabled());
@@ -149,6 +150,26 @@ try{
   }
   assert.deepEqual(errors,[]);
   await page.close();
+ }
+ // Tablets and landscape phones must be able to reach every Camp button.
+ for(const [width,height] of [[744,1133],[768,1024],[1024,1366],[1280,800],[844,390],[667,375]]){
+  const p=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});await p.goto(url);
+  const data=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs");return JSON.stringify({profile:P.normalize({introDone:true,welcomeSeen:true,runs:6}),run:E.start(71,"expedition","ember",0,0,{flowRules:1})});});
+  await p.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);await p.reload();await p.locator("#home").waitFor({state:"visible"});
+  const navTop=(await p.locator("#tabs").boundingBox()).y;
+  for(const b of await p.locator("#campBanner button").all()){await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=width&&r.y+r.height<=navTop+1,(await b.innerText())+" cut off at "+width+"x"+height);}
+  await p.close();
+ }
+ // Picking a Guardian boost is free until the fight starts.
+ {
+  const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});await p.goto(url);
+  const data=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),G=await import("/progression.mjs");const profile=P.normalize({introDone:true,welcomeSeen:true,runs:6}),run=E.start(31,"expedition","ember",0,0,{rulesVersion:2,progression:G.options(profile,"ember",0)});run.wave=4;run.phase="draft";run.offers=["focus"];E.choose(run,"focus");if(run.phase==="route")E.chooseRoute(run,"trail");run.gold=60;return JSON.stringify({profile,run});});
+  await p.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);await p.reload();
+  await p.getByRole("button",{name:"Continue",exact:true}).click();const start=p.getByRole("button",{name:/^Start fight/}),boosts=p.locator(".prep-boost");await start.waitFor();
+  assert.ok((await start.boundingBox()).y<(await boosts.first().boundingBox()).y,"Start fight must come before the boosts");
+  await boosts.first().click();assert.equal(await boosts.first().getAttribute("aria-pressed"),"true");assert.equal((await saved(p)).run.gold,60);await boosts.first().click();assert.equal(await boosts.first().getAttribute("aria-pressed"),"false");
+  await boosts.first().click();const cost=Number((await start.innerText()).match(/for (\d+) gold/)[1]);await start.click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.phase==="play");
+  assert.equal((await saved(p)).run.gold,60-cost);await p.close();
  }
  await writeFile("ui-preview/camp-acceptance.json",JSON.stringify(results,null,2));console.log("CAMP_ACCEPTANCE "+JSON.stringify(results));
 }finally{await browser?.close();server.kill();}

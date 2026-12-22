@@ -58,7 +58,7 @@ Review of the standard mobile journey, side modes and optional services. A perma
 | Pause, return, save and exit | Short mobile sessions require safe interruption. |
 | Controls and animation | Sensitivity, aim offset and tap confirmation protect precision. Animation speed and reduced motion control legibility and comfort. |
 | Sound and accessibility | Music, effects and haptics serve different environments. Larger symbols reduce reliance on color. Quality versus battery is device-dependent. |
-| Privacy, save transfer, encrypted export/import and optional cloud upload/restore | Explain data use and recover progress. Explicit replacement protects local play. No account needed for gameplay. |
+| Privacy | Explain data use. No account needed for gameplay. |
 
 ## Resources, progression and reward boundaries
 

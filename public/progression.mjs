@@ -131,7 +131,7 @@ export const families = Object.freeze([
     id: "volt",
     name: "Volt",
     spell: "arc",
-    desc: "Same-color lightning arcs, charged chains, and ward breakers.",
+    desc: "Same-color lightning arcs, charged chains, and shield breakers.",
     bonus: "Breaking wards or armored shells charges a piercing shot.",
     capstone: "Banked matches strike up to three objective wards or armored targets.",
     ids: Object.freeze([
@@ -300,7 +300,7 @@ export const modifiers = Object.freeze([
   }),
   Object.freeze({
     id: "relentlessTide",
-    name: "Faster Drops",
+    name: "Faster Rows",
     mult: 0.2,
     desc: "New rows arrive 1 shot sooner.",
   }),
@@ -544,7 +544,7 @@ export function awakeningText(id) {
   const name = {
     pierce: "piercing",
     rainbow: "rainbow",
-    bomb: "explosive",
+    bomb: "bomb",
     homing: "homing",
     split: "split",
   }[ammo];

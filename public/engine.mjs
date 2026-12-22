@@ -1249,8 +1249,8 @@ const E = (function engine() {
     },
   ];
   const specials = {
-    armor: "Armor absorbs one strike",
-    ice: "Ice absorbs one strike",
+    armor: "Armor absorbs one hit",
+    ice: "Ice absorbs one hit",
     bomb: "Blast clears nearby bubbles",
     charge: "Lightning strikes matching colors",
     coin: "Gold bonus on removal",
@@ -1428,7 +1428,7 @@ const E = (function engine() {
         {
           name: "The unfinished constellation",
           goal: "clear",
-          desc: "Break the Mirror Beast's wards to restore the missing sky.",
+          desc: "Break the Mirror Beast's shields to restore the missing sky.",
         },
       ],
     },
@@ -1537,7 +1537,7 @@ const E = (function engine() {
       family: "pyro",
       ammo: "bomb",
       charge: 3,
-      desc: "Arm an explosive bubble.",
+      desc: "Arm a bomb shot.",
     },
     {
       id: "arc",
@@ -1584,35 +1584,35 @@ const E = (function engine() {
       id: "lantern",
       name: "Kindling lantern",
       world: 0,
-      desc: "Hit the fire orb to ignite and burst two nearby bubbles.",
+      desc: "Hit the lantern to burst 2 nearby bubbles.",
       color: "#f6ca87",
     },
     {
       id: "thaw",
       name: "Thawing bell",
       world: 1,
-      desc: "Hit the frost orb to melt up to three shells.",
+      desc: "Hit the bell to melt up to 3 shells.",
       color: "#c7ecfa",
     },
     {
       id: "forge",
       name: "Furnace gate",
       world: 2,
-      desc: "Hit the forge orb to turn your shot into a bomb.",
+      desc: "Hit the gate to turn your shot into a bomb.",
       color: "#ffad7a",
     },
     {
       id: "wind",
       name: "Wind vane",
       world: 3,
-      desc: "Hit the wind orb to bend the shot. Follow the dotted line.",
+      desc: "Hit the vane to bend the shot. Follow the dotted line.",
       color: "#b8d6ff",
     },
     {
       id: "mirror",
       name: "Prismatic lens",
       world: 4,
-      desc: "Hit the prism orb to match the color you land against.",
+      desc: "Hit the lens to match the color you land against.",
       color: "#e2c1ff",
     },
   ];
@@ -1623,7 +1623,7 @@ const E = (function engine() {
       desc: "A tiny keeper offers a spark from the oldest lantern.",
       merchant: "Aster",
       options: [
-        { id: "gift", name: "Accept the spark", desc: "Stock explosive ammo.", ammo: "bomb", n: 2 },
+        { id: "gift", name: "Accept the spark", desc: "Get 2 bomb shots.", ammo: "bomb", n: 2 },
         { id: "trade", name: "Follow the fireflies", desc: "Discover a relic.", relic: true },
       ],
     },
@@ -1633,7 +1633,7 @@ const E = (function engine() {
       desc: "A bell rings beneath the snow. Its keeper waits for your choice.",
       merchant: "Nettle",
       options: [
-        { id: "gift", name: "Ring the bell", desc: "Stock rainbow ammo.", ammo: "rainbow", n: 2 },
+        { id: "gift", name: "Ring the bell", desc: "Get 2 rainbow shots.", ammo: "rainbow", n: 2 },
         { id: "trade", name: "Look beneath the drift", desc: "Discover a relic.", relic: true },
       ],
     },
@@ -1646,7 +1646,7 @@ const E = (function engine() {
         {
           id: "gift",
           name: "Charge the launcher",
-          desc: "Stock splitting ammo.",
+          desc: "Get 2 split shots.",
           ammo: "split",
           n: 2,
         },
@@ -1662,7 +1662,7 @@ const E = (function engine() {
         {
           id: "gift",
           name: "Catch the current",
-          desc: "Stock piercing ammo.",
+          desc: "Get 2 piercing shots.",
           ammo: "pierce",
           n: 2,
         },
@@ -1678,7 +1678,7 @@ const E = (function engine() {
         {
           id: "gift",
           name: "Enter the familiar's door",
-          desc: "Stock homing ammo.",
+          desc: "Get 2 homing shots.",
           ammo: "homing",
           n: 2,
         },
@@ -2069,12 +2069,12 @@ const E = (function engine() {
       },
       {
         id: "bomb",
-        name: "Explosive",
+        name: "Bomb",
         desc: "Hit up to 6 neighbors and 8 bubbles in the outer ring.",
       },
       {
         id: "split",
-        name: "Splitting",
+        name: "Split",
         desc: "Fire up to 3 shots and hit up to 6 bubbles around the landing row.",
       },
       {
@@ -2091,7 +2091,7 @@ const E = (function engine() {
         desc: "Start with level 3 Ricochet Rune. Bank matches give you a split shot.",
       },
       { id: "frost", name: "Frost Festival", desc: "Frost Ward and frozen bubbles." },
-      { id: "prism", name: "Prism Party", desc: "Prism Shot and special ammunition." },
+      { id: "prism", name: "Prism Party", desc: "Prism Shot and special ammo." },
       {
         id: "rush",
         name: "Guardian Gauntlet",
@@ -2106,14 +2106,14 @@ const E = (function engine() {
         name: "Fireworks Factory",
         desc: "Bombs, charges and cascading explosions.",
       },
-      { id: "prism", name: "Prism Riot", desc: "Rainbow ammunition every second shot." },
+      { id: "prism", name: "Prism Riot", desc: "Every second shot is a rainbow." },
       { id: "orbit", name: "Cosmic Pinball", desc: "Portal ricochets and shifting rows." },
       { id: "gold", name: "Gold Rush", desc: "Coins and multiplied score." },
       { id: "frenzy", name: "Guardian Frenzy", desc: "Enraged guardians; additional power picks." },
       {
         id: "splinter",
         name: "Splinter Storm",
-        desc: "Splitting ammunition and explosive reactions.",
+        desc: "Split shots and explosive reactions.",
       },
     ];
   abilities.push(
@@ -2193,7 +2193,7 @@ const E = (function engine() {
     ],
     [
       "ricochetgold",
-      "Bank-shot matches yield gold and splitting ammunition.",
+      "Bank matches give you gold and split shots.",
       [
         { op: "gold", when: "bank", n: 3 },
         { op: "ammo", when: "bank", n: 1, target: "split" },
@@ -2230,7 +2230,7 @@ const E = (function engine() {
     ],
     [
       "bounty",
-      "Guardian defeats stock explosive ammunition and yield shop gold.",
+      "Beating a Guardian gives you bomb shots and gold.",
       [
         { op: "gold", when: "bossClear", n: 10 },
         { op: "ammo", when: "bossClear", n: 1, target: "bomb" },
@@ -2269,7 +2269,7 @@ const E = (function engine() {
     {
       id: "supply",
       name: "Packed pouch",
-      desc: "Start with extra special ammunition.",
+      desc: "Start with extra special ammo.",
       level: 2,
       cost: 20,
       max: 3,
@@ -3657,28 +3657,25 @@ const E = (function engine() {
     },
   ];
   const worldLessons = [
-    ["Cut supports", "Hanging vines fall when their colored anchors break."],
+    ["Cut supports", "Hanging groups fall when you clear the bubbles holding them up."],
     [
       "Break frozen layers",
-      "Thaw bells return with each incoming feed; break ice or drop whole frozen groups.",
+      "Break the ice or drop whole frozen groups. The Thawing bell returns whenever new rows arrive.",
     ],
     [
       "Ignite the forge",
-      "Armored rails guard explosive pockets; the furnace gate recharges with each feed.",
+      "Armor guards pockets of bombs. The Furnace gate returns whenever new rows arrive.",
     ],
     [
       "Ride the wind",
-      "A predictable vane alternates sides with each feed; follow the bent aim line.",
+      "The Wind vane switches sides whenever new rows arrive. Follow the bent aim line.",
     ],
-    ["Bend the colors", "Prism pockets match any color; the mirror lens recharges with each feed."],
+    [
+      "Bend the colors",
+      "Prism bubbles match any color. The Prismatic lens returns whenever new rows arrive.",
+    ],
   ];
-  const journeyChapters = [
-    ["Arrival", "Find your rhythm beneath the first canopy."],
-    ["Discovery", "Learn the world's special mechanic."],
-    ["Complication", "Use bank shots and drops to open deeper pockets."],
-    ["Escalation", "The guardian's territory closes in."],
-    ["Showdown", "Break the guardian's defenses and expose its core."],
-  ];
+  const journeyChapters = ["Arrival", "Discovery", "Complication", "Escalation", "Showdown"];
   function legendPattern(s, wave) {
     const stage = Math.max(1, Math.min(4, wave)),
       world = s.world || 0,
@@ -3686,9 +3683,9 @@ const E = (function engine() {
     return legendPatterns[world * 8 + (stage - 1) * 2 + variant];
   }
   function journeyChapter(s, wave = s.wave) {
-    const [name, description] = journeyChapters[Math.min(4, Math.max(0, wave - 1))];
+    const name = journeyChapters[Math.min(4, Math.max(0, wave - 1))];
     const [mechanic, lesson] = worldLessons[s.world || 0];
-    return { name, description, mechanic, lesson };
+    return { name, mechanic, lesson };
   }
   function cascadeReward(dropped) {
     const n = Math.max(0, Number(dropped) || 0);
@@ -4443,9 +4440,9 @@ const E = (function engine() {
       objective: s.boss.chunked
         ? stage === 2
           ? "Break the exposed core"
-          : "Break the hanging wards"
+          : "Break the shields"
         : goal?.kind === "seals"
-          ? "Break the wards"
+          ? "Break the jewels"
           : "Clear the bubbles",
       remaining: goal?.kind === "seals" ? Math.max(0, goal.target - goal.done) : cells(s).length,
     };

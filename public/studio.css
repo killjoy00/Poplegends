@@ -85,13 +85,13 @@
 }
 .aim-strip span {
   color: #e9d7b9;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.1;
 }
 .aim-strip button {
   min-height: 28px;
   padding: 4px 9px;
-  font-size: 10px;
+  font-size: 11px;
   background: #44364e;
 }
 #fireAim {
@@ -110,7 +110,7 @@
   display: none;
 }
 .archetype-list span {
-  font-size: 9px;
+  font-size: 11px;
   padding: 3px 6px;
   border-radius: 5px;
   border: 1px solid #a48b6755;
@@ -222,10 +222,6 @@
   .camp-header {
     height: 56px;
   }
-  #campBanner {
-    max-height: 270px;
-    aspect-ratio: 20/9;
-  }
   #tabs {
     gap: 8px;
   }
@@ -236,15 +232,6 @@
   #campPanel .cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
-  }
-  #campPanel .world-gallery {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  #campPanel .guardian-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  #campPanel .journal-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .hero-stage-actor {
     height: 210px;
@@ -345,15 +332,4 @@
 .reduced-fx .chapter-actor,
 .reduced-fx .story-scene .modal-art {
   animation: none !important;
-}
-
-#campBanner img[data-studio] {
-  filter: none;
-  object-position: center;
-}
-#campBanner:after {
-  background: linear-gradient(transparent 78%, #19162585);
-}
-#campBanner .banner-caption {
-  font-size: 10px;
 }

@@ -33,7 +33,7 @@
   color: #f5d7a7;
   letter-spacing: 2.3px;
   text-transform: uppercase;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   margin: 22px 0 5px;
 }
@@ -113,78 +113,9 @@
   height: 48px;
   margin-bottom: 14px;
 }
-#home .camp-header .player-medallion {
-  gap: 6px;
-}
-#home .camp-header .player-medallion img {
-  width: 36px;
-  height: 36px;
-}
 #home .camp-header .currency {
   border-color: #cdb27a77;
   padding: 5px 11px;
-}
-#campBanner {
-  height: clamp(168px, 27vh, 236px);
-  aspect-ratio: auto;
-  border-radius: 22px;
-  box-shadow: 0 5px 20px #160d2980;
-  border: 1px solid #c5a778;
-  margin: 0 0 19px;
-  background: #2f284b;
-}
-#campBanner .banner-art {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 40%;
-  filter: brightness(0.7);
-}
-#campBanner:after {
-  background: linear-gradient(90deg, #201831e8 0%, #251c3d9e 48%, transparent 85%);
-}
-#campBanner .camp-title {
-  position: absolute;
-  z-index: 2;
-  left: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-  max-width: 59%;
-}
-.camp-title p {
-  font-size: 9px !important;
-  letter-spacing: 1.4px;
-  color: #eacb92 !important;
-  margin: 0 0 7px !important;
-}
-#campBanner .camp-title h1 {
-  font-family: Georgia, serif;
-  font-size: clamp(34px, 9vw, 55px);
-  line-height: 0.93;
-  letter-spacing: -1px;
-  color: #ffe7ae;
-  text-shadow:
-    0 2px #6a4838,
-    0 4px 10px #150e2c;
-  margin: 0 0 12px;
-}
-.camp-title span {
-  font-size: 12px;
-  color: #f1dfc3;
-}
-#campBanner .banner-hero {
-  z-index: 2;
-  right: 11px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 35%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain;
-  border-radius: 25%;
-  box-shadow: 0 6px 18px #16112780;
-  border: 1px solid #e8c98f;
 }
 .front-actions {
   display: grid;
@@ -254,7 +185,7 @@
   line-height: 1.2;
 }
 .front-mode small {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0;
   margin-top: 4px;
 }
@@ -359,7 +290,7 @@
   font-size: 15px;
 }
 #game .game-header small {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.3px;
 }
 #game .game-header button {
@@ -375,7 +306,7 @@
   gap: 2px;
 }
 .context-line {
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   color: #dfc7a0;
   white-space: nowrap;
@@ -404,7 +335,7 @@
   margin: 0;
   height: 15px;
   padding: 0 3px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.1;
 }
 #game .pressure > div {
@@ -478,7 +409,7 @@
   overflow: hidden;
 }
 #game .hint {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.2;
   margin: 0;
   min-height: 0;
@@ -501,7 +432,7 @@
 #game .aim-strip button {
   min-height: 24px;
   max-height: 26px;
-  font-size: 10px;
+  font-size: 11px;
   padding: 2px 6px;
 }
 #game .controls {
@@ -550,7 +481,7 @@
   height: 32px;
   min-height: 0;
   padding: 3px 5px;
-  font-size: 10px;
+  font-size: 11px;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -561,7 +492,7 @@
   height: 19px;
 }
 #game .special-dock small {
-  font-size: 9px;
+  font-size: 11px;
   margin: 0;
 }
 #game #build,
@@ -597,9 +528,6 @@
   }
   #tabs {
     width: min(100% - 48px, 760px);
-  }
-  #campBanner {
-    height: 240px;
   }
   .front-actions {
     max-width: 700px;
@@ -673,7 +601,7 @@
 }
 @media (max-height: 650px) and (max-width: 679px) {
   #game:not([hidden]) {
-    grid-template-rows: 40px 61px minmax(0, 1fr) 92px;
+    grid-template-rows: 40px 64px minmax(0, 1fr) 92px;
     gap: 2px;
   }
   .game-dock {
@@ -694,9 +622,6 @@
   }
   .opening-line {
     margin: 4px 0 12px;
-  }
-  #campBanner {
-    height: 150px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -726,7 +651,7 @@
   object-fit: contain;
 }
 #home .camp-header .currency small {
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.4px;
 }
 
@@ -810,23 +735,6 @@
   box-shadow: none;
   padding: 0;
 }
-#home .camp-header .player-medallion {
-  background: none;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-}
-#home .camp-header .player-medallion strong {
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-#home .camp-header .player-medallion small {
-  font-size: 11px;
-  letter-spacing: 0;
-  font-weight: 500;
-  color: #d4d3df;
-}
 #home .camp-header .currency {
   background: #292c40;
   border: 1px solid #ffffff24;
@@ -837,7 +745,7 @@
   color: #efd29a;
 }
 #home .camp-header .currency small {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: 0;
   color: #c9c8d5;
@@ -850,52 +758,6 @@
   border-color: #ffffff30;
   background: #292c40;
   box-shadow: none;
-}
-#campBanner {
-  height: clamp(170px, 27vh, 232px);
-  border: 1px solid #ffffff24;
-  border-radius: 16px;
-  box-shadow: none;
-  overflow: hidden;
-  margin: 0 0 16px;
-  background: #242c40;
-}
-#campBanner .banner-art {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 43%;
-  filter: brightness(0.91);
-}
-#campBanner:after {
-  background: linear-gradient(0deg, #101a2ce6 0%, #101a2c7a 37%, transparent 76%);
-}
-#campBanner .camp-title {
-  left: 18px;
-  bottom: 17px;
-  top: auto;
-  transform: none;
-  max-width: 92%;
-}
-#campBanner .camp-title h1 {
-  font-family:
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
-  font-size: clamp(29px, 8vw, 47px);
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -1.1px;
-  color: #fff3d9;
-  text-shadow: 0 2px 7px #0a1427bb;
-  margin: 0 0 5px;
-}
-#campBanner .camp-title span {
-  font-size: 13px;
-  font-weight: 600;
-  color: #e1e8e5;
-  letter-spacing: 0;
 }
 .front-actions {
   gap: 10px;
@@ -1063,8 +925,6 @@
 #campPanel .entry,
 #campPanel .item,
 #campPanel .hero,
-#campPanel .guardian,
-#campPanel .world,
 #campPanel .companion-card {
   border: 1px solid #ffffff20;
   border-radius: 12px;
@@ -1083,7 +943,6 @@
 #campPanel .item strong,
 #campPanel .entry b,
 #campPanel .hero strong,
-#campPanel .guardian strong,
 #campPanel .companion-card strong {
   font-size: 14px;
   font-weight: 700;
@@ -1104,38 +963,20 @@
   text-transform: none;
 }
 #campPanel .hero.selected,
-#campPanel .guardian.selected,
-#campPanel .world.selected,
 #campPanel .item.selected,
 #campPanel .companion-card.selected {
   border-color: #f0cd88;
   box-shadow: inset 0 0 0 1px #f0cd8840;
 }
-#campPanel .hero img:first-child,
-#campPanel .guardian img:first-child {
+#campPanel .hero img:first-child {
   background: none;
   border-radius: 9px;
   filter: none;
 }
 #campPanel .card-rank {
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0;
   background: #1d2536d9;
-  border: 0;
-}
-#campPanel .world-gallery .world span {
-  font-family: system-ui;
-  font-size: 13px;
-  font-weight: 700;
-  text-shadow: 0 1px 4px #14172b;
-  letter-spacing: 0;
-}
-#campPanel .world-gallery .world span small {
-  font-size: 10px;
-}
-#campPanel .world-detail img,
-#campPanel .guardian-detail img {
-  border-radius: 10px;
   border: 0;
 }
 #campPanel .hero-stage {
@@ -1259,10 +1100,6 @@
   font-size: 14px;
   font-weight: 700;
 }
-.modal-actions .secondary {
-  background: #34384d;
-  border-color: #ffffff24;
-}
 .modal .modal-art {
   border-radius: 10px;
   border: 0;
@@ -1286,7 +1123,7 @@
   color: #fff1d2;
 }
 #game .game-header small {
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0;
   color: #c9cddc;
 }
@@ -1318,7 +1155,7 @@
   line-height: 1;
   align-items: center;
   color: #d7d7e2;
-  font-size: 10px;
+  font-size: 11px;
 }
 #game .pressure #pressureText {
   flex: none;
@@ -1415,7 +1252,7 @@
   letter-spacing: 0;
 }
 #game #bossAttack {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 11px;
   white-space: nowrap;
   overflow: hidden;
@@ -1423,7 +1260,7 @@
   color: #f1b7b7;
 }
 #game #bossObjective {
-  font-size: 10px;
+  font-size: 11px;
   line-height: 11px;
   white-space: nowrap;
   color: #ede0c9;
@@ -1564,7 +1401,7 @@
   font-variant-numeric: tabular-nums;
 }
 .expedition-metrics small {
-  font-size: 10px;
+  font-size: 11px;
   color: #c2cad7;
   line-height: 1.3;
   text-align: center;
@@ -1619,7 +1456,7 @@
 .modal .expedition-upgrade .upgrade-role {
   order: -1;
   color: #f2d28a;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   font-weight: 750;
 }
@@ -1840,7 +1677,7 @@
   top: 9px;
 }
 .expedition-dialog .modal .expedition-upgrade .upgrade-role {
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.12;
 }
 .expedition-dialog .expedition-recap {
@@ -1981,7 +1818,7 @@
 }
 @media (max-height: 650px) and (max-width: 679px) {
   #game:not([hidden]):has(#signature[hidden]):has(#spellSlots[hidden]) {
-    grid-template-rows: 40px 61px minmax(0, 1fr) 66px;
+    grid-template-rows: 40px 64px minmax(0, 1fr) 66px;
   }
   #game:has(#signature[hidden]):has(#spellSlots[hidden]) .game-dock {
     grid-template-rows: 23px 40px;

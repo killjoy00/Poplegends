@@ -70,7 +70,7 @@ try {
     };
     await resume();
     const check = page.getByRole("checkbox", {
-      name: "Spend 5 gold. Match the gold ring in 5 shots to earn 15 gold.",
+      name: "Gold ring · 5 gold Match the gold ring in 5 shots to earn 15 gold.",
       exact: true,
     });
     assert.ok(

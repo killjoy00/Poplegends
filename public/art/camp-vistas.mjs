@@ -276,9 +276,9 @@ export function campVista(id) {
 }
 export const campModeLabel = (mode) =>
   ({
-    intro: "Guided expedition",
+    intro: "First Adventure",
     daily: "Daily Challenge",
-    "daily-modifier": "Daily Event",
-    expedition: "Expedition",
+    "daily-modifier": "Daily Challenge",
+    expedition: "Adventure",
     popocalypse: "Popocalypse",
   })[mode] || "Adventure";

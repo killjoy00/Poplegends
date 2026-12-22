@@ -39,7 +39,7 @@ body {
 }
 button {
   border: 1px solid #ca995c;
-  background: linear-gradient(180deg, #6f478c 0%, #42265e 52%, #2b1846 100%);
+  background: linear-gradient(#2e3b54, #232e44);
   color: #fff2d2;
   box-shadow:
     inset 0 1px 0 #ffe2a34d,
@@ -58,32 +58,6 @@ button:focus-visible {
   margin-bottom: 7px;
   gap: 7px;
 }
-.player-medallion {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  flex: 1;
-}
-.player-medallion img {
-  width: 45px;
-  height: 45px;
-  border: 2px solid var(--gold);
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 0 8px #ffc66c50;
-}
-.player-medallion strong {
-  display: block;
-  font-size: 14px;
-  color: var(--cream);
-}
-.player-medallion small {
-  display: block;
-  letter-spacing: 0;
-  font-size: 10px;
-  color: #ded0ed;
-}
 .currency {
   display: flex;
   align-items: center;
@@ -95,7 +69,7 @@ button:focus-visible {
 }
 .currency small {
   display: block;
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.6px;
   color: #f0d5ae;
 }
@@ -141,7 +115,7 @@ button:focus-visible {
   left: 0;
   right: 0;
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.45px;
   font-weight: 800;
   color: #fff1cd;
@@ -164,7 +138,7 @@ button:focus-visible {
 #tabs button {
   min-height: 47px;
   padding: 4px 0 5px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.2;
   letter-spacing: 0;
   border-radius: 9px;
@@ -222,30 +196,10 @@ small,
   background: linear-gradient(135deg, #475b36, #273a30);
   border-color: #eac477;
 }
-.primary {
-  background: linear-gradient(180deg, #a6e76b 0, #57a93d 36%, #2a751f 67%, #245222);
-  border: 2px solid #f6d382;
-  color: #fff7d0;
-  text-shadow: 0 1px 3px #234a17;
-  box-shadow:
-    inset 0 1px 0 #fff5b9a0,
-    0 3px 0 #95612e,
-    0 6px 10px #10091e77;
-}
-.primary strong {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 18px;
-}
-.primary small {
-  color: #fff4d2;
-}
 .danger {
   background: linear-gradient(#794b9a, #432465, #2f164c);
   border: 2px solid #edb966;
   color: #fff2b5;
-}
-.secondary {
-  background: linear-gradient(#70428c, #392054);
 }
 .modecard {
   border-radius: 16px;
@@ -322,126 +276,17 @@ small,
 .stats strong {
   color: #ffe1a2;
 }
-.world-gallery {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  overflow: visible;
-  gap: 8px;
-  padding: 2px 0 6px;
-}
-.world-gallery .world {
-  height: auto;
-  aspect-ratio: 3/4;
-  border: 2px solid #c69356;
-  border-radius: 13px;
-}
-.world img {
-  filter: none;
-  object-position: center;
-}
-.world span {
-  background: linear-gradient(transparent, #1c1032f5 43%);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 12px;
-  color: #ffe6aa;
-  padding: 17px 2px 8px;
-  text-shadow: 0 1px 3px #100819;
-}
-.world span small {
-  font-family: system-ui;
-  font-size: 9px;
-  letter-spacing: 0;
-  color: #f8e1c8;
-  margin: 3px 0 0;
-}
-.world.selected,
 .hero.selected,
-.guardian.selected,
 .item.selected {
   border: 2px solid #ffdf8e;
   box-shadow:
     0 0 0 1px #d99237,
     0 0 13px #f8c45c66;
 }
-.world:disabled {
-  opacity: 0.55;
-}
-.world:disabled img {
-  filter: saturate(0.6);
-}
-.world-detail,
-.guardian-detail {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-top: 9px;
-  padding: 9px;
-}
-.world-detail > img {
-  width: 35%;
-  height: 144px;
-  object-fit: cover;
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-}
-.world-detail > div,
-.guardian-detail > div {
-  flex: 1;
-  min-width: 0;
-}
-.world-detail h3,
-.guardian-detail h3 {
-  margin-top: 0;
-}
-.guardian-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 7px;
-}
 .guardian-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-}
-.guardian {
-  overflow: hidden;
-  padding: 0 0 8px;
-  border-radius: 12px;
-  text-align: center;
-  min-width: 0;
-}
-.guardian img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  display: block;
-  border-bottom: 1px solid #d4a461;
-}
-.guardian strong {
-  font-size: 12px;
-  line-height: 1.2;
-  padding: 5px 3px 0;
-  font-family: Georgia, "Times New Roman", serif;
-  color: #ffe6ad;
-}
-.guardian small {
-  font-size: 9px;
-  letter-spacing: 0;
-  padding: 0 3px;
-}
-.guardian-detail > img {
-  width: 40%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border: 1px solid var(--gold);
-  border-radius: 11px;
-}
-.guardian-detail p {
-  font-size: 12px;
-  line-height: 1.4;
-}
-.guardian-detail .primary strong {
-  font-size: 15px;
 }
 .cards {
   gap: 9px;
@@ -632,14 +477,10 @@ small,
     padding-inline: 9px;
   }
   #tabs button {
-    font-size: 8.5px;
+    font-size: 11px;
   }
   #tabs button span {
     font-size: 17px;
-  }
-  .player-medallion img {
-    width: 39px;
-    height: 39px;
   }
   .currency {
     padding-inline: 7px;
@@ -647,18 +488,6 @@ small,
   .banner {
     aspect-ratio: 20/9;
     height: auto;
-  }
-  .guardian-grid {
-    gap: 5px;
-  }
-  .guardian strong {
-    font-size: 10px;
-  }
-  .world-gallery {
-    gap: 5px;
-  }
-  .world span {
-    font-size: 10px;
   }
   .game-header strong {
     font-size: 15px;

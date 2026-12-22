@@ -291,7 +291,7 @@ export function phaseLabel(s) {
       ? "Wave " + s.wave
       : s.mode === "intro"
         ? "Lesson " + s.wave + " of 5"
-        : "Encounter " + s.wave + " of " + (s.campaign ? 3 : 5);
+        : "Stage " + s.wave + (s.campaign ? " of 3" : "");
   const action = {
     "intro-next": "Board cleared",
     "board-next": "Board cleared",

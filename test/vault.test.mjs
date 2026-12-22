@@ -37,7 +37,7 @@ test("storage failures leave the current save intact and retry the pending write
 test("no blank overwrite on failed recovery and previous save survives rotation after import",()=>{
  const {store,db}=setup();store.set(main,"corrupt");
  assert.equal(db.load().damaged,true);
- assert.match(db.write(sample(0)),/unreadable/);assert.equal(store.get(main),"corrupt");
+ assert.match(db.write(sample(0)),/Couldn’t read/);assert.equal(store.get(main),"corrupt");
  assert.equal(db.write(sample(71),true),"");assert.equal(db.write(sample(25),true),"");
  for(const n of [26,27,28])db.write(sample(n));
  assert.equal(db.backups()[0].profile.coins,71);
