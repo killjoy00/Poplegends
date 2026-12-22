@@ -73,18 +73,31 @@ Measured December 22, 2026 on the rules Camp starts. Each account stopped after 
 
 Run `node scripts/difficulty-curve.mjs 12 30`. Each simulated account plays the Grove opening and 30 Adventures, buys the cheapest upgrade it can afford, then replays all five worlds at five Ascension ranks. Measured December 22, 2026 with 12 accounts per player:
 
+Runs won:
+
 | Player | Aim error | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Expert, plans drops | None | 57/60 | 60/60 | 119/120 | 120/120 |
-| Careful, takes the largest match | Up to 4° | 53/60 | 54/60 | 114/120 | 114/120 |
-| Casual, takes the largest match | Up to 10° | 20/60 | 40/60 | 80/120 | 104/120 |
-| Careless, 30% random shots | Up to 4° | 27/60 | 46/60 | 91/120 | 107/120 |
+| Expert, plans drops | None | 59/60 | 60/60 | 120/120 | 120/120 |
+| Careful, takes the largest match | Up to 4° | 50/60 | 57/60 | 116/120 | 117/120 |
+| Casual, takes the largest match | Up to 10° | 32/60 | 45/60 | 94/120 | 105/120 |
+| Careless, 30% random shots | Up to 4° | 31/60 | 52/60 | 102/120 | 115/120 |
+
+Runs that reached the Guardian:
+
+| Player | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
+| --- | ---: | ---: | ---: | ---: |
+| Expert | 60/60 | 60/60 | 120/120 | 120/120 |
+| Careful | 60/60 | 60/60 | 120/120 | 120/120 |
+| Casual | 56/60 | 60/60 | 118/120 | 119/120 |
+| Careless | 54/60 | 60/60 | 119/120 | 120/120 |
+
+Runs won after 30 Adventures, by Ascension rank:
 
 | Player | Standard | Ascension 3 | Ascension 6 | Ascension 9 | Ascension 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Expert | 60/60 | 58/60 | 59/60 | 39/60 | 18/60 |
-| Careful | 60/60 | 58/60 | 59/60 | 19/60 | 15/60 |
-| Casual | 57/60 | 50/60 | 49/60 | 4/60 | 0/60 |
-| Careless | 56/60 | 53/60 | 54/60 | 9/60 | 4/60 |
+| Expert | 60/60 | 58/60 | 59/60 | 40/60 | 18/60 |
+| Careful | 60/60 | 57/60 | 60/60 | 17/60 | 11/60 |
+| Casual | 57/60 | 52/60 | 49/60 | 10/60 | 3/60 |
+| Careless | 59/60 | 52/60 | 59/60 | 12/60 | 3/60 |
 
 All four players won all 12 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.
