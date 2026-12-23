@@ -2382,6 +2382,10 @@ body:has(#home:not([hidden])) {
   color: #fff1d8;
 }
 #campPanel .hero-feature-info > strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
   color: #94ffc1;
   font-size: 16px;
 }
@@ -2579,11 +2583,6 @@ body:has(#home:not([hidden])) {
   margin: 10px 0;
   font-size: 16px !important;
 }
-#campPanel .ledger[data-task="overview"] h2 {
-  border-top: var(--rule);
-  padding: 8px 0 5px;
-  font-size: 23px;
-}
 #campPanel .ledger .forge-row:first-child {
   border: 0;
 }
@@ -2690,9 +2689,6 @@ body:has(#home:not([hidden])) {
   box-shadow: inset 0 0 0 2px #f8cd80;
 }
 @media (max-width: 370px) {
-  #campPanel .ledger .forge-row {
-    --size: 48px;
-  }
   #home.managing #currencyBtn {
     padding: 4px 7px;
   }
@@ -2781,37 +2777,34 @@ body:has(#home:not([hidden])) {
 #home.managing button {
   font-family: -apple-system, BlinkMacSystemFont, "Open Sans", system-ui, sans-serif;
 }
-#campPanel .ledger .forge-row.wide {
+#campPanel .ledger .forge-row {
   flex-wrap: wrap;
   --size: 56px;
   row-gap: 3px;
 }
-#campPanel .wide .forge-detail {
+#campPanel .forge-detail {
   flex-basis: 100%;
 }
 #campPanel .forge-row .forge-copy {
   line-height: 1.2;
 }
 #campPanel .ledger .ability-row {
+  --size: 56px;
   padding: 7px 0;
 }
 #campPanel .ledger .ability-row small {
   display: block;
   line-height: 1.25 !important;
 }
-#campPanel .ledger[data-task="overview"] h2 {
-  font-family: Georgia, "DejaVu Serif", serif;
-}
 #home.managing .currency .gem {
   background-color: #10172b;
   background-blend-mode: screen;
 }
 @media (max-height: 700px) {
-  #campPanel .hero-portrait:not(.compact) {
-    height: 175px;
-  }
-  #campPanel .ledger .ability-row {
-    --size: 54px;
+  #campPanel .hero-portrait,
+  #campPanel .hero-portrait.compact {
+    height: 164px;
+    padding-bottom: 2px;
   }
 }
 #campPanel .ledger[data-task="overview"] {
@@ -2823,11 +2816,12 @@ body:has(#home:not([hidden])) {
 #campPanel .ledger .ability-row p {
   margin-bottom: 0;
 }
-#campPanel .ledger .portrait-pick strong {
+#campPanel .portrait-pick strong {
+  line-height: 1.2;
   font-size: 14px;
   font-weight: 700;
 }
-#campPanel .ledger .portrait-pick.locked:after {
+#campPanel .portrait-pick.locked:after {
   content: "";
   position: absolute;
   inset: 4px 4px auto auto;
@@ -2867,6 +2861,7 @@ body:has(#home:not([hidden])) {
   }
   #campPanel .hero-feature-info > :last-child {
     grid-area: 1 / 2 / 3;
+    min-height: 0;
   }
   #campPanel .management-tabs .camp-glyph {
     display: none;
@@ -2876,10 +2871,32 @@ body:has(#home:not([hidden])) {
   }
 }
 
-#campPanel .portrait-grid:first-child {
-  margin-top: 8px;
+/* The roster never moves. The text above it scrolls and fades out at the edge. */
+#campPanel .portrait-grid {
+  position: relative;
+  flex: none;
+  padding: 6px 4px 2px;
 }
-#campPanel .ledger .portrait-pick:focus-visible,
+#campPanel .portrait-grid:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 20px;
+  background: linear-gradient(transparent, #11192e);
+  pointer-events: none;
+}
+@media (max-height: 740px) {
+  #campPanel .portrait-grid {
+    padding: 4px 4px 0;
+  }
+  #campPanel .portrait-pick img {
+    height: 48px;
+  }
+}
+#home[data-tab="heroes"] #campPanel .ledger {
+  padding-bottom: 20px;
+}
+#campPanel .portrait-pick:focus-visible,
 #campPanel .ledger .forge-link:focus-visible {
   outline-offset: -3px;
 }

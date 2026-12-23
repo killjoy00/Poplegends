@@ -113,7 +113,7 @@ try {
     for (const t of ["training", "story", "loadout"]) {
       await click("#manage-" + t);
       await check(t);
-      assert.equal(await p.locator(".portrait-pick").count(), 0);
+      assert.equal(await p.locator(".portrait-pick").count(), 8);
       if (t === "story" && ["max", "established"].includes(mode))
         assert.match(await p.locator(".ledger").innerText(), /Replay.*Lantern/);
       if (t === "training" && mode === "established") {

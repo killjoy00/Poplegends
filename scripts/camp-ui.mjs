@@ -54,6 +54,12 @@ try{
   await p.locator('.hero-showcase canvas[data-painted-pip="true"]').waitFor();
   await p.screenshot({path:"ui-preview/camp-pip-painted-"+viewport.width+".png"});
   await p.getByText("Back to hero").click();await p.locator("#pick-lumi").click();
+  // The roster stays in one place, fully above the menu, for every hero and tab.
+  const rosterSpots=new Set(),spot=async()=>rosterSpots.add(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll(".portrait-pick")].map(el=>{const r=el.getBoundingClientRect();if(r.bottom>document.querySelector("#tabs").getBoundingClientRect().top)throw Error("Menu covers the roster");return [r.x,r.y,r.width,r.height].map(Math.round);}))));
+  for(const tile of await p.locator(".portrait-pick").all()){await tile.click();await spot();}
+  await p.locator("#pick-lumi").click();for(const button of await p.locator(".management-tabs button").all()){await button.click();await spot();}
+  assert.equal(rosterSpots.size,1,"the roster moved");assert.equal(JSON.parse([...rosterSpots][0]).length,8);
+  await p.locator("#pick-pip").click();assert.equal(await p.locator("#manage-overview").getAttribute("aria-selected"),"true");await p.locator("#pick-lumi").click();
   await p.getByRole("tab",{name:"Training",exact:true}).click();
   await p.getByRole("button",{name:/Train for 45/}).click();
   assert.equal((await saved(p)).profile.investments.lumi,1);
@@ -75,6 +81,8 @@ try{
   await tab(p,"Forge");const ids=new Set();
   for(const button of await p.locator(".management-tabs button").all()){
    await button.click();await fit(p);
+   const rows=await p.locator(".forge-row").evaluateAll(rows=>rows.filter(r=>r.checkVisibility()).map(r=>[r.querySelector(".camp-glyph"),r.querySelector("h3"),r.querySelector(".forge-detail")].map((el,i)=>{const b=el.getBoundingClientRect();return Math.round(b.x)+(i?"":"/"+Math.round(b.width));}).join()));
+   assert.equal(new Set(rows).size,1,"Forge items use different layouts: "+rows);
    for(const id of await p.locator(".forge-row").evaluateAll(rows=>rows.map(r=>r.dataset.upgrade)))ids.add(id);
   }
   assert.equal(ids.size,23);

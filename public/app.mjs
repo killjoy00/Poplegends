@@ -1146,6 +1146,7 @@ function heroPanel() {
   }
   header.append(portrait, info);
   panel.prepend(header);
+  heroRoster(id);
   if (!overview) {
     if (heroSubTab === "training") heroTraining(body, h, level);
     if (heroSubTab === "loadout") heroLoadout(body, h);
@@ -1164,38 +1165,6 @@ function heroPanel() {
           : "Win an Adventure in a new world to meet your next recruit."
       )
     );
-  }
-  const grid = element("div", undefined, "portrait-grid");
-  grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "Hero roster");
-  for (const hero of E.heroes) {
-    const unlocked = profile.unlockedHeroes.includes(hero.id);
-    const b = button(
-      hero.name,
-      null,
-      () => {
-        previewHero = hero.id;
-        home();
-        $("pick-" + hero.id).focus({ preventScroll: true });
-      },
-      "portrait-pick" + (unlocked ? "" : " locked")
-    );
-    b.id = "pick-" + hero.id;
-    b.setAttribute("aria-pressed", String(hero.id === id));
-    b.setAttribute(
-      "aria-label",
-      hero.name +
-        ", " +
-        (unlocked
-          ? "Level " +
-            P.heroLevel(profile, hero.id) +
-            (hero.id === profile.hero ? ", equipped" : "")
-          : P.nextRecruit(profile)?.id === hero.id
-            ? "next recruit"
-            : "locked")
-    );
-    b.prepend(img(hero.id));
-    grid.append(b);
   }
   const power = E.abilities.find((a) => a.id === h.ability),
     sig = E.signatures.find((v) => v.id === id);
@@ -1230,13 +1199,48 @@ function heroPanel() {
           : "Reach Level 2 or win an Adventure with " + h.name + "."
       )
     );
-  // On short screens the powers would push the entire roster below the fold.
-  if (matchMedia("(max-height: 740px)").matches) body.querySelector(".play-style").before(grid);
-  else body.append(element("h2", "Roster"), grid);
   if (!owned) {
     line(body, heroFeats[id].name, heroFeats[id].desc);
     body.append(button("Preview costumes", null, () => costumeGallery(id)));
   }
+}
+// Stays put above the menu while the hero text above it scrolls.
+function heroRoster(id) {
+  const grid = element("div", undefined, "portrait-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Hero roster");
+  for (const hero of E.heroes) {
+    const unlocked = profile.unlockedHeroes.includes(hero.id);
+    const b = button(
+      hero.name,
+      null,
+      () => {
+        previewHero = hero.id;
+        // Only Overview is open for a hero you haven't recruited.
+        if (!unlocked) heroSubTab = "overview";
+        home();
+        $("pick-" + hero.id).focus({ preventScroll: true });
+      },
+      "portrait-pick" + (unlocked ? "" : " locked")
+    );
+    b.id = "pick-" + hero.id;
+    b.setAttribute("aria-pressed", String(hero.id === id));
+    b.setAttribute(
+      "aria-label",
+      hero.name +
+        ", " +
+        (unlocked
+          ? "Level " +
+            P.heroLevel(profile, hero.id) +
+            (hero.id === profile.hero ? ", equipped" : "")
+          : P.nextRecruit(profile)?.id === hero.id
+            ? "next recruit"
+            : "locked")
+    );
+    b.prepend(img(hero.id));
+    grid.append(b);
+  }
+  panel.append(grid);
 }
 function heroTraining(body, h, level) {
   const id = h.id,
@@ -2661,13 +2665,6 @@ function forgePanel() {
     copy.append(element("h3", item.name));
     const detail = element("div", undefined, "forge-detail");
     row.append(glyph(forgeArt[id]), copy);
-    const compact =
-      perk &&
-      ((["arsenal", "fieldkit", "spark"].includes(id) && rank < 2) ||
-        id === "fortune" ||
-        id === "reroll" ||
-        id === "ward");
-    if (!compact) row.classList.add("wide");
     if (perk) {
       copy.append(element("span", complete ? "Max level" : "Level " + rank));
       forgeComparison(detail, id, rank, complete);
@@ -2719,7 +2716,7 @@ function forgePanel() {
           "forge-link"
         )
       );
-    (compact ? copy : row).append(detail);
+    row.append(detail);
     (complete && !boughtHere.has(id) ? owned : body).append(row);
   }
   if (owned.childElementCount) {
