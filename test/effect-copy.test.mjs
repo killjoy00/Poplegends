@@ -49,7 +49,7 @@ test("current and legacy effects use the corresponding modifiers and levels", ()
   assert.doesNotMatch(effectText(item("owl"), { ...adventure, signatureUnlocked: false }), /meter/);
   assert.match(
     effectText(item("precision"), { ...adventure, build: { mint: 1 } }, 3),
-    /6 gold.*3 bubbles.*piercing/
+    /6 gold.*6 bubbles.*piercing/
   );
   assert.match(effectText(item("goldleaf"), adventure, 3), /9 gold and turn up to 6/);
   for (let n = 1; n <= 4; n++)
