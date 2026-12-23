@@ -300,14 +300,10 @@ function runStrikes(
   const { hero: h, launcher: l, companion: c = 0 } = s.training;
   const amp = s.training?.auraAmplifier ? 1 : 0;
   const high = low.slice().reverse();
-  // Thaw ordinary shells only. A guardian objective must still be earned.
+  // Thaw ordinary shells only.
   const thaw = () => {
     const key = low.find(
-      (k) =>
-        !struck?.has(k) &&
-        !s.board[k]?.goal &&
-        !s.board[k]?.guardRole &&
-        ["ice", "armor"].includes(s.board[k]?.type)
+      (k) => !struck?.has(k) && !s.board[k]?.goal && ["ice", "armor"].includes(s.board[k]?.type)
     );
     if (key === undefined) return false;
     s.board[key].type = "normal";

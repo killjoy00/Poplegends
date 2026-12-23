@@ -229,7 +229,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | World and guardian | Challenge | Tactic | Awakening |
 | --- | --- | --- | --- |
 | Bloomwood · Thorn Warden | Drop 4+ ×2 in this duel, then win the expedition | Root cutter · Cut a root anchor → gain 1 bomb | Drops of four or more cut the next match’s highest anchor. |
-| Bloomwood · Slime King | Crack a shell ×4 in this duel, then win the expedition | Shell drill · Crack a shell → gain 1 pierce | Cracking a shell primes a burst that hits three more shells on your next match. |
+| Bloomwood · Tide Kraken | Counter an attack ×4 in this duel, then win the expedition | Diving bell · Counter an attack → gain 1 pierce | Each counter earns 2 gold. |
 | Frostpeak · Snow Sentinel | Every third straight match ×2 in this duel, then win the expedition | Quick thaw · Match 5+ → strike ice ×4 | Consecutive triples thaw up to four icy targets. |
 | Frostpeak · Frost Dragon | Match 5+ ×3 in this duel, then win the expedition | Warm currents · Bank a match → delay feed or attack ×1 | Double banks sweep up to four frozen or armored targets. |
 | Cinderforge · Forge Keeper | Interrupt an attack ×1 in this duel, then win the expedition | Vent shield · Open a vent → clear furnace heat and delay the attack by two shots | Interrupting a guardian charges a second-ring blast on the next match. |
@@ -473,7 +473,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Archivist | Common | Guardian defeats award 100 points. |
 | Deep Crown | Common | Clears score from saved gold. |
 | Rootheart | Thorn Warden | Drop four or more bubbles in one shot to gain homing ammo. |
-| Royal Shell | Slime King | Guardian matches strike one extra armored or sealed bubble. |
+| Tide Pearl | Tide Kraken | In a Guardian fight, matches also hit the lowest bubble. |
 | Thawstone | Snow Sentinel | Every third consecutive match strikes up to two extra ice bubbles. |
 | Frostwing | Frost Dragon | Matches of five or more delay a guardian attack by one shot. |
 | Cooling Core | Forge Keeper | Interrupt a guardian to lift the ceiling eight extra units. |

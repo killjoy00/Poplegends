@@ -93,36 +93,15 @@ export function depth(c, w, now, pressure) {
   }
   c.restore();
 }
-export function marker(c, b, x, y, s, center, offset) {
+export function marker(c, b, x, y) {
   const f = b.feature;
-  if (!f || f === "fruit" || f === "gust") return;
+  if (!f || f === "fruit") return;
   if ((f === "blight" || f === "gate" || f === "wall") && b.type === "normal") return;
   c.save();
   c.lineCap = "round";
   c.lineJoin = "round";
-  if (f === "vine") {
-    const root = s.board[b.root];
-    if (root?.guardRole === "root") {
-      const p = center(root.r, root.c, offset);
-      c.beginPath();
-      c.moveTo(x, y);
-      c.quadraticCurveTo(x, p.y + 18, p.x, p.y);
-      c.strokeStyle = "#183523";
-      c.lineWidth = 4;
-      c.stroke();
-      c.strokeStyle = "#bcf584";
-      c.lineWidth = 2;
-      c.stroke();
-    }
-    c.restore();
-    return;
-  }
   c.translate(x, y);
-  if (f === "illusion") {
-    c.setLineDash([4, 3]);
-    arc(c, 0, 0, 17, "#fff", 3);
-    arc(c, 0, 0, 13, "#dcabff", 2);
-  } else if (f === "wall" || f === "blight" || f === "gate") {
+  if (f === "wall" || f === "blight" || f === "gate") {
     const color = f === "gate" ? "#ffb55c" : f === "wall" ? "#c6fbff" : "#ce76ff";
     for (let i = 0; i < 6; i++) {
       c.rotate(tau / 6);
@@ -183,12 +162,6 @@ export function marker(c, b, x, y, s, center, offset) {
       c.fillRect(-6, -2, 12, 7);
       c.fillStyle = "#442049";
       c.fillRect(-1, 0, 2, 3);
-    } else if (f === "fuse") {
-      arc(c, 0, 0, 9, "#ff6744", 3);
-      c.fillStyle = "#fff";
-      c.font = "bold 14px system-ui";
-      c.textAlign = "center";
-      c.fillText(String(b.fuse), 0, 5);
     }
   }
   c.restore();

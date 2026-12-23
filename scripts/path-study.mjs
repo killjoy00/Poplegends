@@ -9,7 +9,7 @@ for(const {id,ability} of E.heroes)for(const path of [0,1])for(const rank of [1,
  const d=G.affinity(id,path),runs=[];
  for(let i=0;i<8;i++){
   const world=i%5,seed=7919*i+1009;
-  const s=E.start(seed,"expedition",id,0,world,{routes:true,flowRules:1,formationRules:2,finaleRules:1,duelRules:4,guardianPressureRules:1,guardianFormationRules:1,guardianPlanRules:1,heroDraftRules:1,guardianAmmoRules:1,progression:{...G.options(P.normalize(),id,world),tier:3,path,rank}});
+  const s=E.start(seed,"expedition",id,0,world,{routes:true,flowRules:1,formationRules:2,finaleRules:1,duelRules:4,guardianPlanRules:1,heroDraftRules:1,progression:{...G.options(P.normalize(),id,world),tier:3,path,rank}});
   const offers=[],picks=[];
   for(let wave=1;wave<=4;wave++){
    assert.equal(s.wave,wave);

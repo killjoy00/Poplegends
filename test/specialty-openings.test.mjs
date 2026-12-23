@@ -6,7 +6,7 @@ import * as G from "../public/progression.mjs";
 import {prepareSave} from "../public/vault.mjs";
 function start(hero,seed=8928,rank=0,openingRules=1){
  return E.start(seed,"expedition",hero,0,0,{flowRules:1,formationRules:2,duelRules:4,finaleRules:1,routes:true,
-  guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,
+  guardianPlanRules:1,heroDraftRules:1,
   progression:{...G.options(P.normalize(),hero,0),rank},openingRules});
 }
 test("Moss and Nyx can use their own first bubble for a genuine specialty shot",()=>{

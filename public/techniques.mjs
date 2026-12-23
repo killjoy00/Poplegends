@@ -56,7 +56,6 @@ export const tracks = {
 // Guardian challenge, passive while equipped, one-duel preparation, opening ammo.
 export const guards = {
   thorn: ["drop", 2, "drop seedReward", "Root cutter", "root bomb", "bomb"],
-  slime: ["crack", 4, "crack gold 2", "Shell drill", "crack pierce", "pierce"],
   kraken: ["counter", 4, "counter gold 2", "Diving bell", "counter pierce", "pierce"],
   snow: ["third", 2, "third thaw 3", "Quick thaw", "large thaw 4", "rainbow"],
   dragon: ["large", 3, "bank thaw 2", "Warm currents", "bank delay", "split"],
@@ -172,7 +171,7 @@ function describeEffect(op, n) {
     case "interest":
       return "earn 1 gold per 10 you hold, up to 8 gold";
     case "quench":
-      return "clear heat and delay the Guardian by 2 shots";
+      return "delay the Guardian by 2 shots";
     case "cool":
       return "lift the board";
     case "seedReward":
@@ -219,7 +218,6 @@ function events(s, r) {
     heat = r.momentum?.before ?? s.momentum;
   const bombs = r.reactions?.filter((v) => v.kind === "bomb").length || 0;
   const broken = {};
-  for (const b of r.removed || []) if (roles[b.guardRole]) broken[b.guardRole] = true;
   const role = { thorn: "root", forge: "vent", golem: "gear", roc: "pylon", mirror: "image" }[
     s.boss?.id
   ];
@@ -335,12 +333,10 @@ export function reward(s, r, ammo, counter = false) {
         s.gold += r.interest;
         break;
       case "quench":
-        if (s.boss?.objective) s.boss.objective.heat = 0;
         delay(s, 2);
         break;
       case "cool":
         s.offset = Math.max(0, s.offset - 12);
-        if (s.boss) s.boss.pressure = 0;
         break;
       case "seedReward":
         ammo(s, "rainbow");

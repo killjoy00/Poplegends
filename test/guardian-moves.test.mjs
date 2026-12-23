@@ -3,13 +3,10 @@ import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
 import * as P from "../public/profile.mjs";
 import { guardianMoves, moveMarks, moveTuning, moveView } from "../public/guardian-moves.mjs";
-import { guardianIntent } from "../public/duels.mjs";
-import { objectiveView } from "../public/guardian-objectives.mjs";
 import { prepareSave } from "../public/vault.mjs";
 
 const ids = E.guardians.flat().map((g) => g.id);
 const profile = P.normalize({ introDone: true, unlockedWorld: 4 });
-const reload = (s) => E.migrate(JSON.parse(JSON.stringify(s)));
 function fight(id, seed = 7, change = () => {}) {
   const world = E.guardians.findIndex((pair) => pair.some((g) => g.id === id)),
     options = P.adventureOptions(profile, { hero: "ember", world });
@@ -62,7 +59,6 @@ function follow(s) {
 
 test("every Guardian has three phases of its own, with short instructions", () => {
   assert.equal(ids.length, 10);
-  assert.ok(ids.includes("kraken") && !ids.includes("slime"));
   assert.deepEqual(Object.keys(guardianMoves).sort(), [...ids].sort());
   assert.deepEqual(Object.keys(moveTuning).sort(), [...ids].sort());
   assert.equal(new Set(Object.values(guardianMoves).map((v) => v.verb)).size, 10);
@@ -77,8 +73,6 @@ test("every Guardian has three phases of its own, with short instructions", () =
       assert.ok(moveView(s).detail.length <= 64, moveView(s).detail);
       assert.ok(Object.keys(s.board).length > 20);
     }
-    assert.equal(guardianIntent(s), null);
-    assert.equal(objectiveView(s), null);
   }
 });
 
@@ -226,58 +220,20 @@ test("the Mirror Beast grows when a match is too big", () => {
   assert.match(result.move.note, /Too many/);
 });
 
-test("a saved Slime King fight finishes, and its rewards go to the Tide Kraken", () => {
-  const old = E.start(
-    3,
-    "expedition",
-    "ember",
-    0,
-    0,
-    (() => {
-      const o = P.adventureOptions(profile, { hero: "ember", world: 0 });
-      delete o.moveRules;
-      return o;
-    })()
-  );
-  old.plannedGuardian = "slime";
-  old.wave = 4;
-  old.phase = "draft";
-  old.offers = ["focus"];
-  E.choose(old, "focus");
-  const s = reload(old);
-  assert.equal(s.boss.name, "Slime King");
-  assert.equal(s.boss.move, undefined);
-  assert.ok(E.prepareFight(s, "reserve"));
-  s.boss.stage = 2;
-  s.board = {
-    "0:3": { r: 0, c: 3, color: "rose", type: "normal" },
-    "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
-  };
-  s.goal = { kind: "clear", target: 0, done: 0 };
-  s.current = "rose";
-  s.mechanisms = [];
-  E.shoot(s, E.OX, E.OY - 100);
-  assert.equal(s.phase, "won");
-  const p = structuredClone(profile);
-  assert.ok(P.settle(p, s));
-  assert.equal(p.records.trophies.kraken, 1);
-  assert.ok(p.discoveredGuardianBlueprints.includes("kraken"));
-});
-
-test("players keep what they earned from the Slime King", () => {
-  const relic = E.relics.find((v) => v.guardian === "kraken"),
-    p = P.normalize({
-      introDone: true,
-      discoveredGuardianBlueprints: ["slime"],
-      craftedGuardianRelics: [relic.id],
-      progress: { marks: { slime: { counter: true, crest: true, paid: true } } },
-      records: { trophies: { slime: 4 } },
-    });
-  assert.deepEqual(p.discoveredGuardianBlueprints, ["kraken"]);
-  assert.deepEqual(p.craftedGuardianRelics, [relic.id]);
-  assert.deepEqual(p.progress.marks.kraken, { counter: true, crest: true, paid: true });
-  assert.ok(p.progress.attuned.includes("kraken"));
-  assert.equal(p.records.trophies.kraken, 4);
-  // Loading twice must not count the wins twice.
-  assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).records.trophies.kraken, 4);
+test("a refill never pushes the last few bubbles past the danger line", () => {
+  for (const id of ids) {
+    const s = fight(id),
+      base = E.center(4, 0, 0).y + E.R;
+    s.current = "violet";
+    s.boss.countdown = 9;
+    // A short strand hangs just above the line. The refill adds two rows on top of it.
+    s.board = {};
+    for (let r = 0; r <= 4; r++) s.board[r + ":0"] = { r, c: 0, color: r % 2 ? "gold" : "mint", type: "normal" };
+    s.offset = E.DANGER - base - E.ROW * 1.4;
+    fire(s, { x: E.W - 10, y: 120 });
+    assert.equal(s.phase, "play", id);
+    assert.equal(s.last.moveRows, true, id);
+    const low = Math.max(...Object.values(s.board).map((b) => E.center(b.r, b.c, s.offset).y + E.R));
+    assert.ok(low <= E.DANGER - E.ROW, id + " " + low);
+  }
 });

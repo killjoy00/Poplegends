@@ -11,7 +11,7 @@ const hero=process.argv[4]||'ember';
 const path=Number(process.argv[5]||0);
 assert.ok(E.heroes.some(h=>h.id===hero)&&[0,1].includes(path));
 for(const world of [0,2,4])for(const wave of [1,5]){
- const s=E.start(7919+world,'expedition',hero,0,world,{styleRules:1,routes:true,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:{...G.options(P.normalize(),hero,world),path,tier:3},signatureUnlocked:true});
+ const s=E.start(7919+world,'expedition',hero,0,world,{styleRules:1,routes:true,openingRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,heroDraftRules:1,progression:{...G.options(P.normalize(),hero,world),path,tier:3},signatureUnlocked:true});
  if(wave===5){s.wave=4;s.phase='draft';s.offers=['fire'];assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'))}
  for(let i=0;i<(process.argv[2]==="--roster"?2:12)&&s.phase==='play';i++){
   const p=chooseShot(E,s,'greedy',()=>0);if(!p)break;

@@ -16,7 +16,6 @@ import {
   introReserve,
   introFeedDue,
   introPrismReady,
-  introCounterReady,
 } from "./intro-expedition.mjs";
 import * as T from "./techniques.mjs";
 import {
@@ -33,25 +32,8 @@ import {
 } from "./progression.mjs";
 import { bankFinish, resolveMomentum, REROLL_PRICE } from "./finale.mjs";
 // Deterministic simulation, shared across both mobile targets.
-import { guardianIntent, countersIntent, earnedFeat } from "./duels.mjs";
+import { earnedFeat } from "./duels.mjs";
 import * as Moves from "./guardian-moves.mjs";
-import {
-  exchange,
-  singleArena,
-  layArena,
-  inheritBreak,
-  linkShieldPairs,
-  guardianResponse,
-  playGuardian,
-  initGuardianObjectives,
-  objectiveState,
-  objectiveProtection,
-  objectiveAfterShot,
-  objectiveAfterCounter,
-  objectiveAttack,
-  objectiveView,
-  threatenedBands,
-} from "./guardian-objectives.mjs";
 import {
   FLOW_VERSION,
   flowSeed,
@@ -1054,13 +1036,6 @@ const E = (function engine() {
         },
       ],
     ],
-    // Replaced by the Tide Kraken. Fights saved before the change still need it.
-    slimeKing = {
-      id: "slime",
-      name: "Slime King",
-      kind: "armor",
-      attack: "Coats a bubble in sticky armor",
-    },
     routes = [
       {
         id: "vault",
@@ -1276,7 +1251,6 @@ const E = (function engine() {
     rescue: { name: "Rescue the sprites", desc: "Clear or drop the captive bubbles." },
     treasure: { name: "Recover the treasure", desc: "Clear or drop the treasure bubbles." },
     guard: { name: "Beat the Guardian", desc: "Do the move it asks for to hit it hardest." },
-    seals: { name: "Break the seals", desc: "Crack and clear the guardian's seal bubbles." },
   };
   const formations = [
     "classic",
@@ -1761,16 +1735,6 @@ const E = (function engine() {
       flowLift(s, 35);
       if (s.boss) s.boss.countdown += 2;
     }
-    if (objectiveState(s) && id === "glacial") {
-      const event = { removed: [], wardDamage: 0 };
-      objectiveAfterShot(s, event, { power: true });
-      if (event.guardianObjective?.progress) s.boss.pressure = 0;
-    }
-    if (
-      (s.duelRules === 4 && s.boss?.chunked) ||
-      (s.duelRules === 3 && s.boss?.chunked && ["forge", "manta"].includes(s.boss.id))
-    )
-      prepareDuelWarning(s);
     return true;
   }
   function currentMystery(s) {
@@ -2008,16 +1972,14 @@ const E = (function engine() {
     !!b && b.type !== "stone" && (b.color === color || b.type === "prism");
   const threshold = (s, path) =>
     path.ammo === "rainbow" || (heroInnate(s) === "pip" && path.banks > 0) ? 2 : 3;
-  const protection = (s, b, mods, path = null) => {
+  const protection = (s, b, mods) => {
     if (b.feature === "lock") return true;
     if (b.type === "stone") return false;
-    const base =
-      b.type === "chain" || b.type === "seal"
-        ? !rank(s, "shell") && !mods.some((e) => e.op === "pierceArmor")
-        : (b.type === "armor" || b.type === "ice") &&
+    return b.type === "chain" || b.type === "seal"
+      ? !rank(s, "shell") && !mods.some((e) => e.op === "pierceArmor")
+      : (b.type === "armor" || b.type === "ice") &&
           !rank(s, "shell") &&
           !mods.some((e) => e.op === (b.type === "ice" ? "pierceIce" : "pierceArmor"));
-    return objectiveProtection(s, b, path, base);
   };
   const signatures = [
       {
@@ -2295,14 +2257,7 @@ const E = (function engine() {
   function dailyModifier(day) {
     return dailyModifiers[dailySeed(day) % dailyModifiers.length];
   }
-  const guardianById = (id) =>
-    id === slimeKing.id ? slimeKing : guardians.flat().find((g) => g.id === id);
-  // Adventures saved before the new Guardian moves keep the Slime King in World 1.
-  function roster(s, world) {
-    return world === 0 && s.mode === "expedition" && !s.moveRules && !s.campaign
-      ? [guardians[0][0], slimeKing]
-      : guardians[world];
-  }
+  const guardianById = (id) => guardians.flat().find((g) => g.id === id);
   function rand(s) {
     s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0;
     return s.rng / 4294967296;
@@ -2575,7 +2530,7 @@ const E = (function engine() {
         heroes[seed % 3].id,
         0,
         seed % worlds.length,
-        { modifier: modified ? dailyModifier(day).id : null, moveRules: 1 }
+        { modifier: modified ? dailyModifier(day).id : null }
       );
     s.day = day;
     return s;
@@ -2700,25 +2655,6 @@ const E = (function engine() {
           row(5, side ? [6, 7] : [0, 1], color);
         }
       }
-      if (s.styleRules === 1 && s.wave === 5) {
-        // Three fruiting vines. A color match at the root snips the stem,
-        // just as it will in the full Thorn fight. The first bomb can open
-        // a side channel or cut through the center.
-        s.board = {};
-        for (const [c, hue, fruit] of [
-          [0, "rose", "sky"],
-          [3, "gold", "mint"],
-          [6, "mint", "violet"],
-        ]) {
-          row(0, [c, c + 1], hue);
-          add(1, c, hue);
-          row(2, [c, c + 1], hue);
-          row(3, [c, c + 1], fruit);
-          row(4, [c, c + 1], fruit);
-          row(5, [c, c + 1], hue);
-          for (const b of [s.board[key(5, c)], s.board[key(5, c + 1)]]) b.vine = c;
-        }
-      }
       s.momentum ??= 0;
       s.introRestored ??= 0;
       s.introFeedRemaining = s.wave === 4 ? 2 : 0;
@@ -2736,7 +2672,7 @@ const E = (function engine() {
     s.routeOffers = [];
     s.dryShots = 0;
     s.armed = null;
-    if (s.wave === 5 && s.moveRules) {
+    if (s.wave === 5) {
       s.boss = { ...guardians[0][0], attacks: 0, stage: 1 };
       guardianMoveBoard(s);
     }
@@ -2753,18 +2689,6 @@ const E = (function engine() {
       // The first bubble can always cut the first vine.
       const stem = cells(s).find((b) => b.move === "stem");
       if (stem) s.current = stem.color;
-    } else if (s.wave === 5) {
-      s.armed = "bomb";
-      s.boss = {
-        id: "thorn",
-        name: "Thorn Warden",
-        kind: "vine",
-        attack: "Grows two exposed vine bubbles",
-        countdown: s.introRules === 3 ? 3 : 12,
-        attacks: 0,
-        initial: cells(s).length,
-        phase: 1,
-      };
     }
   }
   function continueIntro(s) {
@@ -2816,7 +2740,7 @@ const E = (function engine() {
             banks: t.banks,
             drop,
             adapted: t.color !== s.current,
-            move: !!s.boss?.move && guardianMoveAim(s, t),
+            move: !!s.boss && guardianMoveAim(s, t),
           });
         }
       }
@@ -2835,7 +2759,9 @@ const E = (function engine() {
         b.n - a.n ||
         a.banks - b.banks
     );
-    const { adapted, move, ...aim } = options[0];
+    const aim = { ...options[0] };
+    delete aim.adapted;
+    delete aim.move;
     return aim;
   }
 
@@ -3796,20 +3722,6 @@ const E = (function engine() {
       ? WORLD_EASE[s.world][kind]
       : 0;
   }
-  // Standard tuning per Guardian, so each world is a small step up from the last.
-  // push: pixels added to each phase-one and phase-two attack. drift: pixels added to every
-  // other shot that lets the board creep down.
-  const STANDARD_GUARD = {
-    dragon: { push: [-8, -20], drift: -5 },
-    forge: { push: [-22, -40], drift: -3 },
-    golem: { push: [-13, -35], drift: -9 },
-    manta: { push: [0, -45], drift: 0 },
-  };
-  function standardGuard(s) {
-    return (
-      (s.paceRules && !s.boss?.move && !s.progression?.rank && STANDARD_GUARD[s.boss?.id]) || null
-    );
-  }
   // How hard Guardians press the board at each Ascension rank. push: extra pixels per attack.
   // descent: rows the board drops on each shot that doesn't counter.
   const ASCENT = [
@@ -3833,7 +3745,6 @@ const E = (function engine() {
     if (!s.paceRules) return 0;
     return (
       ASCENT[s.progression?.rank || 0].push +
-      (standardGuard(s)?.push[(s.boss.stage || 1) - 1] || 0) +
       RISK.pick * overcharges(s) +
       // From rank 5 the Elite route isn't a choice, so it adds nothing.
       (s.progression?.rank >= 5 ? 0 : RISK.elite * elites(s)) +
@@ -3854,7 +3765,7 @@ const E = (function engine() {
       0.4 * (s.modifiers?.length || 0)
     );
   }
-  // World 1 teaches the duel, so its Guardian is gentler unless the player asked for more.
+  // World 1 teaches the fight, so its Guardian allows more misses unless the player asked for more.
   function gentleGuardian(s) {
     return !!(
       s.paceRules &&
@@ -4010,9 +3921,6 @@ const E = (function engine() {
       }
     }
   }
-  function setupGuardianObjectives(s) {
-    return initGuardianObjectives(s, neighbors);
-  }
   // Every mode uses the same Guardian fights. Only their length and first attack differ.
   function guardianMoveBoard(s) {
     beginMove(s);
@@ -4028,296 +3936,6 @@ const E = (function engine() {
     );
     s.boss.move.head = s.boss.countdown;
   }
-  function expeditionGuardianBoard(s, palette, idx) {
-    s.layout = "classic";
-    s.portals = [];
-    s.board = {};
-    s.boardTitle = "Hanging guardian shields";
-    // Three separate masses supported by narrow colored tethers.
-    const phaseTypes = ["normal", "ice", "armor", "charge", "prism"],
-      plan = arcadeExpedition(s) ? arcadeGuardians[s.boss.id] : null;
-    if (s.encounterRules === 1) layArena(s, palette);
-    else
-      for (let chunk = 0; chunk < 3; chunk++) {
-        const c0 = chunk * 3,
-          tether = palette[(chunk + Math.floor(rand(s) * palette.length)) % palette.length];
-        const bodyColor = palette[(palette.indexOf(tether) + 1) % palette.length];
-        const depth = plan ? plan.depths[chunk] : 7;
-        for (let r = 0; r < depth; r++)
-          for (let dc = 0; dc < 2; dc++) {
-            let c = c0 + dc;
-            if (s.styleRules === 1 && s.expeditionTactics === 1) {
-              // Stagger the two sides on the hex grid so both wings reflect exactly.
-              if (s.boss.id === "mirror" && chunk === 2) c = 8 - (r % 2) - dc;
-              if (s.boss.id === "thorn" && r === 1 && dc === 1) continue;
-              if (s.boss.id === "manta" && chunk !== 1 && r < 3 && dc === 0) continue;
-              if (s.boss.id === "forge" && r === 2 && dc === 0) continue;
-            }
-            if (!valid(r, c)) continue;
-            const ward = (r === depth - 2 && dc === 0) || (r === depth - 1 && dc === 1);
-            const dual = s.guardianFormationRules === 1 && s.boss.id === "golem";
-            const color =
-              r < 3
-                ? dual && dc === 1
-                  ? bodyColor
-                  : tether
-                : r === 3 || r === 4
-                  ? bodyColor
-                  : palette[(chunk + r + dc) % palette.length];
-            s.board[key(r, c)] = {
-              r,
-              c,
-              color,
-              type: ward ? "seal" : r === 4 && dc === 1 ? phaseTypes[idx] : "normal",
-              chunk: chunk + 1,
-              ...(r < 3 ? { tether: true } : {}),
-              ...(ward ? { goal: "seals" } : {}),
-            };
-          }
-      }
-    if (s.progression?.rank >= 7 && s.progression.rank < 10) {
-      for (const b of cells(s)
-        .filter((b) => !b.goal && b.type === "normal")
-        .sort((a, b) => b.r - a.r || a.c - b.c)
-        .slice(0, 2))
-        b.type = "armor";
-    }
-    if (s.fightRules && s.encounterRules && s.progression.rank === 9) s.offset = ROW * 1.5;
-    if (s.fightRules && s.encounterRules && s.progression.rank === 10) {
-      s.offset = ROW * 2.5;
-      // Armor the exposed supports, leaving all special nodes intact.
-      for (const lane of [0, 1, 2]) {
-        const edge = cells(s)
-          .filter((b) => Math.floor(b.c / 3) === lane && !b.goal && b.type === "normal")
-          .sort((a, b) => b.r - a.r)[0];
-        if (edge) edge.type = "armor";
-      }
-    }
-    s.boss.chunked = true;
-    s.boss.stages = singleArena(s) ? 1 : 2;
-    if (plan) {
-      s.boss.arcade = true;
-      const wardDelay =
-        s.rulesVersion >= 2 ? perkEffects("ward", perk(s, "ward")).opening : perk(s, "ward");
-      // Guardians already attack every 2 shots, so a sooner first attack has to be allowed at 1.
-      s.boss.countdown = Math.max(
-        s.paceRules ? 1 : 2,
-        duelPeriod(s) +
-          wardDelay +
-          totalMod(s, "bossStart") -
-          Number(hasMod(s, "enragedGuardians")) -
-          Number(!!s.fate?.bossEnraged) -
-          Number(!!s.paceRules && s.progression?.rank >= 3)
-      );
-      s.boss.style = plan.style;
-    }
-    s.boss.attack = guardianAttackLabel(s.boss);
-    s.goal = { kind: "seals", target: cells(s).filter((b) => b.goal === "seals").length, done: 0 };
-    setupGuardianObjectives(s);
-    fortifyGuardianV2(s);
-    linkShieldPairs(s, neighbors);
-    if (!s.encounterRules && objectiveState(s)?.dynamic && s.boss.id === "mirror") {
-      for (const b of cells(s).filter((b) => b.c < 2)) {
-        const twin = s.board[key(b.r, 8 - (b.r % 2) - b.c)];
-        if (twin) twin.color = b.color;
-      }
-    }
-  }
-  function fortifyGuardianV2(s) {
-    if (!(s.rulesVersion >= 2) || s.mode !== "expedition" || s.campaign || !s.boss?.chunked) return;
-    const stage = s.boss.stage || 1;
-    // Fortify the full ceiling row and key row-1 connectors so bosses can't be dropped in 1-2 shots.
-    const anchorType = stage === 2 || s.world >= 1 ? "chain" : "armor";
-    for (const b of cells(s).filter((v) => v.r === 0 && !v.goal && v.type === "normal"))
-      b.type = anchorType;
-    const row1 = cells(s)
-      .filter((v) => v.r === 1 && !v.goal && v.type === "normal")
-      .sort((a, b) => a.c - b.c);
-    for (let i = 0; i < row1.length; i += 2) row1[i].type = "armor";
-    // Add frontline guard shells below wards so the boss board demands real shield-breaking.
-    const gentle = gentleGuardian(s);
-    const frontCount =
-      (gentle ? 2 : 4 + (stage === 2 ? 2 : 0) + s.world) +
-      (s.paceRules && hasMod(s, "armoredVanguard") ? 5 : 0);
-    const front = cells(s)
-      .filter((b) => b.r >= 2 && !b.goal && b.type === "normal")
-      .sort((a, b) => b.r - a.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
-    const frontType = s.world === 1 ? "ice" : "armor";
-    for (const b of front.slice(0, frontCount)) b.type = frontType;
-    // Add +2 extra armored wards on Phase 2 cores so Phase 2 is a real climax.
-    if (stage === 2 && !gentle) {
-      const extraCandidates = cells(s)
-        .filter((b) => !b.goal && b.r >= 1 && b.r <= 3)
-        .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4));
-      for (const b of extraCandidates.slice(0, 2 + Number(s.world >= 3))) {
-        b.goal = "seals";
-        b.type = "chain";
-      }
-      s.goal.target = cells(s).filter((b) => b.goal === "seals").length;
-    }
-    // Ensure guardian wards keep intact protective shells (chain on Phase 2 / Worlds 3-5).
-    for (const b of cells(s).filter((v) => v.goal === "seals")) {
-      if (b.type === "normal" && !["root", "vent", "pylon"].includes(b.guardRole)) b.type = "seal";
-      if ((stage === 2 || s.world >= 2) && b.type === "seal") b.type = "chain";
-    }
-    // Bring the guardian closer at the start of the fight, scaling smoothly from World 1 to World 5.
-    if (gentle) return;
-    const minOffset = ROW * (stage === 2 ? 0.65 + s.world * 0.3 : 0.35 + s.world * 0.25);
-    s.offset = Math.max(s.offset, minOffset);
-  }
-  // Guard profiles differentiate attack cadence, pressure and core silhouettes without adding mechanics outside the shooter.
-  const arcadeGuardians = {
-    thorn: {
-      style: "Vine regrowth",
-      depths: [7, 8, 7],
-      period: [5, 3],
-      push: [12, 19],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "22.34400",
-        "44.011.23",
-        "44.011.2",
-        "..11.22..",
-      ],
-    },
-    slime: {
-      style: "Sticky armor",
-      depths: [6, 8, 6],
-      period: [5, 3],
-      push: [15, 21],
-      core: [
-        ".0011223.",
-        "01122334",
-        "001122334",
-        "22334400",
-        "440011223",
-        ".400112.",
-        "..2233...",
-      ],
-    },
-    snow: {
-      style: "Ice prison",
-      depths: [8, 6, 8],
-      period: [5, 3],
-      push: [12, 19],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "2233.400",
-        "4400.1122",
-        "44.01.22",
-        "..22.33..",
-      ],
-    },
-    dragon: {
-      style: "Frost breath",
-      depths: [7, 8, 7],
-      period: [5, 3],
-      push: [14, 20],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "22.44.00",
-        "440011223",
-        "44.011.2",
-        "...22....",
-      ],
-    },
-    forge: {
-      style: "Furnace pressure",
-      depths: [7, 6, 7],
-      period: [5, 4],
-      push: [15, 20],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "22334400",
-        ".4001122.",
-        "44.0112.",
-        "..22.33..",
-      ],
-    },
-    golem: {
-      style: "Reinforced plating",
-      depths: [8, 7, 8],
-      period: [6, 4],
-      push: [10, 17],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "22334400",
-        "440011223",
-        "44001122",
-        "11.223.44",
-      ],
-    },
-    manta: {
-      style: "Gale displacement",
-      depths: [6, 8, 7],
-      period: [5, 3],
-      push: [17, 22],
-      core: [
-        "0011.2233",
-        "00112233",
-        "223344001",
-        "22..4400",
-        "440011223",
-        "44.011.2",
-        "..11.22..",
-      ],
-    },
-    roc: {
-      style: "Thunder surge",
-      depths: [7, 8, 6],
-      period: [5, 3],
-      push: [16, 21],
-      core: [
-        "001122334",
-        "01122334",
-        "223344001",
-        "23344001",
-        "440.11.23",
-        "44.011.2",
-        "..11.22..",
-      ],
-    },
-    mirror: {
-      style: "Mirror distortion",
-      depths: [8, 6, 8],
-      period: [5, 3],
-      push: [11, 18],
-      core: [
-        "0011.2233",
-        "00112233",
-        "223344001",
-        "2233.400",
-        "4400.1122",
-        "440..122",
-        "..22.33..",
-      ],
-    },
-    sorcerer: {
-      style: "Color transmutation",
-      depths: [7, 8, 7],
-      period: [5, 3],
-      push: [13, 20],
-      core: [
-        "001122334",
-        "00112233",
-        "223344001",
-        "22.34.00",
-        "440011223",
-        "4.011.23",
-        "..11.22..",
-      ],
-    },
-  };
   // A fresh board for the next phase. The old one falls away.
   function nextMovePhase(s) {
     for (const b of cells(s))
@@ -4330,113 +3948,6 @@ const E = (function engine() {
     s.current = drawSurfaceColor(s, surface, null, true);
     s.next = drawSurfaceColor(s, surface, s.current, true);
     Moves.prepareMove(s, moveTools(s));
-  }
-  function exposeGuardianCore(s) {
-    const boss = s.boss,
-      palette = COLORS.slice(0, worldOf(s).colors),
-      idx = worlds.indexOf(worldOf(s));
-    // Once the hanging shield is spent, its remnants collapse and reveal a second target.
-    for (const b of cells(s))
-      s.last.removed.push({ ...b, offset: s.offset, fall: true, depth: 2, collapse: true });
-    delete boss.aimed;
-    delete boss.lift;
-    s.board = {};
-    boss.stage = 2;
-    boss.phase = 2;
-    if (s.duelRules === 4) delete boss.objective;
-    boss.countdown = boss.arcade ? duelPeriod(s) : 4;
-    boss.warningTargets = null;
-    if (s.duelRules >= 3) delete boss.warningRule;
-    if (s.duelRules >= 2) boss.pressure = 0;
-    s.offset = Math.max(0, s.offset - (boss.arcade ? ROW / 2 : ROW));
-    s.shots = 0;
-    s.dryShots = 0;
-    s.motionChanges = [];
-    s.layout = "classic";
-    s.portals = [];
-    if (s.encounterRules === 1) layArena(s, palette);
-    else {
-      const rows = boss.arcade
-        ? s.guardianFormationRules === 1 && boss.id === "golem"
-          ? ["012012012", "12012012", ...arcadeGuardians.golem.core.slice(2)]
-          : arcadeGuardians[boss.id].core
-        : [".0011223.", " .112233.".trim(), "001122334", ".223344.", "..33445..", "...44..."];
-      for (let r = 0; r < rows.length; r++)
-        for (let c = 0; c < rows[r].length && c < 9 - (r % 2); c++) {
-          const ch = rows[r][c];
-          if (ch === ".") continue;
-          const ward =
-            !boss.arcade &&
-            ((r === 0 && [1, 4, 7].includes(c)) || (r === 2 && [1, 4, 7].includes(c)));
-          s.board[key(r, c)] = {
-            r,
-            c,
-            color: palette[(Number(ch) + idx) % palette.length],
-            type: ward
-              ? "seal"
-              : r === 3 && c % 3 === 0
-                ? ["normal", "ice", "armor", "charge", "prism"][idx]
-                : "normal",
-            ...(ward ? { goal: "seals" } : {}),
-          };
-        }
-      if (boss.arcade) {
-        const anchored = component(
-          s,
-          cells(s)
-            .filter((b) => b.r === 0)
-            .map((b) => key(b.r, b.c)),
-          () => true
-        );
-        for (const k of Object.keys(s.board)) if (!anchored.has(k)) delete s.board[k];
-        // Three wards in each third of the core, at separated depths, always anchored.
-        for (let i = 0; i < 3; i++) {
-          const band = cells(s)
-            .filter((b) => Math.min(2, Math.floor(b.c / 3)) === i)
-            .sort((a, b) => a.r - b.r || a.c - b.c);
-          for (const b of [
-            band[Math.floor(band.length * 0.12)],
-            band[Math.floor(band.length * 0.42)],
-            band[Math.floor(band.length * 0.78)],
-          ])
-            if (b) {
-              b.goal = "seals";
-              b.type = "seal";
-            }
-        }
-      }
-    }
-    boss.initial = cells(s).length;
-    s.goal = { kind: "seals", target: cells(s).filter((b) => b.goal === "seals").length, done: 0 };
-    boss.attack = guardianAttackLabel(boss);
-    s.last.coreExposed = true;
-    World.guardianHazards(s, neighbors);
-    setupGuardianObjectives(s);
-    fortifyGuardianV2(s);
-    if (s.rulesVersion >= 2 && boss.chunked) {
-      boss.countdown = 1;
-      boss.regen = 0;
-    }
-    if (s.encounterRules === 1) {
-      inheritBreak(s, boss.opening, neighbors);
-      if (s.fightRules && s.progression.rank >= 8) {
-        const bottom = Math.max(...cells(s).map((b) => center(b.r, b.c, 0).y + R));
-        s.offset = Math.min(s.offset, Math.max(0, DANGER - bottom - ROW));
-      }
-      // Open the Ascension core with an immediate, counterable threat. The
-      // warning below is selected after the inherited weakness and ammo.
-      if (s.progression.rank >= 3) boss.countdown = 1;
-      if (!(s.rulesVersion >= 2) && !s.progression.rank && boss.opening && s.world === 2) {
-        // Give the player room to use the vent or gear they exposed.
-        boss.countdown++;
-        s.offset = Math.max(0, s.offset - ROW);
-      }
-    }
-    const surface = shotSurface(s);
-    s.current = drawSurfaceColor(s, surface, null, true);
-    s.next = drawSurfaceColor(s, surface, s.current, true);
-    shieldColors(s, surface);
-    if (s.duelRules === 4) prepareDuelWarning(s);
   }
   function expeditionProgress(s) {
     if (!coreExpedition(s)) return null;
@@ -4511,12 +4022,9 @@ const E = (function engine() {
       });
     }
   }
-  function color(s) {
-    return drawSurfaceColor(s, shotSurface(s));
-  }
   // A two-row feed keeps existing hexes aligned and preserves every attached cell.
   function previewRows(s) {
-    if (s.boss?.chunked) return [];
+    if (s.boss) return [];
     if (s.mode === "intro" && s.introRules === 3 && s.wave === 4)
       return introReserve(s.introFeedRemaining);
     if (flowExpedition(s)) return (s.flowReserve?.[s.flowCursor] || []).map((b) => ({ ...b }));
@@ -4611,11 +4119,7 @@ const E = (function engine() {
       stage = s.boss.stage || 1,
       goal = s.goal;
     const fraction =
-      s.phase === "won" || s.last?.bossDefeated
-        ? 0
-        : ["seals", "guard"].includes(goal?.kind) && goal.target
-          ? Math.max(0, 1 - goal.done / goal.target)
-          : Math.min(1, cells(s).length / Math.max(1, s.boss.initial || s.sectionInitial || 1));
+      s.phase === "won" || s.last?.bossDefeated ? 0 : Math.max(0, 1 - goal.done / goal.target);
     return {
       stage,
       stages,
@@ -4624,18 +4128,9 @@ const E = (function engine() {
         s.phase === "won" || s.last?.bossDefeated
           ? 0
           : Math.max(0, Math.min(1, (stages - stage + fraction) / stages)),
-      objective: s.boss.move
-        ? Moves.moveView(s).detail
-        : s.boss.chunked
-          ? stage === 2
-            ? "Break the exposed core"
-            : "Break the shields"
-          : goal?.kind === "seals"
-            ? "Break the jewels"
-            : "Clear the bubbles",
-      remaining: ["seals", "guard"].includes(goal?.kind)
-        ? Math.max(0, goal.target - goal.done)
-        : cells(s).length,
+      objective: Moves.moveView(s).detail,
+      remaining: Math.max(0, goal.target - goal.done),
+      total: goal.target,
     };
   }
   function limit(s) {
@@ -4644,7 +4139,7 @@ const E = (function engine() {
     const timed = s.streamRules === 1 && flowExpedition(s) && expeditionSupply(s);
     const budget = totalMod(s, "budget") - (timed ? rank(s, "lullaby") : 0);
     // Standard five-color boards share the same allowance. The final
-    // world already adds tighter pockets, while duels keep their own limits.
+    // world already adds tighter pockets, while Guardian fights keep their own limits.
     const minimum =
       s.styleRules === 1 && flowExpedition(s) && !s.progression?.rank && !s.boss ? 5 : 3;
     const base =
@@ -4664,9 +4159,6 @@ const E = (function engine() {
       2 * Number(gentleGuardian(s)) +
       (s.mode === "intro" ? 8 : 0)
     );
-  }
-  function bossPeriod(s) {
-    return Math.max(3, 5 - Math.floor(s.wave / 15));
   }
   function standardMode(mode) {
     return ["daily", "daily-modifier", "intro"].includes(mode);
@@ -4702,7 +4194,6 @@ const E = (function engine() {
       return false;
     s.ammo[id]--;
     s.armed = id;
-    if (objectiveState(s)) prepareDuelWarning(s);
     return true;
   }
   function signatureCost(s) {
@@ -4732,7 +4223,6 @@ const E = (function engine() {
       addAmmo(s, "homing");
       s.shots = Math.max(0, s.shots - 3);
     }
-    if (objectiveState(s)) prepareDuelWarning(s);
     return true;
   }
   function initAdvanced(s, opts = {}) {
@@ -4884,7 +4374,7 @@ const E = (function engine() {
   function configureGoal(s, kind, count) {
     s.goal = { kind, target: 0, done: 0 };
     if (kind === "clear") return;
-    const type = { rescue: "captive", treasure: "treasure", seals: "seal" }[kind],
+    const type = { rescue: "captive", treasure: "treasure" }[kind],
       pool = cells(s)
         .filter((b) => b.r > 0)
         .sort((a, b) =>
@@ -4893,17 +4383,6 @@ const E = (function engine() {
     const chosen = [];
     while (chosen.length < count && pool.length) {
       let i = chosen.length % 2 === 0 ? 0 : Math.floor(pool.length / 2);
-      if (kind === "seals" && chosen.length) {
-        let best = -Infinity;
-        for (let j = 0; j < pool.length; j++) {
-          const b = pool[j],
-            d = Math.min(...chosen.map((a) => Math.hypot((a.r - b.r) * 1.25, a.c - b.c)));
-          if (d > best) {
-            best = d;
-            i = j;
-          }
-        }
-      }
       const b = pool.splice(i, 1)[0];
       b.type = type;
       b.goal = kind;
@@ -4925,73 +4404,6 @@ const E = (function engine() {
       (!cells(s).length && s.goal?.kind !== "guard") ||
       !!(s.goal && s.goal.kind !== "clear" && s.goal.target > 0 && s.goal.done >= s.goal.target)
     );
-  }
-  function stageGuardian(s) {
-    const boss = s.boss;
-    boss.stage++;
-    boss.phase = boss.stage;
-    boss.countdown = Math.max(2, 5 - boss.stage);
-    boss.attacks = 0;
-    s.board = {};
-    s.offset = s.mode === "expedition" ? 0 : Math.max(0, s.offset - 45);
-    s.shots = 0;
-    s.encounterShots = 0;
-    s.dryShots = 0;
-    s.motionChanges = [];
-    const palette = COLORS.slice(0, worldOf(s).colors),
-      rows = boss.stage === 2 ? 3 : 2;
-    const worldIndex = worlds.indexOf(worldOf(s)),
-      phaseTypes = ["chain", "ice", "armor", "shift", "prism"];
-    s.layout =
-      boss.stage === 2
-        ? ["fortress", "honeycomb", "fortress", "pinwheel", "tunnels"][worldIndex]
-        : "twin-towers";
-    s.portals = [];
-    for (let r = 0; r < rows; r++)
-      for (let c = 0; c < 9 - (r % 2); c++) {
-        if (r === 0 && boss.stage === 3 && c >= 3 && c <= 5) continue;
-        if (r > 0 && boss.stage === 3 && c >= 2 && c <= 5) continue;
-        if (r === rows - 1 && boss.stage === 2 && c % 3 === 1) continue;
-        const v = palette[(Math.floor(c / 3) + boss.stage - 2 + worldIndex) % palette.length];
-        s.board[key(r, c)] = {
-          r,
-          c,
-          color: v,
-          type:
-            r === 0
-              ? "normal"
-              : boss.stage === 2
-                ? c % 2
-                  ? phaseTypes[worldIndex]
-                  : "normal"
-                : c % 2
-                  ? "charge"
-                  : "bomb",
-        };
-      }
-    if (s.mode === "expedition") authoredBoard(s, palette, worldIndex, 0, boss.stage);
-    const fixed = component(
-      s,
-      cells(s)
-        .filter((b) => b.r === 0)
-        .map((b) => key(b.r, b.c)),
-      () => true
-    );
-    for (const k of Object.keys(s.board)) if (!fixed.has(k)) delete s.board[k];
-    boss.initial = cells(s).length;
-    s.sectionInitial = boss.initial;
-    s.rowSeed = s.rng;
-    s.rowArrivals = 0;
-    boss.attack = guardianAttackLabel(boss);
-    configureGoal(
-      s,
-      boss.stage === 2 ? "seals" : "clear",
-      boss.stage === 2 ? (s.mode === "expedition" ? 6 : 3) : 0
-    );
-    setupMechanisms(s);
-    const surface = shotSurface(s);
-    s.current = drawSurfaceColor(s, surface);
-    s.next = drawSurfaceColor(s, surface, s.current);
   }
   const boardPatterns = [
     {
@@ -5243,27 +4655,20 @@ const E = (function engine() {
           : [];
     }
     const drawnGuardian = boss
-        ? roster(s, idx)[coreExpedition(s) ? Math.floor(rand(s) * 2) : s.wave % 5 === 3 ? 0 : 1]
+        ? guardians[idx][coreExpedition(s) ? Math.floor(rand(s) * 2) : s.wave % 5 === 3 ? 0 : 1]
         : null,
       plannedGuardian = boss && s.plannedGuardian ? guardianById(s.plannedGuardian) : null;
     s.boss = boss
       ? {
           ...(plannedGuardian || drawnGuardian),
-          countdown: bossPeriod(s) + perk(s, "ward") + totalMod(s, "bossStart"),
           attacks: 0,
           initial: 0,
-          phase: 1,
           stage: 1,
-          stages: 3,
         }
       : null;
-    if (s.boss) s.boss.attack = guardianAttackLabel(s.boss);
-    if (s.boss && !s.moveRules && s.modifier === "rush")
-      s.boss.countdown = Math.max(2, s.boss.countdown - 2);
-    if (s.boss && s.moveRules) guardianMoveBoard(s);
+    if (s.boss) guardianMoveBoard(s);
     else if (coreExpedition(s)) {
-      if (s.boss) expeditionGuardianBoard(s, palette, idx);
-      else if (flowExpedition(s)) flowBoard(s, activePalette(s), idx);
+      if (flowExpedition(s)) flowBoard(s, activePalette(s), idx);
       else expeditionBoard(s, palette, idx);
     } else if (s.mode === "expedition") authoredBoard(s, palette, idx, (s.section || 1) - 1);
     else
@@ -5315,11 +4720,6 @@ const E = (function engine() {
       );
       for (const k of Object.keys(s.board)) if (!anchored.has(k)) delete s.board[k];
     }
-    if (boss && !coreExpedition(s) && !s.moveRules) {
-      const b = cells(s).at(-1);
-      if (b) b.type = world.kind === "ice" ? "ice" : "armor";
-    }
-    if (s.boss) s.boss.initial = cells(s).length;
     const story = heroCampaigns.find((v) => v.id === s.campaign);
     if (story && !s.boss) {
       const pool = cells(s).filter((b) => b.r > 0 && !b.goal);
@@ -5347,31 +4747,21 @@ const E = (function engine() {
       s.stageBest = 0;
       s.stageResults ??= [];
       s.upgradeHistory ??= [];
-    } else if (!s.boss?.move)
+    } else if (!s.boss)
       configureGoal(
         s,
         s.mode === "expedition" && (s.section || 1) < sectionCount(s)
           ? "clear"
-          : s.boss && s.mode !== "intro"
-            ? "seals"
-            : story
-              ? story.chapters[s.wave - 1]?.goal || "clear"
-              : s.wave === 1
-                ? "clear"
-                : s.wave % 5 === 2
-                  ? "rescue"
-                  : s.wave % 5 === 4
-                    ? "treasure"
-                    : "clear",
-        s.boss
-          ? Math.min(8, Math.max(4, Math.floor(cells(s).length / 7)))
-          : s.mode === "expedition"
-            ? 6
-            : story
-              ? 2
+          : story
+            ? story.chapters[s.wave - 1]?.goal || "clear"
+            : s.wave === 1
+              ? "clear"
               : s.wave % 5 === 2
-                ? 3
-                : 4
+                ? "rescue"
+                : s.wave % 5 === 4
+                  ? "treasure"
+                  : "clear",
+        s.mode === "expedition" ? 6 : story ? 2 : s.wave % 5 === 2 ? 3 : 4
       );
     s.motionChanges = [];
     s.dryShots = 0;
@@ -5396,7 +4786,6 @@ const E = (function engine() {
       if (legendExpedition(s) && !s.boss && s.supportColor && surface.counts[s.supportColor])
         s.current = s.supportColor;
       s.next = drawSurfaceColor(s, surface, s.current);
-      shieldColors(s, surface);
     }
     if (s.opening && s.wave === 2 && s.firstPower === "wild") {
       // Contrast the first charged bubble with the most accessible groups.
@@ -5431,15 +4820,13 @@ const E = (function engine() {
       }
       if (target) target.type = "ice";
     }
-    if (s.boss?.move) Moves.prepareMove(s, moveTools(s));
-    if (s.duelRules === 4 && s.boss?.chunked) prepareDuelWarning(s);
+    if (s.boss) Moves.prepareMove(s, moveTools(s));
     if (s.shotRules && s.boss) {
       delete s.ring;
       if (s.guardianDelay === 2 || s.detourDelay) {
         s.boss.countdown += (s.guardianDelay || 0) + (s.detourDelay || 0);
         delete s.detourDelay;
         delete s.guardianDelay;
-        prepareDuelWarning(s);
       }
     }
     if (s.shotRules && s.wave >= 2 && !s.boss) {
@@ -5500,10 +4887,7 @@ const E = (function engine() {
         finaleRules: 1,
         formationRules: 2,
         duelRules: 4,
-        guardianPressureRules: 1,
-        guardianAmmoRules: 1,
         heroDraftRules: 1,
-        guardianFormationRules: 1,
         guardianPlanRules: 1,
         ...opts,
       };
@@ -5589,7 +4973,6 @@ const E = (function engine() {
     s.shooterRules = 5;
     refreshPowers(s);
     s.campaign = mode === "expedition" && opts.campaign === true ? h.id : null;
-    if (opts.moveRules === 1) s.moveRules = 1;
     if (
       mode === "expedition" &&
       !s.campaign &&
@@ -5658,40 +5041,22 @@ const E = (function engine() {
       }
     }
     if (
-      s.duelRules === 4 &&
-      mode === "expedition" &&
-      !s.campaign &&
-      opts.guardianPressureRules === 1
-    )
-      s.guardianPressureRules = 1;
-    if (s.duelRules === 4 && mode === "expedition" && !s.campaign && opts.guardianAmmoRules === 1)
-      s.guardianAmmoRules = 1;
-    if (
       s.expeditionRules === 4 &&
       mode === "expedition" &&
       !s.campaign &&
       opts.heroDraftRules === 1
     )
       s.heroDraftRules = 1;
-    if (
-      s.duelRules === 4 &&
-      mode === "expedition" &&
-      !s.campaign &&
-      opts.guardianFormationRules === 1
-    )
-      s.guardianFormationRules = 1;
     if (s.duelRules === 4 && mode === "expedition" && !s.campaign && opts.guardianPlanRules === 1)
       s.plannedGuardian =
         guardians[w][Math.imul((Number(seed) >>> 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 31].id;
-    if (s.plannedGuardian && s.guardianFormationRules === 1 && opts.expeditionTactics !== 0)
-      s.expeditionTactics = 1;
+    if (s.plannedGuardian && opts.expeditionTactics !== 0) s.expeditionTactics = 1;
     if (s.expeditionTactics && opts.shotRules === 1 && !opts.opening) s.shotRules = 1;
     if (s.shotRules && opts.adventureRules === 1) {
       s.adventureRules = 1;
       s.adventureSeed = Number(seed) >>> 0;
       if (opts.paceRules === 1) s.paceRules = 1;
     }
-    if (s.plannedGuardian === "kraken" && !s.moveRules) s.plannedGuardian = slimeKing.id;
     initProgress(s, opts.progression);
     if (s.expeditionTactics === 1 && flowExpedition(s) && opts.streamRules !== 0) s.streamRules = 1;
     if (s.streamRules === 1 && opts.openingRules === 1) s.openingRules = 1;
@@ -5730,7 +5095,7 @@ const E = (function engine() {
         // Keep the tutorial power and its upgrades, but retire the guided route
         // and small shop after the second win.
         if (s.adventureRules && opts.journey >= 3) s.fullRoutes = true;
-        if (s.fightRules && s.world === 0 && !s.fullRoutes) s.plannedGuardian = roster(s, 0)[1].id;
+        if (s.fightRules && s.world === 0 && !s.fullRoutes) s.plannedGuardian = guardians[0][1].id;
       }
     }
     if (s.encounterRules) {
@@ -5787,6 +5152,9 @@ const E = (function engine() {
     )
       return null;
     if (!s || ![1, 2, 3].includes(s.version) || !s.board || !s.build) return null;
+    // The fights before the ten current ones are gone.
+    if (s.boss && !s.boss.move) return null;
+    if (!guardianById(s.plannedGuardian)) delete s.plannedGuardian;
     if (s.version === 1) {
       s.world = 0;
       s.boss = null;
@@ -6133,11 +5501,6 @@ const E = (function engine() {
     }
     return sources;
   }
-  function volleyProtection(s, b, mods, primary, paths) {
-    return objectiveState(s) && paths?.length
-      ? paths.every((t) => protection(s, b, mods, t))
-      : protection(s, b, mods, primary);
-  }
   function inspectVolley(s, plans) {
     const valid = plans.filter((t) => t.slot);
     if (!valid.length) return inspectShot(s, plans[0]);
@@ -6155,9 +5518,7 @@ const E = (function engine() {
       kind: plans.some((t) => t.ammo) ? "special" : set.size ? "match" : "setup",
       match: set.size,
       cluster: cluster.map((b) => ({ r: b.r, c: b.c })),
-      protected: cluster.filter((b) =>
-        volleyProtection(predicted, b, modifiers(s), valid[0], sources.get(key(b.r, b.c)))
-      ).length,
+      protected: cluster.filter((b) => protection(predicted, b, modifiers(s))).length,
       banks: valid.reduce((n, t) => n + t.banks, 0),
       projectiles: valid.length,
     };
@@ -6196,7 +5557,7 @@ const E = (function engine() {
       need = threshold(s, path),
       match = cluster.length + 1 >= need;
     const mods = modifiers(s),
-      protectedCount = cluster.filter((v) => protection(s, v, mods, path)).length;
+      protectedCount = cluster.filter((v) => protection(s, v, mods)).length;
     const special =
       (!!path.ammo && path.ammo !== "rainbow") ||
       path.mechanismHits?.some((h) => h.id === "lantern");
@@ -6224,7 +5585,7 @@ const E = (function engine() {
         !s.board[j].goal &&
         s.board[j].r >= impact - 2
     );
-    const roots = [...live].filter((j) => World.anchored(s, s.board[j]));
+    const roots = [...live].filter((j) => World.anchored(s.board[j]));
     let best = [],
       drop = 0;
     for (const first of near) {
@@ -6258,13 +5619,13 @@ const E = (function engine() {
       gone = new Set(
         (read.cluster || [])
           .map((b) => key(b.r, b.c))
-          .filter((k) => s.board[k] && !protection(s, s.board[k], mods, paths[0]))
+          .filter((k) => s.board[k] && !protection(s, s.board[k], mods))
       );
     if (!gone.size) return 0;
     const kept = component(
       s,
       cells(s)
-        .filter((b) => World.anchored(s, b, gone) && !gone.has(key(b.r, b.c)))
+        .filter((b) => World.anchored(b) && !gone.has(key(b.r, b.c)))
         .map((b) => key(b.r, b.c)),
       (b) => !gone.has(key(b.r, b.c))
     );
@@ -6364,37 +5725,6 @@ const E = (function engine() {
       slots: slots.size,
       ...(s.styleRules === 1 ? { lowMatches: [...lowMatches] } : {}),
     };
-  }
-  // Offer two different ways into the shield when the board supports it.
-  // Use the real launcher, including bank-only routes and the active hero.
-  function shieldColors(s, surface) {
-    if (!objectiveState(s)?.dynamic) return;
-    const choices = [];
-    for (const color of Object.keys(surface.matches)) {
-      const t = { ...s, current: color };
-      let best = 0;
-      for (let a = -68; a <= 68; a += 4) {
-        const p = trace(t, OX + Math.tan((a * Math.PI) / 180) * 100, OY - 100);
-        const read = inspectShot(t, p);
-        if (!read.match) continue;
-        for (const cell of read.cluster) {
-          const b = s.board[key(cell.r, cell.c)];
-          if (!b?.guardRole) continue;
-          const signature =
-            ["shell", "pylon", "vent", "root"].includes(b.guardRole) ||
-            (b.guardRole === "wind" && p.banks) ||
-            (["gear", "image"].includes(b.guardRole) && b.guardBand === s.boss.objective.active);
-          best = Math.max(best, signature ? 2 : 1);
-        }
-        if (best === 2) break;
-      }
-      if (best) choices.push({ color, best });
-    }
-    choices.sort(
-      (a, b) => b.best - a.best || Number(b.color === s.current) - Number(a.color === s.current)
-    );
-    if (choices.length) s.current = choices[0].color;
-    if (choices.length > 1) s.next = choices[1].color;
   }
   function drawSurfaceColor(s, surface, avoid = null, preferMatch = false) {
     const reachable = Object.entries(surface.counts),
@@ -6923,7 +6253,6 @@ const E = (function engine() {
     if (id === "tactic") addAmmo(s, T.guards[s.boss.id][5]);
     if (id === "ward") {
       s.boss.countdown += 2;
-      prepareDuelWarning(s);
     }
     if (id === "overcharge") {
       s.fate ??= {
@@ -6944,7 +6273,6 @@ const E = (function engine() {
         .sort((a, b) => b.r - a.r || a.c - b.c)
         .slice(0, 2))
         b.type = "armor";
-      prepareDuelWarning(s);
     }
     s.gold -= cost;
     s.progression.prep = id;
@@ -6964,7 +6292,7 @@ const E = (function engine() {
     const result = s.last,
       start = s.stageStart,
       best = s.stageBest;
-    s.plannedGuardian = roster(s, s.world).find((g) => g.id !== s.boss.id).id;
+    s.plannedGuardian = guardians[s.world].find((g) => g.id !== s.boss.id).id;
     // At the summit, keeping the first board high buys room for the
     // second fight. Never carry enough descent to start in danger.
     const pressure = s.encounterRules && p.rank === 10 ? Math.min(2 * ROW, s.offset) : 0;
@@ -6978,7 +6306,6 @@ const E = (function engine() {
       // The second guardian joins a fight already in progress. Ward still
       // protects the first opening. Preparation can delay the second.
       if (s.fightRules) s.boss.countdown = 1;
-      prepareDuelWarning(s);
     }
     result.nextGuardian = s.boss.name;
     result.stageCleared = 2;
@@ -7707,24 +7034,17 @@ const E = (function engine() {
     for (const b of cells(s))
       for (const [r, c] of neighbors(b.r, b.c))
         if (r > b.r && !s.board[key(r, c)] && center(r, c, s.offset).y + R < DANGER) {
-          if (
-            s.boss?.arcade &&
-            s.boss.stage === 1 &&
-            (!b.chunk || c < (b.chunk - 1) * 3 || c > (b.chunk - 1) * 3 + 1)
-          )
-            continue;
-          choices.push([r, c, b.color, b.chunk]);
+          choices.push([r, c, b.color]);
         }
     let added = 0;
     while (choices.length && added < n) {
-      const [r, c, v, chunk] = choices.splice(Math.floor(rand(s) * choices.length), 1)[0];
+      const [r, c, v] = choices.splice(Math.floor(rand(s) * choices.length), 1)[0];
       if (s.board[key(r, c)]) continue;
       s.board[key(r, c)] = {
         r,
         c,
         color: v,
         type: "normal",
-        ...(s.boss?.arcade && s.boss.stage === 1 && chunk ? { chunk } : {}),
       };
       added++;
     }
@@ -7766,397 +7086,14 @@ const E = (function engine() {
       start: rank >= 9 ? ROW * (rank - 8) : 0,
     });
   }
-  function guardianAttackLabel(boss) {
-    const stage = boss.stage || 1,
-      n = stage - 1;
-    const label =
-      {
-        thorn: "Grow " + (2 + n) + " vine bubbles",
-        slime: "Coat " + (1 + n) + " bubbles in armor",
-        kraken: "Push the board down",
-        snow: "Freeze " + (3 + n) + " bubbles",
-        dragon: "Freeze " + (2 + n) + " bubbles" + (n ? " and grow ice" : ""),
-        forge: "Armor " + (1 + n) + " and push board",
-        golem: "Reinforce " + (2 + n) + " bubbles",
-        manta: "Swap colors and push board",
-        roc: "Charge " + (1 + n) + " and push board",
-        mirror: "Recolor bubbles and swap ammo",
-        sorcerer: "Recolor " + (3 + n) + " bubbles",
-      }[boss.id] || boss.attack;
-    return boss.chunked && !label.includes("push") ? label + " + push" : label;
-  }
-  function guardianPressureLimit(s) {
-    if (s.progression?.rank === 10) return 2;
-    return s.guardianPressureRules === 1 && objectiveState(s)?.phase === 2 ? 2 : 3;
-  }
-  function duelPeriod(s) {
-    if (s.rulesVersion >= 2 && s.boss?.chunked)
-      return (
-        (s.adventureRules && s.boss.stage === 2 && (s.boss.rage || 0) >= 2 ? 1 : 2) +
-        Number(gentleGuardian(s))
-      );
-    const gears = s.encounterRules && !s.progression.rank ? [5, 4] : [4, 3];
-    const base = (
-      s.guardianFormationRules === 1 && s.boss.id === "golem"
-        ? gears
-        : arcadeGuardians[s.boss.id].period
-    )[s.boss.stage - 1];
-    return s.duelRules >= 2 ? Math.max(2, base - 1 - Number(s.progression?.rank >= 3)) : base;
-  }
-  function prepareDuelWarning(s) {
-    if (!(s.duelRules >= 2) || !s.boss?.chunked || s.boss.move) return;
-    const b = s.boss;
-    if (b.countdown !== 1) {
-      b.warningTargets = null;
-      if (s.duelRules >= 3) delete b.warningRule;
-      return;
-    }
-    const specialist = s.duelRules >= 3 && ["forge", "manta"].includes(b.id);
-    // Rules 4 prioritize actual threatened cells, and never promise an unavailable counter.
-    if (s.duelRules === 4 && !specialist) {
-      const targets = [],
-        mods = modifiers(s),
-        attack = new Set((objectiveAttack(s)?.targets || []).map((b) => key(b.r, b.c)));
-      let matchable = false;
-      const priority = (b) => (attack.has(key(b.r, b.c)) ? 100 : 0) + b.r;
-      for (const color of [...new Set([s.current, s.next])]) {
-        const shadow = { ...s, current: color };
-        let best = null;
-        for (let i = 0; i <= 48; i++) {
-          const theta = -1.19 + (2.38 * i) / 48,
-            path = tracePrecise(shadow, OX + Math.tan(theta) * 100, OY - 100),
-            read = inspectShot(shadow, path);
-          if (!read.match) continue;
-          matchable = true;
-          const eligible = read.cluster
-            .map((v) => s.board[key(v.r, v.c)])
-            .filter((b) => b && !b.goal && b.type === "normal" && !protection(s, b, mods, path))
-            .sort((a, b) => priority(b) - priority(a) || a.c - b.c);
-          if (eligible.length && (!best || priority(eligible[0]) > priority(best)))
-            best = eligible[0];
-        }
-        if (best && !targets.some((v) => v.r === best.r && v.c === best.c))
-          targets.push({ r: best.r, c: best.c });
-      }
-      b.warningTargets = targets.length
-        ? [targets[(b.attacks + b.stage + s.world) % targets.length]]
-        : [];
-      b.warningRule = targets.length ? "marked" : matchable ? "clear" : "legal";
-      return;
-    }
-    // Rules 2 and non-specialist rules 3 keep the original warning selection.
-    if (!specialist) {
-      const targets = [],
-        mods = modifiers(s),
-        lanes = threatenedBands(s),
-        prefer = (b) => (lanes.includes(Math.min(2, Math.floor(b.c / 3))) ? 100 + b.r : b.r);
-      for (const color of [...new Set([s.current, s.next])]) {
-        const shadow = { ...s, current: color, armed: null, signatureActive: false };
-        let best = null;
-        for (let i = 0; i <= 48; i++) {
-          const theta = -1.19 + (2.38 * i) / 48,
-            p = tracePrecise(shadow, OX + Math.tan(theta) * 100, OY - 100),
-            read = inspectShot(shadow, p);
-          if (read.kind !== "match") continue;
-          const eligible = read.cluster
-            .map((v) => s.board[key(v.r, v.c)])
-            .filter((b) => b && !b.goal && b.type === "normal" && !protection(s, b, mods))
-            .sort((a, b) => prefer(b) - prefer(a) || a.c - b.c);
-          if (eligible.length && (!best || prefer(eligible[0]) > prefer(best))) best = eligible[0];
-        }
-        if (best && !targets.some((v) => v.r === best.r && v.c === best.c))
-          targets.push({ r: best.r, c: best.c });
-      }
-      b.warningTargets = targets.length
-        ? [targets[(b.attacks + b.stage + s.world) % targets.length]]
-        : [];
-      return;
-    }
-    // Use the actual trajectory and match preview; either visible ammo can work.
-    // Forge prefers a direct vent next to a ward. Core Manta prefers two bounces.
-    // With no signature path, choose a marked match, ordinary match or legal setup.
-    const mods = modifiers(s),
-      candidates = [];
-    let matchable = false;
-    for (const color of [...new Set([s.current, s.next])]) {
-      const shadow =
-        s.duelRules === 4
-          ? { ...s, current: color }
-          : { ...s, current: color, armed: null, signatureActive: false };
-      for (let i = 0; i <= 48; i++) {
-        const theta = -1.19 + (2.38 * i) / 48,
-          path = tracePrecise(shadow, OX + Math.tan(theta) * 100, OY - 100),
-          read = inspectShot(shadow, path);
-        if (s.duelRules === 4 ? !read.match : read.kind !== "match") continue;
-        if (
-          read.cluster.some((v) => {
-            const cell = s.board[key(v.r, v.c)];
-            return cell && !protection(s, cell, mods, path);
-          })
-        )
-          matchable = true;
-        for (const v of read.cluster) {
-          const cell = s.board[key(v.r, v.c)];
-          const objectiveTarget =
-            s.duelRules === 4 &&
-            (cell?.guardRole === "vent" || (cell?.guardRole === "wind" && path.banks > 0));
-          if (
-            !cell ||
-            (cell.goal && !objectiveTarget) ||
-            (cell.type !== "normal" && !objectiveTarget) ||
-            protection(s, cell, mods, path)
-          )
-            continue;
-          const nearWard = neighbors(v.r, v.c).some(
-            ([r, c]) => s.board[key(r, c)]?.goal === "seals"
-          );
-          const priority =
-            b.id === "forge"
-              ? path.banks === 0
-                ? cell.guardRole === "vent"
-                  ? 7
-                  : nearWard
-                    ? 4
-                    : 3
-                : 1
-              : path.banks >= 2 && b.stage === 2
-                ? objectiveTarget
-                  ? 7
-                  : 4
-                : path.banks >= 1
-                  ? objectiveTarget
-                    ? 6
-                    : 3
-                  : 1;
-          const rule =
-            priority === 1
-              ? "marked"
-              : b.id === "forge"
-                ? "marked-direct"
-                : path.banks >= 2 && b.stage === 2
-                  ? "marked-double-bank"
-                  : "marked-bank";
-          candidates.push({ r: v.r, c: v.c, priority, rule });
-        }
-      }
-    }
-    candidates.sort((a, z) => z.priority - a.priority || z.r - a.r || a.c - z.c);
-    const best = candidates[0];
-    b.warningTargets = best ? [{ r: best.r, c: best.c }] : [];
-    b.warningRule = best ? best.rule : matchable ? "clear" : "legal";
-  }
-  function guardianTargets(s) {
-    if (!s.boss) return [];
-    const intent = guardianIntent(s);
-    if (intent) return intent.targets;
-    if (s.boss.arcade && Array.isArray(s.boss.warningTargets))
-      return s.boss.warningTargets.filter((v) => !!s.board[key(v.r, v.c)]);
-    const b = s.boss,
-      n = (b.stage || 1) - 1,
-      counts = {
-        thorn: 0,
-        slime: 1 + n,
-        snow: 3 + n,
-        dragon: 2 + n,
-        forge: 1 + n,
-        golem: 2 + n,
-        manta: 2 + n,
-        roc: 1 + n,
-        mirror: 2 + n,
-        sorcerer: 3 + n,
-      };
-    const count = counts[b.id] || 0;
-    const pool = cells(s)
-        .filter((v) => !v.goal && v.type === "normal")
-        .sort((a, z) => z.r - a.r || a.c - z.c),
-      out = [];
-    while (pool.length && out.length < count) {
-      const index = out.length % 2 ? pool.length - 1 : 0;
-      out.push(pool.splice(index, 1)[0]);
-    }
-    return out.map((v) => ({ r: v.r, c: v.c }));
-  }
-  function growMarked(s, targets, n, type = "normal") {
-    const candidates = [];
-    for (const b of targets)
-      for (const [r, c] of neighbors(b.r, b.c)) {
-        if (r <= b.r || s.board[key(r, c)] || center(r, c, s.offset).y + R >= DANGER) continue;
-        if (s.boss.stage === 1 && (!b.chunk || c < (b.chunk - 1) * 3 || c > (b.chunk - 1) * 3 + 1))
-          continue;
-        candidates.push({ r, c, color: b.color, type, ...(b.chunk ? { chunk: b.chunk } : {}) });
-      }
-    for (const v of candidates) {
-      if (s.board[key(v.r, v.c)]) continue;
-      s.board[key(v.r, v.c)] = v;
-      if (--n <= 0) break;
-    }
-  }
-  function bossAttack(s, intent = null, announced = null) {
-    if (!s.boss) return "";
-    s.boss.phase =
-      s.boss.stage ||
-      Math.min(
-        3,
-        cells(s).length <= Math.max(2, (s.boss.initial || 40) * 0.24)
-          ? 3
-          : cells(s).length <= (s.boss.initial || 40) * 0.6
-            ? 2
-            : 1
-      );
-    s.boss.countdown--;
-    if (s.boss.countdown > 0) {
-      if (s.boss.arcade && s.boss.countdown === 1) s.boss.warningTargets = guardianTargets(s);
-      return "";
-    }
-    s.boss.countdown = s.boss.arcade
-      ? duelPeriod(s)
-      : Math.max(2, bossPeriod(s) - (s.boss.phase - 1) - (s.event === "frenzy" ? 1 : 0));
-    s.boss.attacks++;
-    const id = s.boss.id,
-      n = (s.boss.stage || 1) - 1;
-    if (
-      s.mode !== "intro" &&
-      [
-        "thorn",
-        "slime",
-        "kraken",
-        "snow",
-        "dragon",
-        "forge",
-        "golem",
-        "manta",
-        "roc",
-        "mirror",
-        "sorcerer",
-      ].includes(id)
-    ) {
-      const targets = (intent?.attackTargets || intent?.targets || guardianTargets(s))
-        .map((v) => s.board[key(v.r, v.c)])
-        .filter(Boolean);
-      if (s.boss.arcade) s.boss.warningTargets = null;
-      const palette = COLORS.slice(0, worldOf(s).colors);
-      const objective = objectiveAttack(s, announced);
-      if (objective) {
-        if (objective.kind === "grow") {
-          for (const root of objective.targets) growMarked(s, [root], objective.perRoot);
-        } else if (objective.kind === "coat")
-          for (const b of objective.targets) b.type = objective.type;
-        else if (objective.kind === "swapColors" && objective.targets.length > 1) {
-          const colors = objective.targets.map((b) => b.color);
-          objective.targets.forEach((b, i) => (b.color = colors[(i + 1) % colors.length]));
-        } else if (objective.kind === "recolor")
-          for (const b of objective.targets)
-            b.color = palette[(palette.indexOf(b.color) + 1) % palette.length];
-        if (objective.swapAmmo) [s.current, s.next] = [s.next, s.current];
-        if (objective.grow) growMarked(s, objective.targets, objective.grow);
-        if (objective.extraPush) s.offset += 10 + n * 5;
-        if (objective.rotate) s.boss.objective.active = (s.boss.objective.active + 1) % 3;
-        return objective.label;
-      }
-      if (id === "kraken") s.offset += 14 + n * 6;
-      else if (id === "thorn") {
-        if (intent) growMarked(s, targets, 2 + n);
-        else grow(s, 2 + n);
-      } else if (id === "slime" || id === "forge" || id === "golem") {
-        for (const b of targets) b.type = id === "golem" && n ? "chain" : "armor";
-        if (id === "forge") s.offset += 10 + n * 5;
-      } else if (id === "snow" || id === "dragon") {
-        for (const b of targets) b.type = "ice";
-        if (id === "dragon" && n) {
-          if (intent) growMarked(s, targets, n, "ice");
-          else grow(s, n);
-        }
-      } else if (id === "roc") {
-        for (const b of targets) b.type = "charge";
-        s.offset += 10 + n * 5;
-      } else if (id === "manta") {
-        if (targets.length > 1) {
-          const v = targets.map((b) => b.color);
-          targets.forEach((b, i) => (b.color = v[(i + 1) % v.length]));
-        }
-        s.offset += 10 + n * 5;
-      } else {
-        for (const b of targets) b.color = palette[(palette.indexOf(b.color) + 1) % palette.length];
-        if (id === "mirror") {
-          [s.current, s.next] = [s.next, s.current];
-          if (n) {
-            if (intent) growMarked(s, targets, n);
-            else grow(s, n);
-          }
-        }
-      }
-      return (s.boss.attack = guardianAttackLabel(s.boss));
-    }
-    const candidates = cells(s)
-        .filter((b) => !b.goal && (!b.type || b.type === "normal"))
-        .sort((a, b) => b.r - a.r || a.c - b.c),
-      kind = s.boss.kind;
-    if (s.boss.stage === 2) {
-      const idx = worlds.indexOf(worldOf(s)),
-        type = ["chain", "ice", "armor", "shift", "prism"][idx];
-      for (const b of candidates.slice(0, 2)) b.type = type;
-      if (idx === 0) grow(s, 1);
-      return s.boss.attack;
-    }
-    if (s.boss.stage === 3) {
-      const idx = worlds.indexOf(worldOf(s));
-      grow(s, 2);
-      s.offset += 10;
-      for (const b of candidates.slice(0, idx === 4 ? 2 : 1))
-        b.type = ["magnet", "ice", "bomb", "charge", "prism"][idx];
-      return s.boss.attack;
-    }
-    if (kind === "vine") grow(s, 2);
-    else if (kind === "shade") {
-      const avail = [...new Set(cells(s).map((b) => b.color))].filter((v) => v !== s.current);
-      if (avail.length) s.current = avail[0];
-      s.next = s.current;
-      grow(s, 1);
-    } else if (kind === "gust") {
-      s.offset += 12;
-      if (candidates.length > 1) {
-        const a = candidates[0],
-          b = candidates.find((t) => t.color !== a.color);
-        if (b) [a.color, b.color] = [b.color, a.color];
-      }
-    } else {
-      const count =
-        kind === "shift" || kind === "snow"
-          ? 3
-          : kind === "ice" || (kind === "armor" && worldOf(s).id === "cinderforge")
-            ? 2
-            : 1;
-      for (let i = 0; i < count && candidates.length; i++) {
-        const b = candidates.splice(Math.floor(rand(s) * Math.min(8, candidates.length)), 1)[0];
-        if (kind === "shift") {
-          const p = COLORS.slice(0, worldOf(s).colors);
-          b.color = p[(p.indexOf(b.color) + 1) % p.length];
-        } else b.type = kind === "snow" ? "ice" : kind === "forge" ? "armor" : kind;
-      }
-      if (kind === "charge" || kind === "forge") s.offset += 12;
-    }
-    if (s.boss.phase === 3) {
-      if (kind === "vine" || kind === "shade") grow(s, 2);
-      else if (kind === "gust" || kind === "forge" || kind === "charge") s.offset += 8;
-      else if (candidates.length)
-        candidates[0].type = kind === "ice" || kind === "snow" ? "ice" : "armor";
-    }
-    return s.boss.attack;
-  }
   function shoot(s, x, y) {
     if (s.phase !== "play" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
     if (s.puzzle) return World.vaultShot(s, trace(s, x, y), neighbors);
     if (s.adventureRules) s.motionChanges = [];
-    const introWarning = !s.boss?.move && introCounterReady(s),
-      introV3 = s.mode === "intro" && s.introRules === 3,
+    const introV3 = s.mode === "intro" && s.introRules === 3,
       originalAmmo = s.current;
-    const duel = guardianIntent(s),
-      missesBefore = s.shots,
-      offsetBefore = s.offset,
-      announced =
-        s.boss?.countdown === 1
-          ? (objectiveAttack(s)?.targets.map(({ r, c }) => ({ r, c })) ?? null)
-          : null;
+    const missesBefore = s.shots,
+      offsetBefore = s.offset;
     const incoming = previewRows(s),
       volley = volleyPaths(s, x, y),
       path = volley[0],
@@ -8228,9 +7165,7 @@ const E = (function engine() {
     if (s.finaleRules === 1 || introV3)
       for (const t of volley) s.board[key(...t.slot)].launched = true;
     const sources = matchSources(s, volley),
-      cluster = new Set(sources.keys()),
-      routeSpecific = !!objectiveState(s),
-      guardianRouteHits = [];
+      cluster = new Set(sources.keys());
     const ring =
       s.ring && !s.boss && [...sources.keys()].map((j) => s.board[j]).find((b) => b?.ring);
     const riposte = s.boss?.riposte === s.totalShots;
@@ -8292,50 +7227,12 @@ const E = (function engine() {
       if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), s.energy + 1);
       cxt.streak = s.streak;
       s.bestCombo = Math.max(s.bestCombo, s.streak);
-      function strike(j, via = null) {
+      function strike(j) {
         const b = s.board[j];
         if (!b || gone.has(j) || struck.has(j)) return;
         struck.add(j);
-        if (s.boss?.move && Moves.moveLocked(s, b, depth === 0 && sources.has(j))) return;
-        const matchedPaths = depth === 0 ? sources.get(j) : null,
-          actual = routeSpecific ? via || null : path;
-        if (
-          s.encounterRules === 1 &&
-          routeSpecific &&
-          s.boss.stage === 1 &&
-          b.guardRole &&
-          matchedPaths?.length &&
-          !s.boss.opening
-        ) {
-          const p = matchedPaths[0];
-          s.boss.opening = {
-            lane: Math.floor(b.c / 3),
-            color: b.color,
-            bank: p.banks > 0,
-            left: p.banks ? p.bankPoints[0].x < OX : b.c < 4,
-          };
-        }
-        if (
-          s.fightRules &&
-          s.progression.rank >= 9 &&
-          routeSpecific &&
-          b.guardRole &&
-          matchedPaths?.length
-        )
-          s.boss.aimed = true;
-        // Guardian wards resist stray indirect splashes once (cracking their shell first).
-        // Direct matches, piercing/bomb hits, and detaching supports still break them cleanly.
-        const glancing =
-          s.boss?.chunked &&
-          !matchedPaths?.length &&
-          ["chain", "seal", "ice", "armor"].includes(b.type) &&
-          ((s.rulesVersion >= 2 && b.goal === "seals" && !["pierce", "bomb"].includes(special)) ||
-            (s.fightRules &&
-              routeSpecific &&
-              s.progression.rank === 10 &&
-              b.guardRole &&
-              objectiveProtection(s, b, null, true)));
-        if (glancing || volleyProtection(s, b, mods, actual, matchedPaths)) {
+        if (s.boss && Moves.moveLocked(s, b, depth === 0 && sources.has(j))) return;
+        if (protection(s, b, mods)) {
           b.type = b.type === "chain" ? "armor" : "normal";
           cracked++;
           reactionEvents.push({ kind: "crack", r: b.r, c: b.c, depth });
@@ -8351,26 +7248,17 @@ const E = (function engine() {
           s.encounterRules &&
           s.hero === "lumi" &&
           s.progression.path === 1 &&
-          matchedPaths?.length &&
+          depth === 0 &&
+          sources.has(j) &&
           ["armor", "ice", "chain", "seal"].includes(b.type)
         )
           cxt.cut = true;
         gone.add(j);
         depths.set(j, depth);
         queue.push(j);
-        if (routeSpecific && matchedPaths?.length)
-          guardianRouteHits.push({
-            r: b.r,
-            c: b.c,
-            banks: [
-              ...new Set(
-                matchedPaths.filter((t) => !protection(s, b, mods, t)).map((t) => t.banks)
-              ),
-            ],
-          });
       }
-      function target(list, n, via = null) {
-        for (const j of list.filter((j) => !struck.has(j)).slice(0, n)) strike(j, via);
+      function target(list, n) {
+        for (const j of list.filter((j) => !struck.has(j)).slice(0, n)) strike(j);
       }
       if (
         cluster.size >= need ||
@@ -8437,29 +7325,6 @@ const E = (function engine() {
           const stem = s.board[j]?.vine;
           if (stem != null) target([key(0, stem), key(0, stem + 1)], 2);
         }
-      }
-      if (routeSpecific && s.styleRules === 1) {
-        const o = objectiveState(s),
-          before = o.dynamic && cells(s).map((b) => [b, b.type, b.color]),
-          active = o.active,
-          n = struck.size;
-        for (const j of playGuardian(
-          s,
-          sources,
-          struck,
-          gone,
-          neighbors,
-          reactionEvents.filter((e) => e.kind === "crack")
-        ))
-          strike(j);
-        for (const j of exchange(s, sources, struck, gone, neighbors)) strike(j);
-        if (
-          before &&
-          (n !== struck.size ||
-            active !== o.active ||
-            before.some(([b, type, color]) => b.type !== type || b.color !== color))
-        )
-          cxt.response = s.boss.id;
       }
       const around = adjacentKeys(s, cluster);
       if (eruption) {
@@ -8624,7 +7489,7 @@ const E = (function engine() {
             // A Familiar should never spend a hit on a bubble already falling.
             const anchored = component(
               s,
-              low.filter((j) => World.anchored(s, s.board[j], gone)),
+              low.filter((j) => World.anchored(s.board[j])),
               (b) => !gone.has(key(b.r, b.c))
             );
             const live = low.filter((j) => anchored.has(j) && !struck.has(j));
@@ -8881,7 +7746,7 @@ const E = (function engine() {
             .map((b) => key(b.r, b.c)),
           24
         );
-      // One extra adjacent normal bubble per hot match, never during precision cleanup or a duel.
+      // One extra adjacent normal bubble per hot match, never during precision cleanup or a Guardian fight.
       if (
         s.momentum === 10 &&
         matched &&
@@ -8896,8 +7761,6 @@ const E = (function engine() {
           reactionEvents.push({ kind: "frenzy", r: s.board[hot].r, c: s.board[hot].c, depth: 1 });
         }
       }
-      if (routeSpecific && s.expeditionTactics === 1 && !s.styleRules)
-        for (const j of guardianResponse(s, sources, struck, gone)) strike(j);
       // A board cell is struck at most once per shot; each queued reaction has an explicit propagation depth.
       // Resolve drop strikes once, after reactions disconnect bubbles but before
       // removing them. Only attached targets can be hit. Their reactions join
@@ -8909,7 +7772,7 @@ const E = (function engine() {
           const live = cells(s).filter((b) => !gone.has(key(b.r, b.c)));
           const held = component(
             s,
-            live.filter((b) => World.anchored(s, b, gone)).map((b) => key(b.r, b.c)),
+            live.filter((b) => World.anchored(b)).map((b) => key(b.r, b.c)),
             (b) => !gone.has(key(b.r, b.c))
           );
           const preview = { ...cxt, dropped: live.length - held.size };
@@ -8980,7 +7843,7 @@ const E = (function engine() {
       const anchored = component(
         s,
         cells(s)
-          .filter((b) => World.anchored(s, b, gone))
+          .filter((b) => World.anchored(b))
           .map((b) => key(b.r, b.c)),
         () => true
       );
@@ -9001,17 +7864,12 @@ const E = (function engine() {
           dropped++;
         }
       if (heroInnate(s) === "lumi" && s.streak % 3 === 0) {
-        // With no misses to recover, spend the same beat on the next arrival.
-        // Never cancel or postpone a telegraphed attack.
+        // With no misses to recover, delay the next rows or Guardian attack.
+        // An attack due on this shot still needs the Guardian's own move.
         if (s.shots > 0) s.shots--;
         else if (s.expeditionTactics === 1 && flowExpedition(s) && expeditionSupply(s))
           flowLift(s, 8);
-        else if (
-          s.expeditionTactics === 1 &&
-          s.boss?.countdown > 1 &&
-          [...sources.keys()].some((j) => s.board[j]?.guardRole)
-        )
-          s.boss.countdown++;
+        else if (s.boss?.countdown > 1) s.boss.countdown++;
       }
       if (heroInnate(s) === "moss" && dropped >= 3) addAmmo(s, "homing");
       if (s.companion === "wisp" && dropped >= 3) {
@@ -9058,10 +7916,8 @@ const E = (function engine() {
         applyValue(s, { op: "transmute", target: "coin", n: 1 }, cxt);
       if (s.encounterRules) {
         // Coin builds can convert precise matches into ammo, including in
-        // the last duel when there is no merchant left to spend gold at.
+        // the last fight when there is no merchant left to spend gold at.
         if (matchSize === 3 && rank(s, "mint") && rank(s, "precision")) addAmmo(s, "pierce");
-        if (rank(s, "victory") && s.boss && removed.some((b) => b.goal === "seals"))
-          s.shots = Math.max(0, s.shots - rank(s, "victory"));
         if (rank(s, "icepick") && rank(s, "shell") && cracked === 0 && matchSize === 3)
           flowLift(s, 8);
         if (rank(s, "wintercrown") && (cracked || cxt.cut)) flowLift(s, 16);
@@ -9100,11 +7956,7 @@ const E = (function engine() {
           s.offset = Math.max(0, s.offset - 20);
           s.overdrive = 3;
         }
-      } else if (
-        !standardMode(s.mode) &&
-        total >= 7 &&
-        !(s.guardianAmmoRules === 1 && objectiveState(s) && special)
-      )
+      } else if (!standardMode(s.mode) && total >= 7)
         addAmmo(s, ammoTypes[(s.totalShots + s.wave) % ammoTypes.length].id);
       if (s.modifier === "bank" && path.banks) addAmmo(s, "split");
       s.score += points;
@@ -9138,10 +7990,8 @@ const E = (function engine() {
         reactionEvents.push({ kind: "prism-anchor", r: b.r, c: b.c, depth: 1 });
       }
     }
-    const wardDamage = s.boss ? removed.filter((b) => b.goal === "seals").length : 0;
     goalProgress(s, removed);
     s.last = {
-      wardDamage,
       matched,
       ...((matchSize || (s.styleRules === 1 && s.expeditionTactics === 1)) && matchSize !== matched
         ? { matchSize }
@@ -9169,8 +8019,6 @@ const E = (function engine() {
         banks: t.banks,
         source: t.source || "launcher",
       })),
-      ...(routeSpecific ? { guardianRouteHits } : {}),
-      ...(cxt.response ? { guardianMove: cxt.response } : {}),
       ...(cxt.cut ? { cut: true } : {}),
     };
     if (ring || riposte || bonusHits.length) s.last.bonusHits = bonusHits;
@@ -9185,8 +8033,7 @@ const E = (function engine() {
       delete ring.ring;
     }
     Shots.settleRing(s, ring);
-    objectiveAfterShot(s, s.last);
-    if (s.boss?.move)
+    if (s.boss)
       Moves.resolveMove(
         s,
         {
@@ -9303,39 +8150,15 @@ const E = (function engine() {
         }
       }
     }
-    // The canopy opens when its last root falls. The dragon takes
-    // flight when a flank collapses. Golem sheds its broken outer gears.
-    if (
-      s.encounterRules &&
-      s.fightRules &&
-      s.boss?.stage === 1 &&
-      s.boss.stages === 2 &&
-      wardDamage
-    ) {
-      const guards = cells(s).filter((b) => b.guardRole);
-      if (
-        (s.boss.id === "thorn" && !guards.some((b) => b.guardRole === "root")) ||
-        (s.boss.id === "dragon" &&
-          guards.length <= 3 &&
-          new Set(guards.map((b) => b.guardBand)).size <= 2) ||
-        (s.boss.id === "golem" && new Set(guards.map((b) => b.guardBand)).size <= 1)
-      )
-        s.goal.done = s.goal.target;
-    }
     if (goalComplete(s)) {
       if (s.boss?.stages && s.boss.stage < s.boss.stages) {
         s.score += 75 * s.boss.stage;
         s.gold += 3;
         s.last.stageCleared = s.boss.stage;
         const result = s.last;
-        if (s.boss.move) nextMovePhase(s);
-        else if (s.boss.chunked) exposeGuardianCore(s);
-        else stageGuardian(s);
+        nextMovePhase(s);
         const delay = s.coreDelay ?? (s.training && perk(s, "ward") === 5 ? 2 : 0);
-        if (delay) {
-          s.boss.countdown += delay;
-          prepareDuelWarning(s);
-        }
+        if (delay) s.boss.countdown += delay;
         s.last = result;
         return result;
       }
@@ -9447,7 +8270,7 @@ const E = (function engine() {
         (expeditionSupply(s) && s.encounterShots >= (s.feedAt || feedInterval(s))))
     ) {
       s.shots = 0;
-      if (s.boss?.chunked || (introV3 && s.wave === 4 && !incoming.length)) {
+      if (s.boss || (introV3 && s.wave === 4 && !incoming.length)) {
         s.offset += ROW - (s.styleRules === 1 ? 3 * rank(s, "deepfreeze") : 0);
         s.last.ceilingDrop = true;
       } else {
@@ -9461,22 +8284,14 @@ const E = (function engine() {
     s.motionChanges = [];
     s.last.formationShift = s.adventureRules
       ? World.move(s, neighbors)
-      : !coreExpedition(s) && !s.boss?.move && !s.last.rowArrival && rotateBoard(s);
+      : !coreExpedition(s) && !s.boss && !s.last.rowArrival && rotateBoard(s);
     if (s.mode === "popocalypse" && s.wave >= 2 && s.totalShots % 2 === 0)
       addAmmo(
         s,
         s.event === "prism" ? "rainbow" : ammoTypes[(s.totalShots + s.wave) % ammoTypes.length].id
       );
-    if (
-      s.boss?.move
-        ? s.last.move.hit
-        : s.boss && duel?.due && s.boss.countdown <= 1 && countersIntent(duel, s.last, s.streak)
-    ) {
-      s.boss.countdown = s.boss.move
-        ? Moves.movePeriod(s, moveTools(s))
-        : s.rulesVersion >= 2
-          ? Math.max(2, duelPeriod(s))
-          : duelPeriod(s) + 1;
+    if (s.boss && s.last.move.hit) {
+      s.boss.countdown = Moves.movePeriod(s, moveTools(s));
       if (perk(s, "countercraft") || s.relics.includes("guardian_coolingcore"))
         s.offset = Math.max(
           0,
@@ -9484,8 +8299,6 @@ const E = (function engine() {
             perkEffects("countercraft", perk(s, "countercraft")).lift -
             (s.relics.includes("guardian_coolingcore") ? 8 : 0)
         );
-      s.boss.warningTargets = null;
-      if (s.duelRules >= 3) delete s.boss.warningRule;
       if (
         s.training &&
         perkEffects("countercraft", perk(s, "countercraft")).pierce &&
@@ -9498,28 +8311,19 @@ const E = (function engine() {
           (s.momentum || 0) + perkEffects("countercraft", perk(s, "countercraft")).momentum
         );
       s.duelCounters = (s.duelCounters || 0) + 1;
-      s.last.counter = duel
-        ? { id: duel.id, name: duel.name, rule: duel.rule }
-        : { id: s.boss.id, name: s.last.move.note, rule: "move" };
-      if (s.boss.move) {
-        s.offset = Math.max(0, s.offset - ROW / 2);
-        if (s.encounterRules && rank(s, "victory"))
-          s.shots = Math.max(0, s.shots - rank(s, "victory"));
-      }
+      s.last.counter = { id: s.boss.id, name: s.last.move.note, rule: "move" };
+      s.offset = Math.max(0, s.offset - ROW / 2);
+      if (s.encounterRules && rank(s, "victory"))
+        s.shots = Math.max(0, s.shots - rank(s, "victory"));
       if (s.shotRules) s.boss.riposte = s.totalShots + 1;
-      objectiveAfterCounter(s);
       if (s.progression?.mastery) M.interrupt(s);
       if (s.progression?.deep) T.reward(s, s.last, addAmmo, true);
-    }
-    if (introWarning && matched > 0) {
-      s.boss.countdown = 4;
-      s.last.counter = { id: "thorn-intro", name: "Vine surge", rule: "match" };
     }
     const beforeAttack =
       s.boss && s.boss.countdown <= 1
         ? new Map(cells(s).map((b) => [key(b.r, b.c), b.color + ":" + b.type]))
         : null;
-    if (s.boss?.move) {
+    if (s.boss) {
       const attack = Moves.moveAttack(s, moveTools(s));
       if (attack) {
         s.last.attack = attack.label;
@@ -9531,63 +8335,7 @@ const E = (function engine() {
             (["bell", "emberglass"].includes(s.curse) ? 24 : 0)
         );
       }
-    } else s.last.attack = bossAttack(s, duel?.due ? duel : null, announced);
-    if (s.last.attack && s.boss?.chunked && !s.boss.move) {
-      // Manta already adds a row of depth with the gust. Don't charge the same space twice.
-      const v2Bonus =
-        s.adventureRules && s.boss.id === "manta" ? 0 : s.rulesVersion >= 2 ? 20 + s.world * 4 : 0;
-      s.offset += attackPush(s);
-      s.offset += s.boss.arcade
-        ? arcadeGuardians[s.boss.id].push[s.boss.stage - 1] +
-          s.world +
-          v2Bonus -
-          (s.encounterRules ? perk(s, "resolve") : 0) +
-          (s.duelRules >= 2 ? 12 + 6 * (s.boss.stage - 1) : 0)
-        : 12 + s.world * 2 + v2Bonus;
-      if (s.rulesVersion >= 2) {
-        const fortify = cells(s)
-          .filter((b) => !b.goal && b.type === "normal")
-          .sort((a, b) => b.r - a.r || a.c - b.c);
-        if (s.shotRules) Shots.reinforce(s.boss, fortify);
-        else for (const b of fortify.slice(0, 1 + (s.boss.stage || 1))) b.type = "armor";
-        // Uncountered boss attacks regenerate up to 2 lost wards per phase so ignoring warnings hurts.
-        if (s.goal?.kind === "seals" && s.goal.done > 0 && (s.boss.regen || 0) < 2) {
-          const regenCell = cells(s)
-            .filter((b) => !b.feature && !b.goal && b.r >= 1 && b.r <= 4)
-            .sort((a, b) => a.r - b.r || Math.abs(a.c - 4) - Math.abs(b.c - 4))[0];
-          if (regenCell) {
-            regenCell.goal = "seals";
-            regenCell.type = "seal";
-            s.goal.target++;
-            s.boss.regen = (s.boss.regen || 0) + 1;
-          }
-        }
-      }
     }
-    if (s.duelRules >= 2 && s.boss?.chunked && !s.boss.move) {
-      const b = s.boss;
-      const refined = s.guardianPressureRules === 1 && !!objectiveState(s),
-        wardCracked =
-          refined &&
-          s.last.reactions.some(
-            (v) => v.kind === "crack" && s.board[key(v.r, v.c)]?.goal === "seals"
-          );
-      b.pressure =
-        wardDamage ||
-        s.last.guardianObjective?.progress ||
-        wardCracked ||
-        ((!refined || s.shotRules) && s.last.counter)
-          ? 0
-          : (b.pressure || 0) + 1;
-      if (b.pressure >= guardianPressureLimit(s)) {
-        b.pressure = 0;
-        s.offset += s.rulesVersion >= 2 ? (b.stage === 2 ? 42 : 32) : b.stage === 2 ? 30 : 22;
-        s.last.guardianSurge = true;
-      } else if (s.rulesVersion >= 2 && !s.last.counter && !s.last.attack && wardDamage < 2) {
-        s.offset += (b.stage === 2 ? 11 : 7) + s.world * 4 + (standardGuard(s)?.drift || 0);
-      }
-    }
-    if (!s.boss?.move) World.guardianTurn(s, neighbors);
     if (s.last.attack && beforeAttack)
       s.last.attackCells = cells(s)
         .filter((b) => beforeAttack.get(key(b.r, b.c)) !== b.color + ":" + b.type)
@@ -9603,20 +8351,7 @@ const E = (function engine() {
     ) {
       const summit = s.progression.rank === 10;
       const step =
-        ROW *
-        (s.paceRules
-          ? descent * (s.boss.aimed ? 0.6 : 1)
-          : summit
-            ? s.boss.aimed
-              ? 2.5
-              : 3.5
-            : s.progression.rank === 9
-              ? s.boss.aimed
-                ? 2
-                : 3
-              : 0.5);
-      delete s.boss.aimed;
-      delete s.boss.lift;
+        ROW * (s.paceRules ? descent : summit ? 3.5 : s.progression.rank === 9 ? 3 : 0.5);
       s.offset = Math.max(
         0,
         s.offset + (s.last.counter ? (s.progression.rank >= 8 ? -ROW : 0) : step)
@@ -9670,8 +8405,7 @@ const E = (function engine() {
         s.dryShots >= 2 && !surface.matches[s.current]
       );
     }
-    if (s.boss?.move) Moves.prepareMove(s, moveTools(s));
-    prepareDuelWarning(s);
+    if (s.boss) Moves.prepareMove(s, moveTools(s));
     return s.last;
   }
   const contractChoices = Object.freeze(
@@ -9803,10 +8537,6 @@ const E = (function engine() {
     continueIntro,
     previewRows,
     guardianStatus,
-    guardianPressureLimit,
-    guardianTargets,
-    prepareDuelWarning,
-    setupGuardianObjectives,
     coreExpedition,
     arcadeExpedition,
     legendExpedition,
@@ -9943,10 +8673,6 @@ export const {
   continueIntro,
   previewRows,
   guardianStatus,
-  guardianPressureLimit,
-  guardianTargets,
-  prepareDuelWarning,
-  setupGuardianObjectives,
   coreExpedition,
   arcadeExpedition,
   legendExpedition,

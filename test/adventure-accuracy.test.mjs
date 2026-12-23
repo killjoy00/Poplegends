@@ -141,8 +141,8 @@ test("Lumi and Flurry masterworks thaw ordinary shells and leave objectives inta
     s.training.hero = 5;
     s.training.masterworkCompanions = lumi ? [] : ["frostling"];
     s.board = {
-      a: { type: "ice", goal: "seals" },
-      b: { type: "armor", guardRole: "ward" },
+      a: { type: "ice", goal: "rescue" },
+      b: { type: "chain" },
       c: { type: "ice" },
       d: { type: "armor" },
     };
@@ -160,33 +160,33 @@ test("Lumi and Flurry masterworks thaw ordinary shells and leave objectives inta
     hit();
     assert.equal(s.board.c.type, "normal");
     assert.equal(s.board.a.type, "ice");
-    assert.equal(s.board.b.type, "armor");
+    assert.equal(s.board.b.type, "chain");
     s.streak = 4;
     hit();
     assert.equal(s.board.d.type, "armor");
   }
 });
 
-test("Guardian Ward delays both attacks at their actual phase transitions and preserves old timings", () => {
+test("Guardian Ward delays the opening attack and the first attack of each later part", () => {
+  const opening = [],
+    later = [];
   for (const ward of [0, 1, 2, 3, 4, 5]) {
     const start = adventure({ ward });
     start.wave = 4;
     start.phase = "draft";
     start.offers = ["shell"];
     assert.ok(E.choose(start, "shell"));
-    assert.equal(start.boss.countdown, [2, 3, 4, 4, 4, 4][ward]);
-    for (const legacy of [false, true]) {
-      const saved = structuredClone(start);
-      if (legacy) delete saved.coreDelay;
-      const s = E.migrate(JSON.parse(JSON.stringify(saved)));
-      assert.equal(s.coreDelay, saved.coreDelay);
-      s.phase = "play";
+    opening[ward] = start.boss.countdown;
+    assert.equal(start.boss.countdown - opening[0], [0, 1, 2, 2, 2, 2][ward]);
+    const s = E.migrate(JSON.parse(JSON.stringify(start)));
+    s.phase = "play";
+    for (const stage of [1, 2]) {
       s.board = {
-        "0:3": { r: 0, c: 3, color: "rose", type: "seal", goal: "seals" },
+        "0:3": { r: 0, c: 3, color: "rose", type: "normal" },
         "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
-        "0:5": { r: 0, c: 5, color: "rose", type: "seal", goal: "seals" },
+        "0:5": { r: 0, c: 5, color: "rose", type: "normal" },
       };
-      s.goal = { kind: "seals", target: 2, done: 0 };
+      s.goal = { kind: "guard", target: 1, done: 0 };
       s.current = s.next = "rose";
       s.build = { shell: 1 };
       s.mechanisms = [];
@@ -194,11 +194,10 @@ test("Guardian Ward delays both attacks at their actual phase transitions and pr
       s.shots = 0;
       s.streak = 0;
       s.boss.countdown = 4;
-      s.boss.warningTargets = null;
-      delete s.boss.objective;
-      E.setupGuardianObjectives(s);
-      assert.ok(E.shoot(s, 180, 90).coreExposed);
-      assert.equal(s.boss.countdown, legacy ? (ward === 5 ? 3 : 1) : [1, 1, 1, 2, 3, 4][ward]);
+      assert.equal(E.shoot(s, 180, 90).stageCleared, stage);
+      later[ward] = s.boss.countdown;
+      if (!ward) later[6 + stage] = s.boss.countdown;
+      assert.equal(s.boss.countdown - later[6 + stage], [0, 0, 0, 1, 2, 3][ward]);
     }
   }
 });

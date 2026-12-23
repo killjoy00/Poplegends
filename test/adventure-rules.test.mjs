@@ -83,7 +83,7 @@ test("Terrain changes support, ice, moving armor, portal paths, rotation and spr
   for (const s of fields) W.terrain(s);
   const [a, b, c, d, e] = fields;
   const find = (s, f) => Object.values(s.board).filter((b) => b.feature === f);
-  assert.ok(W.anchored(a, find(a, "anchor")[0]));
+  assert.ok(W.anchored(find(a, "anchor")[0]));
   assert.equal(find(b, "wall").length, 3);
   assert.equal(find(b, "switch").length, 1);
   const pos = find(c, "gate")[0].c;
@@ -95,49 +95,6 @@ test("Terrain changes support, ice, moving armor, portal paths, rotation and spr
   W.move(e, E.neighbors);
   assert.equal(find(e, "blight").length, 2);
 });
-test("Guardian attacks grow vines, freeze lanes, ignite timed bombs, reverse wind and add temporary illusions", () => {
-  for (const id of ["thorn", "snow", "dragon", "forge", "roc", "manta", "mirror", "sorcerer"]) {
-    const s = field(1);
-    s.boss = { id, stage: 2, attacks: 1, countdown: 2 };
-    s.last = { attack: true };
-    s.board["1:2"].guardRole = "root";
-    const find = (f) => Object.values(s.board).filter((b) => b.feature === f);
-    const turn = (last) => {
-      s.last = last;
-      W.guardianTurn(s, E.neighbors);
-    };
-    turn({ attack: true });
-    if (id === "thorn") {
-      const vine = find("vine")[0];
-      assert.ok(W.anchored(s, vine));
-      assert.ok(!W.anchored(s, vine, new Set(["1:2"])));
-    } else if (["snow", "dragon"].includes(id)) assert.equal(find("wall").length, 3);
-    else if (id === "forge") {
-      assert.equal(find("fuse").length, 2);
-      turn({});
-      turn({});
-      assert.equal(s.offset, 0);
-      turn({});
-      assert.equal(s.offset, 24);
-    } else if (["roc", "manta"].includes(id)) {
-      assert.equal(s.boss.wind, id === "roc" ? -1 : 1);
-      s.boss.attacks++;
-      turn({ attack: true });
-      assert.equal(s.boss.wind, id === "roc" ? 1 : -1);
-      assert.equal(s.boss.countdown, 1);
-      assert.ok(s.offset > 0);
-    } else {
-      assert.equal(find("illusion").length, 2);
-      turn({});
-      assert.equal(find("illusion").length, 2);
-      turn({});
-      assert.equal(find("illusion").length, 0);
-    }
-    turn({ counter: true });
-    assert.equal(s.boss.rage, 0);
-  }
-});
-
 import { clearAge, chainBeat } from "../public/pacing.mjs";
 import { articulatedPose } from "../public/art/painted-rigs.mjs";
 test("Every vault layout has a five-shot solution after each save", () => {
@@ -249,7 +206,7 @@ test("Large clears slow at the midpoint without reversing or delaying control", 
 test("Phase two has a distinct pose for every Guardian", () => {
   for (const id of [
     "thorn",
-    "slime",
+    "kraken",
     "snow",
     "dragon",
     "golem",
@@ -297,17 +254,3 @@ test("A tutorial power still works after two wins without forcing the trail or a
   }
 });
 
-test("Late Guardian pressure follows a missed counter and clears on a counter", () => {
-  const s = field(3);
-  s.goal = { kind: "seals", done: 5, target: 10 };
-  s.boss = { id: "manta", attacks: 1, stage: 2, countdown: 2 };
-  s.last = { attack: true };
-  s.offset = 60;
-  W.guardianTurn(s, E.neighbors);
-  assert.equal(s.boss.countdown, 1);
-  assert.equal(s.boss.rage, 1);
-  s.last = { counter: true };
-  W.guardianTurn(s, E.neighbors);
-  assert.equal(s.boss.rage, 0);
-  assert.equal(s.offset, 42);
-});

@@ -8,7 +8,7 @@ import {prepareSave} from "../public/vault.mjs";
 function start(hero="moss",path=1,rank=1,tier=3){
  return E.start(1009,"expedition",hero,0,0,{
   routes:true,flowRules:1,formationRules:2,finaleRules:1,duelRules:4,guardianPlanRules:1,
-  guardianFormationRules:1,heroDraftRules:1,guardianPressureRules:1,guardianAmmoRules:1,
+  heroDraftRules:1,
   forgeUnlocks:["banishment","blueprintkeeper"],perks:{reroll:2},
   progression:{...G.options(P.normalize(),hero,0),tier,path,rank}
  });

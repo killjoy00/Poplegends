@@ -28,7 +28,7 @@ How the ten Guardians work, and two designs for later. The rules and player text
 - **Only your own match does the move.** Powers still damage the Guardian and clear space, but they can't do the move for you.
 - **Your next bubble helps.** If neither bubble can do the move for a couple of turns, the next one changes to a useful color.
 - **The aim line turns gold and names the move** when a shot will do it. Only one instruction shows at a time.
-- **Every mode uses these fights.** See [Other modes](#other-modes) for how long they last. `moveRules` marks runs started on the new rules.
+- **Every mode uses these fights.** See [Other modes](#other-modes) for how long they last.
 
 ## World 1: relaxed
 
@@ -167,7 +167,7 @@ Simulated wins, 48 runs each:
 
 ## Slime King
 
-The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. No new run can meet the Slime King.
+The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. The Slime King and the older fights are gone from the game.
 
 ## Targets and results
 

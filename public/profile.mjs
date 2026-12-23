@@ -108,8 +108,7 @@ export function normalize(old = {}) {
       (a) =>
         a.guardian &&
         ((Array.isArray(p.discoveredGuardianBlueprints) &&
-          (p.discoveredGuardianBlueprints.includes(a.guardian) ||
-            (a.guardian === "kraken" && p.discoveredGuardianBlueprints.includes("slime")))) ||
+          p.discoveredGuardianBlueprints.includes(a.guardian)) ||
           p.craftedGuardianRelics.includes(a.id))
     )
     .map((a) => a.guardian);
@@ -432,8 +431,6 @@ export function craftGuardianRelic(p, id) {
   (p.craftedGuardianRelics ??= []).push(id);
   return true;
 }
-// The Tide Kraken replaced the Slime King, so its rewards go to the Kraken.
-const current = (id) => (id === "slime" ? "kraken" : id);
 export function recordDiscoveries(p, s) {
   if (
     s.mode === "expedition" &&
@@ -442,10 +439,10 @@ export function recordDiscoveries(p, s) {
     s.phase === "won" &&
     s.last?.bossDefeated &&
     s.bossWins > 0 &&
-    relics.some((a) => a.guardian && a.guardian === current(s.boss?.id))
+    relics.some((a) => a.guardian && a.guardian === s.boss?.id)
   ) {
     const list = (p.discoveredGuardianBlueprints ??= []);
-    const id = current(s.boss.id);
+    const id = s.boss.id;
     if (!list.includes(id)) {
       list.push(id);
       s.blueprintDiscovered = id;
@@ -510,7 +507,7 @@ export function settle(p, s) {
         if (q.paths[s.hero] == null) q.paths[s.hero] = 0;
         // A first Ascension victory against a guardian earns its blueprint
         // outright. If already crafted, credit the same price once instead.
-        for (const id of s.progression.defeats.map((d) => current(d.id))) {
+        for (const id of s.progression.defeats.map((d) => d.id)) {
           if (!s.progression.rank || !q.marks[id]?.crest || q.marks[id].paid) continue;
           const relic = relics.find((r) => r.guardian === id);
           if (!relic) continue;
@@ -806,7 +803,6 @@ export function adventureOptions(p, setup = {}) {
     shotRules: 1,
     adventureRules: 1,
     paceRules: 1,
-    moveRules: 1,
     campaign: !!setup.campaign,
     introRules: setup.introRules ?? 2,
     firstPower: p.bloomPower,

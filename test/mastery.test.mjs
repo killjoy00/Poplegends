@@ -8,7 +8,7 @@ import {prepareSave} from "../public/vault.mjs";
 
 function start(seed=81,hero="ember",options={}){
  return E.start(seed,"expedition",hero,0,0,{flowRules:1,formationRules:2,finaleRules:1,duelRules:4,
-  guardianPressureRules:1,heroDraftRules:1,guardianPlanRules:1,routes:true,
+  heroDraftRules:1,guardianPlanRules:1,routes:true,
   progression:{...G.options(P.normalize(),hero,0),...options}});
 }
 function clear(s,wave){

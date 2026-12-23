@@ -25,7 +25,7 @@ for(let i=0;i<(mode==='ranks'?176:climb?65:36);i++){
  if(career&&options.tier)options.path=(batch+Math.floor(i/3))%2;
  if(mode==='ranks')Object.assign(options,{rank,path,tier:3});
  const d=G.affinity(hero,options.path??path);
- let s=E.start(seed,'expedition',hero,p.upgrades.focus,world,{forgeUnlocks:p.forgeUnlocks,blueprintRelics:p.craftedGuardianRelics,routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
+ let s=E.start(seed,'expedition',hero,p.upgrades.focus,world,{forgeUnlocks:p.forgeUnlocks,blueprintRelics:p.craftedGuardianRelics,routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,heroDraftRules:1,progression:options,companion:p.companion,perks:p.upgrades,signatureUnlocked:p.signatureHeroes.includes(hero),heroSkills:P.talents(p,hero)});
  let firstMove=null,heroMoves=0,firstGuardianMove=null;let rng=seed,attacks=0,bossShots=0,banks=0,drops=0,menus=0;
  const rand=()=>((rng=(Math.imul(rng,1664525)+1013904223)>>>0)/4294967296);
  for(let n=0;!['won','lost'].includes(s.phase);n++){

@@ -142,7 +142,6 @@ export function preloadArticulatedGuardians(ids = Object.keys(guardianAtlas)) {
 // Individual joint emphasis: head, arm, wing, tail, horizontal sweep, rise.
 export const guardianChoreography = Object.freeze({
   thorn: [0.8, 1.6, 0.6, 1.5, -5, 2],
-  slime: [1.3, 0.8, 0.6, 0.8, 1, 5],
   kraken: [0.7, 1.5, 0.9, 1.4, 3, 7],
   snow: [0.7, 1.4, 0.6, 0.7, -2, 2],
   dragon: [1.6, 0.7, 1.4, 1.3, 6, 6],
@@ -159,7 +158,6 @@ export function articulatedPose(id, state, now, options = {}) {
   if (options.phase === 2) {
     const [head, arm, wing, tail] = {
       thorn: [-0.09, 0.48, 0.15, 0.2],
-      slime: [0.12, -0.28, 0, 0.4],
       kraken: [0.06, 0.42, 0.3, 0.35],
       snow: [-0.08, 0.29, 0.4, 0],
       dragon: [-0.19, 0.1, 0.64, -0.3],

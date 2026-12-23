@@ -6,7 +6,7 @@ import * as G from "../public/progression.mjs";
 import {prepareSave} from "../public/vault.mjs";
 
 const fresh=(progression={},opts={})=>E.start(81,"expedition","ember",0,0,{
- flowRules:1,formationRules:2,finaleRules:1,duelRules:4,guardianPressureRules:1,heroDraftRules:1,
+ flowRules:1,formationRules:2,finaleRules:1,duelRules:4,heroDraftRules:1,
  guardianPlanRules:1,routes:true,progression,...opts});
 function checkpoint(s,n=1){
  s.wave=n;s.phase="play";s.flowCursor=s.flowReserve.length;s.feedRemaining=0;s.mechanisms=[];
@@ -60,19 +60,19 @@ test("crafting and preference reserve a relic, awakening carries into guardian p
 });
 test("both guardians must fall at rank nine and each gets its own achievement record",()=>{
  const s=fresh({rank:9});checkpoint(s,4);E.choose(s,s.offers[0]);
- const first=s.boss.id,kept=id=>id==="slime"?"kraken":id;
+ const first=s.boss.id;
  for(let i=0;i<2;i++){
   assert.equal(s.phase,"prepare");assert.ok(E.prepareFight(s,"reserve"));
   s.duelCounters=2;s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"}};
-  s.current="rose";s.boss.stage=2;s.mechanisms=[];s.goal={kind:"clear",target:0,done:0};
+  s.current="rose";s.boss.stage=3;s.mechanisms=[];s.goal={kind:"guard",target:1,done:0};
   E.shoot(s,E.OX,E.OY-100);
   if(!i){assert.notEqual(s.boss.id,first);assert.equal(reload(s).phase,"prepare");}
  }
  assert.equal(s.phase,"won");const p=P.normalize();P.settle(p,s);
  assert.equal(p.progress.best[0],9);assert.equal(G.rankOptions(p,0).max,10);
- assert.equal(p.progress.marks[kept(first)].counter,true);assert.equal(p.progress.marks[kept(s.boss.id)].counter,false);
- assert.equal(p.records.trophies[kept(first)],1);assert.equal(p.records.trophies[kept(s.boss.id)],1);
- assert.equal(P.settle(p,s),null);assert.equal(p.progress.marks[kept(first)].crest,true);
+ assert.equal(p.progress.marks[first].counter,true);assert.equal(p.progress.marks[s.boss.id].counter,false);
+ assert.equal(p.records.trophies[first],1);assert.equal(p.records.trophies[s.boss.id],1);
+ assert.equal(P.settle(p,s),null);assert.equal(p.progress.marks[first].crest,true);
  assert.equal(p.history[0].ascension,9);
 });
 test("all paths trigger on their own conditions and mastery bounds persist across saves",()=>{

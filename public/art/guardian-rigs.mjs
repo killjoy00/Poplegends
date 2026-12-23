@@ -11,14 +11,6 @@ const profiles = {
     eye: "#ffdb83",
     motion: 1.0,
   },
-  slime: {
-    kind: "slime",
-    dark: "#47345e",
-    mid: "#a96bd0",
-    light: "#f2c8ff",
-    eye: "#fff39a",
-    motion: 1.25,
-  },
   kraken: {
     kind: "kraken",
     dark: "#2b1660",
@@ -495,28 +487,6 @@ export function paintGuardianRig(
       );
     });
     gem(c, 0, 24, 14, p.eye);
-  } else if (p.kind === "slime") {
-    for (const k of [-1, 1])
-      joint(c, k * 48, 18, k * q.arm, () => {
-        ellipse(c, k * 15, 0, 22, 17, shade(c, p, -20, 48), p.dark, 2);
-        ellipse(c, k * 19, -7, 6, 4, p.light);
-      });
-    c.beginPath();
-    c.moveTo(-70, 54);
-    c.bezierCurveTo(-85, 12, -54, -67, 0, -65);
-    c.bezierCurveTo(56, -65, 84, 12, 70, 54);
-    c.bezierCurveTo(40, 81, -39, 81, -70, 54);
-    c.fillStyle = shade(c, p, -65, 144);
-    c.fill();
-    c.strokeStyle = p.dark;
-    c.lineWidth = 2;
-    c.stroke();
-    ellipse(c, -27, -31, 17, 9, "#ffffff45");
-    ellipse(c, 0, 32, 38, 20, "#f1c5ff38");
-    eyes(c, p, 0, -14, 18);
-    ellipse(c, 0, 3, 13, 8, p.dark);
-    ellipse(c, 0, 7, 7, 3, p.light);
-    crown(c, p, -68);
   } else if (p.kind === "kraken") {
     for (const k of [-1, 1])
       for (let i = 0; i < 3; i++)

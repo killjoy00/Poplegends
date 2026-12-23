@@ -3703,7 +3703,7 @@ button {
 #game .pressure {
   font-size: 12px;
 }
-#game #boss:is([data-duel], [role="button"]) :is(#bossAttack, #bossObjective) {
+#game #boss[role="button"] :is(#bossAttack, #bossObjective) {
   font-size: 12px;
   line-height: 14px;
 }
@@ -3805,7 +3805,7 @@ canvas#canvas {
   line-height: 15px;
 }
 @media (max-width: 359px) {
-  #game #boss:is([data-duel], [role="button"]) :is(#bossAttack, #bossObjective) {
+  #game #boss[role="button"] :is(#bossAttack, #bossObjective) {
     font-size: 11px;
     letter-spacing: -0.01em;
   }
@@ -3815,13 +3815,13 @@ canvas#canvas {
 }
 
 /* Guardian health runs along the bottom edge, below the instruction. */
-#game .game-hud #boss[data-move="true"]:not([hidden]) {
+#game .game-hud #boss[role="button"]:not([hidden]) {
   position: relative;
 }
-#game #boss[data-move="true"] > div {
+#game #boss[role="button"] > div {
   position: static;
 }
-#game #boss[data-move="true"] .bossbar {
+#game #boss[role="button"] .bossbar {
   position: absolute;
   left: 0;
   right: 0;
@@ -3830,20 +3830,18 @@ canvas#canvas {
   margin: 0;
   border-radius: 0;
 }
-#game #boss[data-move="true"][data-stunned="true"] {
+#game #boss[role="button"][data-stunned="true"] {
   border-color: #ffe16c;
 }
 @media (max-width: 679px) {
-  #game .game-hud #boss[data-move="true"]:not([hidden]) {
+  #game .game-hud #boss[role="button"]:not([hidden]) {
     padding: 1px 6px 5px;
   }
-  #game #boss[data-move="true"] img {
+  #game #boss[role="button"] img {
     width: 36px;
     height: 36px;
   }
-  #game
-    #boss[data-move="true"]:is([data-duel], [role="button"])
-    :is(#bossName, #bossAttack, #bossObjective) {
+  #game #boss[role="button"][role="button"] :is(#bossName, #bossAttack, #bossObjective) {
     line-height: 13px;
   }
 }

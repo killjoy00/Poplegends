@@ -1020,13 +1020,15 @@ function refill(s, x) {
     s.board[id(b)] = b;
   }
   for (const p of s.boss.move.spouts || []) p.r += 2;
+  // New rows must never push the last few bubbles past the danger line.
+  const low = Math.max(...cells(s).map((b) => x.center(b.r, b.c, 0).y));
+  s.offset = Math.max(0, Math.min(s.offset, x.DANGER - x.R - low - 2 * x.ROW));
   if (s.last) s.last.moveRows = true;
 }
 export function beginMove(s, x) {
   const boss = s.boss,
     // Popocalypse plays one phase per fight, and a later one on each lap.
     phase = x.only || boss.stage || 1;
-  boss.chunked = true;
   boss.stages = x.only ? 1 : 3;
   boss.phase = phase;
   boss.move = { phase, serial: boss.move?.serial || 0, landed: 0 };
