@@ -999,7 +999,7 @@ function guardianMoveHelp(v) {
   modal("GUARDIAN", b.name, v.title);
   $("overlay").classList.add("guardian-help");
   $("choices").append(
-    ...moveSteps(o, b.stage),
+    ...(b.stages > 1 ? moveSteps(o, b.stage) : [element("p", v.detail, "note")]),
     element("h3", "Next attack"),
     element("p", o.attack, "note"),
     element(
@@ -3382,7 +3382,9 @@ function sync() {
         {
           title: s.boss ? s.boss.name.toUpperCase() : w.name.toUpperCase(),
           subtitle: s.boss
-            ? "Guardian stage " + (s.boss.stage || 1) + "/" + (s.boss.stages || 1)
+            ? s.boss.stages > 1
+              ? "Guardian stage " + (s.boss.stage || 1) + "/" + s.boss.stages
+              : "Guardian"
             : legend
               ? s.boardTitle
               : arcade
@@ -3447,7 +3449,9 @@ function sync() {
       s.boss.name +
       (s.boss.chunked && !move
         ? " · " + (status.stage === 2 ? "Core" : "Shields")
-        : " · " + status.stage + "/" + status.stages);
+        : status.stages > 1
+          ? " · " + status.stage + "/" + status.stages
+          : "");
     $("bossObjective").textContent =
       move?.status ||
       move?.detail ||
@@ -3539,16 +3543,12 @@ function sync() {
   $("goalStrip").dataset.kind = goal.kind;
   if (expedition) {
     $("goalName").textContent = s.boss
-      ? moveView(s)?.title ||
-        objectiveView(s)?.title ||
-        (s.boss.stage === 2 ? "Break the core" : "Break the shields")
+      ? objectiveView(s)?.title || (s.boss.stage === 2 ? "Break the core" : "Break the shields")
       : s.finaleRules === 1
         ? "Leave " + TARGET + " or fewer"
         : "Clear the board";
     $("goalCount").textContent = s.boss
-      ? s.boss.move
-        ? goal.target - goal.done + " health left"
-        : plural(goal.target - goal.done, "jewel") + " left"
+      ? plural(goal.target - goal.done, "jewel") + " left"
       : Object.keys(s.board).length +
         " left" +
         (expedition.flow
@@ -3560,8 +3560,13 @@ function sync() {
             : "");
     $("goalMeter").style.width = 100 * expedition.progress + "%";
   }
+  if (s.boss?.move) {
+    $("goalName").textContent = moveView(s).title;
+    $("goalCount").textContent = goal.target - goal.done + " health left";
+  }
   const shifting =
     !E.coreExpedition(s) &&
+    !s.boss?.move &&
     (["pinwheel", "portal", "spiral", "honeycomb", "tunnels", "pendant", "twin-towers"].includes(
       s.layout
     ) ||
@@ -3729,7 +3734,8 @@ function sync() {
     if (guideCache?.key !== key) guideCache = { key, value: E.guide(s) };
     guide = guideCache.value;
   } else guide = null;
-  const intro = E.introLessons[s.wave - 1]?.hint || "Use your new powers.";
+  // A Guardian's header already gives its instruction.
+  const intro = s.boss?.move ? "" : E.introLessons[s.wave - 1]?.hint || "Use your new powers.";
   $("hint").textContent =
     s.mode === "intro" && s.phase === "play"
       ? s.encounterShots === 0
@@ -3752,7 +3758,7 @@ function sync() {
   $("contextLine").textContent = s.boss
     ? s.boss.name +
       " · " +
-      (s.boss.stages ? "Stage " + s.boss.stage + "/" + s.boss.stages + " · " : "") +
+      (s.boss.stages > 1 ? "Stage " + s.boss.stage + "/" + s.boss.stages + " · " : "") +
       s.boss.attack +
       " in " +
       s.boss.countdown +
@@ -3795,7 +3801,7 @@ function sync() {
       Math.round(introRestoration(s) * 100) + "% restored · " + chapter.name;
     $("contextLine").title = chapter.name;
     $("hint").textContent =
-      s.phase !== "play" ? "" : s.encounterShots === 0 ? chapter.hint : promptText;
+      s.phase !== "play" ? "" : s.encounterShots === 0 && !s.boss?.move ? chapter.hint : promptText;
     if (s.wave === 4) {
       $("goalName").textContent = s.introFeedRemaining
         ? "Clear the incoming bubbles"
@@ -3807,7 +3813,7 @@ function sync() {
         : "No more rows";
       $("incomingRows").hidden = s.introFeedRemaining === 0;
     }
-    if (s.boss) {
+    if (s.boss && !s.boss.move) {
       $("bossAttack").textContent =
         s.boss.countdown === 1
           ? "MATCH NOW · Stop vine surge"

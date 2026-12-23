@@ -28,7 +28,7 @@ How the ten Guardians work, and two designs for later. The rules and player text
 - **Only your own match does the move.** Powers still damage the Guardian and clear space, but they can't do the move for you.
 - **Your next bubble helps.** If neither bubble can do the move for a couple of turns, the next one changes to a useful color.
 - **The aim line turns gold and names the move** when a shot will do it. Only one instruction shows at a time.
-- **Saved Adventures keep their old fights.** `moveRules` marks Adventures started on the new rules. Daily, stories and Popocalypse still use the older fights.
+- **Every mode uses these fights.** See [Other modes](#other-modes) for how long they last. `moveRules` marks runs started on the new rules.
 
 ## World 1: relaxed
 
@@ -138,9 +138,36 @@ The question it asks: what must I not hit? No other Guardian punishes a drop. Th
 
 The question it asks: do I fire my best shot now or keep it? The risk is dull turns while the shield is up, so setting up has to feel useful. It also comes close to the Forge Keeper's finale, which asks players to wait for a fuse.
 
+## Other modes
+
+Adventures have the full fights. Other modes shorten them to suit the run:
+
+| Mode | Phases | Health | Board push | Notes |
+| --- | --- | ---: | ---: | --- |
+| Adventures | 3 | Full | Full | |
+| First Adventure | 3 | 70% | 70% | Always the Thorn Warden |
+| Hero stories | 3 | 80% | 70% | |
+| Daily | 3 | 60% | 70% | Same fight for everyone that day. The Rush modifier brings attacks one shot sooner. |
+| Tutorial | 1 | 140% | 70% | The first bubble can always cut the vine |
+| Popocalypse | 1 | 70% | Full | Learn, then twist, then finale: one step harder each time all five worlds go by |
+
+Ranks 9 and 10 of Ascension also use 60% health, because the board leaves less room there.
+
+Simulated wins, 48 runs each:
+
+| Mode | Good | Casual |
+| --- | ---: | ---: |
+| First Adventure | 48 of 48 | 47 of 48 |
+| Hero stories | 48 of 48 | 45 of 48 |
+| Daily | 48 of 48 | 45 of 48 |
+
+- The tutorial's fight takes about 6 to 11 shots when following its guide. The old one took 6 or 7.
+- A Daily takes about 58 shots for a good player and 72 for a casual one, up from about 35 to 42.
+- Popocalypse Guardians took 2 to 14 shots. Its runs reached the test's 700-turn limit, so these tests don't show how long a run lasts.
+
 ## Slime King
 
-The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. The Slime King still appears in Adventures saved before the change.
+The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. No new run can meet the Slime King.
 
 ## Targets and results
 
@@ -171,7 +198,7 @@ These are simulated players, not people. Simulations can show that Guardians pla
 
 Before this change, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
 
-`node scripts/guardian-study.mjs 40` repeats these fights. `scripts/guardian-fight-ui.mjs` plays each one with real touches on two phone sizes.
+`node scripts/guardian-study.mjs 40` repeats these fights. `scripts/guardian-fight-ui.mjs` plays each one, and one fight in every other mode, with real touches on two phone sizes.
 
 ## Known gaps
 

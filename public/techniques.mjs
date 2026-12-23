@@ -106,7 +106,7 @@ const goals = {
   colors: "Clear at least 3 colors in one shot",
   miss: "Miss a shot",
   rich: "Match with at least 60 gold",
-  ward: "Damage a shield",
+  ward: "Do a Guardian’s move",
   counter: "Counter a Guardian attack",
 };
 const ammoLabels = {
@@ -138,7 +138,7 @@ function describeEffect(op, n) {
     case "echo":
       return "hit " + n + " across the board";
     case "shell":
-      return "hit " + n + " " + plural(n, "shell or shield", "shells or shields");
+      return "hit " + n + " " + plural(n, "armored bubble");
     case "thaw":
       return "hit " + n + " icy " + plural(n, "bubble");
     case "void":
@@ -174,7 +174,7 @@ function describeEffect(op, n) {
     case "quench":
       return "clear heat and delay the Guardian by 2 shots";
     case "cool":
-      return "lift the board and reset the Guardian’s surge";
+      return "lift the board";
     case "seedReward":
       return "get a rainbow shot and clear a miss";
     default:

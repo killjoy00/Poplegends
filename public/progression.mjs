@@ -132,8 +132,9 @@ export const families = Object.freeze([
     name: "Volt",
     spell: "arc",
     desc: "Same-color lightning arcs, charged chains, and shield breakers.",
-    bonus: "Breaking wards or armored shells charges a piercing shot.",
-    capstone: "Banked matches strike up to three objective wards or armored targets.",
+    bonus: "Doing a Guardian’s move or cracking armor gives you a piercing shot.",
+    capstone:
+      "Bank shot matches hit up to 3 low bubbles in a Guardian fight, or 3 armored bubbles elsewhere.",
     ids: Object.freeze([
       "storm",
       "static",

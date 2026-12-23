@@ -977,7 +977,7 @@ export function moveLocked(s, b, matched = true) {
   return !matched || (b.move === "gear" && !!m.order && !rules.golem.lit(m, b));
 }
 export function movePeriod(s, x) {
-  return Math.max(3, moveTuning[s.boss.id].period - Number(x.rank >= 3));
+  return Math.max(3, moveTuning[s.boss.id].period - Number(x.rank >= 3 || s.event === "frenzy"));
 }
 
 // Keep the next bubble useful: at least one of the two held bubbles can make progress.
@@ -1024,9 +1024,10 @@ function refill(s, x) {
 }
 export function beginMove(s, x) {
   const boss = s.boss,
-    phase = boss.stage || 1;
+    // Popocalypse plays one phase per fight, and a later one on each lap.
+    phase = x.only || boss.stage || 1;
   boss.chunked = true;
-  boss.stages = 3;
+  boss.stages = x.only ? 1 : 3;
   boss.phase = phase;
   boss.move = { phase, serial: boss.move?.serial || 0, landed: 0 };
   s.board = {};
@@ -1079,22 +1080,26 @@ export function resolveMove(s, shot, x) {
 export function moveAttack(s, x) {
   const m = moveState(s),
     rule = rules[s.boss.id];
+  const press = x.press || 1;
   if (s.last.move.slip) {
     s.boss.countdown--;
-    s.offset += moveTuning[s.boss.id].sink;
+    s.offset += moveTuning[s.boss.id].sink * press;
   }
   const due = rule.clock
     ? m.boom > 0
     : !s.last.move.hit && !s.last.move.ready && --s.boss.countdown <= 0;
   // The board creeps down on every shot that isn't the move.
-  if (!s.last.move.hit && !s.last.move.ready) s.offset += moveTuning[s.boss.id].sink;
+  if (!s.last.move.hit && !s.last.move.ready) s.offset += moveTuning[s.boss.id].sink * press;
   if (!due) return null;
   const { label, push = 1 } = rule.attack(s, m, x);
   s.boss.attacks++;
   s.boss.countdown = movePeriod(s, x);
   // Each attack that lands in a phase hits harder than the last.
   const anger = 1 + 0.4 * Math.min(4, m.landed++);
-  return { label, push: moveTuning[s.boss.id].push * push * anger * (rule.clock ? m.boom : 1) };
+  return {
+    label,
+    push: moveTuning[s.boss.id].push * press * push * anger * (rule.clock ? m.boom : 1),
+  };
 }
 export function moveView(s) {
   const m = moveState(s);

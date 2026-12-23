@@ -35,7 +35,8 @@ The owner set these in words. The tests and studies read "almost every time" as 
 - Ascension gives up this room. An Elite route, an Overcharged power and Faster Rows keep only the extra misses.
 - The World 1 Guardian allows two more misses. Choosing a harder Guardian removes this.
 - `moveTuning` in `public/guardian-moves.mjs` sets each Guardian's health, attack timing and push, so each world is a small step. See the [Guardian guide](GUARDIANS.md).
-- `STANDARD_GUARD` does the same for the older fights that saved Adventures keep.
+- `fightLength` and `guardianPress` in `public/engine.mjs` shorten and soften the fights in other modes. The Guardian guide lists them.
+- `STANDARD_GUARD` only affects Adventures saved before these fights.
 - Saved Adventures keep the rules they started with.
 
 Percent of runs won on newer accounts, 60 to 120 runs per world. Good players reached the Guardian in 499 of 500 runs and casual players in 553 of 560:

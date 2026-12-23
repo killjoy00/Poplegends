@@ -1275,7 +1275,7 @@ const E = (function engine() {
     clear: { name: "Clear the board", desc: "Remove every bubble." },
     rescue: { name: "Rescue the sprites", desc: "Clear or drop the captive bubbles." },
     treasure: { name: "Recover the treasure", desc: "Clear or drop the treasure bubbles." },
-    guard: { name: "Beat the Guardian", desc: "Use its move to break its shield." },
+    guard: { name: "Beat the Guardian", desc: "Do the move it asks for to hit it hardest." },
     seals: { name: "Break the seals", desc: "Crack and clear the guardian's seal bubbles." },
   };
   const formations = [
@@ -1437,7 +1437,7 @@ const E = (function engine() {
         {
           name: "The unfinished constellation",
           goal: "clear",
-          desc: "Break the Mirror Beast's shields to restore the missing sky.",
+          desc: "Beat the Mirror Beast to restore the missing sky.",
         },
       ],
     },
@@ -2575,7 +2575,7 @@ const E = (function engine() {
         heroes[seed % 3].id,
         0,
         seed % worlds.length,
-        { modifier: modified ? dailyModifier(day).id : null }
+        { modifier: modified ? dailyModifier(day).id : null, moveRules: 1 }
       );
     s.day = day;
     return s;
@@ -2596,7 +2596,7 @@ const E = (function engine() {
     { name: "A little alchemy", hint: "Prisms match any color. Pop a bomb to start a chain." },
     {
       name: "The Thorn Warden",
-      hint: "Use the glowing bomb shot, then clear the guardian's remaining bubbles.",
+      hint: Moves.guardianMoves.thorn.phases[0],
     },
   ];
   function introFill(s) {
@@ -2736,6 +2736,10 @@ const E = (function engine() {
     s.routeOffers = [];
     s.dryShots = 0;
     s.armed = null;
+    if (s.wave === 5 && s.moveRules) {
+      s.boss = { ...guardians[0][0], attacks: 0, stage: 1 };
+      guardianMoveBoard(s);
+    }
     const surf = shotSurface(s);
     s.current = drawSurfaceColor(s, surf, null, true);
     s.next = drawSurfaceColor(s, surf, s.current, true);
@@ -2744,7 +2748,12 @@ const E = (function engine() {
       s.current = "gold";
       s.next = "rose";
     }
-    if (s.wave === 5) {
+    if (s.boss) {
+      Moves.prepareMove(s, moveTools(s));
+      // The first bubble can always cut the first vine.
+      const stem = cells(s).find((b) => b.move === "stem");
+      if (stem) s.current = stem.color;
+    } else if (s.wave === 5) {
       s.armed = "bomb";
       s.boss = {
         id: "thorn",
@@ -2807,6 +2816,7 @@ const E = (function engine() {
             banks: t.banks,
             drop,
             adapted: t.color !== s.current,
+            move: !!s.boss?.move && guardianMoveAim(s, t),
           });
         }
       }
@@ -2815,6 +2825,7 @@ const E = (function engine() {
     const v3 = s.introRules === 3;
     options.sort(
       (a, b) =>
+        Number(b.move) - Number(a.move) ||
         (v3 && s.wave === 1 ? b.drop - a.drop : 0) ||
         (v3 && s.wave >= 4 && s.build.wild ? Number(b.adapted) - Number(a.adapted) : 0) ||
         (prefer || (v3 && s.wave >= 4 && s.build.bank)
@@ -2824,7 +2835,7 @@ const E = (function engine() {
         b.n - a.n ||
         a.banks - b.banks
     );
-    const { adapted, ...aim } = options[0];
+    const { adapted, move, ...aim } = options[0];
     return aim;
   }
 
@@ -4002,21 +4013,22 @@ const E = (function engine() {
   function setupGuardianObjectives(s) {
     return initGuardianObjectives(s, neighbors);
   }
+  // Every mode uses the same Guardian fights. Only their length and first attack differ.
+  function guardianMoveBoard(s) {
+    beginMove(s);
+    const { opening } = perkEffects("ward", perk(s, "ward"));
+    s.boss.countdown = Math.max(
+      1,
+      s.boss.countdown +
+        opening +
+        totalMod(s, "bossStart") -
+        Number(hasMod(s, "enragedGuardians")) -
+        Number(!!s.fate?.bossEnraged) -
+        Number(s.modifier === "rush")
+    );
+    s.boss.move.head = s.boss.countdown;
+  }
   function expeditionGuardianBoard(s, palette, idx) {
-    if (s.moveRules) {
-      beginMove(s);
-      const { opening } = perkEffects("ward", perk(s, "ward"));
-      s.boss.countdown = Math.max(
-        1,
-        s.boss.countdown +
-          opening +
-          totalMod(s, "bossStart") -
-          Number(hasMod(s, "enragedGuardians")) -
-          Number(!!s.fate?.bossEnraged)
-      );
-      s.boss.move.head = s.boss.countdown;
-      return;
-    }
     s.layout = "classic";
     s.portals = [];
     s.board = {};
@@ -5174,8 +5186,8 @@ const E = (function engine() {
   function fill(s) {
     s.mechanisms = [];
     if (s.mode === "intro") {
-      introFill(s);
       s.goal = { kind: "clear", target: 0, done: 0 };
+      introFill(s);
       s.sectionInitial = cells(s).length;
       s.rowSeed = s.rng;
       s.rowArrivals = 0;
@@ -5246,8 +5258,10 @@ const E = (function engine() {
         }
       : null;
     if (s.boss) s.boss.attack = guardianAttackLabel(s.boss);
-    if (s.boss && s.modifier === "rush") s.boss.countdown = Math.max(2, s.boss.countdown - 2);
-    if (coreExpedition(s)) {
+    if (s.boss && !s.moveRules && s.modifier === "rush")
+      s.boss.countdown = Math.max(2, s.boss.countdown - 2);
+    if (s.boss && s.moveRules) guardianMoveBoard(s);
+    else if (coreExpedition(s)) {
       if (s.boss) expeditionGuardianBoard(s, palette, idx);
       else if (flowExpedition(s)) flowBoard(s, activePalette(s), idx);
       else expeditionBoard(s, palette, idx);
@@ -5301,7 +5315,7 @@ const E = (function engine() {
       );
       for (const k of Object.keys(s.board)) if (!anchored.has(k)) delete s.board[k];
     }
-    if (boss && !coreExpedition(s)) {
+    if (boss && !coreExpedition(s) && !s.moveRules) {
       const b = cells(s).at(-1);
       if (b) b.type = world.kind === "ice" ? "ice" : "armor";
     }
@@ -5333,7 +5347,7 @@ const E = (function engine() {
       s.stageBest = 0;
       s.stageResults ??= [];
       s.upgradeHistory ??= [];
-    } else
+    } else if (!s.boss?.move)
       configureGoal(
         s,
         s.mode === "expedition" && (s.section || 1) < sectionCount(s)
@@ -5575,6 +5589,7 @@ const E = (function engine() {
     s.shooterRules = 5;
     refreshPowers(s);
     s.campaign = mode === "expedition" && opts.campaign === true ? h.id : null;
+    if (opts.moveRules === 1) s.moveRules = 1;
     if (
       mode === "expedition" &&
       !s.campaign &&
@@ -5675,7 +5690,6 @@ const E = (function engine() {
       s.adventureRules = 1;
       s.adventureSeed = Number(seed) >>> 0;
       if (opts.paceRules === 1) s.paceRules = 1;
-      if (opts.moveRules === 1 && s.paceRules && s.duelRules === 4) s.moveRules = 1;
     }
     if (s.plannedGuardian === "kraken" && !s.moveRules) s.plannedGuardian = slimeKing.id;
     initProgress(s, opts.progression);
@@ -7721,17 +7735,33 @@ const E = (function engine() {
       ...moveHelpers,
       palette: activePalette,
       rank: s.progression?.rank || 0,
+      press: guardianPress(s),
       period: (s) => Moves.movePeriod(s, { rank: s.progression?.rank || 0 }),
     };
   }
   // Whether this shot would make progress on the Guardian's move.
   const guardianMoveAim = (s, path) => Moves.moveAim(s, path, moveTools(s));
+  // Modes with more than one Guardian split the length between them. A first fight is short.
+  function fightLength(s) {
+    // The tutorial has one phase, so it needs a few more cuts to teach the move.
+    if (s.mode === "intro") return 1.4;
+    if (standardMode(s.mode) || s.progression?.rank >= 9) return 0.6;
+    if (s.opening || s.mode === "popocalypse") return 0.7;
+    return s.campaign ? 0.8 : 1;
+  }
+  // Daily, stories and a first fight have fewer upgrades to lean on, so the board drops less.
+  function guardianPress(s) {
+    return standardMode(s.mode) || s.campaign || s.opening ? 0.7 : 1;
+  }
   function beginMove(s) {
     const rank = s.progression?.rank || 0;
     Moves.beginMove(s, {
       ...moveTools(s),
-      // Two Guardians in a row share one long fight between them.
-      health: rank >= 9 ? 0.6 : 1,
+      health: fightLength(s),
+      only:
+        s.mode === "popocalypse"
+          ? Math.min(3, Math.ceil(s.wave / (5 * worlds.length)))
+          : Number(s.mode === "intro"),
       armor: (hasMod(s, "armoredVanguard") ? 5 : 0) + (rank >= 7 ? 3 : 0),
       start: rank >= 9 ? ROW * (rank - 8) : 0,
     });
@@ -8117,7 +8147,7 @@ const E = (function engine() {
     if (s.phase !== "play" || !Number.isFinite(x) || !Number.isFinite(y)) return null;
     if (s.puzzle) return World.vaultShot(s, trace(s, x, y), neighbors);
     if (s.adventureRules) s.motionChanges = [];
-    const introWarning = introCounterReady(s),
+    const introWarning = !s.boss?.move && introCounterReady(s),
       introV3 = s.mode === "intro" && s.introRules === 3,
       originalAmmo = s.current;
     const duel = guardianIntent(s),
@@ -9431,7 +9461,7 @@ const E = (function engine() {
     s.motionChanges = [];
     s.last.formationShift = s.adventureRules
       ? World.move(s, neighbors)
-      : !coreExpedition(s) && !s.last.rowArrival && rotateBoard(s);
+      : !coreExpedition(s) && !s.boss?.move && !s.last.rowArrival && rotateBoard(s);
     if (s.mode === "popocalypse" && s.wave >= 2 && s.totalShots % 2 === 0)
       addAmmo(
         s,
@@ -9471,7 +9501,11 @@ const E = (function engine() {
       s.last.counter = duel
         ? { id: duel.id, name: duel.name, rule: duel.rule }
         : { id: s.boss.id, name: s.last.move.note, rule: "move" };
-      if (s.boss.move) s.offset = Math.max(0, s.offset - ROW / 2);
+      if (s.boss.move) {
+        s.offset = Math.max(0, s.offset - ROW / 2);
+        if (s.encounterRules && rank(s, "victory"))
+          s.shots = Math.max(0, s.shots - rank(s, "victory"));
+      }
       if (s.shotRules) s.boss.riposte = s.totalShots + 1;
       objectiveAfterCounter(s);
       if (s.progression?.mastery) M.interrupt(s);

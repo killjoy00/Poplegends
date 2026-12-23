@@ -7,7 +7,7 @@ export const introChapters = [
   { name: "The tangled glade", hint: "Bounce off a wall to reach around a group." },
   { name: "The suspended grove", hint: "Pop the bubbles holding up the group." },
   { name: "The living canopy", hint: "Keep matching to build Frenzy." },
-  { name: "Thorn Warden", hint: "Clear the vines." },
+  { name: "Thorn Warden", hint: "Pop a stem to drop its vine." },
 ];
 export const introPowerCopy = {
   fire: { name: "Ember Burst", detail: "Every match ignites two nearby bubbles." },
@@ -65,9 +65,11 @@ export function introRestoration(s) {
   return s.phase === "won"
     ? 1
     : Math.min(0.82, Math.max(0, (s.introRestored || 0) / 175)) +
-        (s.boss
-          ? Math.max(0, 1 - Object.keys(s.board).length / Math.max(1, s.boss.initial || 1)) * 0.18
-          : 0);
+        (s.boss?.move
+          ? (0.18 * s.goal.done) / s.goal.target
+          : s.boss
+            ? Math.max(0, 1 - Object.keys(s.board).length / Math.max(1, s.boss.initial || 1)) * 0.18
+            : 0);
 }
 export function introCounterReady(s) {
   return (

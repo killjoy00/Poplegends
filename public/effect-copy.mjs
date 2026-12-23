@@ -420,7 +420,7 @@ export function effectText(item, s = adventure, level = 1) {
       if (encounter)
         return (
           base +
-          " Break a Guardian seal to clear " +
+          " Do a Guardian’s move to clear " +
           (n === 1 ? "one" : "up to " + n) +
           (n === 1 ? " miss." : " misses.")
         );
