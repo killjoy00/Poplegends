@@ -52,7 +52,7 @@ export const trials = [
   "Top-row anchors start chained. Guardian boards drop every shot unless you counter",
   "Armored Elite Crossings replace Lantern Trail",
   "Each incoming row pair includes a chained bubble",
-  "Guardian shields reinforce 2 extra bubbles with armor",
+  "3 more Guardian bubbles start with armor",
   "You get one fewer miss. Guardian boards drop faster, and counters lift them",
   "Fight both Guardians in the same Adventure",
   "Armored anchors · Descent carries over between stages",
@@ -474,8 +474,7 @@ export function normalizeProgress(p, heroes, guardians) {
     q.best[i] = clamp(old.best?.[i]);
     q.selected[i] = Math.min(rankOptions(p, i).max, clamp(old.selected?.[i]));
     for (const g of gs) {
-      // The Tide Kraken takes over what players earned from the Slime King.
-      const m = old.marks?.[g.id] || (g.id === "kraken" && old.marks?.slime);
+      const m = old.marks?.[g.id];
       q.marks[g.id] = { counter: m?.counter === true, crest: m?.crest === true };
       if (m?.counter === true) q.attuned.push(g.id);
       if (m?.paid === true) q.marks[g.id].paid = true;
@@ -516,8 +515,7 @@ export function awardProgress(p, s) {
   }
   q.best[s.world] = Math.max(q.best[s.world], x.rank);
   const overchargedBoss = !!s.fate?.taken?.includes("overcharge-boss");
-  for (const { id: fought, counters, awakened } of x.defeats) {
-    const id = fought === "slime" ? "kraken" : fought;
+  for (const { id, counters, awakened } of x.defeats) {
     if (!q.marks[id]) continue;
     if (!p.discoveredGuardianBlueprints.includes(id)) p.discoveredGuardianBlueprints.push(id);
     if (overchargedBoss || (awakened ?? counters >= 2)) {

@@ -16,12 +16,8 @@ export function firstOptions(opening) {
     finaleRules: 1,
     formationRules: 2,
     duelRules: 4,
-    guardianPressureRules: 1,
-    guardianAmmoRules: 1,
     heroDraftRules: 1,
-    guardianFormationRules: 1,
     guardianPlanRules: 1,
-    moveRules: 1,
     progression: { masteryRules: 1, deep: true, rank: 0, tier: 0 },
   };
 }

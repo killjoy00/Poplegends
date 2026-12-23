@@ -30,7 +30,6 @@ export const guardianMotion = Object.freeze(
   Object.fromEntries(
     [
       ["thorn", "vine", "#bde994", "#5b9d6f", 1.1],
-      ["slime", "slime", "#e6c8ff", "#9a65c7", 1.5],
       ["kraken", "tide", "#bdf6ff", "#8c66e8", 1.3],
       ["snow", "snow", "#e6faff", "#8dd5ee", 1.4],
       ["dragon", "breath", "#d4f4ff", "#71b8ec", 1],
@@ -126,8 +125,7 @@ export function createDirector() {
       );
       if (bossId) {
         if (r?.bossDefeated) guardian = event("guardianDefeat", t, { id: bossId });
-        else if (r?.stageCleared || r?.coreExposed)
-          guardian = event("guardianStage", t, { id: bossId });
+        else if (r?.stageCleared) guardian = event("guardianStage", t, { id: bossId });
         else if (r?.counter) guardian = event("guardianCounter", t, { id: bossId });
         else if (r?.attack) guardian = event("guardianAttack", t, { id: bossId });
         else if (count || r?.cracked) guardian = event("guardianHit", t, { id: bossId });
@@ -753,7 +751,6 @@ export function paintGuardianPresence(
   if (!boss || !status) return;
   const bounds = portraitBounds(bottom, danger);
   if (!bounds) return;
-  const total = status.total || (status.stage === 1 ? 6 : 9);
   c.save();
   c.beginPath();
   c.rect(0, bottom, 360, Math.max(0, danger - bottom - 13));
@@ -763,7 +760,7 @@ export function paintGuardianPresence(
     art,
     phase: status.stage,
     remaining: status.remaining,
-    total,
+    total: status.total,
     reduced,
     imminent: boss.countdown <= 1,
     aiming,
@@ -772,10 +769,13 @@ export function paintGuardianPresence(
   const spec = guardianMotion[boss.id] || guardianMotion.thorn;
   c.save();
   c.globalAlpha = aiming ? 0.55 : 0.92;
+  // Six dots for this part of the fight, like the health bar above.
+  const total = 6,
+    lit = Math.ceil(total * status.fraction);
   for (let i = 0; i < total; i++) {
     const x = 180 + (i - (total - 1) / 2) * Math.min(14, 300 / total);
-    ellipse(c, x, bounds.pipY, 4.3, 4.3, i < status.remaining ? spec.color : "#292138");
-    if (i < status.remaining) ring(c, x, bounds.pipY, 5.2, spec.accent, 1);
+    ellipse(c, x, bounds.pipY, 4.3, 4.3, i < lit ? spec.color : "#292138");
+    if (i < lit) ring(c, x, bounds.pipY, 5.2, spec.accent, 1);
   }
   c.restore();
 }
@@ -931,19 +931,6 @@ export function paintGuardianEffect(c, state, boss, now, reduced) {
         c.lineWidth = 3 + (i % 2);
         c.stroke();
         ellipse(c, 20 + i * 21, 500 - 340 * ease(p), 5, 2, spec.color);
-      }
-      break;
-    case "slime":
-      for (let i = 0; i < 12; i++) {
-        const t = clamp(p * 1.4 - i * 0.035);
-        ellipse(
-          c,
-          ox + ((i % 5) - 2) * 32 * t,
-          oy - 310 * t + 120 * t * t,
-          7 + (i % 3),
-          5 + (i % 3),
-          i % 2 ? spec.accent : spec.color
-        );
       }
       break;
     case "tide":

@@ -10,7 +10,7 @@ Pop Legends is a bubble shooter first. Standard expeditions now have four sustai
 - One three-card decision after each of stages 1–4: offense, control, and tactics/score choices from the existing catalog. Cards describe the effect, rank, next stage and current build. Previewing a card is separate from explicit confirmation. Available rerolls and optional elite relics are retained. Reward actions remain reachable while the detail pane scrolls.
 
 ## Guardian
-Stage 5 starts with three hanging shields and six wards. Pop wards or sever supports to drop whole groups. The depleted shields collapse to expose a distinct core formation with six more wards and escalating attacks. Guardian misses move the ceiling instead of adding joining rows; guardian attacks also push it. The health display tracks actual ward damage across the two phases. Two guardians per world are seeded alternatives. The introduction shows the guardian portrait and objective. Other modes retain their own guardian encounters.
+Stage 5 is a fight with one of two Guardians for the world. Each has its own move to learn. See the [Guardian guide](GUARDIANS.md).
 
 ## Recap
 Victory or defeat shows points, shots, moonstones, largest cascade, per-stage clear/stop status, and earned upgrades. Retry the same world, advance to the next world after victory, or return to camp. Stage statistics and choices are retained in the adventure journal. Action buttons remain reachable independently of scrollable details.

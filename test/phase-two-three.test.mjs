@@ -177,9 +177,9 @@ test("Pre-Run Difficulty Modifiers apply board/guardian twists and multiply vict
     "0:4": { r: 0, c: 4, color: "rose", type: "normal" },
   };
   s.current = "rose";
-  s.boss.stage = 2;
+  s.boss.stage = 3;
   s.mechanisms = [];
-  s.goal = { kind: "clear", target: 0, done: 0 };
+  s.goal = { kind: "guard", target: 1, done: 0 };
   E.shoot(s, E.OX, E.OY - 100);
   assert.equal(s.phase, "prepare");
   assert.notEqual(s.boss.id, firstBoss);

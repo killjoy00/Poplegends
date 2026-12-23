@@ -1050,9 +1050,6 @@ button:disabled {
 .goal-strip[data-kind="treasure"] {
   border-color: #efc274;
 }
-.goal-strip[data-kind="seals"] {
-  border-color: #d9b4fc;
-}
 .combo-badge:not([hidden]) {
   padding: 3px 5px;
   background: #905376;
@@ -1147,9 +1144,6 @@ button:disabled {
 .modal .choice.legendary:active:not(:disabled) {
   filter: brightness(1.14);
 }
-.goal-strip[data-kind="seals"] .goal-track i {
-  background: linear-gradient(90deg, #bda8f4, #f7c7ff);
-}
 @media (min-height: 900px) {
   .board {
     width: min(100%, calc(max(300px, 100dvh - 310px) * 360 / 620));
@@ -1197,9 +1191,6 @@ button:disabled {
 }
 .goal-strip[data-kind="treasure"] strong {
   color: #ffe3a1;
-}
-.goal-strip[data-kind="seals"] strong {
-  color: #e7c5ff;
 }
 @media (max-width: 360px) {
   .goal-strip {

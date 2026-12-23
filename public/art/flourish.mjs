@@ -26,7 +26,6 @@ export const heroMarks = {
 // Mark, light, direction, angular travel and cast curvature.
 export const guardianMarks = {
   thorn: ["leaf", "#93e88a", 1, 1.2, -65],
-  slime: ["drop", "#9ef0cf", -1, 0.6, 43],
   kraken: ["drop", "#72e6f2", -1, 1.4, 58],
   snow: ["frost", "#9bdafa", 1, 2.5, 0],
   dragon: ["flame", "#92baff", -1, 3, -36],

@@ -99,7 +99,7 @@ test("static collision, attachment and wall banks agree with an independent mirr
  };
  for(const [name,points] of templates)for(const offset of [-12,0,18])check(ordinary(points,offset),name+" offset "+offset);
  for(let world=0;world<5;world++)for(let seed=1;seed<=(full?10:2);seed++){
-  const opening=start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:4,guardianFormationRules:1,guardianPressureRules:1});
+  const opening=start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:4});
   check({...opening,portals:[],mechanisms:[],armed:null},"world "+world+" seed "+seed);
  }
  assert.equal(checked,full?10878:442);

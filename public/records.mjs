@@ -51,13 +51,7 @@ export function readRecords(p) {
   const records = {
     worlds: worlds.map((_, i) => record(data.worlds?.[i])),
     heroes: Object.fromEntries(heroes.map((h) => [h.id, record(data.heroes?.[h.id])])),
-    trophies: Object.fromEntries(
-      guardians.flat().map((g) => [
-        g.id,
-        // The Tide Kraken keeps the wins players earned against the Slime King.
-        count(data.trophies?.[g.id]) + (g.id === "kraken" ? count(data.trophies?.slime) : 0),
-      ])
-    ),
+    trophies: Object.fromEntries(guardians.flat().map((g) => [g.id, count(data.trophies?.[g.id])])),
   };
   // Older profiles only retain their last 30 outcomes. Import them once without
   // guessing guardian identities, spending currency or applying settlement.
@@ -101,10 +95,9 @@ export function recordRun(p, s) {
     item.score = Math.max(item.score, score);
     item.drop = Math.max(item.drop, drop);
   }
-  const current = (id) => (id === "slime" ? "kraken" : id);
-  const guardian = guardians[s.world].find((g) => g.id === current(s.boss?.id));
+  const guardian = guardians[s.world].find((g) => g.id === s.boss?.id);
   if (won && guardian && s.last?.bossDefeated) {
-    const defeated = s.progression?.defeats?.map((d) => current(d.id)) || [guardian.id];
+    const defeated = s.progression?.defeats?.map((d) => d.id) || [guardian.id];
     for (const id of new Set(defeated))
       if (guardians[s.world].some((g) => g.id === id)) records.trophies[id]++;
   }

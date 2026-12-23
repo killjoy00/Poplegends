@@ -126,13 +126,7 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
   c.textAlign = "center";
   text(
     c,
-    info.move
-      ? info.stage === 1
-        ? "FINAL GUARDIAN"
-        : "PART " + info.stage + " OF " + info.stages
-      : info.stage === 2
-        ? "THE CORE AWAKENS"
-        : "FINAL GUARDIAN",
+    info.stage === 1 ? "FINAL GUARDIAN" : "PART " + info.stage + " OF " + info.stages,
     w / 2,
     62,
     "700 15px system-ui",
@@ -142,7 +136,6 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
   const approach = (1 - Math.min(1, q.p * 3)) ** 2;
   const [dx, dy] = {
     thorn: [0, 105],
-    slime: [0, -85],
     kraken: [0, 110],
     snow: [-80, 34],
     dragon: [100, -66],
@@ -163,8 +156,6 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
       y: y + dy * approach,
       radius: 150,
       phase: info.stage,
-      remaining: info.wards || (info.stage === 2 ? 9 : 6),
-      total: info.wards || (info.stage === 2 ? 9 : 6),
     }
   );
   guardianCrest(c, info.id, w / 2, y, q.p, info.stage >= 2 ? "core" : "entry");

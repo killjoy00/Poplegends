@@ -8,7 +8,7 @@ import * as T from '../public/pacing.mjs';
 import assert from 'node:assert/strict';
 const samples=[];
 for(let seed=1;seed<=20;seed++){
- const s=E.start(seed*7919,'expedition',E.heroes[seed%8].id,0,seed%5,{formationRules:2,flowRules:1,duelRules:4,guardianFormationRules:1,guardianPlanRules:1,openingRules:1});
+ const s=E.start(seed*7919,'expedition',E.heroes[seed%8].id,0,seed%5,{formationRules:2,flowRules:1,duelRules:4,guardianPlanRules:1,openingRules:1});
  for(let j=0;j<30;j++){
   const x=E.OX+Math.tan((j-14.5)*.08)*100,y=E.OY-100;
   const path=E.trace(s,x,y),landing=E.center(...path.slot,s.offset);

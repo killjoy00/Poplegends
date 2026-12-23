@@ -93,35 +93,6 @@ export function riposteTargets(s, origin, available) {
   return [];
 }
 
-// A missed counter reinforces the guardian's own formation. Use the same
-// armor budget as before and leave all objective bubbles intact.
-export function reinforce(boss, cells) {
-  const order = {
-    thorn: (b) => b.r,
-    slime: (b) => -b.r,
-    snow: (b) => Math.abs(b.c - 4),
-    dragon: (b) => -Math.abs(b.c - 4),
-    forge: (b) => b.c,
-    golem: (b) => -b.c,
-    manta: (b) => (boss.attacks % 2 ? b.c : -b.c),
-    roc: (b) => Math.abs(b.c - ((boss.attacks * 3) % 9)),
-    mirror: (b) => Math.abs(b.c - 4),
-    sorcerer: (b) => (b.color === cells[0]?.color ? 0 : 1),
-  }[boss.id];
-  const choices = cells.filter((b) => !b.guardRole);
-  if (order) choices.sort((a, b) => order(a) - order(b));
-  const first = choices[0];
-  if (boss.id === "mirror" && first) {
-    const twin = choices.find(
-      (b) => b !== first && b.r === first.r && b.c === 8 - (b.r % 2) - first.c
-    );
-    if (twin) choices.splice(1, 0, ...choices.splice(choices.indexOf(twin), 1));
-  }
-  for (const b of choices.slice(0, 1 + (boss.stage || 1))) {
-    b.type = ["snow", "dragon"].includes(boss.id) ? "ice" : "armor";
-  }
-}
-
 const field = [
   "hit nearby bubbles",
   "hit up to 5 shells",

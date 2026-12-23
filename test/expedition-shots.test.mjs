@@ -144,19 +144,7 @@ test("old rules, opening runs and standard modes do not enable new targets", () 
     assert.equal(S.hint(s), "");
   }
 });
-test("all guardians reinforce ordinary cells only, and each hero has a follow-up", () => {
-  for (const { id } of E.guardians.flat()) {
-    const cells = Array.from({ length: 8 }, (_, c) => ({
-      r: 1,
-      c,
-      type: "normal",
-      color: "mint",
-      guardRole: c === 0 ? "root" : null,
-    }));
-    S.reinforce({ id, stage: 2, attacks: 1 }, cells);
-    assert.equal(cells[0].type, "normal");
-    assert.equal(cells.filter((b) => b.type !== "normal").length, 3);
-  }
+test("each hero has a follow-up after stopping an attack", () => {
   for (const { id } of E.heroes) {
     const s = start(2, id);
     const cells = Object.values(s.board);

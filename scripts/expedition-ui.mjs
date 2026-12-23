@@ -21,25 +21,10 @@ async function open(page,fixture){
   profile.reduced=!fixture.motion;profile.tapAim=false;profile.routes=false;profile.hero="ember";
 
   if(fixture.forgeTool){profile.forgeUnlocks=["relicaltar","alchemistbench","relicreforging","reservechamber","expeditioncontracts"];const run=E.start(71,"expedition","ember",0,0,{flowRules:1,formationRules:2,duelRules:4,forgeUnlocks:profile.forgeUnlocks,contractId:"guardian"});if(fixture.forgeTool==="alchemy")run.ammo={bomb:2};else{run.wave=fixture.forgeTool==="reforge"?3:1;run.phase="draft";run.rerolls=3;if(run.wave===3)run.relics=["suncoin"];E.reroll(run);}return JSON.stringify({...old,profile,run});}
-  if(fixture.preview){const run=E.start(71,"expedition","ember",0,0,{flowRules:1,formationRules:2,duelRules:4,heroDraftRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1});run.phase="draft";run.rerolls=1;E.reroll(run);return JSON.stringify({...old,profile,run});}
-  if(fixture.objective){
-   const id=fixture.objective,world=id==="slime"?0:E.guardians.findIndex(g=>g.some(b=>b.id===id));profile.world=world;profile.unlockedWorld=4;profile.colorSymbols=true;
-   let run=null;for(let i=1;i<=128;i++){const seed=(Math.imul(i,0x9e3779b1)+world*7919)>>>0,d=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:4,guardianFormationRules:fixture.formation?1:0,guardianPressureRules:fixture.formation?1:0});d.wave=4;d.phase="draft";d.offers=["focus"];E.choose(d,"focus");if(d.boss.id===id){run=d;break;}}
-   if(!run)throw Error("guardian fixture missing "+id);
-   if(fixture.pressure){run.guardianPressureRules=1;run.boss.pressure=E.guardianPressureLimit(run)-1;run.secondWind="ready";}
-   if(fixture.finish){run.board={"0:3":{r:0,c:3,color:"rose",type:"seal",goal:"seals"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:5":{r:0,c:5,color:"rose",type:"seal",goal:"seals"}};run.goal={kind:"seals",target:2,done:0};run.current=run.next="rose";run.build={shell:1};run.mechanisms=[];run.offset=0;run.shots=0;run.boss.countdown=4;delete run.boss.objective;E.setupGuardianObjectives(run);}
-   return JSON.stringify({...old,profile,run});
-  }
-  if(fixture.duel){profile.hero="lumi";profile.signatureHeroes=["lumi"];const d=E.start(1,"expedition","lumi",0,2,{flowRules:1,formationRules:2,duelRules:fixture.specialist?3:fixture.marked?2:true,signatureUnlocked:true});
-   d.wave=4;d.phase="draft";d.offers=["focus"];if(!E.choose(d,"focus"))throw Error("duel fixture draft");
-   d.boss={...d.boss,...E.guardians.flat().find(g=>g.id===(fixture.specialist||'forge')),stage:fixture.stage||1,phase:fixture.stage||1,stages:2,arcade:true,chunked:true,countdown:1,attacks:0};
-   d.board={"0:3":{r:0,c:3,color:"rose",type:"normal",chunk:2},"0:4":{r:0,c:4,color:"rose",type:"normal",chunk:2},"0:8":{r:0,c:8,color:"gold",type:"seal",goal:"seals",chunk:3}};
-   if(fixture.marked)d.boss.warningTargets=[{r:0,c:3}];d.current=d.next=fixture.miss?"mint":"rose";d.build={};d.mechanisms=[];d.goal={kind:"seals",target:1,done:0};d.offset=0;d.shots=2;d.streak=0;d.energy=0;if(fixture.specialist){profile.colorSymbols=true;E.prepareDuelWarning(d);}
-   return JSON.stringify({...old,profile,run:d});
-  }
+  if(fixture.preview){const run=E.start(71,"expedition","ember",0,0,{flowRules:1,formationRules:2,duelRules:4,heroDraftRules:1,guardianPlanRules:1});run.phase="draft";run.rerolls=1;E.reroll(run);return JSON.stringify({...old,profile,run});}
   const s=E.start(fixture.seed,fixture.mode||"expedition","ember",0,fixture.world??0,{routes:true,expeditionRules:fixture.rules});
   if(fixture.wave&&fixture.wave>1){s.wave=fixture.wave-1;if(s.mode==="intro"){s.phase="intro-next";E.continueIntro(s);}else{s.phase="draft";s.offers=["focus"];E.choose(s,"focus");}}
-  if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.countdown&&s.boss)s.boss.countdown=fixture.countdown;
+  if(fixture.boss){s.wave=4;s.phase="draft";s.offers=["shell"];E.choose(s,"shell");}if(fixture.secondWind)s.secondWind="ready";
   if(fixture.shooterFeed){s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:8":{r:0,c:8,color:"mint",type:"normal"}};s.current=s.next="rose";s.build={};s.mechanisms=[];s.encounterShots=s.feedAt-1;profile.tapAim=true;}
 
   return JSON.stringify({...old,profile,run:s});
@@ -133,66 +118,11 @@ try{
   await capture(thumb,"thumb-release-"+viewport.width);await thumb.close();
  }
 
- // Counterplay must be visible on both phone sizes and resolve through actual
- // touch input, with the correct hero's earned signature charge and save state.
- for(const viewport of [{width:390,height:844},{width:320,height:568}]){
-  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});
-  page.on("pageerror",e=>errors.push(e.message));await open(page,{duel:true});
-  assert.equal(await page.locator("#boss").getAttribute("data-counter"),"true");
-  assert.match(await page.locator("#bossAttack").innerText(),/Counter now: Make a direct match/);
-  await assertReachable(page,page.locator("#bossAttack"));await capture(page,"duel-counter-ready-"+viewport.width);
-  const before=(await saved(page)).run;await input(page,{x:180,y:90},true);
-  await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,before.totalShots+1);
-  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
-  const after=(await saved(page)).run;
-  assert.equal(after.last.counter?.id,"forge");assert.equal(after.boss.attacks,0);assert.equal(after.duelCounters,1);
-  assert.equal(after.last.heroFeat,"lumi");assert.equal(after.heroFeats,1);assert.equal(after.energy,2);
-  assert.match(await page.locator("#hint").textContent(),/Countered Hammerfall.*Winter Rescue/);
-  assert.equal(await page.locator("#boss").getAttribute("data-counter"),"false");
-  await capture(page,"duel-counter-success-"+viewport.width);await page.close();
- }
- // v2 guardians: actual touch interrupts marked attacks and failed shots allow stronger attacks.
- for(const viewport of [{width:390,height:844},{width:320,height:568}]){
-  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{duel:true,marked:true});
-  assert.equal(await page.locator("#boss").getAttribute("data-duel"),"2");assert.match(await page.locator("#bossAttack").innerText(),/Clear a marked bubble/);assert.match(await page.locator("#bossObjective").innerText(),/Break 1 shield jewel/);
-  await assertReachable(page,page.locator("#bossAttack"));await capture(page,"marked-counter-ready-"+viewport.width);
-  const before=(await saved(page)).run;await input(page,{x:180,y:90},true);
-  await page.waitForFunction(n=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===n,before.totalShots+1);
-  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
-  const after=(await saved(page)).run;assert.equal(after.last.counter?.rule,"marked");assert.equal(after.boss.attacks,0);assert.equal(after.duelCounters,1);assert.ok(after.last.removed.some(b=>b.r===0&&b.c===3));await capture(page,"marked-counter-success-"+viewport.width);
-  await page.locator("#gameSettings").click();assert.equal(await page.locator("#choices>button").first().innerText(),"Return to game");await page.getByRole("button",{name:"Return to game",exact:true}).click();
-  await page.locator("#inspect").click();assert.equal(await page.locator("#modalTitle").innerText(),"Powers & relics");await page.getByRole("button",{name:"Return to game",exact:true}).click();await page.close();
-  const miss=await browser.newPage({viewport,isMobile:true,hasTouch:true});miss.on("pageerror",e=>errors.push(e.message));await open(miss,{duel:true,marked:true,miss:true});await input(miss,{x:180,y:90},true);await miss.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);const m=(await saved(miss)).run;assert.equal(m.boss.attacks,1);assert.ok(m.offset>=37);assert.equal(m.last.counter,undefined);await capture(miss,"marked-attack-"+viewport.width);await miss.close();
- }
- // Specialist counterplay, real phone touch paths and saved result evidence.
- for(const viewport of [{width:390,height:844},{width:320,height:568}])for(const id of ["forge","manta"]){
-  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{duel:true,specialist:id,stage:id==="manta"?2:1});
-  assert.equal(await page.locator("#boss").getAttribute("data-duel"),"3");assert.match(await page.locator("#bossAttack").innerText(),id==="forge"?/Direct-match the marked vent/:/Bank to clear|bank to clear/);
-  const shot=await page.evaluate(async()=>{const E=await import("/engine.mjs"),D=await import("/duels.mjs"),s=JSON.parse(localStorage.getItem("pop-save-v3")).run,intent=D.guardianIntent(s);for(let i=0;i<=48;i++){const theta=-1.19+2.38*i/48,x=E.OX+Math.tan(theta)*55,y=E.OY-55,z=structuredClone(s),r=E.shoot(z,x,y);if(r.counter?.rule===intent.rule)return {x,y,banks:r.banks,rule:r.counter.rule,slot:r.projectiles[0].slot};}return null;});
-  assert.ok(shot,id+" must have an executable signature counter");await assertReachable(page,page.locator("#bossAttack"));await capture(page,"specialist-"+id+"-ready-"+viewport.width);
-  await input(page,shot,true);await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.totalShots===1);
-  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");
-  const after=(await saved(page)).run;assert.equal(after.last.counter?.rule,shot.rule);assert.equal(after.last.banks,shot.banks);assert.deepEqual(after.last.projectiles[0].slot,shot.slot);assert.equal(after.boss.attacks,0);await capture(page,"specialist-"+id+"-success-"+viewport.width);await page.close();
- }
- // All ten generated boards must display their actual objective and non-color-only symbols.
- for(const id of ["thorn","slime","snow","dragon","forge","golem","manta","roc","mirror","sorcerer"]){
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:id});
-  const run=(await saved(page)).run,view=await page.evaluate(async()=>{const G=await import("/guardian-objectives.mjs");return G.objectiveView(JSON.parse(localStorage.getItem("pop-save-v3")).run);});
-  assert.equal(run.duelRules,4);assert.equal(run.boss.id,id);assert.equal(await page.locator("#bossObjective").innerText(),view.summary);await page.waitForFunction(()=>Number(document.getElementById("canvas").dataset.guardianMarkers)>0);await assertReachable(page,page.locator("#bossObjective"));await capture(page,"objective-"+id+"-390");await page.locator("#boss").tap();await page.locator("#modalTitle").waitFor({state:"visible"});assert.equal(await page.locator("#modalTitle").innerText(),run.boss.name);assert.ok((await page.locator("#choices").innerText()).includes(view.detail));assert.ok((await page.locator("#choices").innerText()).includes("Gold rings mark counters"));if(id==="forge")await capture(page,"guardian-tactics-390");await assertReachable(page,page.getByRole("button",{name:"Return to game",exact:true}));await page.getByRole("button",{name:"Return to game",exact:true}).tap();await page.locator("#overlay").waitFor({state:"hidden"});assert.deepEqual((await saved(page)).run,run,"inspection must not advance or change run");await page.close();
- }
- // Real touches expose the core; confirm phase-specific objective state and compact HUD.
- for(const viewport of [{width:320,height:568},{width:390,height:844}])for(const id of ["forge","manta","golem"]){
-  const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:id,finish:true,formation:id==="golem"});const before=(await saved(page)).run;
-  await assertReachable(page,page.locator("#bossObjective"));await input(page,{x:180,y:90},true);await page.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.boss.stage===2);
-  await page.waitForFunction(()=>document.getElementById("game").dataset.shotState==="ready");const after=(await saved(page)).run;assert.equal(after.totalShots,before.totalShots+1);assert.equal(after.boss.objective.phase,2);assert.equal(after.last.coreExposed,true);if(id==="golem"){assert.equal(after.guardianPressureRules,1);assert.match(await page.locator("#bossAttack").innerText(),/^Attack in \d shots?$/);assert.match(await page.locator("#pressureText").innerText(),/Surge in 2 shots/);}
-  await page.waitForFunction(()=>Number(document.getElementById("canvas").dataset.guardianMarkers)>0);await assertReachable(page,page.locator("#bossObjective"));await capture(page,"objective-"+id+"-core-"+viewport.width);await page.locator("#boss").tap();await page.locator("#modalTitle").waitFor({state:"visible"});assert.match(await page.locator("#modalDesc").innerText(),/Core exposed/);const back=page.getByRole("button",{name:"Return to game",exact:true});await assertReachable(page,back);assert.ok(await page.locator("#overlay").evaluate(el=>el.classList.contains("guardian-help")));await page.locator("#choices").evaluate(el=>{assertScrollable(el);function assertScrollable(node){if(node.clientHeight<=0)throw Error("tactics body clipped");node.scrollTop=node.scrollHeight;}});await assertReachable(page,back);if(id==="golem"||viewport.width===320&&id==="manta")await capture(page,id==="golem"?"guardian-tactics-golem-"+viewport.width:"guardian-tactics-core-320");await back.tap();assert.equal(await page.locator("#overlay").evaluate(el=>el.classList.contains("guardian-help")),false);assert.deepEqual((await saved(page)).run,after);await page.close();
- }
-
  // The launch plan is visible without purchasing or selecting another item.
  for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{preview:true});const before=(await saved(page)).run;const name=await page.evaluate(async id=>{const E=await import("/engine.mjs");return E.guardianById(id).name;},before.plannedGuardian);assert.ok((await page.locator(".expedition-context").innerText()).includes("Guardian: "+name));await capture(page,"guardian-plan-"+viewport.width);assert.deepEqual((await saved(page)).run,before);await page.close();}
 
- // Refined pressure warnings must fit both phone sizes, with no incoming rows during a guardian.
- for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{objective:"forge",pressure:true});const before=(await saved(page)).run;assert.match(await page.locator("#pressureText").innerText(),/Surge next.*misses.*Second Wind/);assert.equal(await page.locator("#incomingRows").isVisible(),false);await assertReachable(page,page.locator("#pressureText"));await capture(page,"guardian-pressure-"+viewport.width);await page.locator("#boss").tap();assert.match(await page.locator("#choices").innerText(),/Countering an attack alone doesn’t stop a surge/);await page.getByRole("button",{name:"Return to game",exact:true}).tap();assert.deepEqual((await saved(page)).run,before);await page.close();}
+ // Misses left and Second Wind must fit both phone sizes, with no incoming rows during a guardian.
+ for(const viewport of [{width:320,height:568},{width:390,height:844}]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{seed:1009,boss:true,secondWind:true});assert.match(await page.locator("#pressureText").innerText(),/misses.*Second Wind ready/);assert.equal(await page.locator("#incomingRows").isVisible(),false);await assertReachable(page,page.locator("#pressureText"));await capture(page,"guardian-pressure-"+viewport.width);await page.close();}
 
  // New Forge tools are usable at compact and normal phone sizes without spending a turn or auto-selecting a draft.
  for(const viewport of [{width:320,height:568},{width:390,height:844}])for(const tool of ["altar","alchemy","reforge"]){const page=await browser.newPage({viewport,isMobile:true,hasTouch:true});page.on("pageerror",e=>errors.push(e.message));await open(page,{forgeTool:tool});const before=(await saved(page)).run;
@@ -211,7 +141,7 @@ try{
  await gallery.evaluate(async()=>{
   const G=await import("/art/guardian-paintings.mjs"),H=await import("/art/actor-manifest.mjs");
   const c=document.querySelector("canvas");c.width=1200;c.height=1850;const ctx=c.getContext("2d");ctx.fillStyle="#15152c";ctx.fillRect(0,0,c.width,c.height);
-  const clips=[["idle",null,1],["attack",{name:"guardianAttack",progress:.5},1],["hit",{name:"guardianHit",progress:.24},1],["core",{name:"guardianStage",progress:.5},2],["defeat",{name:"guardianDefeat",progress:.55},2],["reduced",{name:"guardianAttack",progress:.5},2]];
+  const clips=[["idle",null,1],["attack",{name:"guardianAttack",progress:.5},1],["hit",{name:"guardianHit",progress:.24},1],["next part",{name:"guardianStage",progress:.5},2],["defeat",{name:"guardianDefeat",progress:.55},2],["reduced",{name:"guardianAttack",progress:.5},2]];
   ctx.font="600 15px system-ui";ctx.textAlign="center";
   for(const [col,[label,state,phase]] of clips.entries()){
    const x=100+col*200;ctx.fillStyle="#ffe8b4";ctx.fillText(label,x,20);

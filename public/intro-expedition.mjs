@@ -65,14 +65,5 @@ export function introRestoration(s) {
   return s.phase === "won"
     ? 1
     : Math.min(0.82, Math.max(0, (s.introRestored || 0) / 175)) +
-        (s.boss?.move
-          ? (0.18 * s.goal.done) / s.goal.target
-          : s.boss
-            ? Math.max(0, 1 - Object.keys(s.board).length / Math.max(1, s.boss.initial || 1)) * 0.18
-            : 0);
-}
-export function introCounterReady(s) {
-  return (
-    s.mode === "intro" && s.introRules === 3 && s.boss?.id === "thorn" && s.boss.countdown === 1
-  );
+        (s.boss ? (0.18 * s.goal.done) / s.goal.target : 0);
 }

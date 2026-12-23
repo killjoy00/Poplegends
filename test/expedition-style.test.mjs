@@ -6,8 +6,8 @@ import * as G from '../public/progression.mjs';
 import * as M from '../public/mastery.mjs';
 import {aimGesture,releaseAim,LAUNCHER} from '../public/launcher-input.mjs';
 const rules={styleRules:1,openingRules:1,routes:true,flowRules:1,formationRules:2,
- duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,
- guardianAmmoRules:1,guardianPressureRules:1,heroDraftRules:1};
+ duelRules:4,finaleRules:1,guardianPlanRules:1,
+ heroDraftRules:1};
 function start(hero,path,extra={}){
  const progression={...G.options(P.normalize(),hero,0),tier:1,path};
  return E.start(71,'expedition',hero,0,0,{...rules,progression,...extra});

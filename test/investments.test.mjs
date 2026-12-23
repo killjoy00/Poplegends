@@ -9,7 +9,7 @@ import {prepareSave} from "../public/vault.mjs";
 function start(p=P.normalize(),extras={}){
  return E.start(81,"expedition",p.hero,p.upgrades.focus,0,{
   routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,
-  guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,
+  guardianPlanRules:1,heroDraftRules:1,
   progression:G.options(p,p.hero,0),training:P.trainingOptions(p),launcher:p.launcher,perks:p.upgrades,...extras});
 }
 test("all 90 linear hero, launcher, and companion investments require ownership, mastery, and price",()=>{

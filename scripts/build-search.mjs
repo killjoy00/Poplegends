@@ -14,7 +14,7 @@ for(const {id:hero} of E.heroes)for(const path of [0,1]){
  const seed=31081+world*7919,profile=P.normalize(),progression={...G.options(profile,hero,world),rank,path,tier:3};
  const perks=summit?Object.fromEntries(E.perks.map(p=>[p.id,p.max])):{};
  if(summit)profile.heroXP[hero]=600;
- const start=E.start(seed,'expedition',hero,perks.focus||0,world,{perks,heroSkills:P.talents(profile,hero),signatureUnlocked:summit,forgeUnlocks:summit?["secondwind","reservechamber"]:[],routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,guardianFormationRules:1,guardianPressureRules:1,guardianAmmoRules:1,heroDraftRules:1,progression});
+ const start=E.start(seed,'expedition',hero,perks.focus||0,world,{perks,heroSkills:P.talents(profile,hero),signatureUnlocked:summit,forgeUnlocks:summit?["secondwind","reservechamber"]:[],routes:true,openingRules:1,styleRules:1,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,heroDraftRules:1,progression});
  const goal=M.pairing(start)[0],lines=[];
  function search(s,draft){
   while(s.totalShots<400){

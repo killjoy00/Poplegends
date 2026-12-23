@@ -2,7 +2,7 @@
 // saving can never run down a fuse or change a moving target.
 const key = (r, c) => r + ":" + c;
 const list = (s) => Object.values(s.board);
-const plain = (b) => b && !b.goal && !b.guardRole && !b.ring && !b.feature && b.type === "normal";
+const plain = (b) => b && !b.goal && !b.ring && !b.feature && b.type === "normal";
 const byDepth = (a, b) => b.r - a.r || a.c - b.c;
 const isShell = (b) => ["ice", "chain", "armor", "seal"].includes(b.type);
 export const evolutions = {
@@ -145,11 +145,8 @@ export function terrain(s) {
     seed.type = "armor";
   }
 }
-export function anchored(s, b, excluded) {
-  if (b.r === 0 || b.feature === "anchor") return true;
-  if (b.feature !== "vine") return false;
-  const root = s.board[b.root];
-  return root?.guardRole === "root" && !excluded?.has(b.root);
+export function anchored(b) {
+  return b.r === 0 || b.feature === "anchor";
 }
 export function move(s, neighbors) {
   if (!s.adventureRules || s.boss || s.puzzle) return false;
@@ -204,164 +201,6 @@ export function move(s, neighbors) {
   }
   return s.motionChanges.length > 0;
 }
-export function guardianTurn(s, neighbors) {
-  if (!s.adventureRules || !s.boss) return;
-  const boss = s.boss,
-    all = list(s).sort(byDepth);
-  for (const b of all) {
-    if (b.feature === "fuse" && --b.fuse <= 0) {
-      s.offset += 12 * b.heat;
-      delete b.feature;
-      b.type = "armor";
-      s.last.erupted = true;
-    }
-    if (b.feature === "illusion" && --b.life <= 0) {
-      delete s.board[key(b.r, b.c)];
-      s.last.faded = true;
-    }
-  }
-  if (s.last.faded) {
-    // A shot may have attached to an image while it was solid.
-    const queue = list(s).filter((b) => anchored(s, b)),
-      seen = new Set(queue);
-    for (const b of queue)
-      for (const pos of neighbors(b.r, b.c)) {
-        const n = s.board[key(...pos)];
-        if (n && !seen.has(n)) {
-          seen.add(n);
-          queue.push(n);
-        }
-      }
-    for (const b of list(s)) if (!seen.has(b)) delete s.board[key(b.r, b.c)];
-  }
-  if (s.last.counter) {
-    if (boss.id === "manta") s.offset = Math.max(0, s.offset - 18);
-    boss.rage = 0;
-    return;
-  }
-  if (boss.stage === 2 && boss.id === "slime" && s.encounterShots % 2 === 0) {
-    for (const source of list(s).filter((b) => b.feature === "blight" && isShell(b))) {
-      const target = neighbors(source.r, source.c)
-        .map((p) => s.board[key(...p)])
-        .find(plain);
-      if (target) {
-        target.feature = "blight";
-        target.type = "armor";
-        break;
-      }
-    }
-  }
-  if (!s.last.attack) return;
-  boss.rage = Math.min(3, (boss.rage || 0) + 1);
-  // In the last half of the core, a missed counter leads directly to another
-  // warning. A successful counter still gives the player a free follow-up.
-  const lastStand = s.goal?.kind === "seals" && s.goal.done * 2 >= s.goal.target;
-  if (boss.stage === 2 && (boss.rage >= 2 || lastStand)) boss.countdown = 1;
-  s.offset += (boss.rage - 1) * 14 + (["bell", "emberglass"].includes(s.curse) ? 24 : 0);
-  guardianHazards(s, neighbors);
-}
-// Place the second phase's hazards before choosing a reachable counter.
-export function guardianHazards(s, neighbors) {
-  if (!s.adventureRules || !s.boss) return;
-  const boss = s.boss,
-    all = list(s).sort(byDepth);
-  const free = all.filter((b) => !b.goal && !b.guardRole && !b.feature);
-  const add = (base, props, dir = 1) => {
-    if (!base) return;
-    const pos = neighbors(base.r, base.c)
-      .filter(([r, c]) => r <= 9 && r > base.r && !s.board[key(r, c)])
-      .sort((a, b) => dir * (b[1] - a[1]))[0];
-    if (!pos) return;
-    const [r, c] = pos;
-    s.board[key(r, c)] = { r, c, type: "normal", color: base.color, ...props };
-    return true;
-  };
-  switch (boss.id) {
-    case "slime":
-      if (boss.stage === 2)
-        for (const b of free.filter(plain).slice(0, 2)) {
-          b.feature = "blight";
-          b.type = "armor";
-        }
-      break;
-    case "golem": {
-      if (boss.stage !== 2) break;
-      // Chain alternating sides. A switch on the other side cracks the chains.
-      const left = boss.attacks % 2 === 0;
-      const side = (b) => (left ? b.c < 4 : b.c >= 4);
-      for (const b of free.filter(side).slice(0, 2)) {
-        b.type = "chain";
-        b.feature = "gate";
-      }
-      const lever = free.find((b) => !side(b) && plain(b));
-      if (lever) lever.feature = "switch";
-      break;
-    }
-    case "thorn": {
-      const root = all.find((b) => b.guardRole === "root");
-      if (root)
-        for (const b of free.filter((b) => b.r > root.r).slice(0, 2)) {
-          b.feature = "vine";
-          b.root = key(root.r, root.c);
-        }
-      break;
-    }
-    case "snow":
-    case "dragon": {
-      const lane = boss.id === "dragon" ? (boss.attacks % 2 ? 1 : 7) : 4;
-      const sorted = free.sort((a, b) => Math.abs(a.c - lane) - Math.abs(b.c - lane));
-      for (const b of sorted.slice(0, boss.stage === 2 ? 3 : 2)) {
-        b.type = "ice";
-        b.feature = "wall";
-      }
-      if (boss.stage === 2) {
-        const lever = free.filter(plain).at(-1);
-        if (lever) lever.feature = "switch";
-      }
-      break;
-    }
-    case "forge":
-      for (const b of free.slice(0, boss.stage === 2 ? 2 : 1)) {
-        b.type = "bomb";
-        b.feature = "fuse";
-        b.fuse = 3;
-        b.heat = Math.min(3, Math.max(1, boss.attacks));
-      }
-      break;
-    case "roc":
-    case "manta": {
-      const dir = -(boss.wind || (boss.id === "roc" ? 1 : -1));
-      boss.wind = dir;
-      const edge = all
-        .filter((b) => b.r < 9 && b.feature !== "gust")
-        .sort((a, b) => dir * (a.c - b.c));
-      let count = 0;
-      for (const base of edge) {
-        if (
-          add(base, { feature: "gust", type: boss.id === "roc" ? "charge" : "normal" }, dir) &&
-          ++count === 2
-        )
-          break;
-      }
-      break;
-    }
-    case "mirror":
-    case "sorcerer":
-      const decoys = free.filter((b) => b.r < 9);
-      if (boss.id === "sorcerer") decoys.sort((a, b) => Math.abs(a.c - 4) - Math.abs(b.c - 4));
-      let added = 0;
-      for (const b of decoys) {
-        const other = free.find((x) => x.color !== b.color);
-        if (
-          add(b, { color: other?.color || b.color, feature: "illusion", life: 2 }) &&
-          ++added === 2
-        )
-          break;
-      }
-      break;
-  }
-}
-
 export const vaultFields = [
   "board",
   "current",
@@ -486,26 +325,9 @@ export function tip(s) {
   if (!s.adventureRules || s.phase !== "play") return "";
   if (s.puzzle) return "";
   if (s.last?.vaultPaid != null) return "Treasure vault · " + s.last.vaultPaid + " gold";
-  if (s.last?.erupted) return "A bomb pushed the board down.";
+  // The Guardian panel already says what to do.
+  if (s.boss) return "";
   const cells = list(s);
-  if (s.boss) {
-    if (s.boss.riposte === s.totalShots + 1) return "";
-    if (cells.some((b) => b.feature === "switch"))
-      return s.boss.id === "golem"
-        ? "Match the switch to crack the chains."
-        : "Match the switch to break the ice.";
-    if (cells.some((b) => b.feature === "blight" && isShell(b)))
-      return "Crack the purple shells before they spread.";
-    if (cells.some((b) => b.feature === "fuse")) return "Pop the bombs before they explode.";
-    if (cells.some((b) => b.feature === "illusion"))
-      return "Dotted bubbles disappear after 2 shots.";
-    if (cells.some((b) => b.feature === "vine" && s.board[b.root]))
-      return "Pop the root to release the vines.";
-    if (s.boss.wind)
-      return s.boss.wind > 0 ? "Next gust comes from the right." : "Next gust comes from the left.";
-    if (s.boss.rage && s.boss.countdown === 1) return "Counter now to stop the extra push.";
-    return "";
-  }
   if (s.ring?.paid || s.last?.ringGold || s.last?.expiredRing || s.last?.earnedDelay) return "";
   if (
     s.wave >= 2 &&

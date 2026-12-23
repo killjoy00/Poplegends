@@ -150,7 +150,7 @@ async function visible(page, selector) {
 async function check(id, viewport, fixture = fight(id), name = id) {
   const page = await open(fixture, viewport),
     once = fixture.run.boss.stages === 1;
-  assert.equal(await page.locator("#boss").getAttribute("data-move"), "true", id);
+  assert.equal(await page.locator("#boss").getAttribute("role"), "button", id);
   assert.ok(
     await page.evaluate(() => "guardianMarkers" in document.getElementById("canvas").dataset),
     id

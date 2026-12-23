@@ -14,9 +14,6 @@ const launch = (rank = 0) =>
     duelRules: 4,
     finaleRules: 1,
     guardianPlanRules: 1,
-    guardianFormationRules: 1,
-    guardianPressureRules: 1,
-    guardianAmmoRules: 1,
     heroDraftRules: 1,
     progression: { ...G.options(P.normalize(), "ember", 0), rank },
   });
@@ -57,7 +54,7 @@ test("Ascension 4 adds chained top-row anchors without shrinking draft choices",
   assert.equal(s4.offers.length, 3);
 });
 
-test("Ascension 7 reinforces guardian shields instead of cutting merchant relic stock", () => {
+test("Ascension 7 adds armor to guardian boards instead of cutting merchant relic stock", () => {
   function enterGuardian(rank) {
     const s = launch(rank);
     s.wave = 4;
@@ -71,7 +68,7 @@ test("Ascension 7 reinforces guardian shields instead of cutting merchant relic 
   const g7 = enterGuardian(7);
   const armor0 = Object.values(g0.board).filter((b) => !b.goal && b.type === "armor").length;
   const armor7 = Object.values(g7.board).filter((b) => !b.goal && b.type === "armor").length;
-  assert.equal(armor7, armor0 + 2);
+  assert.equal(armor7, armor0 + 3);
 });
 
 test("Ascension victory reward scales by +8 Moonstones per rank", () => {

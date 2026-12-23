@@ -10,10 +10,9 @@ from scipy.ndimage import distance_transform_edt
 ROOT=Path(__file__).resolve().parents[1]/'public/art'
 OUT=ROOT/'guardian-atlases'; OUT.mkdir(exist_ok=True)
 S=2; ORIGIN=120; DIM=480
-IDS=['thorn','slime','snow','dragon','forge','golem','manta','roc','mirror','sorcerer','kraken']
+IDS=['thorn','snow','dragon','forge','golem','manta','roc','mirror','sorcerer','kraken']
 P={
  'thorn':('#324228','#c7d98b',(15,163,115,254),(4,137,95,226)),
- 'slime':('#3c205c','#f3bf7a',(48,99,183,173),(50,105,180,170)),
  'snow':('#384d72','#def4ff',(6,98,135,186),(83,144,198,252)),
  'dragon':('#2f4c80','#d6faff',(155,26,245,115),(129,168,248,251)),
  'forge':('#472e40','#ffd07d',(7,134,122,221),(180,120,253,234)),
@@ -67,7 +66,7 @@ class Rig:
         assert name not in self.parts and (parent is None or parent in self.parts), (name,parent)
         self.parts[name]=(parent,pivot,z,motion,layer)
     def shape(self,name,parent,pivot,z,motion,points,rect=None,flip=False):
-        organic=self.id in ('thorn','slime','snow','manta','roc','sorcerer') or 'hand' in name
+        organic=self.id in ('thorn','snow','manta','roc','sorcerer') or 'hand' in name
         if organic and ('wing' not in name or self.id=='manta'):points=smooth_points(points,2)
         elif 'wing' not in name and 'prism' not in name:points=smooth_points(points,1)
         m=polygon_mask(points); l=texture_layer(self.source,rect or self.tex,m,self.edge,self.light,flip)
@@ -132,12 +131,6 @@ def make(id):
     r.shape('neck','body',(0,-23),-1,[['head',.25]],[(-19,-47),(19,-47),(28,-11),(-25,-7)],(114,104,173,151));r.cut('head','neck',(0,-25),6,[['head',1.3]],[(15,0),(36,0),(46,18),(64,19),(72,4),(91,0),(108,20),(131,15),(149,34),(174,31),(179,12),(198,3),(214,0),(211,20),(226,28),(244,16),(255,0),(255,31),(242,49),(224,60),(209,71),(224,79),(211,89),(192,94),(184,114),(177,138),(160,158),(144,159),(129,130),(103,137),(105,115),(75,111),(87,96),(51,94),(83,76),(91,64),(63,58),(44,43),(31,35),(20,19)],(-68,-105,77,-7))
     for k in [-1,1]:r.leg(k,(k*23,46),(k*29,72),(k*34,91),28);r.limb(k,(k*38,-9),(k*67,14),(k*82,36),29,24,-2,tip='claw')
     r.tail((0,46),(42,65),(79,62),15)
- elif id=='slime':
-    r.cut('body',None,(0,0),0,[['breath',.022]],[(20,132),(38,99),(63,70),(97,59),(135,58),(167,69),(194,86),(218,118),(230,151),(216,183),(237,208),(222,230),(197,246),(155,254),(111,255),(66,249),(33,239),(3,219),(0,177)],(-74,-49,74,78))
-    r.cut('crown','body',(0,-39),7,[['head',1.4],['breath',.05]],[(30,23),(48,2),(56,19),(77,18),(94,1),(111,18),(142,2),(155,6),(170,28),(166,48),(147,60),(64,73),(36,63)],(-45,-84,37,-35))
-    for k in [-1,1]:r.limb(k,(k*58,19),(k*76,33),(k*91,29),31,26,-2,r1=(54,91,133,145),r2=(64,109,132,150),tip='gel')
-    # Royal staff remains an independently hinged prop.
-    r.shape('staff','right-hand',(88,28),6,[['arm',-.45]],[(84,51),(91,51),(96,-64),(89,-64)],(236,73,254,171));r.cut('staff-orb','staff',(93,-61),7,[['head',.8]],[(202,4),(220,0),(242,0),(255,12),(255,55),(242,73),(220,67),(205,49),(196,25)],(69,-104,111,-61))
  elif id=='snow':
     r.cut('body',None,(0,0),0,[['breath',.012]],[(0,118),(23,96),(53,86),(95,95),(133,104),(167,105),(194,124),(220,148),(233,186),(222,253),(16,255),(0,223)],(-57,-30,54,62))
     r.shape('neck','body',(0,-25),2,[['head',.22]],[(-25,-45),(25,-45),(27,-7),(-29,-7)],(115,79,168,129));r.cut('head','neck',(0,-24),6,[['head',1.3]],[(37,40),(55,22),(73,18),(89,30),(102,13),(130,12),(147,24),(159,33),(177,38),(189,49),(189,62),(177,76),(186,93),(180,118),(164,137),(139,149),(114,147),(81,131),(59,112),(40,90),(31,67)],(-43,-93,46,-15))

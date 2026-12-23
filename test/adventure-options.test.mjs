@@ -44,7 +44,6 @@ test("the app and the balance studies take run settings from one place", async (
     "balance-expedition",
     "progression-study",
     "account-study",
-    "guardian-ammo-study",
     "difficulty-curve",
   ])
     assert.match(await read(`scripts/${name}.mjs`), /P\.adventureOptions\(/, name);

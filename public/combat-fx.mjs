@@ -211,25 +211,6 @@ export function paintGoal(c, b, x, y, r, now, reduced) {
     }
     c.restore();
   }
-  // On-board Guardian puzzle role telegraph rings (roots, gears, pylons, vents, mirror images).
-  if (b.guardRole) {
-    const roleInk =
-      {
-        root: "#9ef0a2",
-        gear: "#ffd27d",
-        pylon: "#9ee8ff",
-        vent: "#ff9b6a",
-        image: "#e3b3ff",
-      }[b.guardRole] || "#f0b9ff";
-    c.save();
-    c.globalAlpha = 0.82;
-    ring(c, x, y, r + 2.4 + (reduced ? 0 : Math.sin(t * 1.8) * 0.8), roleInk, 1.8);
-    for (let i = 0; i < 3; i++) {
-      const a = (i * TAU) / 3 - Math.PI / 2 + (reduced ? 0 : t * 0.35);
-      shard(c, x + Math.cos(a) * (r + 3.4), y + Math.sin(a) * (r + 3.4), 2.5, a, roleInk);
-    }
-    c.restore();
-  }
   if (!b.goal) return;
   const ink = b.goal === "rescue" ? "#d5ffba" : b.goal === "treasure" ? "#ffdc82" : "#f0b9ff";
   c.save();

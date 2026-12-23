@@ -6,7 +6,7 @@ import * as G from "../public/progression.mjs";
 import {prepareSave} from "../public/vault.mjs";
 const start=(rank=0,streamRules=1,mode="expedition")=>E.start(1009,mode,"ember",0,0,{
  routes:true,flowRules:1,formationRules:2,duelRules:4,finaleRules:1,guardianPlanRules:1,
- guardianFormationRules:1,streamRules,progression:{...G.options(P.normalize(),"ember",0),rank}
+ streamRules,progression:{...G.options(P.normalize(),"ember",0),rank}
 });
 test("ordinary scheduled pairs wait one extra shot without changing their contents",()=>{
  const s=start(),old=start(0,0);
@@ -46,7 +46,7 @@ test("stage previews follow the active feed rules and upgrades",()=>{
 test("Bounty and Warden Key pay once before preparation, including a saved double guardian",()=>{
  function finish(s){
   assert.ok(E.prepareFight(s,"reserve"));
-  s.boss.stage=2;s.mechanisms=[];
+  s.boss.stage=3;s.mechanisms=[];s.goal={kind:"guard",target:1,done:0};
   s.board=Object.fromEntries([3,4].map(c=>[E.key(0,c),{r:0,c,color:"rose",type:"normal"}]));
   s.current="rose";E.shoot(s,E.OX,E.OY-100);
  }

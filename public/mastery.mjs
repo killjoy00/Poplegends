@@ -453,10 +453,6 @@ export function strike(s, r, pools, target, used, col) {
     hit("Tide Pearl", low, 3);
     m.tide = false;
   }
-  if (m.shell) {
-    hit("Royal Shell", shell, 3);
-    m.shell = false;
-  }
   if (m.mirror) {
     hit("Mirror Shard", echo, 4);
     m.mirror = false;
@@ -504,8 +500,7 @@ export function strike(s, r, pools, target, used, col) {
       "coin",
       3
     );
-  if (active(s, "volt") && banked)
-    hit("Volt", s.boss?.move ? low : s.boss ? low.filter((k) => b(k).goal === "seals") : shell, 3);
+  if (active(s, "volt") && banked) hit("Volt", s.boss ? low : shell, 3);
   if (holds(s, "cometstone") && banked)
     hit(
       "Comet Stone",
@@ -521,11 +516,7 @@ export function strike(s, r, pools, target, used, col) {
   if (awake(s, "snow") && m.triple && triple(r)) hit("Thaw Stone", thaw, 4);
   if (awake(s, "dragon") && double) hit("Frost Wing", shell, 4);
   if (awake(s, "golem") && third) {
-    const gears = low.filter(
-      (k) =>
-        (b(k).guardRole === "gear" && b(k).guardBand === s.boss?.objective?.active) ||
-        (b(k).move === "gear" && !moveLocked(s, b(k)))
-    );
+    const gears = low.filter((k) => b(k).move === "gear" && !moveLocked(s, b(k)));
     hit("Gear Relay", gears.length ? gears : shell, 2);
   }
   if (awake(s, "manta") && double)
@@ -537,7 +528,7 @@ export function strike(s, r, pools, target, used, col) {
   if (awake(s, "roc") && r.special)
     hit(
       "Storm Pylon",
-      low.filter((k) => b(k).type === "charge" || b(k).guardRole === "pylon" || s.boss?.move),
+      low.filter((k) => b(k).type === "charge" || s.boss),
       3
     );
 }
@@ -577,7 +568,6 @@ export function resolve(s, r, ammo) {
     if (s.hero === "nyx" && p.path === 0) m.undertow = true;
   }
   if (drop(r) && awake(s, "thorn")) m.anchor = true;
-  if (r.cracked && awake(s, "slime")) m.shell = true;
   if (!r.matched && !r.special && awake(s, "kraken")) m.tide = true;
   const match = r.matchSize != null ? { ...r, matched: r.matchSize } : r;
   if (triple(match) && awake(s, "mirror")) m.mirror = true;

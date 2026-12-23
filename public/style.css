@@ -590,16 +590,3 @@ canvas {
     min-height: 143px;
   }
 }
-
-/* A guardian interrupt window is visible without relying on motion or sound. */
-#game.has-boss #boss[data-counter="true"] {
-  border-color: #f1cf91;
-  background: linear-gradient(110deg, #584533, #393045);
-}
-#game.has-boss #boss[data-counter="true"] #bossAttack {
-  color: #ffe6ac;
-  font-weight: 750;
-}
-#game.has-boss #boss[data-counter="true"] #bossName {
-  color: #fff0cb;
-}

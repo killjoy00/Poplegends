@@ -39,15 +39,7 @@ import { vault } from "./vault.mjs";
 import { policy } from "./privacy.mjs";
 import * as E from "./engine.mjs";
 import * as P from "./profile.mjs";
-import { guardianIntent, heroFeats, duelDefinitions } from "./duels.mjs";
-import {
-  continuousFight,
-  guardianObjectives,
-  guardianAttackDescriptions,
-  objectiveView,
-  objectiveMarker,
-  objectiveAttack,
-} from "./guardian-objectives.mjs";
+import { heroFeats } from "./duels.mjs";
 import { guardianMoves, moveView, moveMarks } from "./guardian-moves.mjs";
 import * as A from "./audio.mjs";
 import * as Shop from "./commerce.mjs";
@@ -200,7 +192,6 @@ let idleFrame = 0,
   rowFX = null,
   bossIntro = null,
   bossAttackFX = null,
-  bossWardFX = null,
   aimBaseAngle = 0,
   restingAim = { x: E.OX, y: E.OY - 100 };
 function idle() {
@@ -603,7 +594,6 @@ function home() {
   rowFX = null;
   bossIntro = null;
   bossAttackFX = null;
-  bossWardFX = null;
   restingAim = { x: E.OX, y: E.OY - 100 };
   document.documentElement.classList.remove("game-locked", "opening-locked");
   $("opening").hidden = true;
@@ -993,7 +983,9 @@ function modifiersModal() {
   }
   action("Done", close, "primary");
 }
-function guardianMoveHelp(v) {
+function guardianHelp() {
+  const v = moveView(s);
+  if (!playing || !v || busy || flight || !$("overlay").hidden || s.phase !== "play") return;
   const b = s.boss,
     o = guardianMoves[b.id];
   modal("GUARDIAN", b.name, v.title);
@@ -1013,64 +1005,6 @@ function guardianMoveHelp(v) {
     ),
     element("p", "Other matches still do a little damage.", "note")
   );
-  action("Return to game", close, "primary");
-}
-function guardianHelp() {
-  const move = moveView(s);
-  if (move && playing && !busy && !flight && $("overlay").hidden && s.phase === "play")
-    return guardianMoveHelp(move);
-  const v = objectiveView(s);
-  if (!playing || !v || busy || flight || !$("overlay").hidden || s.phase !== "play") return;
-  const b = s.boss,
-    intent = guardianIntent(s),
-    attack = objectiveAttack(s);
-  modal(
-    "GUARDIAN",
-    b.name,
-    b.stages === 1 ? v.title : b.stage === 2 ? "Core exposed" : "Hanging shields"
-  );
-  $("overlay").classList.add("guardian-help");
-  $("choices").append(
-    element("h3", v.title),
-    element("p", v.detail, "note"),
-    element("p", v.summary, "note"),
-    element("h3", "Next attack"),
-    element("p", attack?.label || guardianAttackDescriptions[b.id], "note"),
-    element(
-      "p",
-      intent?.due
-        ? intent.counter + " to interrupt."
-        : "Attack in " + plural(b.countdown, "shot") + ".",
-      "note"
-    ),
-    element(
-      "p",
-      "Gold rings mark counters. Dashed rings mark attack targets. O means an exposed jewel. Cracking armor or dropping a supported group also works.",
-      "note"
-    )
-  );
-  if (s.guardianFormationRules === 1 && b.id === "golem")
-    $("choices").append(
-      element(
-        "p",
-        b.stage === 1
-          ? "Split-color supports: cut each color column, or work the open gear."
-          : "The staggered core has several ceiling supports. Follow the open gear as it rotates.",
-        "note"
-      )
-    );
-  if (s.guardianPressureRules === 1)
-    $("choices").append(
-      element(
-        "p",
-        "Surge: the board drops after " +
-          E.guardianPressureLimit(s) +
-          " shots in a row without progress. Crack or break a jewel" +
-          (s.shotRules ? ", stop an attack" : "") +
-          " or advance the objective to start the count again. Countering an attack alone doesn’t stop a surge.",
-        "note"
-      )
-    );
   action("Return to game", close, "primary");
 }
 function guardianPanel() {
@@ -1708,7 +1642,7 @@ function pathProgress() {
     m.fall && "Anchor cut",
     m.anchor && "Root Heart",
     m.echo && "Echo blast",
-    m.shell && "Royal Shell",
+    m.tide && "Tide Pearl",
     m.mirror && "Mirror Shard",
     m.prism && "Void Prism",
   ].filter(Boolean);
@@ -2105,9 +2039,7 @@ function battlePrep() {
   if (!s.firstPower)
     strategyCard(
       p.defeats.length ? "Second Guardian" : "How to beat " + b.name,
-      sentence(
-        moveView(s)?.detail || objectiveView(s)?.detail || guardianObjectives[b.id].phases[0]
-      )
+      sentence(moveView(s).detail)
     );
   const boost = (id, name, text, blocked = false) => {
     const cost = M.price(s, id),
@@ -2659,7 +2591,8 @@ function forgeComparison(copy, id, rank, complete) {
       );
       if (next.core)
         show(
-          "First attack in phase 2: " + pair((e) => e.core + (e.core === 1 ? " shot" : " shots"))
+          "First attack in parts 2 and 3: " +
+            pair((e) => e.core + (e.core === 1 ? " shot" : " shots"))
         );
       break;
     case "market":
@@ -3251,7 +3184,6 @@ function enter() {
   rowFX = null;
   bossIntro = null;
   bossAttackFX = null;
-  bossWardFX = null;
   restingAim = { x: E.OX, y: E.OY - 100 };
   document.documentElement.classList.remove("opening-locked");
   document.documentElement.classList.add("game-locked");
@@ -3353,25 +3285,11 @@ function sync() {
         duration: 1320 * T.motionScale(profile.animationSpeed),
         world: w.id,
         name: s.boss.name,
-        chunked: !!s.boss.chunked,
         id: s.boss.id || E.guardians[E.worlds.indexOf(w)][1].id,
         stage: s.boss.stage || 1,
         stages: s.boss.stages || 1,
-        objective: moveView(s)?.title || E.guardianStatus(s).objective,
-        wards: s.goal?.kind === "seals" ? s.goal.target : null,
-        move: !!s.boss.move,
-        style:
-          moveView(s)?.detail ||
-          objectiveView(s)?.detail ||
-          (s.duelRules >= 2
-            ? (s.boss.stage === 2 ? "Break core jewels" : "Break shield jewels") +
-              ". " +
-              (s.duelRules === 3 && s.boss.id === "forge"
-                ? "Direct-match marked vents to stop attacks."
-                : s.duelRules === 3 && s.boss.id === "manta"
-                  ? "Bank shots through marked wind shields."
-                  : "Clear marked bubbles to stop attacks.")
-            : s.boss.style),
+        objective: moveView(s).title,
+        style: moveView(s).detail,
       };
     }
     if (s.boss && (s.mode !== "intro" || isIntroV3()))
@@ -3441,43 +3359,18 @@ function sync() {
     if ($("bossArt").getAttribute("src") !== path) $("bossArt").src = path;
     $("boss").dataset.phase = String(s.boss.phase || 1);
     $("boss").dataset.imminent = String(s.boss.countdown <= 1);
-    $("boss").dataset.move = String(!!s.boss.move);
-    $("boss").dataset.stunned = String(!!s.boss.move?.stun);
+    $("boss").dataset.stunned = String(!!s.boss.move.stun);
     const status = E.guardianStatus(s),
       move = moveView(s);
     $("bossName").textContent =
-      s.boss.name +
-      (s.boss.chunked && !move
-        ? " · " + (status.stage === 2 ? "Core" : "Shields")
-        : status.stages > 1
-          ? " · " + status.stage + "/" + status.stages
-          : "");
-    $("bossObjective").textContent =
-      move?.status ||
-      move?.detail ||
-      objectiveView(s)?.summary ||
-      (s.duelRules >= 2
-        ? "Break " +
-          status.remaining +
-          " " +
-          (status.stage === 2 ? "core" : "shield") +
-          " jewel" +
-          (status.remaining === 1 ? "" : "s")
-        : status.objective + " (" + status.remaining + " left)");
-    $("bossObjective").title = move?.detail || objectiveView(s)?.detail || status.objective;
-    const help = !!move || !!objectiveView(s),
-      hud = $("boss");
-    if (help) {
-      hud.setAttribute("role", "button");
-      hud.setAttribute("aria-haspopup", "dialog");
-      hud.setAttribute("aria-label", s.boss.name + " · Guardian tactics and current objective");
-      hud.tabIndex = 0;
-    } else {
-      hud.removeAttribute("role");
-      hud.removeAttribute("aria-haspopup");
-      hud.removeAttribute("aria-label");
-      hud.removeAttribute("tabindex");
-    }
+      s.boss.name + (status.stages > 1 ? " · " + status.stage + "/" + status.stages : "");
+    $("bossObjective").textContent = move.status || move.detail;
+    $("bossObjective").title = move.detail;
+    const hud = $("boss");
+    hud.setAttribute("role", "button");
+    hud.setAttribute("aria-haspopup", "dialog");
+    hud.setAttribute("aria-label", s.boss.name + " · Guardian tactics and current objective");
+    hud.tabIndex = 0;
     const stages = $("bossStages");
     stages.replaceChildren();
     for (let i = 1; i <= (s.boss.stages || 1); i++)
@@ -3488,31 +3381,8 @@ function sync() {
           i < (s.boss.stage || 1) ? "complete" : i === (s.boss.stage || 1) ? "active" : ""
         )
       );
-    const intent = guardianIntent(s);
-    $("bossAttack").textContent = move
-      ? s.boss.countdown === 1
-        ? "Attack next shot"
-        : "Attack in " + plural(s.boss.countdown, "shot")
-      : s.duelRules >= 2 && intent
-        ? intent.due
-          ? s.duelRules === 4
-            ? "Counter: " +
-              intent.counter
-                .replace("the marked", "marked")
-                .replace("to clear", "")
-                .replace(/ +/g, " ")
-            : intent.counter + " to stop attack!"
-          : "Attack in " + plural(s.boss.countdown, "shot")
-        : intent
-          ? (intent.due ? "Counter now: " : "In " + s.boss.countdown + ": ") + intent.counter
-          : (s.boss.countdown === 1
-              ? "Attack next shot: "
-              : "Attack in " + s.boss.countdown + ": ") + s.boss.attack;
-    $("bossAttack").title = intent
-      ? intent.name + " · " + (objectiveAttack(s)?.label || s.boss.attack) + " · " + intent.counter
-      : "";
-    $("boss").dataset.counter = String(!!intent?.due);
-    $("boss").dataset.duel = String(s.duelRules || 0);
+    $("bossAttack").textContent =
+      s.boss.countdown === 1 ? "Attack next shot" : "Attack in " + plural(s.boss.countdown, "shot");
     $("bossBar").style.width = 100 * status.health + "%";
     $("bossBar").parentElement.setAttribute(
       "aria-label",
@@ -3542,14 +3412,14 @@ function sync() {
         : 0) + "%";
   $("goalStrip").dataset.kind = goal.kind;
   if (expedition) {
-    $("goalName").textContent = s.boss
-      ? objectiveView(s)?.title || (s.boss.stage === 2 ? "Break the core" : "Break the shields")
-      : s.finaleRules === 1
-        ? "Leave " + TARGET + " or fewer"
-        : "Clear the board";
-    $("goalCount").textContent = s.boss
-      ? plural(goal.target - goal.done, "jewel") + " left"
-      : Object.keys(s.board).length +
+    if (s.boss) {
+      $("goalName").textContent = moveView(s).title;
+      $("goalCount").textContent = goal.target - goal.done + " health left";
+    } else {
+      $("goalName").textContent =
+        s.finaleRules === 1 ? "Leave " + TARGET + " or fewer" : "Clear the board";
+      $("goalCount").textContent =
+        Object.keys(s.board).length +
         " left" +
         (expedition.flow
           ? expedition.rows
@@ -3558,15 +3428,16 @@ function sync() {
           : expedition.supply
             ? " · More rows to come"
             : "");
+    }
     $("goalMeter").style.width = 100 * expedition.progress + "%";
   }
-  if (s.boss?.move) {
+  if (s.boss && !expedition) {
     $("goalName").textContent = moveView(s).title;
     $("goalCount").textContent = goal.target - goal.done + " health left";
   }
   const shifting =
     !E.coreExpedition(s) &&
-    !s.boss?.move &&
+    !s.boss &&
     (["pinwheel", "portal", "spiral", "honeycomb", "tunnels", "pendant", "twin-towers"].includes(
       s.layout
     ) ||
@@ -3586,10 +3457,10 @@ function sync() {
     ? "No more rows · " + missesLeft
     : expedition?.flow
       ? "Rows in " + plural(expedition.shotsUntilFeed, "shot") + " · " + missesLeft
-      : s.boss?.chunked
+      : s.boss
         ? remaining === 1
           ? "Next miss lowers the board"
-          : remaining + " misses before the board drops"
+          : "Board drops in " + remaining + " misses"
         : expedition?.supply
           ? "Rows in " + plural(expedition.shotsUntilFeed, "shot") + " · " + missesLeft
           : s.mode === "intro"
@@ -3599,13 +3470,6 @@ function sync() {
             : remaining === 1
               ? "Next miss: new rows"
               : remaining + " misses left";
-  if (s.guardianPressureRules === 1 && s.boss?.chunked && !s.boss.move) {
-    const left = E.guardianPressureLimit(s) - (s.boss.pressure || 0);
-    $("pressureText").textContent =
-      left === 1
-        ? "Surge next shot · " + missesLeft
-        : "Surge in " + plural(left, "shot") + " · " + missesLeft;
-  }
   $("pressureBar").style.width =
     Math.min(
       100,
@@ -3631,13 +3495,13 @@ function sync() {
     }
     incoming.append(line);
   }
-  incoming.hidden = !!s.boss?.chunked || E.fixedFeed(s);
+  incoming.hidden = !!s.boss || E.fixedFeed(s);
   incoming.dataset.imminent = String(remaining === 1 || expedition?.shotsUntilFeed === 1);
   incoming.title = finalFlow
     ? "No more incoming rows. Matches recover misses."
     : expedition?.flow
       ? expedition.rows + " incoming rows left"
-      : s.boss?.chunked
+      : s.boss
         ? "Ceiling pressure"
         : "Next 2 rows";
   const armedName = ammoNames.get(s.armed);
@@ -3735,7 +3599,7 @@ function sync() {
     guide = guideCache.value;
   } else guide = null;
   // A Guardian's header already gives its instruction.
-  const intro = s.boss?.move ? "" : E.introLessons[s.wave - 1]?.hint || "Use your new powers.";
+  const intro = s.boss ? "" : E.introLessons[s.wave - 1]?.hint || "Use your new powers.";
   $("hint").textContent =
     s.mode === "intro" && s.phase === "play"
       ? s.encounterShots === 0
@@ -3782,11 +3646,9 @@ function sync() {
     $("contextLine").textContent = s.boardTitle;
     $("contextLine").title = E.journeyChapter(s).lesson;
   } else $("contextLine").title = arcade && !s.boss ? E.arcadePlan(s).identity : "";
-  const lesson = moveView(s) || objectiveView(s);
+  const lesson = moveView(s);
   if (lesson) $("contextLine").textContent = $("contextLine").title = lesson.detail;
-  if (s.secondWind === "ready" && s.boss?.chunked)
-    $("pressureText").textContent +=
-      s.guardianPressureRules === 1 ? " · Second Wind" : " · Second Wind ready";
+  if (s.secondWind === "ready" && s.boss) $("pressureText").textContent += " · Second Wind ready";
   A.setScene(
     s.boss ? "guardian-" + (s.boss.id || "thorn") : s.mode === "popocalypse" ? "popocalypse" : w.id
   );
@@ -3801,7 +3663,7 @@ function sync() {
       Math.round(introRestoration(s) * 100) + "% restored · " + chapter.name;
     $("contextLine").title = chapter.name;
     $("hint").textContent =
-      s.phase !== "play" ? "" : s.encounterShots === 0 && !s.boss?.move ? chapter.hint : promptText;
+      s.phase !== "play" ? "" : s.encounterShots === 0 && !s.boss ? chapter.hint : promptText;
     if (s.wave === 4) {
       $("goalName").textContent = s.introFeedRemaining
         ? "Clear the incoming bubbles"
@@ -3812,13 +3674,6 @@ function sync() {
         ? "Next rows in " + Math.max(1, s.introFeedAt - s.encounterShots) + " shots"
         : "No more rows";
       $("incomingRows").hidden = s.introFeedRemaining === 0;
-    }
-    if (s.boss && !s.boss.move) {
-      $("bossAttack").textContent =
-        s.boss.countdown === 1
-          ? "MATCH NOW · Stop vine surge"
-          : "Vine surge in " + s.boss.countdown + " shots";
-      $("bossObjective").textContent = "Clear the vines · " + Object.keys(s.board).length + " left";
     }
     if (power) {
       $("build").replaceChildren();
@@ -3883,8 +3738,7 @@ function sync() {
       " found a " +
       ammoNamesShort[s.last.partnerAmmo] +
       " shot.";
-  else if (ringHint && !s.last?.secondWind && !s.last?.guardianSurge)
-    $("hint").textContent = ringHint;
+  else if (ringHint && !s.last?.secondWind) $("hint").textContent = ringHint;
   if (s.puzzle) {
     $("spellSlots").hidden = true;
     $("goalName").textContent = "Treasure vault";
@@ -3974,30 +3828,6 @@ function paintBossIntro(now) {
     ctx.fillText("Tap to skip", E.W / 2, E.H - 37);
     ctx.restore();
   }
-}
-function paintWardDamage(now) {
-  if (!bossWardFX || reduced()) return;
-  const t = (now - bossWardFX.at) / (700 * T.motionScale(profile.animationSpeed));
-  if (t < 0 || t >= 1) return;
-  ctx.save();
-  ctx.lineCap = "round";
-  for (const q of bossWardFX.cells) {
-    const x = q.x + (E.W / 2 - q.x) * t,
-      y = q.y * (1 - t);
-    ctx.globalAlpha = (1 - t) * 0.8;
-    ctx.strokeStyle = "#ffe1a0";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(q.x, q.y);
-    ctx.quadraticCurveTo(x, y + 28, x, y);
-    ctx.stroke();
-    ctx.globalAlpha = 1 - t * 0.6;
-    ctx.fillStyle = "#fff6da";
-    ctx.beginPath();
-    ctx.arc(x, y, 4 + 4 * (1 - t), 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.restore();
 }
 function paintGuardianMove(offset, rowShift, marks) {
   const total = marks.badges.length + marks.spouts.length + marks.zones.length + marks.walls.length;
@@ -4107,73 +3937,7 @@ function paintGuardianZones(marks) {
 function paintGuardianObjectives(offset, rowShift) {
   const move = moveMarks(s);
   if (move) return paintGuardianMove(offset, rowShift, move);
-  if (!objectiveView(s)) {
-    delete canvas.dataset.guardianMarkers;
-    return;
-  }
-  const marks = Object.values(s.board)
-    .map((b) => ({ b, marker: objectiveMarker(s, b) }))
-    .filter((v) => v.marker);
-  if (canvas.dataset.guardianMarkers !== String(marks.length))
-    canvas.dataset.guardianMarkers = String(marks.length);
-  ctx.save();
-  if (s.boss.countdown === 1 && !busy && !flight) {
-    const attack = objectiveAttack(s);
-    ctx.strokeStyle = "#fbbd8c";
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([3, 4]);
-    for (const b of attack?.targets || []) {
-      const q = E.center(b.r, b.c, offset);
-      ctx.beginPath();
-      ctx.arc(q.x, q.y - rowShift, E.R + 1, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-  }
-  ctx.font = "bold 12px system-ui";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (const { b, marker } of marks) {
-    const q = E.center(b.r, b.c, offset),
-      x = q.x + 10,
-      y = q.y - rowShift - 10;
-    ctx.fillStyle = "#192133";
-    ctx.strokeStyle = marker.open ? "#baf3e5" : "#f4d18d";
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(x, y, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = marker.open ? "#e2fff3" : "#fff1cd";
-    ctx.fillText(marker.glyph, x, y + 0.5);
-  }
-  ctx.restore();
-}
-function paintGuardianWarning(now) {
-  if (!s.boss || s.boss.move || s.boss.countdown !== 1 || busy || flight || s.phase !== "play")
-    return;
-  const marked = guardianIntent(s)?.rule?.startsWith("marked");
-  if (s.duelRules >= 2 && !marked) return;
-  ctx.save();
-  ctx.strokeStyle = marked ? "#fff282" : "#ffb97c";
-  ctx.globalAlpha = reduced() ? 0.95 : 0.85 + 0.15 * Math.sin(now / 140);
-  ctx.lineWidth = marked ? 4 : 2;
-  ctx.setLineDash(marked ? [] : [4, 4]);
-  for (const b of E.guardianTargets(s)) {
-    const q = E.center(b.r, b.c, s.offset);
-    ctx.beginPath();
-    ctx.arc(q.x, q.y, 20, 0, Math.PI * 2);
-    ctx.stroke();
-    if (marked) {
-      ctx.fillStyle = "#fff282";
-      ctx.beginPath();
-      ctx.moveTo(q.x - 6, q.y + 24);
-      ctx.lineTo(q.x + 6, q.y + 24);
-      ctx.lineTo(q.x, q.y + 17);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
+  delete canvas.dataset.guardianMarkers;
 }
 function paintBossAttack(now) {
   if (reduced() || aim || flight) return;
@@ -4209,44 +3973,6 @@ function paintBossAttack(now) {
       ctx.restore();
     }
   }
-}
-function paintHangingShields(offset, rowShift, now, motionOff) {
-  if (!s.boss?.chunked) return;
-  ctx.save();
-  ctx.lineCap = "round";
-  const colors = ["#f6d785", "#9fe4d9", "#c6b6ff"];
-  for (const b of Object.values(s.board)) {
-    if (!b.chunk) continue;
-    const p = E.center(b.r, b.c, offset);
-    p.y -= rowShift;
-    ctx.strokeStyle = colors[b.chunk - 1];
-    ctx.globalAlpha = 0.52;
-    ctx.lineWidth = b.tether ? 8 : 5;
-    for (const [r, c] of E.neighbors(b.r, b.c)) {
-      const next = s.board[E.key(r, c)];
-      if (!next || next.chunk !== b.chunk || r < b.r || (r === b.r && c <= b.c)) continue;
-      const q = E.center(r, c, offset);
-      q.y -= rowShift;
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.stroke();
-    }
-    if (b.goal === "seals" || b.tether) {
-      ctx.globalAlpha = b.goal === "seals" ? 0.78 : 0.55;
-      ctx.lineWidth = b.goal === "seals" ? 2.8 : 1.8;
-      ctx.beginPath();
-      ctx.arc(
-        p.x,
-        p.y,
-        E.R + 2 + (b.goal === "seals" && !motionOff ? Math.sin(now / 220) : 0),
-        0,
-        Math.PI * 2
-      );
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
 }
 function render(now = performance.now()) {
   if (!s || !playing) return;
@@ -4341,7 +4067,7 @@ function render(now = performance.now()) {
       ctx,
       image("boss-" + visibleBoss.id),
       visibleBoss,
-      { ...E.guardianStatus(s), total: s.goal?.kind === "seals" ? s.goal.target : null },
+      E.guardianStatus(s),
       motion.guardian,
       now,
       motionOff,
@@ -4382,16 +4108,15 @@ function render(now = performance.now()) {
   ctx.beginPath();
   ctx.rect(0, roof, E.W, Math.max(0, E.H - roof));
   ctx.clip();
-  paintHangingShields(offset, rowShift, now, motionOff);
-  if (s.boss?.move) paintGuardianZones(moveMarks(s));
+  if (s.boss) paintGuardianZones(moveMarks(s));
   if (staticCells) {
     ctx.drawImage(staticBoard(offset), 0, 0, E.W, E.H);
     for (const b of Object.values(s.board)) {
       if (b.feature) {
         const q = E.center(b.r, b.c, offset);
-        Arena.marker(ctx, b, q.x, q.y, s, E.center, offset);
+        Arena.marker(ctx, b, q.x, q.y);
       }
-      if (b.goal || b.anchorBonus || b.guardRole) {
+      if (b.goal || b.anchorBonus) {
         const q = E.center(b.r, b.c, offset);
         FX.paintGoal(ctx, b, q.x, q.y, E.R - 1, now, motionOff);
       }
@@ -4434,7 +4159,7 @@ function render(now = performance.now()) {
         ctx.restore();
       } else bubble(p.x, p.y, b.color, r, 1, b.type || "normal");
       FX.paintGoal(ctx, b, p.x, p.y, r, now, motionOff);
-      if (b.feature) Arena.marker(ctx, b, p.x, p.y, s, E.center, offset);
+      if (b.feature) Arena.marker(ctx, b, p.x, p.y);
     }
   ctx.restore();
   if (s.ring && !s.boss) {
@@ -4787,9 +4512,7 @@ function render(now = performance.now()) {
       Adventure.paintGateLinks(ctx, h, age, E.center, h.offset ?? s.offset);
     }
     paintBossAttack(now);
-    paintWardDamage(now);
   }
-  paintGuardianWarning(now);
   if (!aim && !flight && !motionOff) {
     if (!s.boss || arcade) paintSpectacle(ctx, motion.spectacle, now, motionOff, E.W);
   }
@@ -6119,7 +5842,7 @@ function showAmmo() {
   modal(
     "SPECIAL AMMO",
     "Choose your next shot",
-    s.guardianAmmoRules === 1 && (s.boss?.move || objectiveView(s))
+    s.boss
       ? "Save specials for key shots. Large regular clears can earn more ammo."
       : "Special shots are consumed when armed."
   );
@@ -6974,14 +6697,6 @@ function afterShot(result, previous, shot) {
   bossAttackFX = result?.attack
     ? { at: now, id: previous.boss?.id, cells: result.attackCells || [] }
     : null;
-  bossWardFX = result?.wardDamage
-    ? {
-        at: now,
-        cells: result.removed
-          .filter((b) => b.goal === "seals")
-          .map((b) => E.center(b.r, b.c, previous.offset)),
-      }
-    : null;
   settling = true;
   const overdrive = s.mode === "popocalypse" && previous.overdrive >= 8 && s.overdrive === 3;
   const schedule = T.resultTiming(result, {
@@ -7060,114 +6775,91 @@ function afterShot(result, previous, shot) {
         : result?.counter
           ? {
               title: "ATTACK INTERRUPTED",
-              subtitle:
-                result.counter.name +
-                " countered" +
-                (result.guardianSurge ? " · Surge still advances" : "") +
-                (result.guardianObjective?.progress ? " · " + result.guardianObjective.event : ""),
+              subtitle: result.counter.name + " countered",
               kind: "epic",
             }
-          : result?.guardianObjective?.progress &&
-              !result.coreExposed &&
-              !result.bossDefeated &&
-              !result.secondWind
+          : result?.cascade
             ? {
-                title: result.guardianObjective.event,
-                subtitle: result.wardDamage
-                  ? plural(result.wardDamage, "jewel") + " broken"
-                  : "Guardian vulnerability opened",
-                kind: "gold",
+                title: result.cascade.title,
+                subtitle:
+                  result.cascade.dropped +
+                  " bubbles dropped" +
+                  (result.cascade.ceilingLift || result.cascade.missesRecovered
+                    ? " · pressure relieved"
+                    : ""),
+                kind: result.cascade.tier >= 3 ? "epic" : "gold",
               }
-            : result?.cascade
+            : E.arcadeExpedition(s) && s.phase === "draft"
               ? {
-                  title: result.cascade.title,
-                  subtitle:
-                    result.cascade.dropped +
-                    " bubbles dropped" +
-                    (result.cascade.ceilingLift || result.cascade.missesRecovered
-                      ? " · pressure relieved"
-                      : ""),
-                  kind: result.cascade.tier >= 3 ? "epic" : "gold",
+                  title: "STAGE CLEARED",
+                  subtitle: "+" + delta.toLocaleString() + " points",
+                  kind: "epic",
                 }
-              : E.arcadeExpedition(s) && s.phase === "draft"
+              : result?.secondWind
                 ? {
-                    title: "STAGE CLEARED",
-                    subtitle: "+" + delta.toLocaleString() + " points",
-                    kind: "epic",
+                    title: "SECOND WIND",
+                    subtitle: "Ceiling lifted · Used this Adventure",
+                    kind: "gold",
                   }
-                : result?.coreExposed
-                  ? { title: "CORE EXPOSED", subtitle: "Hanging shields destroyed", kind: "epic" }
-                  : result?.secondWind
+                : result?.ceilingDrop
+                  ? {
+                      title: "Ceiling drops",
+                      subtitle: "Make a match to recover",
+                      kind: "danger",
+                    }
+                  : result?.rowArrival
                     ? {
-                        title: "SECOND WIND",
-                        subtitle: "Ceiling lifted · Used this Adventure",
-                        kind: "gold",
+                        title: "New rows",
+                        subtitle:
+                          result.rowArrival.count +
+                          " bubbles added" +
+                          (result.rowArrival.ceilingAdvance ? " · ceiling advances" : ""),
+                        kind: "danger",
                       }
-                    : result?.ceilingDrop
-                      ? {
-                          title: "Ceiling drops",
-                          subtitle: "Make a match to recover",
-                          kind: "danger",
-                        }
-                      : result?.rowArrival
+                    : result?.sectionCleared
+                      ? { title: "SECTION CLEARED", subtitle: "Next board", kind: "gold" }
+                      : result?.eruption
                         ? {
-                            title: "New rows",
-                            subtitle:
-                              result.rowArrival.count +
-                              " bubbles added" +
-                              (result.rowArrival.ceilingAdvance ? " · ceiling advances" : ""),
-                            kind: "danger",
+                            title: "CATACLYSM!!!",
+                            subtitle: "+" + delta.toLocaleString() + " · REALITY SHATTERED",
+                            kind: "epic",
                           }
-                        : result?.wardDamage && !result?.stageCleared && !result?.bossDefeated
+                        : result?.projectiles?.length > 1 &&
+                            !result?.stageCleared &&
+                            !result?.bossDefeated
                           ? {
-                              title: plural(result.wardDamage, "jewel") + " broken",
-                              subtitle: "Guardian shield damaged",
-                              kind: "gold",
+                              title: result.projectiles.length + "-BUBBLE VOLLEY",
+                              subtitle: "+" + delta + " points",
+                              kind: "epic",
                             }
-                          : result?.sectionCleared
-                            ? { title: "SECTION CLEARED", subtitle: "Next board", kind: "gold" }
-                            : result?.eruption
+                          : result?.stageCleared
+                            ? {
+                                title: "STAGE " + result.stageCleared + " BROKEN",
+                                subtitle: "Next phase",
+                                kind: "epic",
+                              }
+                            : result?.chainDepth >= 3
                               ? {
-                                  title: "CATACLYSM!!!",
-                                  subtitle: "+" + delta.toLocaleString() + " · REALITY SHATTERED",
+                                  title: "CHAIN REACTION ×" + result.chainDepth,
+                                  subtitle: "+" + delta + " points",
                                   kind: "epic",
                                 }
-                              : result?.projectiles?.length > 1 &&
-                                  !result?.stageCleared &&
-                                  !result?.bossDefeated
+                              : result?.signature
                                 ? {
-                                    title: result.projectiles.length + "-BUBBLE VOLLEY",
+                                    title: "SPECIAL POWER",
                                     subtitle: "+" + delta + " points",
                                     kind: "epic",
                                   }
-                                : result?.stageCleared
+                                : result?.special
                                   ? {
-                                      title: "STAGE " + result.stageCleared + " BROKEN",
-                                      subtitle: "Next phase",
-                                      kind: "epic",
+                                      title:
+                                        E.ammoTypes
+                                          .find((v) => v.id === result.special)
+                                          ?.name.toUpperCase() + " SHOT",
+                                      subtitle: "+" + delta + " points",
+                                      kind: "gold",
                                     }
-                                  : result?.chainDepth >= 3
-                                    ? {
-                                        title: "CHAIN REACTION ×" + result.chainDepth,
-                                        subtitle: "+" + delta + " points",
-                                        kind: "epic",
-                                      }
-                                    : result?.signature
-                                      ? {
-                                          title: "SPECIAL POWER",
-                                          subtitle: "+" + delta + " points",
-                                          kind: "epic",
-                                        }
-                                      : result?.special
-                                        ? {
-                                            title:
-                                              E.ammoTypes
-                                                .find((v) => v.id === result.special)
-                                                ?.name.toUpperCase() + " SHOT",
-                                            subtitle: "+" + delta + " points",
-                                            kind: "gold",
-                                          }
-                                        : V.feedback({ ...result, points: delta }, s.streak);
+                                  : V.feedback({ ...result, points: delta }, s.streak);
   if (
     result.momentum?.level === 10 &&
     result.momentum.before < 10 &&
@@ -7280,30 +6972,14 @@ function afterShot(result, previous, shot) {
         : "") +
       (result.cascade.ceilingLift ? " · ceiling lifted" : "");
   if (result?.ammoRefresh) promptText += " · Next color refreshed";
-  if (result?.guardianSurge) {
-    promptText =
-      s.guardianPressureRules === 1
-        ? "Surge! The board dropped. Crack or break a jewel to delay the next one."
-        : "Guardian surge! Break jewels or counter attacks to stop it.";
-    bossPulse = now;
-    A.cue("boss", 0.8, { guardian: previous.boss?.id, world: E.worldOf(s).id });
-  }
   if (result?.pressureLoss) promptText = "Out of misses in the final clear";
-  if (result?.nearMiss && !result.attack && !result.guardianSurge && !result.rowArrival)
+  if (result?.nearMiss && !result.attack && !result.rowArrival)
     promptText = "One more makes a match.";
   if (result?.rowsHeld && !result.nearMiss) promptText = "Rows are waiting. Make some room.";
   if (result?.ringGold || result?.earnedDelay || result?.vaultPaid) A.cue("reward");
   if (result?.heroFeat) promptText = heroFeats[result.heroFeat].name + " · " + promptText;
   if (result?.move?.note) promptText = result.move.note + " · " + promptText;
-  if (result?.counter && result.move) A.cue("counter", 1, { guardian: previous.boss?.id });
-  else if (result?.counter) {
-    promptText = "Countered " + result.counter.name + " · " + promptText;
-    A.cue("counter", 1, { guardian: previous.boss?.id });
-  }
-  if (result?.guardianObjective) {
-    promptText = result.guardianObjective.event + " · " + promptText;
-    if (!result.counter && !result.wardDamage) A.cue("ward", 1, { guardian: previous.boss?.id });
-  }
+  if (result?.counter) A.cue("counter", 1, { guardian: previous.boss?.id });
   if (result?.technique) promptText = result.technique + " · " + promptText;
   if (result?.secondWind) {
     promptText = "Second Wind! Ceiling lifted · Used this Adventure";
