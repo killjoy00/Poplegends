@@ -64,6 +64,7 @@ export const guards = {
   manta: ["bank", 4, "bank echo 2", "Tailwind", "bank sides 3", "split"],
   roc: ["special", 3, "special chain 2", "Ground wire", "pylon cool", "homing"],
   mirror: ["exact", 3, "exact echo 2", "True sight", "image rainbow", "rainbow"],
+  toad: ["large", 3, "large gold 2", "Long spoon", "large pierce", "pierce"],
   sorcerer: ["colors", 2, "colors rainbow", "Dispel", "rainbow shell 4", "rainbow"],
 };
 export const tacticCost = (s) => (s.progression.crests.includes(s.boss.id) ? 8 : 16);

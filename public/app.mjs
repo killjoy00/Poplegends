@@ -3877,6 +3877,7 @@ function paintGuardianMove(offset, rowShift, marks) {
     ctx.arc(q.x, q.y, E.R - 0.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    if (!b.glyph) continue;
     ctx.fillStyle = fill;
     ctx.strokeStyle = line;
     ctx.lineWidth = 1.4;

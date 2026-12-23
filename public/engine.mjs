@@ -7244,6 +7244,8 @@ const E = (function engine() {
       if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), s.energy + 1);
       cxt.streak = s.streak;
       s.bestCombo = Math.max(s.bestCombo, s.streak);
+      if (s.boss)
+        Moves.braceMove(s, own?.size ? own.cluster : new Set(sources.keys()), moveTools(s));
       let spread = !cat ? Infinity : s.boss ? SPREAD.guardian : SPREAD.board;
       function strike(j) {
         const b = s.board[j];
