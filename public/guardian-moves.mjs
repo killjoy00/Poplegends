@@ -100,6 +100,18 @@ export const guardianMoves = Object.freeze({
       "Each side needs its own exact number.",
     ],
   },
+  // On the shelf: built and tested, but in no world. See docs/GUARDIANS.md.
+  basilisk: {
+    verb: "Hatch the eggs",
+    aim: "Hatch the egg",
+    glyph: "●",
+    attack: "Its eggs move to harder spots.",
+    phases: [
+      "Match beside an egg to hatch it. Don’t drop it.",
+      "Hatch the hanging eggs. Don’t drop them.",
+      "Hatch all 3 eggs without dropping one.",
+    ],
+  },
   sorcerer: {
     verb: "Save colors",
     aim: "Open the barrier",
@@ -124,6 +136,7 @@ export const moveTuning = {
   manta: { health: [60, 68, 62], period: 4, push: 52, sink: 8.5 },
   roc: { health: [35, 42, 50], period: 5, push: 54, sink: 13 },
   mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 23 },
+  basilisk: { health: [84, 60, 110], hit: 1.5, period: 4, push: 52, sink: 9 },
   sorcerer: { health: [70, 80, 92], hit: 1.5, period: 4, push: 60, sink: 24 },
 };
 const sides = ["left", "right"];
@@ -188,9 +201,10 @@ function standing(s, x, gone) {
     (b) => !gone.has(id(b))
   );
 }
-// Turn a hoard bubble back into an ordinary one.
+// Turn a marked bubble back into an ordinary one.
 function lay(b) {
   delete b.move;
+  b.type = "normal";
 }
 function groupSize(s, x, b) {
   return x.component(s, [id(b)], (v) => v.color === b.color).size;
@@ -960,6 +974,90 @@ const rules = {
           : "Match exactly " + m.want[0],
   },
 
+  // Hatch: eggs match nothing, so the question is what holds them up.
+  basilisk: {
+    tend(s, m, x) {
+      const wanted = m.phase === 3 ? 3 : 2;
+      let eggs = cells(s).filter((b) => b.move === "egg");
+      // A nest is laid whole, so a lost egg means a new nest.
+      if (eggs.length >= wanted || (m.phase === 3 && eggs.length)) return;
+      const plans = readAll(s, x, [s.current, s.next])
+          .filter((v) => v.size)
+          .map((v) => {
+            const gone = new Set([...v.cluster, v.slot.join(":")]);
+            return { ...v, gone, held: standing(s, x, gone) };
+          }),
+        best = biggest(plans),
+        up = (v, b) =>
+          v.held.has(id(b)) ||
+          (!s.board[id(b)] && x.neighbors(b.r, b.c).some(([r, c]) => v.held.has(r + ":" + c)));
+      // In the second part, eggs hang in the open below the board.
+      const hanging = new Map();
+      if (m.phase === 2)
+        for (const b of cells(s))
+          for (const [r, c] of x.neighbors(b.r, b.c))
+            if (r > b.r && free(s, x, r, c)) hanging.set(r + ":" + c, { r, c });
+      const list = (
+        m.phase === 2 ? [...hanging.values()] : cells(s).filter((b) => plain(b) && b.r > 0)
+      )
+        .map((b) => {
+          const near = plans.filter((v) => !v.gone.has(id(b)) && touches(s, x, b, v.gone));
+          return {
+            b,
+            safe: near.some((v) => up(v, b)),
+            // The biggest match should drop the egg, or at least not hatch it.
+            bait:
+              !best || best.gone.has(id(b)) ? 0 : !up(best, b) ? 2 : near.includes(best) ? -2 : 1,
+          };
+        })
+        .sort((a, b) => b.safe - a.safe || b.bait - a.bait || b.b.r - a.b.r);
+      for (const gap of [3, 2, 1])
+        for (const { b } of list) {
+          if (eggs.length >= wanted) break;
+          if (eggs.some((e) => Math.abs(e.c - b.c) + Math.abs(e.r - b.r) < gap)) continue;
+          const egg = (s.board[id(b)] ??= { r: b.r, c: b.c, color: pick(x, s, x.palette(s)) });
+          egg.move = "egg";
+          egg.type = "stone";
+          eggs.push(egg);
+        }
+    },
+    aims(s, m, v, x) {
+      const eggs = cells(s).filter((b) => b.move === "egg");
+      if (!v.size || !eggs.some((b) => touches(s, x, b, new Set([...v.cluster, v.slot.join(":")]))))
+        return false;
+      const held = standing(s, x, v.cluster);
+      return eggs.every((b) => held.has(id(b)));
+    },
+    after(s, m, shot, x) {
+      const eggs = cells(s).filter((b) => b.move === "egg");
+      if (shot.removed.some((b) => b.move === "egg")) {
+        if (m.phase === 3) eggs.forEach(lay);
+        return { spoil: true, slip: true, note: "You dropped an egg" };
+      }
+      const hatched = shot.matched.size ? eggs.filter((b) => touches(s, x, b, shot.matched)) : [];
+      if (!hatched.length) return null;
+      hatched.forEach(lay);
+      const left = eggs.length - hatched.length;
+      if (m.phase < 3) return { hit: 7 * hatched.length, note: "Egg hatched" };
+      return left
+        ? { hit: 4 * hatched.length, note: count(left, "egg") + " to go" }
+        : { hit: 4 * hatched.length + 10, note: "The nest turns on the Basilisk" };
+    },
+    attack(s) {
+      cells(s)
+        .filter((b) => b.move === "egg")
+        .forEach(lay);
+      return { label: "Eggs move" };
+    },
+    rescue(s) {
+      this.attack(s);
+    },
+    status(s, m) {
+      const left = m.phase === 3 ? cells(s).filter((b) => b.move === "egg").length : 0;
+      return left && left < 3 ? count(left, "egg") + " to go" : "";
+    },
+  },
+
   // Save colors: decide which of your two bubbles to spend.
   sorcerer: {
     choose(s, x, not = null) {
@@ -1021,16 +1119,17 @@ export function moveLocked(s, b, matched = true) {
   const m = s.boss?.move;
   if (!m) return false;
   if (!b.move) return !matched && !!m.brace?.includes(id(b));
-  return !matched || (b.move === "gear" && !!m.order && !rules.golem.lit(m, b));
+  return !matched || b.move === "egg" || (b.move === "gear" && !!m.order && !rules.golem.lit(m, b));
 }
-// Before powers go off, find what still holds the hoard up once the player's match is gone.
+// Before powers go off, find what still holds the hoard or eggs up once the player's match is gone.
 export function braceMove(s, gone, x) {
   const m = moveState(s);
-  if (s.boss?.id !== "toad" || !m) return;
+  const kept = { toad: "coin", basilisk: "egg" }[s.boss?.id];
+  if (!kept || !m) return;
   const hold = new Set();
-  for (const coin of cells(s).filter((b) => b.move === "coin")) {
-    const from = new Map([[id(coin), null]]),
-      queue = [coin];
+  for (const start of cells(s).filter((b) => b.move === kept)) {
+    const from = new Map([[id(start), null]]),
+      queue = [start];
     for (const b of queue) {
       if (b.r === 0 || hold.has(id(b))) {
         for (let k = id(b); k; k = from.get(k)) hold.add(k);
@@ -1225,7 +1324,9 @@ export function moveMarks(s) {
               ? ["⚡", false]
               : b.move === "coin"
                 ? [b === hoard[0] ? String(hoard.length) : "", hoard.length >= HOARD]
-                : null;
+                : b.move === "egg"
+                  ? ["●", true]
+                  : null;
     if (mark) badges.push({ r: b.r, c: b.c, glyph: mark[0], open: mark[1], kind: b.move });
   }
   const zone = (from, to, tone, glyph = "") => ({ from, to, tone, glyph });

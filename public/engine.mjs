@@ -7989,7 +7989,7 @@ const E = (function engine() {
     } else {
       s.streak = 0;
       const hit = path.contact && s.board[key(path.contact.r, path.contact.c)];
-      if (hit?.type === "stone") {
+      if (hit?.type === "stone" && !hit.move) {
         hit.type = "normal";
         cracked++;
         points = 3;

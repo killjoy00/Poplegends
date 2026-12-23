@@ -4,8 +4,11 @@ import * as E from "../public/engine.mjs";
 import * as P from "../public/profile.mjs";
 import { guardianMoves, moveMarks, moveTuning, moveView } from "../public/guardian-moves.mjs";
 import { prepareSave } from "../public/vault.mjs";
+import { guards } from "../public/techniques.mjs";
 
 const ids = E.guardians.flat().map((g) => g.id);
+// Built and tested, but in no world.
+const shelf = ["basilisk"];
 const profile = P.normalize({ introDone: true, unlockedWorld: 4 });
 function fight(id, seed = 7, change = () => {}) {
   const world = E.guardians.findIndex((pair) => pair.some((g) => g.id === id)),
@@ -66,9 +69,10 @@ function follow(s) {
 
 test("every Guardian has three phases of its own, with short instructions", () => {
   assert.equal(ids.length, 10);
-  assert.deepEqual(Object.keys(guardianMoves).sort(), [...ids].sort());
-  assert.deepEqual(Object.keys(moveTuning).sort(), [...ids].sort());
-  assert.equal(new Set(Object.values(guardianMoves).map((v) => v.verb)).size, 10);
+  const built = [...ids, ...shelf].sort();
+  assert.deepEqual(Object.keys(guardianMoves).sort(), built);
+  assert.deepEqual(Object.keys(moveTuning).sort(), built);
+  assert.equal(new Set(Object.values(guardianMoves).map((v) => v.verb)).size, built.length);
   for (const id of ids) {
     const s = fight(id);
     for (const phase of [1, 2, 3]) {
@@ -299,4 +303,61 @@ test("popping the Toad's hoard early does no damage", () => {
     }
   }
   assert.ok(early > 0);
+});
+
+// The Basilisk is on the shelf, so these tests lend it the Sorcerer's place.
+function nest(run) {
+  const pair = E.guardians[4],
+    at = pair.findIndex((g) => g.id === "sorcerer"),
+    old = pair[at];
+  pair[at] = { ...old, id: "basilisk", name: "Nest Basilisk" };
+  guards.basilisk = ["counter", 4, "counter pierce 2", "Warm shells", "counter homing", "homing"];
+  try {
+    run();
+  } finally {
+    pair[at] = old;
+    delete guards.basilisk;
+  }
+}
+test("following the aim ring hatches Basilisk eggs, even with strong powers", () => {
+  nest(() => {
+    for (const build of [{}, { chain: 3, bomb: 3, bank: 3 }])
+      for (const seed of [11, 23, 41]) {
+        const s = fight("basilisk", seed);
+        s.build = { ...build };
+        let turns = 0;
+        while (s.phase === "play" && turns++ < 160) {
+          s.offset = 0;
+          s.shots = 0;
+          const { aimed, result } = follow(s);
+          if (aimed) assert.ok(result.move.hit, "seed " + seed + ": " + result.move.note);
+        }
+        assert.equal(s.phase, "won");
+      }
+  });
+});
+
+test("dropping a Basilisk egg does no damage", () => {
+  nest(() => {
+    let dropped = 0;
+    for (let seed = 1; seed <= 3; seed++) {
+      const s = fight("basilisk", seed);
+      for (let turn = 0; turn < 12 && s.phase === "play"; turn++) {
+        for (const shot of shots(s).filter((v) => v.size >= 3 && !v.move)) {
+          const t = structuredClone(s),
+            before = t.goal.done,
+            result = fire(t, shot);
+          if (!result.removed.some((b) => b.move === "egg")) continue;
+          dropped++;
+          assert.equal(result.move.hit, false);
+          assert.equal(result.move.note, "You dropped an egg");
+          assert.equal(t.goal.done, before);
+        }
+        s.offset = 0;
+        s.shots = 0;
+        follow(s);
+      }
+    }
+    assert.ok(dropped > 0);
+  });
 });
