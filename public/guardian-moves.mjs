@@ -45,15 +45,15 @@ export const guardianMoves = Object.freeze({
       "Follow the gap. It moves after every shot.",
     ],
   },
-  forge: {
-    verb: "Detonate",
-    aim: "Blow up the bomb",
-    glyph: "✹",
-    attack: "Any bomb left at zero goes off and pushes the board down.",
+  toad: {
+    verb: "Grow the hoard",
+    aim: "Grow the hoard",
+    glyph: "◉",
+    attack: "It eats 2 bubbles from the hoard.",
     phases: [
-      "Match beside the bomb to blow it up.",
-      "Blow up both bombs back to back.",
-      "Wait for a red fuse, then blow it up.",
+      "Matches grow the hoard. Pop it at 7.",
+      "Pop it at 7 or more. Bigger hits harder.",
+      "Pop it at 7, before the Toad eats it.",
     ],
   },
   golem: {
@@ -100,17 +100,6 @@ export const guardianMoves = Object.freeze({
       "Each side needs its own exact number.",
     ],
   },
-  toad: {
-    verb: "Grow the hoard",
-    aim: "Grow the hoard",
-    glyph: "◉",
-    attack: "It eats 2 bubbles from the hoard.",
-    phases: [
-      "Matches grow the hoard. Pop it at 7.",
-      "Pop it at 7 or more. Bigger hits harder.",
-      "Pop it at 7, before the Toad eats it.",
-    ],
-  },
   sorcerer: {
     verb: "Save colors",
     aim: "Open the barrier",
@@ -130,12 +119,11 @@ export const moveTuning = {
   kraken: { health: [28, 36, 42], period: 5, push: 20, sink: 3 },
   snow: { health: [41, 53, 65], hit: 1.6, period: 5, push: 48, sink: 19 },
   dragon: { health: [69, 84, 95], hit: 1.5, period: 4, push: 52, sink: 19 },
-  forge: { health: [76, 90, 64], hit: 2, period: 4, push: 65, sink: 30 },
+  toad: { health: [38, 44, 44], period: 5, push: 52, sink: 24 },
   golem: { health: [56, 66, 80], period: 4, push: 56, sink: 19 },
   manta: { health: [60, 68, 62], period: 4, push: 52, sink: 8.5 },
   roc: { health: [35, 42, 50], period: 5, push: 54, sink: 13 },
   mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 23 },
-  toad: { health: [44, 50, 50], period: 5, push: 52, sink: 28 },
   sorcerer: { health: [70, 80, 92], hit: 1.5, period: 4, push: 60, sink: 24 },
 };
 const sides = ["left", "right"];
@@ -268,12 +256,8 @@ function paintGroup(s, x, spot, n, color) {
   return group;
 }
 
-// Shots added to the attack countdown since the fuses were last set.
-const delayed = (s, m) => s.boss.countdown - (m.shown ?? s.boss.countdown);
 // The Toad's hoard is worth popping at this size.
 const HOARD = 7;
-// A fuse with this many shots left is red.
-const RED = 3;
 const count = (n, one) => n + " " + one + (n === 1 ? "" : "s");
 const rules = {
   // Cut: drop hanging vines by popping the stem that holds them.
@@ -657,96 +641,113 @@ const rules = {
       (m.next == null ? "" : " · Next: " + lanes[m.next]),
   },
 
-  // Detonate: turn its bombs against it. The soonest fuse is the attack clock.
-  forge: {
-    clock: true,
-    tend(s, m, x) {
-      const wanted = m.phase === 1 ? 1 : 2;
-      let bombs = cells(s).filter((b) => b.move === "bomb");
-      const slack = delayed(s, m);
-      for (const b of bombs) b.fuse = Math.max(1, b.fuse + slack);
-      if (m.phase > 1 && bombs.length && m.last && s.totalShots - m.last < 2) return;
-      const period = m.head == null ? x.period(s) : m.head;
-      delete m.head;
-      for (let i = bombs.length; i < wanted; i++) {
-        const spots = reach(s, x),
-          best = biggest(readAll(s, x, [s.current, s.next], spots)),
-          all = readAll(s, x, x.palette(s), spots).filter((v) => v.size);
-        const near = (b) => all.some((v) => touches(s, x, b, v.cluster));
-        const list = cells(s)
-          .filter((b) => plain(b) && b.r > 0 && near(b))
-          .filter((b) => !bombs.some((a) => Math.abs(a.c - b.c) < 3));
-        // Beside a match you can make now, but not the biggest one.
-        const away = list.filter((b) => !best || !touches(s, x, b, best.cluster)),
-          held = readAll(s, x, [s.current, s.next], spots).filter((v) => v.size),
-          ready = away.filter((b) => held.some((v) => touches(s, x, b, v.cluster)));
-        const b = pick(x, s, ready.length ? ready : away.length ? away : list);
-        if (!b) break;
-        b.move = "bomb";
-        b.fuse = m.burning?.shift() ?? period + (m.phase === 3 && bombs.length ? 2 : 0);
-        bombs = cells(s).filter((b) => b.move === "bomb");
+  // Hoard: leave the group that looks best until it is big enough.
+  toad: {
+    hoard: (s) => cells(s).filter((b) => b.move === "coin"),
+    // Turn bubbles beside the hoard into hoard bubbles, lowest first.
+    grow(s, m, x, n) {
+      const palette = x.palette(s);
+      for (; n > 0; n--) {
+        const list = this.hoard(s);
+        if (!list.length || list.length >= 12) break;
+        let next = list.flatMap((b) => around(s, x, b).filter(plain)).sort(low)[0];
+        if (!next) {
+          const gap = list.flatMap((b) => x.neighbors(b.r, b.c)).find(([r, c]) => free(s, x, r, c));
+          if (!gap) break;
+          next = s.board[gap.join(":")] = { r: gap[0], c: gap[1], type: "normal" };
+        }
+        next.color = m.color;
+        next.move = "coin";
       }
-      s.boss.countdown = bombs.length ? Math.max(1, Math.min(...bombs.map((b) => b.fuse))) : period;
-      m.shown = s.boss.countdown;
+      // Keep the edges a different color, so the hoard stays the size it looks.
+      for (const b of this.hoard(s))
+        for (const e of around(s, x, b))
+          if (plain(e) && e.color === m.color)
+            e.color = palette[(palette.indexOf(m.color) + 1) % palette.length];
     },
-    aims: (s, m, v, x) => {
-      if (!v.size) return false;
-      const near = cells(s).filter((b) => b.move === "bomb" && touches(s, x, b, v.cluster));
-      return m.phase === 3 ? near.some((b) => b.fuse + delayed(s, m) <= RED) : near.length > 0;
+    place(s, m, x, n) {
+      this.hoard(s).forEach(lay);
+      const spots = reach(s, x).filter((v) => v.banks < 2),
+        spot = spots.length && pick(x, s, spots);
+      if (!spot) return;
+      const seed = x
+        .neighbors(...spot.slot)
+        .map(([r, c]) => s.board[r + ":" + c])
+        .filter((b) => b && plain(b))
+        .sort(low)[0];
+      if (!seed) return;
+      m.color = seed.color;
+      seed.move = "coin";
+      this.grow(s, m, x, n - 1);
+    },
+    tend(s, m, x) {
+      const n = this.hoard(s).length;
+      if (!n) this.place(s, m, x, 3);
+      // Popping early costs a turn, so there should always be a better match.
+      m.urgent = true;
+      if (m.phase === 3 && n >= HOARD) m.left ??= 4;
+    },
+    aims(s, m, v, x) {
+      const hoard = this.hoard(s);
+      if (!v.size || !hoard.length) return false;
+      const popped = hoard.some((b) => v.cluster.has(id(b)));
+      if (hoard.length >= HOARD) return popped;
+      if (popped) return false;
+      const held = standing(s, x, v.cluster);
+      return hoard.every((b) => held.has(id(b)));
+    },
+    rescue(s, m, x) {
+      this.place(s, m, x, Math.max(3, this.hoard(s).length));
     },
     after(s, m, shot, x) {
-      // Anything that delayed the attack also lengthened the fuses.
-      const slack = delayed(s, m);
-      const popped = shot.matched;
-      // In the last part a bomb only goes off once its fuse is red.
-      const ready = (b) => b.move === "bomb" && (m.phase < 3 || b.fuse + slack <= RED);
-      // A bomb beside the match counts even if the match also knocks it loose.
-      const placed = [...cells(s), ...shot.removed].filter((b) => b.move === "bomb"),
-        touched = popped.size ? placed.filter((b) => touches(s, x, b, popped)) : [],
-        blown = touched.filter(ready);
-      if (blown.length) {
-        const blast = new Set(blown.map(id));
-        for (const b of blown)
-          for (const n of around(s, x, b)) {
-            blast.add(id(n));
-            if (m.phase > 1 && m.last === s.totalShots - 1)
-              for (const f of around(s, x, n)) if (f.r >= n.r) blast.add(id(f));
-          }
-        for (const b of cells(s))
-          if (ready(b) && blast.has(id(b)) && !blown.includes(b)) blown.push(b);
-        wash(s, x, blast);
+      const lost = shot.removed.filter((b) => b.move === "coin").length,
+        left = this.hoard(s),
+        n = lost + left.length;
+      if (lost) {
+        const own = shot.matched.size > 0;
+        left.forEach(lay);
+        m.left = null;
+        if (n >= HOARD)
+          return {
+            hit: m.phase === 1 ? 14 : m.phase === 2 ? 18 + 5 * (n - HOARD) : 24,
+            note: "Hoard of " + n,
+          };
+        return { spoil: own, note: "Too early" };
       }
-      const pair =
-        m.phase === 2 && (blown.length > 1 || (blown.length && m.last === s.totalShots - 1));
-      const hot = m.phase === 3 && blown.length > 0;
-      let boom = 0;
-      for (const b of cells(s).filter((b) => b.move === "bomb")) {
-        b.fuse += slack - 1;
-        if (b.fuse > 0) continue;
-        boom++;
-        delete b.move;
-        delete b.fuse;
-        b.type = "armor";
+      const fed = shot.matched.size > 0;
+      if (fed) this.grow(s, m, x, 2);
+      if (m.left && !--m.left) {
+        left.forEach(lay);
+        this.hoard(s).forEach(lay);
+        m.left = null;
+        return { note: "The Toad ate the hoard" };
       }
-      m.boom = boom;
-      // A bomb that fell without going off hands its fuse to the next one.
-      const kept = new Set([...cells(s), ...blown]);
-      m.burning = placed
-        .filter((b) => b.move === "bomb" && !kept.has(b))
-        .map((b) => Math.max(1, b.fuse + slack - 1))
-        .sort((a, b) => a - b);
-      if (!blown.length) return touched.length ? { note: "Too early. Wait for red" } : null;
-      m.last = s.totalShots;
-      return {
-        hit: (m.phase === 1 ? 7 : 3) * blown.length + (pair ? 10 : 0) + (hot ? 10 : 0),
-        note: pair ? "Double blast" : hot ? "Red-hot blast" : "Bomb blown",
-      };
+      return fed && n < HOARD ? { progress: true, note: "The hoard grows" } : null;
     },
-    attack: () => ({ label: "A bomb goes off" }),
-    status: (s, m) =>
-      m.phase === 2 && m.last === s.totalShots && cells(s).some((b) => b.move === "bomb")
-        ? "Now the other one"
-        : "",
+    attack(s, m, x) {
+      const list = this.hoard(s).sort((a, b) => a.r - b.r);
+      // Take from an end that keeps the rest in one piece.
+      for (let i = 0; i < 2 && list.length > 3; i++) {
+        const at = list.findIndex((b) => {
+          const rest = new Set(list.filter((v) => v !== b).map(id));
+          return x.component(s, [[...rest][0]], (v) => rest.has(id(v))).size === rest.size;
+        });
+        lay(list.splice(at, 1)[0]);
+      }
+      m.left = null;
+      const palette = x.palette(s);
+      for (const b of list)
+        for (const e of around(s, x, b))
+          if (plain(e) && e.color === m.color)
+            e.color = palette[(palette.indexOf(m.color) + 1) % palette.length];
+      return { label: "The hoard shrinks" };
+    },
+    status(s, m) {
+      const n = this.hoard(s).length;
+      // Until it is ready, the instruction and the number on the hoard say enough.
+      if (n < HOARD) return "";
+      return "Pop the hoard" + (m.left ? " · " + count(m.left, "shot") + " left" : "");
+    },
   },
 
   // Follow the order: only the lit gear moves.
@@ -959,115 +960,6 @@ const rules = {
           : "Match exactly " + m.want[0],
   },
 
-  // Hoard: leave the group that looks best until it is big enough.
-  toad: {
-    hoard: (s) => cells(s).filter((b) => b.move === "coin"),
-    // Turn bubbles beside the hoard into hoard bubbles, lowest first.
-    grow(s, m, x, n) {
-      const palette = x.palette(s);
-      for (; n > 0; n--) {
-        const list = this.hoard(s);
-        if (!list.length || list.length >= 12) break;
-        let next = list.flatMap((b) => around(s, x, b).filter(plain)).sort(low)[0];
-        if (!next) {
-          const gap = list.flatMap((b) => x.neighbors(b.r, b.c)).find(([r, c]) => free(s, x, r, c));
-          if (!gap) break;
-          next = s.board[gap.join(":")] = { r: gap[0], c: gap[1], type: "normal" };
-        }
-        next.color = m.color;
-        next.move = "coin";
-      }
-      // Keep the edges a different color, so the hoard stays the size it looks.
-      for (const b of this.hoard(s))
-        for (const e of around(s, x, b))
-          if (plain(e) && e.color === m.color)
-            e.color = palette[(palette.indexOf(m.color) + 1) % palette.length];
-    },
-    place(s, m, x, n) {
-      this.hoard(s).forEach(lay);
-      const spots = reach(s, x).filter((v) => v.banks < 2),
-        spot = spots.length && pick(x, s, spots);
-      if (!spot) return;
-      const seed = x
-        .neighbors(...spot.slot)
-        .map(([r, c]) => s.board[r + ":" + c])
-        .filter((b) => b && plain(b))
-        .sort(low)[0];
-      if (!seed) return;
-      m.color = seed.color;
-      seed.move = "coin";
-      this.grow(s, m, x, n - 1);
-    },
-    tend(s, m, x) {
-      const n = this.hoard(s).length;
-      if (!n) this.place(s, m, x, 3);
-      // Popping early costs a turn, so there should always be a better match.
-      m.urgent = true;
-      if (m.phase === 3 && n >= HOARD) m.left ??= 4;
-    },
-    aims(s, m, v, x) {
-      const hoard = this.hoard(s);
-      if (!v.size || !hoard.length) return false;
-      const popped = hoard.some((b) => v.cluster.has(id(b)));
-      if (hoard.length >= HOARD) return popped;
-      if (popped) return false;
-      const held = standing(s, x, v.cluster);
-      return hoard.every((b) => held.has(id(b)));
-    },
-    rescue(s, m, x) {
-      this.place(s, m, x, Math.max(3, this.hoard(s).length));
-    },
-    after(s, m, shot, x) {
-      const lost = shot.removed.filter((b) => b.move === "coin").length,
-        left = this.hoard(s),
-        n = lost + left.length;
-      if (lost) {
-        const own = shot.matched.size > 0;
-        left.forEach(lay);
-        m.left = null;
-        if (n >= HOARD)
-          return {
-            hit: m.phase === 1 ? 14 : m.phase === 2 ? 18 + 5 * (n - HOARD) : 24,
-            note: "Hoard of " + n,
-          };
-        return { spoil: own, note: "Too early" };
-      }
-      const fed = shot.matched.size > 0;
-      if (fed) this.grow(s, m, x, 2);
-      if (m.left && !--m.left) {
-        left.forEach(lay);
-        this.hoard(s).forEach(lay);
-        m.left = null;
-        return { note: "The Toad ate the hoard" };
-      }
-      return fed && n < HOARD ? { progress: true, note: "The hoard grows" } : null;
-    },
-    attack(s, m, x) {
-      const list = this.hoard(s).sort((a, b) => a.r - b.r);
-      // Take from an end that keeps the rest in one piece.
-      for (let i = 0; i < 2 && list.length > 3; i++) {
-        const at = list.findIndex((b) => {
-          const rest = new Set(list.filter((v) => v !== b).map(id));
-          return x.component(s, [[...rest][0]], (v) => rest.has(id(v))).size === rest.size;
-        });
-        lay(list.splice(at, 1)[0]);
-      }
-      m.left = null;
-      const palette = x.palette(s);
-      for (const b of list)
-        for (const e of around(s, x, b))
-          if (plain(e) && e.color === m.color)
-            e.color = palette[(palette.indexOf(m.color) + 1) % palette.length];
-      return { label: "The hoard shrinks" };
-    },
-    status(s, m) {
-      const n = this.hoard(s).length;
-      // Until it is ready, the instruction and the number on the hoard say enough.
-      if (n < HOARD) return "";
-      return "Pop the hoard" + (m.left ? " · " + count(m.left, "shot") + " left" : "");
-    },
-  },
-
   // Save colors: decide which of your two bubbles to spend.
   sorcerer: {
     choose(s, x, not = null) {
@@ -1129,11 +1021,7 @@ export function moveLocked(s, b, matched = true) {
   const m = s.boss?.move;
   if (!m) return false;
   if (!b.move) return !matched && !!m.brace?.includes(id(b));
-  return (
-    !matched ||
-    (b.move === "gear" && !!m.order && !rules.golem.lit(m, b)) ||
-    (b.move === "bomb" && m.phase === 3 && b.fuse + delayed(s, m) > RED)
-  );
+  return !matched || (b.move === "gear" && !!m.order && !rules.golem.lit(m, b));
 }
 // Before powers go off, find what still holds the hoard up once the player's match is gone.
 export function braceMove(s, gone, x) {
@@ -1270,9 +1158,7 @@ export function moveAttack(s, x) {
     s.boss.countdown--;
     s.offset += moveTuning[s.boss.id].sink * press;
   }
-  const due = rule.clock
-    ? m.boom > 0
-    : !s.last.move.hit && !s.last.move.ready && --s.boss.countdown <= 0;
+  const due = !s.last.move.hit && !s.last.move.ready && --s.boss.countdown <= 0;
   // The board creeps down on every shot that isn't the move.
   if (!s.last.move.hit && !s.last.move.ready) s.offset += moveTuning[s.boss.id].sink * press;
   if (!due) return null;
@@ -1283,7 +1169,7 @@ export function moveAttack(s, x) {
   const anger = 1 + 0.4 * Math.min(4, m.landed++);
   return {
     label,
-    push: moveTuning[s.boss.id].push * press * push * anger * (rule.clock ? m.boom : 1),
+    push: moveTuning[s.boss.id].push * press * push * anger,
   };
 }
 export function moveView(s) {
@@ -1333,15 +1219,13 @@ export function moveMarks(s) {
           ? m.thaw?.[b.pack]
             ? [String(m.thaw[b.pack]), true]
             : ["❄", false]
-          : b.move === "bomb"
-            ? [String(b.fuse + delayed(s, m)), b.fuse + delayed(s, m) <= RED]
-            : b.move === "gear"
-              ? [String(b.gear), !!m.order && rules.golem.lit(m, b)]
-              : b.move === "wire"
-                ? ["⚡", false]
-                : b.move === "coin"
-                  ? [b === hoard[0] ? String(hoard.length) : "", hoard.length >= HOARD]
-                  : null;
+          : b.move === "gear"
+            ? [String(b.gear), !!m.order && rules.golem.lit(m, b)]
+            : b.move === "wire"
+              ? ["⚡", false]
+              : b.move === "coin"
+                ? [b === hoard[0] ? String(hoard.length) : "", hoard.length >= HOARD]
+                : null;
     if (mark) badges.push({ r: b.r, c: b.c, glyph: mark[0], open: mark[1], kind: b.move });
   }
   const zone = (from, to, tone, glyph = "") => ({ from, to, tone, glyph });

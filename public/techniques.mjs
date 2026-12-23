@@ -59,18 +59,17 @@ export const guards = {
   kraken: ["counter", 4, "counter gold 2", "Diving bell", "counter pierce", "pierce"],
   snow: ["third", 2, "third thaw 3", "Quick thaw", "large thaw 4", "rainbow"],
   dragon: ["large", 3, "bank thaw 2", "Warm currents", "bank delay", "split"],
-  forge: ["counter", 1, "counter cool", "Vent shield", "vent quench", "homing"],
+  toad: ["counter", 1, "counter cool", "Hoard hook", "hoard quench", "homing"],
   golem: ["ward", 3, "third shell 3", "Gear breaker", "gear pierce", "pierce"],
   manta: ["bank", 4, "bank echo 2", "Tailwind", "bank sides 3", "split"],
   roc: ["special", 3, "special chain 2", "Ground wire", "pylon cool", "homing"],
   mirror: ["exact", 3, "exact echo 2", "True sight", "image rainbow", "rainbow"],
-  toad: ["large", 3, "large gold 2", "Long spoon", "large pierce", "pierce"],
   sorcerer: ["colors", 2, "colors rainbow", "Dispel", "rainbow shell 4", "rainbow"],
 };
 export const tacticCost = (s) => (s.progression.crests.includes(s.boss.id) ? 8 : 16);
 const roles = {
   root: "Cut a vine",
-  vent: "Blow up a Guardian bomb",
+  hoard: "Pop a full hoard",
   gear: "Break a gear",
   pylon: "Call down lightning",
   image: "Crack the mirror",
@@ -219,7 +218,7 @@ function events(s, r) {
     heat = r.momentum?.before ?? s.momentum;
   const bombs = r.reactions?.filter((v) => v.kind === "bomb").length || 0;
   const broken = {};
-  const role = { thorn: "root", forge: "vent", golem: "gear", roc: "pylon", mirror: "image" }[
+  const role = { thorn: "root", toad: "hoard", golem: "gear", roc: "pylon", mirror: "image" }[
     s.boss?.id
   ];
   if (r.move?.hit && role) broken[role] = true;

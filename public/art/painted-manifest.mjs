@@ -1,6 +1,6 @@
 export const painted = Object.freeze({
   "boss-dragon": "./art/painted/boss-dragon.webp",
-  "boss-forge": "./art/painted/boss-forge.webp",
+  "boss-toad": "./art/painted/boss-toad.webp",
   "boss-golem": "./art/painted/boss-golem.webp",
   "boss-manta": "./art/painted/boss-manta.webp",
   "boss-mirror": "./art/painted/boss-mirror.webp",

@@ -110,7 +110,6 @@ test("a shot that can do the move is never far away", () => {
       s.shots = 0;
       s.goal.done = 0;
       const can = shots(s).some((v) => v.move);
-      // Forge Keeper's last phase asks players to wait for the fuse.
       dry = can ? 0 : dry + 1;
       assert.ok(dry <= 4, id + " had no move for " + dry + " shots");
       const list = shots(s).sort((a, b) => b.size - a.size);
@@ -204,64 +203,6 @@ test("the Golem protects every gear except the lit one", () => {
   );
 });
 
-test("Forge fuses follow the attack countdown, including a delay bought before the fight", () => {
-  const s = fight("forge"),
-    fuse = () => Math.min(...moveMarks(s).badges.map((b) => Number(b.glyph)));
-  assert.equal(fuse(), s.boss.countdown);
-  s.boss.countdown += 2;
-  assert.equal(fuse(), s.boss.countdown);
-  const calm = fight("forge").boss.countdown;
-  assert.ok(fight("forge", 7, (o) => (o.modifiers = ["enragedGuardians"])).boss.countdown < calm);
-});
-
-test("in the last part, a Forge bomb only goes off once its fuse is red", () => {
-  const s = toPhase(fight("forge"), 3),
-    bombs = () => Object.values(s.board).filter((b) => b.move === "bomb");
-  for (const [fuse, hit] of [
-    [5, false],
-    [3, true],
-  ]) {
-    s.board = {};
-    for (let c = 0; c < 9; c++)
-      s.board["0:" + c] = {
-        r: 0,
-        c,
-        color: c < 3 ? "mint" : c < 6 ? "sky" : "gold",
-        type: "normal",
-      };
-    s.board["1:4"] = { r: 1, c: 4, color: "rose", type: "normal", move: "bomb", fuse };
-    s.current = "sky";
-    s.boss.countdown = s.boss.move.shown = fuse;
-    s.goal.done = 0;
-    assert.equal(moveMarks(s).badges[0].open, hit);
-    const shot = shots(s).find((v) => v.size >= 3 && !v.swap);
-    const result = fire(s, shot);
-    assert.equal(result.move.hit, hit);
-    if (!hit) assert.match(result.move.note, /Too early/);
-  }
-  assert.ok(bombs().length);
-});
-
-test("a Forge bomb that falls hands its fuse to the next bomb", () => {
-  const s = fight("forge");
-  s.board = {};
-  for (let c = 0; c < 9; c++)
-    s.board["0:" + c] = { r: 0, c, color: c < 3 ? "sky" : "gold", type: "normal" };
-  // The bomb hangs from one bubble two rows below the match, so it falls without going off.
-  const hang = (r, c, more) =>
-    (s.board[r + ":" + c] = { r, c, color: "mint", type: "normal", ...more });
-  hang(1, 0);
-  hang(2, 0);
-  hang(3, 0, { color: "rose", move: "bomb", fuse: 3 });
-  s.current = "sky";
-  s.boss.countdown = s.boss.move.shown = 3;
-  const shot = shots(s).find((v) => v.size >= 3 && !v.swap && !v.move),
-    result = fire(s, shot);
-  assert.equal(result.move.hit, false);
-  assert.ok(result.removed.some((b) => b.move === "bomb"));
-  assert.equal(s.boss.countdown, 2);
-});
-
 test("a wild bubble can still plug a Kraken spout", () => {
   const s = fight("kraken"),
     spout = s.boss.move.spouts.find((p) =>
@@ -315,63 +256,47 @@ test("a refill never pushes the last few bubbles past the danger line", () => {
   }
 });
 
-// The Toad is on trial, so it has no world of its own yet.
-function pond(run) {
-  const pair = E.guardians[2],
-    at = pair.findIndex((g) => g.id === "forge"),
-    old = pair[at];
-  pair[at] = { ...old, id: "toad", name: "Hoard Toad" };
-  try {
-    run();
-  } finally {
-    pair[at] = old;
-  }
-}
 const hoard = (s) => Object.values(s.board).filter((b) => b.move === "coin").length;
 
 test("following the aim ring grows and pops the Toad's hoard, even with strong powers", () => {
-  pond(() => {
-    for (const build of [{}, { chain: 3, bomb: 3, bank: 3 }])
-      for (const seed of [11, 23, 41]) {
-        const s = fight("toad", seed);
-        s.build = { ...build };
-        let turns = 0;
-        while (s.phase === "play" && turns++ < 160) {
-          s.offset = 0;
-          s.shots = 0;
-          const before = hoard(s),
-            stage = s.boss.stage,
-            { aimed, result } = follow(s);
-          if (!aimed) continue;
-          if (before >= 7) assert.ok(result.move.hit, "seed " + seed);
-          else {
-            assert.equal(result.move.note, "The hoard grows");
-            // A new part starts a new hoard.
-            if (!result.attack && s.phase === "play" && s.boss.stage === stage)
-              assert.ok(hoard(s) > before, "seed " + seed);
-          }
+  for (const build of [{}, { chain: 3, bomb: 3, bank: 3 }])
+    for (const seed of [11, 23, 41]) {
+      const s = fight("toad", seed);
+      s.build = { ...build };
+      let turns = 0;
+      while (s.phase === "play" && turns++ < 160) {
+        s.offset = 0;
+        s.shots = 0;
+        const before = hoard(s),
+          stage = s.boss.stage,
+          { aimed, result } = follow(s);
+        if (!aimed) continue;
+        if (before >= 7) assert.ok(result.move.hit, "seed " + seed);
+        else {
+          assert.equal(result.move.note, "The hoard grows");
+          // A new part starts a new hoard.
+          if (!result.attack && s.phase === "play" && s.boss.stage === stage)
+            assert.ok(hoard(s) > before, "seed " + seed);
         }
-        assert.equal(s.phase, "won");
       }
-  });
+      assert.equal(s.phase, "won");
+    }
 });
 
 test("popping the Toad's hoard early does no damage", () => {
-  pond(() => {
-    let early = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      const s = fight("toad", seed);
-      assert.equal(hoard(s), 3);
-      for (const shot of shots(s).filter((v) => v.size >= 3 && !v.move)) {
-        const t = structuredClone(s),
-          result = fire(t, shot);
-        early++;
-        assert.equal(result.move.hit, false);
-        assert.equal(result.move.note, "Too early");
-        assert.equal(t.goal.done, 0);
-        assert.equal(hoard(t), 3);
-      }
+  let early = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = fight("toad", seed);
+    assert.equal(hoard(s), 3);
+    for (const shot of shots(s).filter((v) => v.size >= 3 && !v.move)) {
+      const t = structuredClone(s),
+        result = fire(t, shot);
+      early++;
+      assert.equal(result.move.hit, false);
+      assert.equal(result.move.note, "Too early");
+      assert.equal(t.goal.done, 0);
+      assert.equal(hoard(t), 3);
     }
-    assert.ok(early > 0);
-  });
+  }
+  assert.ok(early > 0);
 });

@@ -210,7 +210,7 @@ test("Phase two has a distinct pose for every Guardian", () => {
     "snow",
     "dragon",
     "golem",
-    "forge",
+    "toad",
     "manta",
     "roc",
     "mirror",
@@ -253,4 +253,3 @@ test("A tutorial power still works after two wins without forcing the trail or a
     }
   }
 });
-

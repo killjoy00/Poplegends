@@ -113,7 +113,7 @@ function bank(r) {
 // work immediately. Awakening adds its own independent effect.
 export const pairings = {
   ember: [
-    ["inferno", "forge", "bomb"],
+    ["inferno", "toad", "bomb"],
     ["solarflare", "roc", "split"],
     ["pinballnova", "golem", "bomb"],
   ],
@@ -139,7 +139,7 @@ export const pairings = {
   ],
   nyx: [
     ["eclipse", "sorcerer", "pierce"],
-    ["blackstar", "forge", "bomb"],
+    ["blackstar", "toad", "bomb"],
     ["starfall", "manta", "pierce"],
   ],
   tansy: [
@@ -150,7 +150,7 @@ export const pairings = {
   rook: [
     ["pinballnova", "golem", "homing"],
     ["glacier", "kraken", "pierce"],
-    ["inferno", "forge", "bomb"],
+    ["inferno", "toad", "bomb"],
   ],
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
@@ -178,7 +178,7 @@ export const awakenings = {
   kraken: "Land a bubble without matching to hit 3 low bubbles on your next match.",
   snow: "Match exactly 3 twice in a row to hit up to 4 icy bubbles.",
   dragon: "Double-bank matches hit up to 4 shells.",
-  forge: "Guardian counters charge your next match with an outer blast.",
+  toad: "Guardian counters charge your next match with an outer blast.",
   golem: "Every third match in a streak hits up to 2 exposed gears or shells.",
   manta: "Double-bank matches hit up to 4 bubbles on the opposite wall.",
   roc: "Match with special ammo to hit up to 3 charged bubbles, or 3 low bubbles in a Guardian fight.",
@@ -594,7 +594,7 @@ export function resolve(s, r, ammo) {
   r.technique = pathFor(s)[0] + " · " + shot + " combo";
 }
 export function interrupt(s) {
-  if (awake(s, "forge")) s.progression.mastery.echo = true;
+  if (awake(s, "toad")) s.progression.mastery.echo = true;
 }
 export function price(s, id) {
   const p = s.progression;

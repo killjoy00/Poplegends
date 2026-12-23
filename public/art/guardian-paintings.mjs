@@ -12,7 +12,7 @@ const P = {
   kraken: { ink: "#5fd9ee", warm: "#ffb7cf", focus: [0.5, 0.45], style: "bubbles", bend: 1.35 },
   snow: { ink: "#8ad9ff", warm: "#e2f9ff", focus: [0.64, 0.32], style: "snow", bend: 0.65 },
   dragon: { ink: "#83e5ff", warm: "#d8f8ff", focus: [0.4, 0.28], style: "ice", bend: 1.0 },
-  forge: { ink: "#ff9a52", warm: "#ffe19a", focus: [0.48, 0.4], style: "embers", bend: 0.85 },
+  toad: { ink: "#ffb84d", warm: "#fff0a0", focus: [0.5, 0.42], style: "embers", bend: 1.3 },
   golem: { ink: "#f7bf68", warm: "#fff0ad", focus: [0.63, 0.34], style: "gears", bend: 0.65 },
   manta: { ink: "#94c7ff", warm: "#ffe7a6", focus: [0.58, 0.48], style: "wind", bend: 1.35 },
   roc: { ink: "#e7bcff", warm: "#ffd274", focus: [0.67, 0.32], style: "lightning", bend: 1.1 },

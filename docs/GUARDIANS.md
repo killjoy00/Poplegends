@@ -10,7 +10,7 @@ How the ten Guardians work, and two designs for later. The rules and player text
 | 1 | Tide Kraken | Plug | Where is a bubble worth more than a match? | 22 |
 | 2 | Snow Sentinel | Thaw, then pop | Can I finish what I open? | 26 |
 | 2 | Frost Dragon | Switch sides | Which side is open? | 27 |
-| 3 | Forge Keeper | Detonate | Which bomb, and when? | 29 |
+| 3 | Hoard Toad | Grow, then pop | Do I pop now or wait? | 22 |
 | 3 | Clockwork Golem | Follow the order | What comes next? | 27 |
 | 4 | Gale Manta | Bank | Which wall? | 21 |
 | 4 | Thunder Roc | Keep a streak | Is this shot safe? | 28 |
@@ -24,7 +24,7 @@ How the ten Guardians work, and two designs for later. The rules and player text
 - **The Guardian has health.** The move takes a big piece. Other matches take 1 to 3.
 - **The move restarts the attack countdown, lifts the board half a row and doubles your next hit.**
 - **Other shots let the board creep down.** Each attack that lands in a phase pushes harder than the last.
-- **A shot that sets up the move is safe.** Thawing ice or starting a streak doesn't use up a turn.
+- **A shot that sets up the move is safe.** Thawing ice, growing the hoard or starting a streak doesn't use up a turn.
 - **Only your own match does the move.** Powers still damage the Guardian and clear space, but they can't do the move for you.
 - **Your next bubble helps.** If neither bubble can do the move for a couple of turns, the next one changes to a useful color.
 - **The aim line turns gold and names the move** when a shot will do it. Only one instruction shows at a time.
@@ -64,14 +64,16 @@ This is the only fight where a bubble that matches nothing is the right shot. A 
 - **Finale:** only one gap is open, and it moves after every shot.
 - **Attack:** the frozen side ices over.
 
-## World 3: use its machinery
+## World 3: patience and order
 
-### Forge Keeper: Detonate
+### Hoard Toad: Grow, then pop
 
-- **Learn:** match beside the bomb to blow it up.
-- **Twist:** blow up two bombs back to back for more damage.
-- **Finale:** wait for a red fuse, then blow it up. A bomb hit too early stays put.
-- **Attack:** any bomb left at zero goes off and pushes the board down. A bomb that falls hands its fuse to the next one.
+- **Learn:** the Toad marks 3 bubbles of one color as its hoard. Each match elsewhere adds 2. Pop the hoard at 7.
+- **Twist:** a bigger hoard hits harder. Popping at 7 and waiting for 9 or 11 work about equally well, so it is a real choice.
+- **Finale:** once the hoard is ready, pop it within four shots or the Toad eats it.
+- **Attack:** it eats 2 bubbles from the hoard.
+
+Popping the hoard early does no damage and starts a new one. That is what stops the biggest match from always being right. Powers can't pop the hoard or knock it loose.
 
 ### Clockwork Golem: Follow the order
 
@@ -118,7 +120,7 @@ The biggest group in reach has sparks on it. Matching it ends the streak, so the
 
 ## Later Guardians
 
-These two are designs. Neither is built.
+The Basilisk was built as a trial but isn't in the game. The Stag is only a design.
 
 ### Nest Basilisk: Spare
 
@@ -129,6 +131,8 @@ These two are designs. Neither is built.
 
 The question it asks: what must I not hit? No other Guardian punishes a drop. The risk is powers. Explosions and lightning would break eggs the player meant to spare, so eggs need to be safe from powers.
 
+In a trial of 300 fights in World 3, good players won 98%, casual players 70% and players who ignored the eggs 55%. That was no better than the Guardians it might have replaced.
+
 ### Eclipse Stag: Time it
 
 - **Learn:** its shield is up for two shots, then down for one. Set up, then strike.
@@ -136,7 +140,7 @@ The question it asks: what must I not hit? No other Guardian punishes a drop. Th
 - **Finale:** a big enough strike keeps the shield down for another shot.
 - **Attack:** it hits only while its shield is up.
 
-The question it asks: do I fire my best shot now or keep it? The risk is dull turns while the shield is up, so setting up has to feel useful. It also comes close to the Forge Keeper's finale, which asks players to wait for a fuse.
+The question it asks: do I fire my best shot now or keep it? The risk is dull turns while the shield is up, so setting up has to feel useful.
 
 ## Other modes
 
@@ -159,19 +163,23 @@ Simulated wins, 48 runs each:
 | --- | ---: | ---: |
 | First Adventure | 48 of 48 | 47 of 48 |
 | Hero stories | 48 of 48 | 45 of 48 |
-| Daily, 200 runs | 200 of 200 | 186 of 200 |
+| Daily, 200 runs | 200 of 200 | 184 of 200 |
 
 - The tutorial's fight takes about 6 to 11 shots when following its guide. The old one took 6 or 7.
-- A Daily takes about 37 shots for a good player and 52 for a casual one. Before the warm-up fight it took about 53 and 68 in the same simulation.
+- A Daily takes about 37 shots for a good player and 53 for a casual one. Before the warm-up fight it took about 53 and 68 in the same simulation.
 - Popocalypse has no final wave. Its Guardians keep getting harder until one ends the run. See the [balance guide](BALANCE.md).
 
-## Slime King
+## Replaced Guardians
 
-The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. The Slime King and the older fights are gone from the game.
+The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Its relic, Royal Shell, became Tide Pearl.
+
+The Hoard Toad replaced the Forge Keeper in World 3. Always taking the biggest match still beat the Forge Keeper about 7 times in 10, because it often blew up a bomb by accident. The Toad gives the Cooling Core relic.
+
+Neither Guardian is in the game any more. A saved fight against one can't be resumed.
 
 ## Targets and results
 
-These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun. Each number comes from 60 fights on a new account, so differences of 10 points or so are noise.
+These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun. Each number comes from 60 fights on a new account, so differences of 10 points or so are noise. The Hoard Toad has 300 fights.
 
 - **Good:** goes for the move whenever it can and aims up to 4° off.
 - **Ignores it:** aims as well, but always takes the biggest match.
@@ -183,7 +191,7 @@ These are simulated players, not people. Simulations can show that Guardians pla
 | Tide Kraken | 100% | 88% | 100% | 95% | 5% |
 | Snow Sentinel | 97% | 52% | 77% | 93% | 10% |
 | Frost Dragon | 100% | 47% | 88% | 79% | 25% |
-| Forge Keeper | 97% | 72% | 78% | 58% | 28% |
+| Hoard Toad | 100% | 33% | 90% | 99% | 6% |
 | Clockwork Golem | 100% | 45% | 83% | 76% | 24% |
 | Gale Manta | 100% | 0% | 97% | 92% | 5% |
 | Thunder Roc | 100% | 22% | 75% | 95% | 7% |
@@ -193,8 +201,8 @@ These are simulated players, not people. Simulations can show that Guardians pla
 | Target | Result |
 | --- | --- |
 | A good player wins at least 90% of fights | All ten |
-| From World 2, ignoring the Guardian wins no more than 50% | Dragon, Golem, Manta, Roc and Mirror Beast. Snow Sentinel is within noise of it. Forge Keeper and Sorcerer miss it. |
-| The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Golem, Manta, Roc and Mirror Beast. Dragon and Forge Keeper are close. Thorn Warden and Sorcerer miss it. |
+| From World 2, ignoring the Guardian wins no more than 50% | Dragon, Toad, Golem, Manta, Roc and Mirror Beast. Snow Sentinel is within noise of it. Sorcerer misses it. |
+| The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Toad, Golem, Manta, Roc and Mirror Beast. Dragon is close. Thorn Warden and Sorcerer miss it. |
 
 Before these ten designs, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
 
@@ -202,6 +210,7 @@ Before these ten designs, fights took about 10 shots. Ignoring the Guardian won 
 
 ## Known gaps
 
-- **The Forge Keeper and Void Sorcerer can still be beaten without trying to**, about 7 times in 10. The biggest match often does their move anyway, so making them tougher hurts casual players just as much. They are the first to replace if a backup design tests better.
+- **The Void Sorcerer can still be beaten without trying to**, 6 to 7 times in 10. The biggest match often does its move anyway, so making it tougher hurts casual players just as much.
+- **Good players almost never see the Hoard Toad attack.** Growing the hoard holds off the attack, so the fight is gentle for them.
 - **The Frost Dragon is the least certain idea.** It could still feel like "shoot the marked spot".
 - **Casual fights are long.** Thunder Roc and Mirror Beast take a casual player close to 50 shots.

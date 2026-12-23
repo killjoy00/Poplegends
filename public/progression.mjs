@@ -533,7 +533,7 @@ export const awakened = {
   kraken: ["bomb", 1, 1],
   snow: ["rainbow", 1, 1],
   dragon: ["rainbow", 2, 0],
-  forge: ["pierce", 1, 1],
+  toad: ["pierce", 1, 1],
   golem: ["bomb", 2, 0],
   manta: ["split", 2, 0],
   roc: ["pierce", 2, 0],

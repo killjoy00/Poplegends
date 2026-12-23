@@ -139,7 +139,7 @@ export function paintGuardianReveal(c, info, w, h, now, reduced = false) {
     kraken: [0, 110],
     snow: [-80, 34],
     dragon: [100, -66],
-    forge: [0, -112],
+    toad: [0, -112],
     golem: [0, 96],
     manta: [-144, -26],
     roc: [85, -110],

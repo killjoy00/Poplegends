@@ -1124,368 +1124,6 @@ export const guardianAtlas=Object.freeze({
       }
     ]
   },
-  "forge": {
-    "url": "./art/guardian-atlases/forge.webp",
-    "width": 1024,
-    "height": 373,
-    "sha256": "762f6e4f512e7e428754ce06c81a05cfbe717e40bb76a42697427af80964e0ae",
-    "parts": [
-      {
-        "id": "body",
-        "parent": null,
-        "rect": [
-          4,
-          4,
-          218,
-          184
-        ],
-        "x": 0,
-        "y": 0,
-        "px": 101,
-        "py": 57,
-        "z": 0,
-        "scale": 0.5,
-        "motion": [
-          [
-            "breath",
-            0.012
-          ]
-        ]
-      },
-      {
-        "id": "neck",
-        "parent": "body",
-        "rect": [
-          230,
-          4,
-          127,
-          81
-        ],
-        "x": 0,
-        "y": -26,
-        "px": 63,
-        "py": 37,
-        "z": 2,
-        "scale": 0.5,
-        "motion": [
-          [
-            "head",
-            0.2
-          ]
-        ]
-      },
-      {
-        "id": "head",
-        "parent": "neck",
-        "rect": [
-          365,
-          4,
-          244,
-          200
-        ],
-        "x": 0,
-        "y": -1,
-        "px": 127,
-        "py": 159,
-        "z": 7,
-        "scale": 0.5,
-        "motion": [
-          [
-            "head",
-            1.2
-          ]
-        ]
-      },
-      {
-        "id": "left-thigh",
-        "parent": "body",
-        "rect": [
-          617,
-          4,
-          90,
-          97
-        ],
-        "x": -25,
-        "y": 44,
-        "px": 53,
-        "py": 21,
-        "z": -4,
-        "scale": 0.5,
-        "motion": [
-          [
-            "breath",
-            -0.018
-          ],
-          [
-            "strike",
-            -0.05
-          ]
-        ]
-      },
-      {
-        "id": "left-foot",
-        "parent": "left-thigh",
-        "rect": [
-          715,
-          4,
-          103,
-          89
-        ],
-        "x": -6,
-        "y": 26,
-        "px": 70,
-        "py": 23,
-        "z": -3,
-        "scale": 0.5,
-        "motion": [
-          [
-            "tail",
-            -0.07
-          ]
-        ]
-      },
-      {
-        "id": "left-upper",
-        "parent": "body",
-        "rect": [
-          826,
-          4,
-          121,
-          132
-        ],
-        "x": -40,
-        "y": -15,
-        "px": 91,
-        "py": 29,
-        "z": -2,
-        "scale": 0.5,
-        "motion": [
-          [
-            "arm",
-            -0.75
-          ],
-          [
-            "hit",
-            -0.08
-          ]
-        ]
-      },
-      {
-        "id": "left-lower",
-        "parent": "left-upper",
-        "rect": [
-          4,
-          212,
-          87,
-          102
-        ],
-        "x": -28,
-        "y": 33,
-        "px": 53,
-        "py": 23,
-        "z": -1,
-        "scale": 0.5,
-        "motion": [
-          [
-            "arm",
-            0.42
-          ],
-          [
-            "strike",
-            -0.12
-          ]
-        ]
-      },
-      {
-        "id": "left-hand",
-        "parent": "left-lower",
-        "rect": [
-          99,
-          212,
-          80,
-          53
-        ],
-        "x": -10,
-        "y": 24,
-        "px": 42,
-        "py": 18,
-        "z": 0,
-        "scale": 0.5,
-        "motion": [
-          [
-            "strike",
-            -0.13
-          ]
-        ]
-      },
-      {
-        "id": "right-thigh",
-        "parent": "body",
-        "rect": [
-          187,
-          212,
-          87,
-          97
-        ],
-        "x": 25,
-        "y": 44,
-        "px": 37,
-        "py": 21,
-        "z": -4,
-        "scale": 0.5,
-        "motion": [
-          [
-            "breath",
-            0.018
-          ],
-          [
-            "strike",
-            0.05
-          ]
-        ]
-      },
-      {
-        "id": "right-foot",
-        "parent": "right-thigh",
-        "rect": [
-          282,
-          212,
-          103,
-          89
-        ],
-        "x": 6,
-        "y": 26,
-        "px": 38,
-        "py": 23,
-        "z": -3,
-        "scale": 0.5,
-        "motion": [
-          [
-            "tail",
-            0.07
-          ]
-        ]
-      },
-      {
-        "id": "right-upper",
-        "parent": "body",
-        "rect": [
-          393,
-          212,
-          125,
-          127
-        ],
-        "x": 40,
-        "y": -15,
-        "px": 32,
-        "py": 25,
-        "z": -2,
-        "scale": 0.5,
-        "motion": [
-          [
-            "arm",
-            0.75
-          ],
-          [
-            "hit",
-            0.08
-          ]
-        ]
-      },
-      {
-        "id": "right-lower",
-        "parent": "right-upper",
-        "rect": [
-          526,
-          212,
-          88,
-          97
-        ],
-        "x": 28,
-        "y": 33,
-        "px": 33,
-        "py": 20,
-        "z": -1,
-        "scale": 0.5,
-        "motion": [
-          [
-            "arm",
-            -0.42
-          ],
-          [
-            "strike",
-            0.12
-          ]
-        ]
-      },
-      {
-        "id": "right-hand",
-        "parent": "right-lower",
-        "rect": [
-          622,
-          212,
-          80,
-          53
-        ],
-        "x": 10,
-        "y": 24,
-        "px": 42,
-        "py": 18,
-        "z": 0,
-        "scale": 0.5,
-        "motion": [
-          [
-            "strike",
-            0.13
-          ]
-        ]
-      },
-      {
-        "id": "hammer-handle",
-        "parent": "left-hand",
-        "rect": [
-          710,
-          212,
-          33,
-          157
-        ],
-        "x": 1,
-        "y": 0,
-        "px": 8,
-        "py": 139,
-        "z": 5,
-        "scale": 0.5,
-        "motion": [
-          [
-            "arm",
-            0.4
-          ]
-        ]
-      },
-      {
-        "id": "hammer",
-        "parent": "hammer-handle",
-        "rect": [
-          751,
-          212,
-          126,
-          110
-        ],
-        "x": 7,
-        "y": -65,
-        "px": 82,
-        "py": 77,
-        "z": 6,
-        "scale": 0.5,
-        "motion": [
-          [
-            "head",
-            0.4
-          ]
-        ]
-      }
-    ]
-  },
   "golem": {
     "url": "./art/guardian-atlases/golem.webp",
     "width": 1024,
@@ -3151,6 +2789,218 @@ export const guardianAtlas=Object.freeze({
           [
             "breath",
             0.02
+          ]
+        ]
+      }
+    ]
+  },
+  "toad": {
+    "url": "./art/guardian-atlases/toad.webp",
+    "width": 1024,
+    "height": 180,
+    "sha256": "2fad27e494c9063d274b5a018d2a6b54585a68045f5839558316c7d620b41ef6",
+    "parts": [
+      {
+        "id": "body",
+        "parent": null,
+        "rect": [
+          4,
+          4,
+          198,
+          128
+        ],
+        "x": 0,
+        "y": 12,
+        "px": 99,
+        "py": 3,
+        "z": 1,
+        "scale": 0.5,
+        "motion": [
+          [
+            "breath",
+            0.024
+          ]
+        ]
+      },
+      {
+        "id": "head",
+        "parent": "body",
+        "rect": [
+          210,
+          4,
+          262,
+          172
+        ],
+        "x": 0,
+        "y": 0,
+        "px": 131,
+        "py": 141,
+        "z": 6,
+        "scale": 0.5,
+        "motion": [
+          [
+            "head",
+            0.8
+          ],
+          [
+            "breath",
+            0.02
+          ]
+        ]
+      },
+      {
+        "id": "crown",
+        "parent": "head",
+        "rect": [
+          480,
+          4,
+          110,
+          91
+        ],
+        "x": 0,
+        "y": -53,
+        "px": 55,
+        "py": 87,
+        "z": 8,
+        "scale": 0.5,
+        "motion": [
+          [
+            "head",
+            0.5
+          ],
+          [
+            "strike",
+            0.08
+          ]
+        ]
+      },
+      {
+        "id": "coin",
+        "parent": "head",
+        "rect": [
+          598,
+          4,
+          50,
+          54
+        ],
+        "x": 0,
+        "y": -4,
+        "px": 25,
+        "py": 25,
+        "z": 9,
+        "scale": 0.5,
+        "motion": [
+          [
+            "wing",
+            0.3
+          ],
+          [
+            "strike",
+            0.2
+          ]
+        ]
+      },
+      {
+        "id": "left-thigh",
+        "parent": "body",
+        "rect": [
+          656,
+          4,
+          76,
+          112
+        ],
+        "x": -55,
+        "y": 35,
+        "px": 55,
+        "py": 81,
+        "z": -2,
+        "scale": 0.5,
+        "motion": [
+          [
+            "tail",
+            -0.14
+          ],
+          [
+            "breath",
+            -0.02
+          ]
+        ]
+      },
+      {
+        "id": "left-upper",
+        "parent": "body",
+        "rect": [
+          740,
+          4,
+          84,
+          132
+        ],
+        "x": -41,
+        "y": 9,
+        "px": 61,
+        "py": 13,
+        "z": 4,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            -0.42
+          ],
+          [
+            "strike",
+            -0.12
+          ]
+        ]
+      },
+      {
+        "id": "right-thigh",
+        "parent": "body",
+        "rect": [
+          832,
+          4,
+          76,
+          112
+        ],
+        "x": 55,
+        "y": 35,
+        "px": 21,
+        "py": 81,
+        "z": -2,
+        "scale": 0.5,
+        "motion": [
+          [
+            "tail",
+            0.14
+          ],
+          [
+            "breath",
+            0.02
+          ]
+        ]
+      },
+      {
+        "id": "right-upper",
+        "parent": "body",
+        "rect": [
+          916,
+          4,
+          84,
+          132
+        ],
+        "x": 41,
+        "y": 9,
+        "px": 23,
+        "py": 13,
+        "z": 4,
+        "scale": 0.5,
+        "motion": [
+          [
+            "arm",
+            0.42
+          ],
+          [
+            "strike",
+            0.12
           ]
         ]
       }
