@@ -36,14 +36,15 @@ The owner set these in words. The tests and studies read "almost every time" as 
 - The World 1 Guardian allows two more misses. Choosing a harder Guardian removes this.
 - `moveTuning` in `public/guardian-moves.mjs` sets each Guardian's health, attack timing and push, so each world is a small step. See the [Guardian guide](GUARDIANS.md).
 - `fightLength` and `guardianPress` in `public/engine.mjs` shorten and soften the fights in other modes. The Guardian guide lists them.
-- Saved Adventures keep the rules they started with.
+- An Adventure's power choice takes one card from each of three groups. `coreDraftGroups` in `public/engine.mjs` mixes Frost Ward and Sky Lift with powers that clear bubbles, so they fill about 1 choice in 4 instead of one card every time. Both mostly hold back the rows, which calm boards rarely need.
+- Saved Adventures keep the rules they started with, except for this mix of powers.
 
-Percent of runs won on newer accounts, 200 runs per world. Good players always reached the Guardian. Casual players did in all of Worlds 1 to 3, 96% of World 4 and 98% of World 5:
+Percent of runs won on newer accounts, 200 runs per world. Good players always reached the Guardian. Casual players did in all of Worlds 1 to 3, 98% of World 4 and 99% of World 5:
 
 | World | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Good | 100 | 99 | 100 | 97 | 98 |
-| Casual, aim off by up to 7° | 99 | 85 | 90 | 73 | 71 |
+| Good | 100 | 99 | 100 | 99 | 99 |
+| Casual, aim off by up to 7° | 98 | 81 | 87 | 79 | 71 |
 
 These can be about 5 points off either way.
 

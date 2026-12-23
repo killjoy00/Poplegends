@@ -253,3 +253,18 @@ test("A tutorial power still works after two wins without forcing the trail or a
     }
   }
 });
+
+test("power choices do not always include Frost Ward or Sky Lift", () => {
+  const profile = P.normalize({ introDone: true, unlockedWorld: 4 });
+  let safe = 0;
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = E.start(seed, "expedition", "ember", 0, 2, P.adventureOptions(profile, { hero: "ember", world: 2 }));
+    Object.assign(s, { wave: 3, phase: "draft", offers: ["fire"], rerolls: 1 });
+    assert.ok(E.reroll(s));
+    assert.equal(new Set(s.offers).size, 3);
+    const count = s.offers.filter((id) => ["frost", "anchor"].includes(id)).length;
+    assert.ok(count <= 1);
+    safe += count;
+  }
+  assert.ok(safe > 20 && safe < 80, safe + " of 200 choices");
+});
