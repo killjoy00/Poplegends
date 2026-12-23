@@ -2344,9 +2344,41 @@ const E = (function engine() {
       { op: "strike", when: "bomb", target: "near", n: 6 },
     ],
   };
+  // The first rank should already clear more bubbles. `plus` is the part that doesn't grow.
+  const fightEffects = {
+    doublebank: [
+      { op: "strike", when: "bank", target: "low", n: 1, plus: 1 },
+      { op: "strike", when: "multibank", target: "low", n: 2 },
+    ],
+    moonpull: [
+      { op: "lift", when: "bank", n: 3 },
+      { op: "strike", when: "bank", target: "near", n: 1, plus: 2 },
+    ],
+    blastsmith: [{ op: "strike", when: "bomb", target: "low", n: 1, plus: 3 }],
+    sunbrand: [
+      { op: "strike", when: "gold", target: "near", n: 1, plus: 4 },
+      { op: "transmute", when: "gold", target: "bomb", n: 1 },
+    ],
+    precision: [
+      { op: "strike", when: "exact", target: "column", n: 1, plus: 3 },
+      { op: "gold", when: "exact", n: 2 },
+    ],
+  };
   function effectsFor(s, item, level = 1) {
-    const effects = (s.encounterRules && expeditionEffects[item.id]) || item.effects || [];
-    return effects.map((e) => ({ ...e, n: e.op === "adapt" ? e.n : e.n * level }));
+    const effects =
+      (s.fightRules && fightEffects[item.id]) ||
+      (s.encounterRules && expeditionEffects[item.id]) ||
+      item.effects ||
+      [];
+    return effects.map((e) => ({
+      ...e,
+      n: e.op === "adapt" ? e.n : e.n * level + (e.plus || 0),
+    }));
+  }
+  // The same head start for powers with their own rules in shoot().
+  const headStart = { bank: 2, combo: 3, familiar: 3, darkmatter: 3, flare: 2, wild: 3 };
+  function reach(s, id, level = rank(s, id)) {
+    return level && level * (id === "familiar" ? 2 : 1) + (s.fightRules ? headStart[id] : 0);
   }
   function wildInterval(level) {
     return Math.max(2, 6 - level);
@@ -7501,14 +7533,14 @@ const E = (function engine() {
       }
       if (path.banks) {
         const beforeBank = struck.size;
-        target(around, rank(s, "bank"));
+        target(around, reach(s, "bank"));
         if (introV3 && s.introPower === "bank") introPowerHit += struck.size - beforeBank;
       }
       if (cluster.size >= 5)
         target(adjacentKeys(s, around), rank(s, "void") * 2 + rank(s, "eclipse") * 4);
       if (s.streak % 3 === 0) {
-        const bloom = rank(s, "combo"),
-          familiar = rank(s, "familiar") * 2;
+        const bloom = reach(s, "combo"),
+          familiar = reach(s, "familiar");
         if (s.expeditionTactics === 1 && (bloom || familiar)) {
           // The third shot steers Bloom toward the low edge of its lane.
           // Familiar still clears the lowest remaining bubbles across the board.
@@ -7543,8 +7575,9 @@ const E = (function engine() {
             const j = key(row, (origin + (i ? 1 : -1) * (r - row) - (row % 2)) / 2);
             if (s.board[j]) rays[i].push(j);
           }
-        for (const ray of rays) target(ray, rank(s, "flare"));
+        for (const ray of rays) target(ray, reach(s, "flare"));
       }
+      if (s.fightRules && path.wild && rank(s, "wild")) target(around, reach(s, "wild"));
       if (s.fightRules && s.hero === "tansy" && [0, 1].includes(s.progression.path) && path.wild) {
         // Prism links rainbow pockets, Catalyst detonates planted charges.
         if (s.progression.path === 0)
@@ -7568,6 +7601,12 @@ const E = (function engine() {
         };
         if (rank(s, "blastsmith") && matchSize === 3 && !cells(s).some((b) => b.type === "bomb"))
           seedType("bomb", 1);
+        if (
+          rank(s, "lightningrod") &&
+          matchSize === 3 &&
+          !cells(s).some((b) => b.type === "charge")
+        )
+          seedType("charge", 1);
         if (rank(s, "firefly") && s.streak === 2 && !cells(s).some((b) => b.type === "charge"))
           seedType("charge", rank(s, "firefly"));
         if (s.boss && rank(s, "magma"))
@@ -7585,7 +7624,7 @@ const E = (function engine() {
               .slice()
               .reverse()
               .filter((j) => s.board[j].c === c),
-            rank(s, "darkmatter")
+            reach(s, "darkmatter")
           );
         if (rank(s, "glacierstep") && s.streak % 3 === 0 && s.shots === 0)
           flowLift(s, rank(s, "glacierstep") * 8);
@@ -8574,6 +8613,7 @@ const E = (function engine() {
     legendExpedition,
     fixedFeed,
     effectsFor,
+    reach,
     wildInterval,
     flowExpedition,
     legendPatterns,
@@ -8710,6 +8750,7 @@ export const {
   legendExpedition,
   fixedFeed,
   effectsFor,
+  reach,
   wildInterval,
   flowExpedition,
   legendPatterns,

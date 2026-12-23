@@ -268,3 +268,46 @@ test("power choices do not always include Frost Ward or Sky Lift", () => {
   }
   assert.ok(safe > 20 && safe < 80, safe + " of 200 choices");
 });
+
+// Fires one match of a chosen size at a full board and counts the bubbles hit beyond it.
+function strikes(build, { size = 3, streak = 0, banks = 0, color = "rose" } = {}) {
+  const profile = P.normalize({ introDone: true, unlockedWorld: 4 });
+  const s = E.start(7, "expedition", "rook", 0, 2, P.adventureOptions(profile, { hero: "rook", world: 2 }));
+  const others = E.COLORS.filter((v) => v !== color);
+  Object.assign(s, { build, streak, board: {}, mechanisms: [], offset: 0, current: color, next: color });
+  for (let r = 0; r < 6; r++)
+    for (let c = 0; c < 9 - (r % 2); c++)
+      s.board[r + ":" + c] = { r, c, color: others[(r + 2 * c) % others.length], type: "normal" };
+  const edge = banks ? 0 : 3;
+  for (let i = 0; i < size - 1; i++) s.board["5:" + (edge + i)].color = color;
+  for (let angle = -72; angle <= 72; angle += 0.5) {
+    const x = E.OX + Math.tan((angle * Math.PI) / 180) * 100,
+      y = E.OY - 100,
+      path = E.trace(s, x, y);
+    if (!path.slot || path.banks !== banks || E.inspectShot(s, path).match !== size) continue;
+    return { hit: E.shoot(s, x, y).extra, bubbles: Object.values(s.board) };
+  }
+  assert.fail("no shot for " + JSON.stringify({ size, banks }));
+}
+test("the first rank of a clearing power already hits several bubbles", () => {
+  for (const [id, shot, hits] of [
+    ["bank", { banks: 1 }, 3],
+    ["doublebank", { banks: 1 }, 2],
+    ["doublebank", { banks: 2 }, 4],
+    ["moonpull", { banks: 1 }, 3],
+    ["combo", { streak: 2 }, 4],
+    ["familiar", { streak: 2 }, 5],
+    ["precision", {}, 4],
+    ["sunbrand", { color: "gold" }, 5],
+    ["flare", { size: 5 }, 6],
+    ["darkmatter", { size: 5 }, 4],
+  ]) {
+    const extra = strikes({ [id]: 1 }, shot).hit - strikes({}, shot).hit;
+    assert.equal(extra, hits, id);
+  }
+});
+test("Lightning Rod plants its own lightning after an exact triple", () => {
+  const charges = (build) => strikes(build).bubbles.filter((b) => b.type === "charge").length;
+  assert.equal(charges({}), 0);
+  assert.equal(charges({ lightningrod: 1 }), 1);
+});

@@ -341,21 +341,21 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Ember Burst | Demolition, Pyromancer | Hit two neighbors. Extra ranks spread on 5+ or every third match. |
 | Chain Spark | Guardian hunter, Storm Caller | Arc to the same color. Banks or 5+ extend the chain per rank. |
 | Frost Ward | Control, Frost Mage | One extra miss per rank. |
-| Ricochet Rune | Trickshot, Trickshot | Bank matches hit a neighbor and earn 25 points per rank. |
+| Ricochet Rune | Trickshot, Trickshot | Bank matches hit three neighbors, plus one per extra rank, and earn 25 points per rank. |
 | Golden Cascade | Cascade | Drops score more. Every three bubbles dropped together earn 1 gold per rank. |
 | Match Mastery | Precision | Exact triples hit one extra bubble above the match per rank. Matched bubbles score more. |
 | Void Pulse | Cascade, Void Mage | Match 5+ to hit two nearby bubbles per rank. |
-| Combo Bloom | Momentum | Every third straight match hits one low bubble per rank, starting in that lane. |
+| Combo Bloom | Momentum | Every third straight match hits four low bubbles, plus one per extra rank, starting in that lane. |
 | Shell Breaker | Independent | Strikes bypass armor, ice, chains and seals. |
 | Sky Lift | Control | Dropping four or more bubbles lifts the board. |
-| Prism Shot | Alchemy, Alchemist | Every few shots, your ammunition adapts to the contact color. |
-| Familiar | Summoner, Summoner | Every third straight match hits two low bubbles per rank. |
-| Flare | Demolition, Pyromancer | Match 5+ to hit one bubble up each diagonal per rank. |
+| Prism Shot | Alchemy, Alchemist | Every few shots, your ammunition adapts to the contact color. Matching with it hits four neighbors, plus one per extra rank. |
+| Familiar | Summoner, Summoner | Every third straight match hits five low bubbles, plus two per extra rank. |
+| Flare | Demolition, Pyromancer | Match 5+ to hit three bubbles up each diagonal, plus one per extra rank. |
 | Cinder Trail | Independent | Bank matches hit one low bubble per rank. |
 | Magma Core | Demolition, Pyromancer | Guardian matches hit armor, chains and seals. |
 | Bonfire | Demolition | Every third match ignites nearby clusters. |
 | Wildfire | Demolition | Six-bubble matches ignite distant bubbles. |
-| Sunbrand | Alchemy, Alchemist | Gold matches turn nearby low bubbles into bombs. |
+| Sunbrand | Alchemy, Alchemist | Gold matches hit nearby bubbles and turn low bubbles into bombs. |
 | Blastsmith | Engineer | Triples plant a bomb if none remain. Bombs strike low bubbles. |
 | Emberheart | Momentum | Opening matches strike the contact row. |
 | Static Field | Guardian hunter | Every second match strikes charged bubbles and creates new charges. |
@@ -364,7 +364,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Volt Line | Independent | Matches strike the contact column. |
 | Chain Link | Momentum, Storm Caller | Every third straight match hits two more of that color per rank. |
 | Storm Eye | Independent | Large matches delay guardian attacks. |
-| Lightning Rod | Storm Caller | Charged bubbles extend their chain, large matches stock piercing ammo. |
+| Lightning Rod | Storm Caller | Charged bubbles extend their chain, large matches stock piercing ammo. Triples plant lightning if none remain. |
 | Cloudburst | Independent | Wall-side matches strike distant bubbles. |
 | Snowdrift | Independent | Large matches lift the board. |
 | Permafrost | Frost Mage | First guardian attack is delayed. |
@@ -376,8 +376,8 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Lullaby | Independent | One extra shot between row pairs per rank. After the last pair, one extra miss per rank. |
 | Rebound | Trickshot, Engineer | Bank matches hit two more of that color per rank. |
 | Corner Cut | Trickshot | Wall-side matches strike neighbors. |
-| Double Bank | Trickshot, Trickshot | Multiple-bounce matches strike low bubbles. |
-| Precision | Precision, Engineer | Triples earn points and gold. They also hit wards in duels. |
+| Double Bank | Trickshot, Trickshot | Bank matches hit low bubbles. Multiple bounces hit more. |
+| Precision | Precision, Engineer | Triples earn gold and hit their column. They also hit Guardian targets. |
 | Crossfire | Engineer | Bank-shot matches strike the contact row. |
 | Skyline | Precision | High matches strike other anchors. |
 | Ricochet Gold | Trickshot | Bank-shot matches yield gold and splitting ammunition. |

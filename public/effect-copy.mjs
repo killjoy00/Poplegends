@@ -1,4 +1,4 @@
-import { ROW, effectsFor, wildInterval, flowExpedition } from "./engine.mjs";
+import { ROW, effectsFor, reach, wildInterval, flowExpedition } from "./engine.mjs";
 import { legendary } from "./mastery.mjs";
 
 // Camp has no live run. Never borrow the rules from a suspended game.
@@ -175,8 +175,9 @@ export function effectText(item, s = adventure, level = 1) {
     case "bank":
       return (
         "Bank a match to hit " +
-        n +
-        (n === 1 ? " neighbor" : " neighbors") +
+        (fight ? "up to " : "") +
+        reach(s, "bank", n) +
+        (reach(s, "bank", n) === 1 ? " neighbor" : " neighbors") +
         " and earn " +
         25 * n +
         " extra points."
@@ -185,7 +186,7 @@ export function effectText(item, s = adventure, level = 1) {
       return "Match 5 or more to " + hit(2 * n, "nearby bubbles.");
     case "combo":
     case "familiar": {
-      const count = id === "combo" ? n : 2 * n;
+      const count = reach(s, id, n);
       return (
         streak + " hits " + (count === 1 ? "one low bubble." : "up to " + count + " low bubbles.")
       );
@@ -201,14 +202,16 @@ export function effectText(item, s = adventure, level = 1) {
         return (
           "Shots 1, 4, 7 and every third shot after that take the color they hit." +
           (n > 1 ? " The first " + n + " shots also adapt." : "") +
-          (n >= 4 ? " So does every odd shot." : "")
+          (n >= 4 ? " So does every odd shot." : "") +
+          (fight ? " Matching with one hits up to " + reach(s, "wild", n) + " neighbors." : "")
         );
       if (s.mode === "intro" && s.introRules === 3)
         return "The first shot and every third shot after it take the color they hit.";
       return (
         "Every " +
         { 2: "second", 3: "third", 4: "fourth", 5: "fifth" }[wildInterval(n)] +
-        " shot takes the color it hits."
+        " shot takes the color it hits." +
+        (fight ? " Matching with it hits up to " + reach(s, "wild", n) + " neighbors." : "")
       );
     case "treasure":
       return (
@@ -302,7 +305,11 @@ export function effectText(item, s = adventure, level = 1) {
     case "flare":
       if (s.styleRules)
         return (
-          "Match 5 or more to hit " + n + (n === 1 ? " bubble" : " bubbles") + " up each diagonal."
+          "Match 5 or more to hit " +
+          (fight ? "up to " : "") +
+          reach(s, "flare", n) +
+          (reach(s, "flare", n) === 1 ? " bubble" : " bubbles") +
+          " up each diagonal."
         );
       break;
     case "prospect":
@@ -333,8 +340,9 @@ export function effectText(item, s = adventure, level = 1) {
         "Exact triples earn " +
         2 * n +
         " gold and hit " +
-        n +
-        (n === 1 ? " bubble" : " bubbles") +
+        (fight ? "up to " : "") +
+        effects[0].n +
+        (effects[0].n === 1 ? " bubble" : " bubbles") +
         " in the same column." +
         (fight
           ? " They also hit " +
@@ -343,12 +351,27 @@ export function effectText(item, s = adventure, level = 1) {
           : "") +
         (encounter && s.build?.mint ? " With Mint, they also give you a piercing shot." : "")
       );
+    case "doublebank":
+      if (fight)
+        return (
+          "Bank a match to hit " +
+          "up to " +
+          effects[0].n +
+          " low bubbles. Bounce twice or more to hit up to " +
+          2 * n +
+          " more."
+        );
+      break;
     case "darkmatter":
       return (
         "Match 5 or more to hit up to " +
         2 * n +
         " bubbles with armor or ice." +
-        (fight ? " If none are left, hit " + n + " in the same column instead." : "") +
+        (fight
+          ? " If none are left, hit up to " +
+            reach(s, "darkmatter", n) +
+            " in the same column instead."
+          : "") +
         " Drop 4 or more to hit up to " +
         2 * n +
         " nearby bubbles."
@@ -364,6 +387,9 @@ export function effectText(item, s = adventure, level = 1) {
       break;
     case "blastsmith":
       if (fight) return base + " Exact triples plant a bomb if none remain.";
+      break;
+    case "lightningrod":
+      if (fight) return base + " Exact triples plant lightning if none remain.";
       break;
     case "firefly":
       if (fight)
