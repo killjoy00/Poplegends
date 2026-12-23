@@ -6620,13 +6620,20 @@ const E = (function engine() {
     s.phase = "play";
     return true;
   }
+  const pullPowers = ["void", "gravity", "familiar", "moonpull", "darkmatter"];
   function coreDraftGroups(s) {
     const groups = s.progression ? styleGroups(s) : baseGroups(s);
     if (s.rulesVersion >= 2) {
-      return groups.map((g) => {
+      const [hits, safe, tricks] = groups.map((g) => {
         const filtered = g.filter((id) => curatedPowers.includes(id));
         return filtered.length ? filtered : g;
       });
+      // Frost Ward and Sky Lift share their card with powers that clear bubbles.
+      return [
+        hits.filter((id) => !pullPowers.includes(id)),
+        [...safe, ...hits.filter((id) => pullPowers.includes(id))],
+        tricks,
+      ];
     }
     return groups;
   }
