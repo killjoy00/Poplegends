@@ -163,7 +163,8 @@ Simulated wins, 48 runs each:
 
 - The tutorial's fight takes about 6 to 11 shots when following its guide. The old one took 6 or 7.
 - A Daily takes about 58 shots for a good player and 72 for a casual one, up from about 35 to 42.
-- Popocalypse Guardians took 2 to 14 shots. Its runs reached the test's 700-turn limit, so these tests don't show how long a run lasts.
+- Popocalypse Guardians took 2 to 14 shots.
+- **Popocalypse runs don't end.** None of 40 test runs lost in 1,200 shots. Good players passed wave 308 and casual ones wave 268. Boards stop growing at about 80 bubbles, while powers and the number of misses keep growing.
 
 ## Slime King
 
@@ -180,20 +181,20 @@ These are simulated players, not people. Simulations can show that Guardians pla
 | Guardian | Good wins | Ignoring it wins | Casual wins | Move available each turn | Move by accident |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Thorn Warden | 100% | 98% | 93% | 65% | 42% |
-| Tide Kraken | 100% | 73% | 100% | 96% | 5% |
-| Snow Sentinel | 100% | 80% | 90% | 93% | 10% |
-| Frost Dragon | 100% | 58% | 88% | 79% | 25% |
-| Forge Keeper | 95% | 78% | 83% | 45% | 27% |
-| Clockwork Golem | 100% | 48% | 88% | 76% | 26% |
+| Tide Kraken | 100% | 88% | 100% | 96% | 5% |
+| Snow Sentinel | 100% | 78% | 90% | 93% | 10% |
+| Frost Dragon | 100% | 75% | 85% | 79% | 25% |
+| Forge Keeper | 95% | 85% | 88% | 45% | 27% |
+| Clockwork Golem | 100% | 55% | 88% | 76% | 26% |
 | Gale Manta | 100% | 0% | 80% | 92% | 6% |
-| Thunder Roc | 100% | 15% | 90% | 95% | 6% |
-| Mirror Beast | 100% | 5% | 88% | 77% | 20% |
-| Void Sorcerer | 98% | 53% | 63% | 68% | 40% |
+| Thunder Roc | 100% | 33% | 90% | 95% | 6% |
+| Mirror Beast | 100% | 18% | 90% | 77% | 21% |
+| Void Sorcerer | 98% | 53% | 68% | 68% | 39% |
 
 | Target | Result |
 | --- | --- |
 | A good player wins at least 90% of fights | All ten |
-| From World 2, ignoring the Guardian wins no more than 50% | Golem, Manta, Roc and Mirror Beast. Dragon and Sorcerer are close. Snow Sentinel and Forge Keeper miss it. |
+| From World 2, ignoring the Guardian wins no more than 50% | Manta, Roc and Mirror Beast. Golem and Sorcerer are close. Forge Keeper, Snow Sentinel and Dragon miss it. |
 | The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Manta, Roc and Mirror Beast. Dragon, Forge Keeper and Golem are close. Thorn Warden and Sorcerer miss it. |
 
 Before this change, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
@@ -202,7 +203,7 @@ Before this change, fights took about 10 shots. Ignoring the Guardian won 90% of
 
 ## Known gaps
 
-- **Snow Sentinel and Forge Keeper can still be beaten without trying to.** Both reward matching nearby, which players do anyway.
-- **Casual players find the Void Sorcerer the hardest**, winning 63% of fights.
+- **Forge Keeper, Snow Sentinel and Frost Dragon can still be beaten without trying to.** The first two reward matching nearby, which players do anyway.
+- **Casual players find the Void Sorcerer the hardest**, winning 68% of fights.
 - **The Frost Dragon is the least certain idea.** It could still feel like "shoot the marked spot".
 - **Casual fights are long.** Thunder Roc and Mirror Beast take a casual player close to 50 shots.
