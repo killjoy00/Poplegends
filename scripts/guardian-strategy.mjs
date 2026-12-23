@@ -10,9 +10,11 @@ export const profiles=[
  {id:"developed",perks:{arsenal:3,fieldkit:3,focus:3,resolve:3,ward:2,countercraft:2,spark:2},forgeUnlocks:["reservechamber","secondwind","spellwright"],signatureUnlocked:true,companion:"moth"}
 ];
 export const heroes=["ember","lumi","volt","pip","moss","nyx","tansy","rook"];
-const ids=E.guardians.flat().map(v=>v.id),policies=["match","tactical","novice","poor"];
+// These studies play the older fights, where World 1 has the Slime King instead of the Tide Kraken.
+export const olderGuardians=E.guardians.map((pair,w)=>w?pair:[pair[0],E.guardianById("slime")]);
+const ids=olderGuardians.flat().map(v=>v.id),policies=["match","tactical","novice","poor"];
 export function entry(id,profile,ordinal,formation=false){
- const w=E.guardians.findIndex(a=>a.some(v=>v.id===id)),hero=heroes[(ids.indexOf(id)+ordinal*3)%heroes.length];
+ const w=olderGuardians.findIndex(a=>a.some(v=>v.id===id)),hero=heroes[(ids.indexOf(id)+ordinal*3)%heroes.length];
  for(let i=1;i<=128;i++){
   const seed=(Math.imul(i+ordinal*128,0x9e3779b1)+w*7919)>>>0,s=E.start(seed,"expedition",hero,0,w,{...profile,flowRules:1,formationRules:2,duelRules:4,guardianFormationRules:formation?1:0});
   s.wave=4;s.phase="draft";s.offers=["focus"];if(!E.choose(s,"focus")){s.offers=["bank"];if(!E.choose(s,"bank"))throw Error("cannot generate entry");}

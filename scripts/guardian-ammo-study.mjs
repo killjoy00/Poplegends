@@ -3,11 +3,11 @@
 // These are deterministic heuristic policies, not human playtests.
 import * as E from '../public/engine.mjs';
 import * as P from '../public/profile.mjs';
-import {profiles,heroes,entry,candidates,execute,play} from './guardian-strategy.mjs';
+import {olderGuardians,profiles,heroes,entry,candidates,execute,play} from './guardian-strategy.mjs';
 import {advance} from './balance-expedition.mjs';
 import assert from 'node:assert/strict';
 const rows=[];
-for(const [ordinal,profile] of profiles.entries())for(const id of E.guardians.flat().map(v=>v.id)){
+for(const [ordinal,profile] of profiles.entries())for(const id of olderGuardians.flat().map(v=>v.id)){
  const {s,seed,hero}=entry(id,profile,ordinal,true);
  for(const policy of ['match','tactical','novice','poor'])for(const rule of [0,1])rows.push({id,profile:profile.id,seed,hero,policy,rule,...play(s,1,policy,rule)});
 }
