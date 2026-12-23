@@ -5,7 +5,8 @@ import { painted } from "../public/art/painted-manifest.mjs";
 import { actorSprites } from "../public/art/actor-manifest.mjs";
 import { guardianAtlas, validateAtlas } from "../public/art/painted-rigs.mjs";
 
-if (Object.keys(guardianAtlas).length !== 10 || !Object.values(guardianAtlas).every(validateAtlas)) {
+// Ten Guardians, plus the Slime King for Adventures saved before the Tide Kraken.
+if (Object.keys(guardianAtlas).length !== 11 || !Object.values(guardianAtlas).every(validateAtlas)) {
   throw new Error("Invalid guardian atlas manifest");
 }
 

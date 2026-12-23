@@ -3,8 +3,10 @@ import * as current from "../public/engine.mjs";
 import {pathToFileURL} from "node:url";
 import * as P from "../public/profile.mjs";
 
-export function chooseShot(E,s,policy,random){
+// follow: how often this player goes for the Guardian's move when a shot can do it.
+export function chooseShot(E,s,policy,random,follow={tactical:1,greedy:.65,novice:.5}[policy]||0){
  const choices=[],steps=policy==="novice"?20:32;
+ const follows=!!s.boss?.move&&random()<follow;
  for(let swap=0;swap<(policy==="novice"||policy==="reckless"?1:2);swap++){
   const t=swap?{...s,current:s.next,next:s.current}:s,seen=new Set();
   for(let i=0;i<=steps;i++){
@@ -18,6 +20,7 @@ export function chooseShot(E,s,policy,random){
     score+=(Object.keys(t.board).length-gone.size-reached.size)*3;
     if(t.boss)score+=Object.values(t.board).filter(b=>b.goal==="seals"&&!reached.has(E.key(b.r,b.c))).length*25;
    }
+   if(follows&&E.guardianMoveAim(t,p))score+=60;
    if(!m.match)score+=E.neighbors(rr,cc).filter(([r,c])=>t.board[E.key(r,c)]?.color===t.current).length*3;
    choices.push({x,y,swap,score,match:m.match});
   }

@@ -173,10 +173,7 @@ Initial illustrative campaign:
 
 Bosses should actively change the bubble board, not just add an enemy health bar. Each has telegraphed phases, readable counters and a distinctive silhouette.
 
-- **Slime King:** Regenerates barriers and creates sticky bubbles.
-- **Frost Dragon:** Freezes sections; players break protective ice through appropriate matches.
-- **Clockwork Golem:** Rotates board sections at announced intervals and deploys armored bubbles.
-- **Void Sorcerer:** Telegraphs color conversions and ammunition disruptions.
+The [Guardian guide](GUARDIANS.md) covers all ten.
 
 Additional bosses and worlds can be designed after board and combat mechanics are validated. Avoid effects that make aiming unreliable without warning.
 

@@ -1,153 +1,181 @@
 # Guardian guide
 
-This is the approved design for all ten Guardians. None of it is built yet. The current rules are in `public/duels.mjs` and `public/guardian-objectives.mjs`.
+How the ten Guardians work, and two designs for later. The rules and player text are in `public/guardian-moves.mjs`. Difficulty and pacing follow the [balance guide](BALANCE.md).
 
-**The test for every Guardian: does it make you shoot differently from the other nine?** If always taking the biggest match works, it fails. Difficulty and pacing still follow the [balance guide](BALANCE.md).
+**The test for every Guardian: does it make you shoot differently from the other nine?** If always taking the biggest match works, it fails.
 
-| World | Guardian | Your move | The question it asks | Target shots |
+| World | Guardian | Your move | The question it asks | Shots, good player |
 | --- | --- | --- | --- | ---: |
-| 1 | Thorn Warden | Cut | What is holding this up? | 20 |
-| 1 | Slime King | Contain | Where will it spread next? | 22 |
-| 2 | Snow Sentinel | Thaw, then pop | Can I finish what I open? | 24 |
-| 2 | Frost Dragon | Switch sides | Which side is open? | 26 |
-| 3 | Forge Keeper | Detonate | Which bomb, and when? | 28 |
-| 3 | Clockwork Golem | Follow the order | What comes next? | 28 |
-| 4 | Gale Manta | Bank | Which wall? | 30 |
-| 4 | Thunder Roc | Keep a streak | Is this shot safe? | 32 |
-| 5 | Mirror Beast | Match exactly | Is this match too big? | 34 |
-| 5 | Void Sorcerer | Save colors | Which bubble do I use first? | 36 |
+| 1 | Thorn Warden | Cut | What is holding this up? | 19 |
+| 1 | Tide Kraken | Plug | Where is a bubble worth more than a match? | 22 |
+| 2 | Snow Sentinel | Thaw, then pop | Can I finish what I open? | 26 |
+| 2 | Frost Dragon | Switch sides | Which side is open? | 27 |
+| 3 | Forge Keeper | Detonate | Which bomb, and when? | 29 |
+| 3 | Clockwork Golem | Follow the order | What comes next? | 27 |
+| 4 | Gale Manta | Bank | Which wall? | 21 |
+| 4 | Thunder Roc | Keep a streak | Is this shot safe? | 28 |
+| 5 | Mirror Beast | Match exactly | Is this match too big? | 31 |
+| 5 | Void Sorcerer | Save colors | Which bubble do I use first? | 33 |
 
 ## Shared rules
 
-- **Three phases.** Learn the move, add a twist, then a finale. Today there are two.
-- **A fresh board each phase**, with room to play. Fights last longer because there is more to do. Bubbles don't take more hits.
-- **Three or more shots to answer each attack.** Today only the attack shot itself can counter.
-- **Success feels big.** The move cancels the attack, stuns the Guardian and opens its shield for double damage.
-- **Ordinary matches still do some damage**, so nobody gets stuck.
-- **One instruction on screen at a time.**
-- **Saved fights keep their old rules.** Put the new rules behind a new flag.
+- **Three phases.** Learn the move, add a twist, then a finale.
+- **A fresh board each phase**, made of small groups so the move is usually available. Two rows arrive when the board runs low. An empty board never ends a phase.
+- **The Guardian has health.** The move takes a big piece. Other matches take 1 to 3.
+- **The move restarts the attack countdown, lifts the board half a row and doubles your next hit.**
+- **Other shots let the board creep down.** Each attack that lands in a phase pushes harder than the last.
+- **A shot that sets up the move is safe.** Thawing ice or starting a streak doesn't use up a turn.
+- **Only your own match does the move.** Powers still damage the Guardian and clear space, but they can't do the move for you.
+- **Your next bubble helps.** If neither bubble can do the move for a couple of turns, the next one changes to a useful color.
+- **The aim line turns gold and names the move** when a shot will do it. Only one instruction shows at a time.
+- **Saved Adventures keep their old fights.** `moveRules` marks Adventures started on the new rules. Daily, stories and Popocalypse still use the older fights.
 
 ## World 1: relaxed
 
 ### Thorn Warden: Cut
 
-- **Learn:** pop a stem to drop the vines hanging from it.
-- **Twist:** two vines share a stem higher up.
-- **Finale:** the vines regrow unless you cut both within three shots.
-- **Attack:** surviving stems grow longer.
+- **Learn:** pop a stem to drop its vine.
+- **Twist:** two vines hang from one high stem. Pop it to drop both.
+- **Finale:** cut both vines within three shots, or the first grows back.
+- **Attack:** vines left standing grow longer.
 
-### Slime King: Contain
+### Tide Kraken: Plug
 
-- **Learn:** slime creeps into a marked bubble. Pop its edge to shrink it.
-- **Twist:** it splits into two blobs, so you choose which to hold back.
-- **Finale:** the blobs try to join. Keep them apart.
-- **Attack:** the slime spreads faster for one turn.
+- **Learn:** water spouts open in the board. Land a bubble in one to plug it.
+- **Twist:** plugging a spout with its own color hits harder.
+- **Finale:** plug all three spouts at once.
+- **Attack:** every open spout pushes the board down.
+
+This is the only fight where a bubble that matches nothing is the right shot. A plug doesn't count as a miss.
 
 ## World 2: plan two shots
 
 ### Snow Sentinel: Thaw, then pop
 
-- **Learn:** one shot thaws a frozen group. The next pops it before it refreezes.
-- **Twist:** two groups are frozen, but opening both at once is risky.
-- **Finale:** popping a thawed group thaws its neighbors, so you can chain them.
-- **Attack:** open groups refreeze.
+- **Learn:** match beside the ice to thaw it, then pop it before it freezes again.
+- **Twist:** two groups are frozen, and there is less time to pop each one.
+- **Finale:** popping a thawed group thaws the others, so you can chain them.
+- **Attack:** thawed groups freeze again.
 
 ### Frost Dragon: Switch sides
 
-- **Learn:** it breathes on one side and leaves its heart open on the other.
-- **Twist:** the breath sweeps across, and you can see where it goes next.
-- **Finale:** two sides freeze, leaving one gap that moves.
-- **Attack:** the side it is facing ices over.
+- **Learn:** it breathes on one side. Match on the other.
+- **Twist:** the breath moves, and an arrow shows where it goes next.
+- **Finale:** only one gap is open, and it moves after every shot.
+- **Attack:** the frozen side ices over.
 
 ## World 3: use its machinery
 
 ### Forge Keeper: Detonate
 
-- **Learn:** pop bubbles touching a bomb to blast its armor.
-- **Twist:** two bombs do far more damage if they go off together.
-- **Finale:** the fuses have different lengths, so timing matters.
-- **Attack:** any bomb you leave goes off and pushes the board down.
+- **Learn:** match beside the bomb to blow it up.
+- **Twist:** blow up two bombs back to back for more damage.
+- **Finale:** wait for a red fuse, then blow it up.
+- **Attack:** any bomb left at zero goes off and pushes the board down.
 
 ### Clockwork Golem: Follow the order
 
-- **Learn:** break gears 1, 2 and 3 in order.
-- **Twist:** the order reverses halfway.
-- **Finale:** two sets of gears run at once. Finishing one jams the other.
+- **Learn:** match the gears in order: 1, 2, 3.
+- **Twist:** after gear 1, the order flips.
+- **Finale:** two sets of gears run at once. Finishing either one jams the other.
 - **Attack:** it repairs the last gear you broke.
+
+Only the lit gear can be popped, so a stray match can't break the order.
 
 ## World 4: aim and nerve
 
 ### Gale Manta: Bank
 
-- **Learn:** wind blocks straight shots. Bounce off either wall to get behind it.
-- **Twist:** only the lit wall works.
-- **Finale:** the lit wall changes after every hit.
-- **Attack:** a gust pushes the board and moves the shield.
+- **Learn:** bounce off a wall to get behind the wind.
+- **Twist:** only the glowing wall works.
+- **Finale:** the glowing wall changes after every hit.
+- **Attack:** a gust pushes the board and changes the wall.
 
 ### Thunder Roc: Keep a streak
 
-- **Learn:** two matches in a row call lightning down on the Roc.
+- **Learn:** two matches in a row call down lightning.
 - **Twist:** it takes three.
-- **Finale:** every match after the third strikes again, until you miss.
+- **Finale:** after three in a row, every match strikes until you miss.
 - **Attack:** it steals one charge, not the whole streak.
+
+The biggest group in reach has sparks on it. Matching it ends the streak, so the safe shot isn't the obvious one.
 
 ## World 5: go against your habits
 
 ### Mirror Beast: Match exactly
 
-- **Learn:** match exactly 3 to crack the mirror. Bigger matches add a reflection.
+- **Learn:** match exactly 3. A bigger match adds bubbles and does no damage.
 - **Twist:** the number changes between 3 and 4.
-- **Finale:** two mirrors show different numbers.
+- **Finale:** each side of the board needs its own number.
 - **Attack:** it swaps your two bubbles.
 
 ### Void Sorcerer: Save colors
 
-- **Learn:** the barrier opens to one color, always one you are holding.
+- **Learn:** match the barrier's color. Any other color does no damage.
 - **Twist:** you see the next color too, so plan which bubble to save.
-- **Finale:** two colors in a row break the barrier completely.
-- **Attack:** it recolors a few bubbles near the barrier.
+- **Finale:** match both barrier colors, one after the other.
+- **Attack:** it changes the colors of a few bubbles.
 
-## Remove
+## Later Guardians
 
-- The shared "clear a marked bubble" counter.
-- Extra surges that come from missing a counter.
-- Any hazard that doesn't feed that Guardian's move.
+These two are designs. Neither is built.
 
-## Targets
+### Nest Basilisk: Spare
 
-These are proposed and can change once the first Guardians are built.
+- **Learn:** eggs sit among the bubbles. Clear around them without popping or dropping one.
+- **Twist:** some eggs hang from bubbles you would like to pop.
+- **Finale:** free a whole nest and the hatchlings turn on the Basilisk.
+- **Attack:** it moves an egg into your best group.
 
-- The move is possible within its window at least 95% of the time.
-- Always taking the biggest match triggers it by accident less than 25% of the time.
-- From World 2 on, a good player wins at least 90% of fights using the move and no more than 50% ignoring it. World 1 stays forgiving.
-- Casual players win about as often as they do now.
+The question it asks: what must I not hit? No other Guardian punishes a drop. The risk is powers. Explosions and lightning would break eggs the player meant to spare, so eggs need to be safe from powers.
 
-## Where the current Guardians stand
+### Eclipse Stag: Time it
 
-These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun.
+- **Learn:** its shield is up for two shots, then down for one. Set up, then strike.
+- **Twist:** the pattern changes, but you can see the next few turns.
+- **Finale:** a big enough strike keeps the shield down for another shot.
+- **Attack:** it hits only while its shield is up.
 
-| Guardian | Shots per fight | Attacks stopped by accident |
-| --- | ---: | ---: |
-| Thorn Warden | 4.5 | 67% |
-| Slime King | 10.6 | 53% |
-| Snow Sentinel | 10.3 | 61% |
-| Frost Dragon | 12.6 | 59% |
-| Forge Keeper | 8.5 | 17% |
-| Clockwork Golem | 13.3 | 62% |
-| Gale Manta | 11.6 | 38% |
-| Thunder Roc | 10.3 | 49% |
-| Mirror Beast | 8.0 | 57% |
-| Void Sorcerer | 9.8 | 60% |
+The question it asks: do I fire my best shot now or keep it? The risk is dull turns while the shield is up, so setting up has to feel useful. It also comes close to the Forge Keeper's finale, which asks players to wait for a fuse.
 
-Shots come from 20 fights each and accidental counters from 30. The player aims up to 4° off. For accidental counters, it always takes the biggest match. Ordinary boards take 15 to 20 shots. Across all ten Guardians, taking the biggest match and ignoring the Guardian won 90% of fights. Playing to its mechanic won 93%.
+## Slime King
 
-## Risks
+The Tide Kraken replaced the Slime King in World 1. Containing slime came down to shooting the marked spot. Players keep their wins, crest and blueprint, which now belong to the Kraken. Its relic, Royal Shell, became Tide Pearl. The Slime King still appears in Adventures saved before the change.
 
-- **Boards must be built around the move.** On today's boards, a match of 4 against the Frost Dragon was possible on 19% of shots, or 45% within three shots. A match of exactly 3 against the Mirror Beast was possible on 70%, or 95% within three.
-- **Runs get longer**, by roughly 15 to 25%. This is an estimate from the target shots.
-- **The Slime King and Frost Dragon are the least certain.** They could still feel like "shoot the marked spot".
-- **The Golem could feel fussy** if the right gear is often blocked.
+## Targets and results
 
-## Build order
+These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun. Each number comes from 40 fights on a new account, so differences of 10 points or so are noise.
 
-Start with the Mirror Beast and Thunder Roc. One punishes big matches and the other punishes misses, so they show quickly whether this approach works.
+- **Good:** goes for the move whenever it can and aims up to 4° off.
+- **Ignores it:** aims as well, but always takes the biggest match.
+- **Casual:** misses the chance to do the move 40% of the time and aims up to 7° off.
+
+| Guardian | Good wins | Ignoring it wins | Casual wins | Move available each turn | Move by accident |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Thorn Warden | 100% | 98% | 93% | 65% | 42% |
+| Tide Kraken | 100% | 73% | 100% | 96% | 5% |
+| Snow Sentinel | 100% | 80% | 90% | 93% | 10% |
+| Frost Dragon | 100% | 58% | 88% | 79% | 25% |
+| Forge Keeper | 95% | 78% | 83% | 45% | 27% |
+| Clockwork Golem | 100% | 48% | 88% | 76% | 26% |
+| Gale Manta | 100% | 0% | 80% | 92% | 6% |
+| Thunder Roc | 100% | 15% | 90% | 95% | 6% |
+| Mirror Beast | 100% | 5% | 88% | 77% | 20% |
+| Void Sorcerer | 98% | 53% | 63% | 68% | 40% |
+
+| Target | Result |
+| --- | --- |
+| A good player wins at least 90% of fights | All ten |
+| From World 2, ignoring the Guardian wins no more than 50% | Golem, Manta, Roc and Mirror Beast. Dragon and Sorcerer are close. Snow Sentinel and Forge Keeper miss it. |
+| The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Manta, Roc and Mirror Beast. Dragon, Forge Keeper and Golem are close. Thorn Warden and Sorcerer miss it. |
+
+Before this change, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
+
+`node scripts/guardian-study.mjs 40` repeats these fights. `scripts/guardian-fight-ui.mjs` plays each one with real touches on two phone sizes.
+
+## Known gaps
+
+- **Snow Sentinel and Forge Keeper can still be beaten without trying to.** Both reward matching nearby, which players do anyway.
+- **Casual players find the Void Sorcerer the hardest**, winning 63% of fights.
+- **The Frost Dragon is the least certain idea.** It could still feel like "shoot the marked spot".
+- **Casual fights are long.** Thunder Roc and Mirror Beast take a casual player close to 50 shots.

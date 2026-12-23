@@ -41,7 +41,7 @@ try{
   assert.equal(await p.locator(".guardian-grid .guardian").count(),10);
   const guardianOverlap=await p.evaluate(()=>[...document.querySelectorAll(".guardian-grid .guardian")].some(g=>{const m=g.querySelector(".atlas-medal"),n=g.querySelector("strong");if(!m||!n)return false;const a=m.getBoundingClientRect(),b=n.getBoundingClientRect();return !(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);}));
   assert.equal(guardianOverlap,false,"guardian star overlaps guardian name");
-  for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.ok(await p.getByText("How to win",{exact:true}).isVisible());assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
+  for(let i=0;i<10;i++){await p.locator(".guardian-grid .guardian").nth(i).click();assert.equal(await p.locator("#choices").getByText(/^[123]\. /).count(),3);assert.equal(await p.locator("#modalActions button").count(),1);if(i===0)await p.screenshot({path:"ui-preview/camp-guardian-detail-"+viewport.width+".png"});await p.getByRole("button",{name:"Close",exact:true}).click();}
   await tab(p,"Camp");await p.locator(".camp-loadout-card").first().click();assert.equal(await p.locator(".portrait-pick").count(),8);assert.equal(await p.locator(".hero-stage-actor").count(),1);assert.equal(await p.locator(".hero-feature-info h2").innerText(),"Lumi");await fit(p);await shot(p,"heroes-"+viewport.width);
   await p.evaluate(()=>{
    const draw=CanvasRenderingContext2D.prototype.drawImage;

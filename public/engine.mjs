@@ -7731,7 +7731,7 @@ const E = (function engine() {
     Moves.beginMove(s, {
       ...moveTools(s),
       // Two Guardians in a row share one long fight between them.
-      health: rank >= 9 || hasMod(s, "twinGuardians") ? 0.6 : 1,
+      health: rank >= 9 ? 0.6 : 1,
       armor: (hasMod(s, "armoredVanguard") ? 5 : 0) + (rank >= 7 ? 3 : 0),
       start: rank >= 9 ? ROW * (rank - 8) : 0,
     });

@@ -7,11 +7,11 @@ import * as G from "../public/progression.mjs";
 import * as P from "../public/profile.mjs";
 import { advance, chooseShot, misaim } from "./balance-expedition.mjs";
 
-const players = { expert: ["tactical", 0], good: ["greedy", 4], casual: ["greedy", 7] };
+const players = { expert: ["tactical", 0], good: ["greedy", 4, 0.9], casual: ["greedy", 7] };
 const runs = Number(process.argv[2]) || 40,
   player = process.argv[3] || "good",
   account = process.argv[4] || "new",
-  [policy, error] = players[player];
+  [policy, error, follow] = players[player];
 const twists = G.modifiers.map((m) => m.id);
 const rows = process.argv[5]?.split(",") || [
   ...["none", "overcharge", "elite", "deal", "guardian", "all"],
@@ -61,7 +61,7 @@ function play(row, i) {
       continue;
     }
     if (s.signatureUnlocked && !s.armed && s.energy >= E.signatureCost(s)) E.activate(s);
-    const shot = chooseShot(E, s, policy, random) || { x: E.OX, y: 100 };
+    const shot = chooseShot(E, s, policy, random, follow) || { x: E.OX, y: 100 };
     if (shot.swap) E.swap(s);
     if (!shot.match && s.ammo.bomb && !s.armed) E.arm(s, "bomb");
     const aim = misaim(E, shot, error, random);

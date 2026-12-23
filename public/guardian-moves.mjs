@@ -116,15 +116,15 @@ export const guardianMoves = Object.freeze({
 // Health per phase, damage for a move, and shots between attacks. Tuned with scripts/guardian-study.mjs.
 export const moveTuning = {
   thorn: { health: [29, 40, 48], period: 5, push: 32, sink: 3 },
-  kraken: { health: [28, 37, 44], period: 5, push: 24, sink: 5 },
-  snow: { health: [35, 44, 53], period: 4, push: 44, sink: 18 },
+  kraken: { health: [28, 36, 42], period: 5, push: 20, sink: 3 },
+  snow: { health: [30, 39, 48], period: 5, push: 48, sink: 14 },
   dragon: { health: [51, 62, 70], period: 4, push: 52, sink: 15 },
-  forge: { health: [36, 45, 53], period: 4, push: 60, sink: 30 },
+  forge: { health: [36, 45, 53], period: 4, push: 60, sink: 26 },
   golem: { health: [56, 66, 80], period: 4, push: 56, sink: 19 },
-  manta: { health: [70, 80, 90], period: 4, push: 58, sink: 13 },
+  manta: { health: [60, 68, 62], period: 4, push: 57, sink: 11 },
   roc: { health: [35, 42, 50], period: 5, push: 54, sink: 7 },
-  mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 12 },
-  sorcerer: { health: [55, 63, 72], period: 4, push: 60, sink: 23 },
+  mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 15 },
+  sorcerer: { health: [55, 63, 72], period: 4, push: 60, sink: 26 },
 };
 const sides = ["left", "right"];
 const lanes = ["left", "middle", "right"];
@@ -485,8 +485,8 @@ const rules = {
           });
         const spot = pick(x, s, open.length ? open : spots);
         if (!spot) break;
-        const group = paintGroup(s, x, spot, 3, pick(x, s, x.palette(s)));
-        if (group.length < 3) continue;
+        const group = paintGroup(s, x, spot, 2, pick(x, s, x.palette(s)));
+        if (group.length < 2) continue;
         const pack = ++m.serial;
         for (const b of group) {
           b.type = "ice";
@@ -553,7 +553,7 @@ const rules = {
       }
       if (hits) return { hit: 9 * hits, note: "Popped before it refroze" };
       if (thawed) return { progress: true, note: "Thawed. Now pop it" };
-      return froze ? { note: "It froze again" } : null;
+      return froze ? { slip: true, note: "It froze again" } : null;
     },
     attack(s, m) {
       m.thaw = {};
@@ -1067,6 +1067,8 @@ export function resolveMove(s, shot, x) {
     hit: !!out.hit,
     // Setting up the move holds off the attack for a turn.
     ...(out.progress ? { ready: true } : {}),
+    // Opening the ice and not finishing costs the turn it saved.
+    ...(out.slip ? { slip: true } : {}),
     damage,
     doubled: doubled && damage > 0,
     ...(out.note ? { note: out.note } : {}),
@@ -1076,10 +1078,14 @@ export function resolveMove(s, shot, x) {
 // Returns how far to push the board, or null when no attack lands this turn.
 export function moveAttack(s, x) {
   const m = moveState(s),
-    rule = rules[s.boss.id],
-    due = rule.clock
-      ? m.boom > 0
-      : !s.last.move.hit && !s.last.move.ready && --s.boss.countdown <= 0;
+    rule = rules[s.boss.id];
+  if (s.last.move.slip) {
+    s.boss.countdown--;
+    s.offset += moveTuning[s.boss.id].sink;
+  }
+  const due = rule.clock
+    ? m.boom > 0
+    : !s.last.move.hit && !s.last.move.ready && --s.boss.countdown <= 0;
   // The board creeps down on every shot that isn't the move.
   if (!s.last.move.hit && !s.last.move.ready) s.offset += moveTuning[s.boss.id].sink;
   if (!due) return null;
