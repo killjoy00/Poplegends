@@ -38,14 +38,32 @@ The owner set these in words. The tests and studies read "almost every time" as 
 - `fightLength` and `guardianPress` in `public/engine.mjs` shorten and soften the fights in other modes. The Guardian guide lists them.
 - Saved Adventures keep the rules they started with.
 
-Percent of runs won on newer accounts, 60 to 120 runs per world. Good players reached the Guardian in 499 of 500 runs and casual players in 553 of 560:
+Percent of runs won on newer accounts, 200 runs per world. Good players always reached the Guardian. Casual players did in all of Worlds 1 to 3, 96% of World 4 and 98% of World 5:
 
 | World | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Good | 98 | 99 | 93 | 94 | 96 |
-| Casual, aim off by up to 7° | 96 | 85 | 82 | 85 | 74 |
+| Good | 100 | 99 | 97 | 97 | 98 |
+| Casual, aim off by up to 7° | 99 | 85 | 85 | 73 | 71 |
 
 These can be about 5 points off either way.
+
+## Popocalypse
+
+Popocalypse has no final wave. It keeps getting harder until the player loses.
+
+- `GUARDIAN_RISE` makes Guardians push the board 25% harder with each wave from wave 9, without limit. Guardians end runs. Ordinary boards rarely do.
+- `SPREAD` limits how many extra bubbles powers can hit in one shot: 16 on ordinary boards and 12 against a Guardian. A cataclysm adds 24. Without a limit, one shot cleared most boards and wiped away the Guardian's move.
+- Every ordinary wave asks the player to clear the board.
+- Guardians refill four rows at a time, so there is always something to aim at.
+
+64 simulated runs each. All of them lost to a Guardian:
+
+| Player | Middle run reaches | Shots | 1 run in 10 ends by | 1 run in 10 passes |
+| --- | ---: | ---: | ---: | ---: |
+| Good | Wave 40 | 154 | Wave 33 | Wave 58 |
+| Casual | Wave 33 | 131 | Wave 15 | Wave 40 |
+
+That is about 18 and 15 minutes if a shot takes 5 seconds and a power choice 8. Those times are guesses.
 
 ## Optional risks
 
@@ -91,7 +109,8 @@ Percent of runs won on an account with about 60% of its Forge upgrades:
 
 ## Known gaps
 
-- **World 4 is no harder than World 3 for casual players.** Thunder Roc is the gentler of its two Guardians.
+- **Worlds 2 and 3 are about equal for casual players, and so are Worlds 4 and 5.** The step is between them.
+- **Optional modifiers cost good players little on their own.** Most still win 36 to 39 of 40 runs with one.
 - **Taking every risk leaves a casual player almost no chance.**
 - **Extra Color costs less than its reward suggests.**
 

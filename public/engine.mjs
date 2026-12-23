@@ -1912,6 +1912,11 @@ const E = (function engine() {
     },
   ];
   const apocalypse = (s) => s.mode === "popocalypse" && !!s.cataclysm;
+  // Popocalypse powers grow without limit, so one shot can only spread so far. Boards last a few
+  // shots and a Guardian keeps enough bubbles to aim at. A cataclysm adds its own hits on top.
+  const SPREAD = { board: 16, guardian: 12, cataclysm: 24 };
+  // Its Guardians end the run. From wave 9, each wave makes them push harder.
+  const GUARDIAN_RISE = { after: 8, step: 0.25 };
   function hasMutation(s, id) {
     return apocalypse(s) && s.cataclysm.mutations.includes(id);
   }
@@ -1971,7 +1976,11 @@ const E = (function engine() {
   const matching = (b, color) =>
     !!b && b.type !== "stone" && (b.color === color || b.type === "prism");
   const threshold = (s, path) =>
-    path.ammo === "rainbow" || (heroInnate(s) === "pip" && path.banks > 0) ? 2 : 3;
+    (path.ammo === "rainbow" || (heroInnate(s) === "pip" && path.banks > 0)) &&
+    // A bubble that lands in a Kraken spout should stay there as a plug.
+    !Moves.openSpout(s, path.slot)
+      ? 2
+      : 3;
   const protection = (s, b, mods) => {
     if (b.feature === "lock") return true;
     if (b.type === "stone") return false;
@@ -4754,7 +4763,7 @@ const E = (function engine() {
           ? "clear"
           : story
             ? story.chapters[s.wave - 1]?.goal || "clear"
-            : s.wave === 1
+            : s.wave === 1 || apocalypse(s)
               ? "clear"
               : s.wave % 5 === 2
                 ? "rescue"
@@ -5400,7 +5409,9 @@ const E = (function engine() {
       mechanismAmmo,
       slot: open[0]?.slot || null,
       color:
-        (wild || s.armed === "rainbow" || used.has("mirror")) && contact
+        (wild || s.armed === "rainbow" || used.has("mirror")) &&
+        contact &&
+        !Moves.openSpout(s, open[0]?.slot)
           ? contact.color
           : s.current,
       wild,
@@ -7056,6 +7067,7 @@ const E = (function engine() {
       palette: activePalette,
       rank: s.progression?.rank || 0,
       press: guardianPress(s),
+      refill: apocalypse(s) ? 4 : 2,
       period: (s) => Moves.movePeriod(s, { rank: s.progression?.rank || 0 }),
     };
   }
@@ -7071,6 +7083,7 @@ const E = (function engine() {
   }
   // Daily, stories and a first fight have fewer upgrades to lean on, so the board drops less.
   function guardianPress(s) {
+    if (apocalypse(s)) return 1 + Math.max(0, s.wave - GUARDIAN_RISE.after) * GUARDIAN_RISE.step;
     return standardMode(s.mode) || s.campaign || s.opening ? 0.7 : 1;
   }
   function beginMove(s) {
@@ -7081,7 +7094,8 @@ const E = (function engine() {
       only:
         s.mode === "popocalypse"
           ? Math.min(3, Math.ceil(s.wave / (5 * worlds.length)))
-          : Number(s.mode === "intro"),
+          : // The first Daily Guardian is a warm-up, so the whole Daily stays short.
+            Number(s.mode === "intro" || (standardMode(s.mode) && s.wave < 5)),
       armor: (hasMod(s, "armoredVanguard") ? 5 : 0) + (rank >= 7 ? 3 : 0),
       start: rank >= 9 ? ROW * (rank - 8) : 0,
     });
@@ -7157,6 +7171,9 @@ const E = (function engine() {
         targets: petShot.slot ? [{ r: petShot.slot[0], c: petShot.slot[1] }] : [],
       });
     }
+    // Extra bubbles from powers can neither make a Guardian's move nor spoil it.
+    const own = s.boss && volley.length > 1 ? Moves.moveRead(s, path, moveTools(s)) : null;
+    own?.cluster.add(k);
     s.board[k] = { r, c, color: v, type: "normal" };
     for (const t of volley.slice(1)) {
       const [a, b] = t.slot;
@@ -7227,11 +7244,17 @@ const E = (function engine() {
       if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), s.energy + 1);
       cxt.streak = s.streak;
       s.bestCombo = Math.max(s.bestCombo, s.streak);
+      let spread = !cat ? Infinity : s.boss ? SPREAD.guardian : SPREAD.board;
       function strike(j) {
         const b = s.board[j];
         if (!b || gone.has(j) || struck.has(j)) return;
+        if (!(depth === 0 && sources.has(j)) && spread-- <= 0) return;
         struck.add(j);
-        if (s.boss && Moves.moveLocked(s, b, depth === 0 && sources.has(j))) return;
+        if (
+          s.boss &&
+          Moves.moveLocked(s, b, depth === 0 && (own?.size ? own.cluster : sources).has(j))
+        )
+          return;
         if (protection(s, b, mods)) {
           b.type = b.type === "chain" ? "armor" : "normal";
           cracked++;
@@ -7328,6 +7351,7 @@ const E = (function engine() {
       }
       const around = adjacentKeys(s, cluster);
       if (eruption) {
+        spread += SPREAD.cataclysm;
         const targets = cells(s)
           .sort((a, b) => Math.hypot(a.r - r, a.c - c) - Math.hypot(b.r - r, b.c - c))
           .map((b) => key(b.r, b.c));
@@ -7942,7 +7966,7 @@ const E = (function engine() {
       s.maxCascade = Math.max(s.maxCascade, total);
       if (cat) {
         cat.chainRecord = Math.max(cat.chainRecord, total);
-        cat.energy = Math.min(12, cat.energy + Math.max(1, Math.floor(total / 3)));
+        cat.energy = Math.min(12, cat.energy + Math.max(1, Math.min(3, Math.floor(total / 3))));
         cat.eruptionReady = cat.energy >= 12;
       }
       if (s.mode === "popocalypse" && s.wave >= 2) {
@@ -8041,9 +8065,9 @@ const E = (function engine() {
           color: v,
           banks: path.banks,
           wall: path.banks ? (path.bankPoints[0].x < OX ? 0 : 1) : null,
-          size: sources.has(k) ? primaryGroup.size : 0,
+          size: own ? own.size : sources.has(k) ? primaryGroup.size : 0,
           misses: missesBefore,
-          matched: new Set(sources.keys()),
+          matched: new Set(own ? (own.size ? own.cluster : []) : sources.keys()),
           cracks: reactionEvents.filter((e) => e.kind === "crack"),
         },
         moveTools(s)

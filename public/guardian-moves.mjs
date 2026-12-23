@@ -117,14 +117,14 @@ export const guardianMoves = Object.freeze({
 export const moveTuning = {
   thorn: { health: [29, 40, 48], period: 5, push: 32, sink: 3 },
   kraken: { health: [28, 36, 42], period: 5, push: 20, sink: 3 },
-  snow: { health: [30, 39, 48], period: 5, push: 48, sink: 14 },
-  dragon: { health: [51, 62, 70], period: 4, push: 52, sink: 15 },
-  forge: { health: [36, 45, 53], period: 4, push: 60, sink: 26 },
+  snow: { health: [41, 53, 65], hit: 1.6, period: 5, push: 48, sink: 19 },
+  dragon: { health: [69, 84, 95], hit: 1.5, period: 4, push: 52, sink: 19 },
+  forge: { health: [76, 90, 64], hit: 2, period: 4, push: 65, sink: 30 },
   golem: { health: [56, 66, 80], period: 4, push: 56, sink: 19 },
-  manta: { health: [60, 68, 62], period: 4, push: 57, sink: 11 },
-  roc: { health: [35, 42, 50], period: 5, push: 54, sink: 7 },
-  mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 15 },
-  sorcerer: { health: [55, 63, 72], period: 4, push: 60, sink: 26 },
+  manta: { health: [60, 68, 62], period: 4, push: 52, sink: 8.5 },
+  roc: { health: [35, 42, 50], period: 5, push: 54, sink: 13 },
+  mirror: { health: [58, 67, 78], period: 4, push: 60, sink: 23 },
+  sorcerer: { health: [70, 80, 92], hit: 1.5, period: 4, push: 60, sink: 24 },
 };
 const sides = ["left", "right"];
 const lanes = ["left", "middle", "right"];
@@ -244,6 +244,8 @@ function paintGroup(s, x, spot, n, color) {
 
 // Shots added to the attack countdown since the fuses were last set.
 const delayed = (s, m) => s.boss.countdown - (m.shown ?? s.boss.countdown);
+// A fuse with this many shots left is red.
+const RED = 3;
 const count = (n, one) => n + " " + one + (n === 1 ? "" : "s");
 const rules = {
   // Cut: drop hanging vines by popping the stem that holds them.
@@ -420,8 +422,13 @@ const rules = {
     after(s, m, shot, x) {
       for (const p of m.spouts) if (p.left && --p.left === 0) delete s.board[id(p)]?.move;
       const spout = m.spouts.find((p) => p.r === shot.slot[0] && p.c === shot.slot[1] && !p.left),
-        plug = spout && s.board[id(spout)];
+        // A power can clear the bubble as it lands. The plug still counts.
+        plug =
+          spout &&
+          (s.board[id(spout)] ||
+            (!shot.size && { r: spout.r, c: spout.c, color: shot.color, type: "normal" }));
       if (!plug) return null;
+      s.board[id(spout)] = plug;
       // A plug isn't a miss.
       s.shots = shot.misses;
       if (m.phase < 3) {
@@ -641,11 +648,14 @@ const rules = {
         const list = cells(s)
           .filter((b) => plain(b) && b.r > 0 && near(b))
           .filter((b) => !bombs.some((a) => Math.abs(a.c - b.c) < 3));
-        const away = list.filter((b) => !best || !touches(s, x, b, best.cluster));
-        const b = pick(x, s, away.length ? away : list);
+        // Beside a match you can make now, but not the biggest one.
+        const away = list.filter((b) => !best || !touches(s, x, b, best.cluster)),
+          held = readAll(s, x, [s.current, s.next], spots).filter((v) => v.size),
+          ready = away.filter((b) => held.some((v) => touches(s, x, b, v.cluster)));
+        const b = pick(x, s, ready.length ? ready : away.length ? away : list);
         if (!b) break;
         b.move = "bomb";
-        b.fuse = period + (m.phase === 3 && bombs.length ? 2 : 0);
+        b.fuse = m.burning?.shift() ?? period + (m.phase === 3 && bombs.length ? 2 : 0);
         bombs = cells(s).filter((b) => b.move === "bomb");
       }
       s.boss.countdown = bombs.length ? Math.max(1, Math.min(...bombs.map((b) => b.fuse))) : period;
@@ -654,19 +664,20 @@ const rules = {
     aims: (s, m, v, x) => {
       if (!v.size) return false;
       const near = cells(s).filter((b) => b.move === "bomb" && touches(s, x, b, v.cluster));
-      return m.phase === 3 ? near.some((b) => b.fuse + delayed(s, m) <= 2) : near.length > 0;
+      return m.phase === 3 ? near.some((b) => b.fuse + delayed(s, m) <= RED) : near.length > 0;
     },
     after(s, m, shot, x) {
       // Anything that delayed the attack also lengthened the fuses.
       const slack = delayed(s, m);
       const popped = shot.matched;
-      const lit = shot.removed.filter((b) => b.move === "bomb" && popped.has(id(b))),
-        near = popped.size
-          ? cells(s).filter((b) => b.move === "bomb" && touches(s, x, b, popped))
-          : [];
-      const blown = [...lit, ...near];
+      // In the last part a bomb only goes off once its fuse is red.
+      const ready = (b) => b.move === "bomb" && (m.phase < 3 || b.fuse + slack <= RED);
+      // A bomb beside the match counts even if the match also knocks it loose.
+      const placed = [...cells(s), ...shot.removed].filter((b) => b.move === "bomb"),
+        touched = popped.size ? placed.filter((b) => touches(s, x, b, popped)) : [],
+        blown = touched.filter(ready);
       if (blown.length) {
-        const blast = new Set(near.map(id));
+        const blast = new Set(blown.map(id));
         for (const b of blown)
           for (const n of around(s, x, b)) {
             blast.add(id(n));
@@ -674,12 +685,12 @@ const rules = {
               for (const f of around(s, x, n)) if (f.r >= n.r) blast.add(id(f));
           }
         for (const b of cells(s))
-          if (b.move === "bomb" && blast.has(id(b)) && !blown.includes(b)) blown.push(b);
+          if (ready(b) && blast.has(id(b)) && !blown.includes(b)) blown.push(b);
         wash(s, x, blast);
       }
       const pair =
         m.phase === 2 && (blown.length > 1 || (blown.length && m.last === s.totalShots - 1));
-      const hot = m.phase === 3 && blown.some((b) => b.fuse + slack <= 2);
+      const hot = m.phase === 3 && blown.length > 0;
       let boom = 0;
       for (const b of cells(s).filter((b) => b.move === "bomb")) {
         b.fuse += slack - 1;
@@ -690,7 +701,13 @@ const rules = {
         b.type = "armor";
       }
       m.boom = boom;
-      if (!blown.length) return null;
+      // A bomb that fell without going off hands its fuse to the next one.
+      const kept = new Set([...cells(s), ...blown]);
+      m.burning = placed
+        .filter((b) => b.move === "bomb" && !kept.has(b))
+        .map((b) => Math.max(1, b.fuse + slack - 1))
+        .sort((a, b) => a - b);
+      if (!blown.length) return touched.length ? { note: "Too early. Wait for red" } : null;
       m.last = s.totalShots;
       return {
         hit: (m.phase === 1 ? 7 : 3) * blown.length + (pair ? 10 : 0) + (hot ? 10 : 0),
@@ -973,8 +990,12 @@ const rules = {
 // Powers can't do the move for you. Only a match pops these bubbles, and only a lit gear.
 export function moveLocked(s, b, matched = true) {
   const m = s.boss?.move;
-  if (!m || !b.move || b.move === "plug") return false;
-  return !matched || (b.move === "gear" && !!m.order && !rules.golem.lit(m, b));
+  if (!m || !b.move) return false;
+  return (
+    !matched ||
+    (b.move === "gear" && !!m.order && !rules.golem.lit(m, b)) ||
+    (b.move === "bomb" && m.phase === 3 && b.fuse + delayed(s, m) > RED)
+  );
 }
 export function movePeriod(s, x) {
   return Math.max(3, moveTuning[s.boss.id].period - Number(x.rank >= 3 || s.event === "frenzy"));
@@ -1011,15 +1032,16 @@ function refill(s, x) {
   if (list.length >= 20) return;
   const deep = Math.max(0, ...list.map((b) => b.r));
   if (list.length > 6 && x.center(deep + 2, 0, s.offset).y + x.R > x.DANGER - 2 * x.ROW) return;
-  const board = s.board;
+  const board = s.board,
+    rows = x.refill || 2;
   s.board = {};
-  layRows(s, x, 2);
+  layRows(s, x, rows);
   for (const b of Object.values(board)) {
-    if (!x.valid(b.r + 2, b.c)) continue;
-    b.r += 2;
+    if (!x.valid(b.r + rows, b.c)) continue;
+    b.r += rows;
     s.board[id(b)] = b;
   }
-  for (const p of s.boss.move.spouts || []) p.r += 2;
+  for (const p of s.boss.move.spouts || []) p.r += rows;
   // New rows must never push the last few bubbles past the danger line.
   const low = Math.max(...cells(s).map((b) => x.center(b.r, b.c, 0).y));
   s.offset = Math.max(0, Math.min(s.offset, x.DANGER - x.R - low - 2 * x.ROW));
@@ -1063,7 +1085,8 @@ export function resolveMove(s, shot, x) {
     out = rules[s.boss.id].after(s, m, { ...shot, removed: [...r.removed] }, x) || {};
   const doubled = !!m.stun;
   let damage = out.spoil ? 0 : chip(r.matched + r.extra + r.dropped);
-  damage = (damage + (out.hit || 0)) * (doubled ? 2 : 1);
+  damage =
+    (damage + Math.round((out.hit || 0) * (moveTuning[s.boss.id].hit || 1))) * (doubled ? 2 : 1);
   m.stun = !!out.hit;
   s.goal.done = Math.min(s.goal.target, s.goal.done + damage);
   r.move = {
@@ -1119,14 +1142,15 @@ export function moveView(s) {
 export function moveAim(s, path, x) {
   const m = moveState(s);
   if (!m || !path?.slot) return false;
-  const wall = path.banks ? (path.bankPoints[0].x < x.OX ? 0 : 1) : null;
-  return !!rules[s.boss.id].aims(
-    s,
-    m,
-    read(s, x, { slot: path.slot, banks: path.banks, wall }, path.color),
-    x
-  );
+  return !!rules[s.boss.id].aims(s, m, moveRead(s, path, x), x);
 }
+// The match the player's own bubble makes, without help from extra bubbles.
+export function moveRead(s, path, x) {
+  const wall = path.banks ? (path.bankPoints[0].x < x.OX ? 0 : 1) : null;
+  return read(s, x, { slot: path.slot, banks: path.banks, wall }, path.color);
+}
+export const openSpout = (s, slot) =>
+  !!slot && !!s.boss?.move?.spouts?.some((p) => !p.left && p.r === slot[0] && p.c === slot[1]);
 
 // What to draw for the current move: badges on bubbles, landing spots and zones.
 export function moveMarks(s) {
@@ -1142,7 +1166,7 @@ export function moveMarks(s) {
             ? [String(m.thaw[b.pack]), true]
             : ["❄", false]
           : b.move === "bomb"
-            ? [String(b.fuse + delayed(s, m)), b.fuse + delayed(s, m) <= 2]
+            ? [String(b.fuse + delayed(s, m)), b.fuse + delayed(s, m) <= RED]
             : b.move === "gear"
               ? [String(b.gear), !!m.order && rules.golem.lit(m, b)]
               : b.move === "wire"

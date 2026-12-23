@@ -204,6 +204,57 @@ test("Forge fuses follow the attack countdown, including a delay bought before t
   assert.ok(fight("forge", 7, (o) => (o.modifiers = ["enragedGuardians"])).boss.countdown < calm);
 });
 
+test("in the last part, a Forge bomb only goes off once its fuse is red", () => {
+  const s = toPhase(fight("forge"), 3),
+    bombs = () => Object.values(s.board).filter((b) => b.move === "bomb");
+  for (const [fuse, hit] of [
+    [5, false],
+    [3, true],
+  ]) {
+    s.board = {};
+    for (let c = 0; c < 9; c++)
+      s.board["0:" + c] = { r: 0, c, color: c < 3 ? "mint" : c < 6 ? "sky" : "gold", type: "normal" };
+    s.board["1:4"] = { r: 1, c: 4, color: "rose", type: "normal", move: "bomb", fuse };
+    s.current = "sky";
+    s.boss.countdown = s.boss.move.shown = fuse;
+    s.goal.done = 0;
+    assert.equal(moveMarks(s).badges[0].open, hit);
+    const shot = shots(s).find((v) => v.size >= 3 && !v.swap);
+    const result = fire(s, shot);
+    assert.equal(result.move.hit, hit);
+    if (!hit) assert.match(result.move.note, /Too early/);
+  }
+  assert.ok(bombs().length);
+});
+
+test("a Forge bomb that falls hands its fuse to the next bomb", () => {
+  const s = fight("forge");
+  s.board = {};
+  for (let c = 0; c < 9; c++)
+    s.board["0:" + c] = { r: 0, c, color: c < 3 ? "sky" : "gold", type: "normal" };
+  // The bomb hangs from one bubble two rows below the match, so it falls without going off.
+  const hang = (r, c, more) => (s.board[r + ":" + c] = { r, c, color: "mint", type: "normal", ...more });
+  hang(1, 0);
+  hang(2, 0);
+  hang(3, 0, { color: "rose", move: "bomb", fuse: 3 });
+  s.current = "sky";
+  s.boss.countdown = s.boss.move.shown = 3;
+  const shot = shots(s).find((v) => v.size >= 3 && !v.swap && !v.move),
+    result = fire(s, shot);
+  assert.equal(result.move.hit, false);
+  assert.ok(result.removed.some((b) => b.move === "bomb"));
+  assert.equal(s.boss.countdown, 2);
+});
+
+test("a wild bubble can still plug a Kraken spout", () => {
+  const s = fight("kraken"),
+    spout = s.boss.move.spouts.find((p) => shots(s).some((v) => v.path.slot.join() === [p.r, p.c].join()));
+  const shot = shots(s).find((v) => !v.swap && v.path.slot.join() === [spout.r, spout.c].join());
+  s.armed = "rainbow";
+  assert.equal(E.trace(s, shot.x, shot.y).color, s.current);
+  assert.equal(E.shoot(s, shot.x, shot.y).move.hit, true);
+});
+
 test("the Mirror Beast grows when a match is too big", () => {
   const s = fight("mirror"),
     [r, c] = [0, 4];
