@@ -1,6 +1,6 @@
 # Guardian guide
 
-How the ten Guardians work, and two designs for later. The rules and player text are in `public/guardian-moves.mjs`. Difficulty and pacing follow the [balance guide](BALANCE.md).
+How the ten Guardians work, plus one on the shelf and one design. The rules and player text are in `public/guardian-moves.mjs`. Difficulty and pacing follow the [balance guide](BALANCE.md).
 
 **The test for every Guardian: does it make you shoot differently from the other nine?** If always taking the biggest match works, it fails.
 
@@ -120,18 +120,24 @@ The biggest group in reach has sparks on it. Matching it ends the streak, so the
 
 ## Later Guardians
 
-The Basilisk was built as a trial but isn't in the game. The Stag is only a design.
+The Basilisk is built but isn't in any world. The Stag is only a design.
 
-### Nest Basilisk: Spare
+### Nest Basilisk: Hatch
 
-- **Learn:** eggs sit among the bubbles. Clear around them without popping or dropping one.
-- **Twist:** some eggs hang from bubbles you would like to pop.
-- **Finale:** free a whole nest and the hatchlings turn on the Basilisk.
-- **Attack:** it moves an egg into your best group.
+- **Learn:** match beside an egg to hatch it. Don't drop it.
+- **Twist:** the eggs hang below the board, where they are easy to drop.
+- **Finale:** hatch all three eggs without dropping one. The nest then turns on the Basilisk.
+- **Attack:** its eggs move to harder spots.
 
-The question it asks: what must I not hit? No other Guardian punishes a drop. The risk is powers. Explosions and lightning would break eggs the player meant to spare, so eggs need to be safe from powers.
+The question it asks: what is holding this egg up? Dropping an egg does no damage. Powers can't break an egg or knock it loose.
 
-In a trial of 300 fights in World 3, good players won 98%, casual players 70% and players who ignored the eggs 55%. That was no better than the Guardians it might have replaced.
+In a trial of 300 fights in World 3, good players won 98%, casual players 70% and players who ignored the eggs 55%. That was no better than the Guardians it might have replaced, so it is on the shelf.
+
+The rules, player text, egg art and tests are in the code. To use it, it still needs:
+
+- a place in `guardians` in `public/engine.mjs`, and a relic
+- its Counter challenge in `guards` in `public/techniques.mjs` (the test has one to start from), and hero pairings in `public/mastery.mjs`
+- a portrait, moving parts, music and an attack animation
 
 ### Eclipse Stag: Time it
 

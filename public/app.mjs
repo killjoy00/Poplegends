@@ -3829,6 +3829,42 @@ function paintBossIntro(now) {
     ctx.restore();
   }
 }
+// A speckled egg in place of the bubble, so it never looks like a color to match.
+function egg({ x, y }) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#26304a";
+  ctx.beginPath();
+  ctx.arc(0, 0, E.R - 0.5, 0, Math.PI * 2);
+  ctx.fill();
+  const shell = ctx.createLinearGradient(-8, -14, 9, 15);
+  shell.addColorStop(0, "#fffdf0");
+  shell.addColorStop(1, "#cdbb8c");
+  ctx.fillStyle = shell;
+  ctx.strokeStyle = "#5a4a24";
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, -16);
+  ctx.bezierCurveTo(9, -16, 13, -2, 13, 4);
+  ctx.bezierCurveTo(13, 12, 7, 16, 0, 16);
+  ctx.bezierCurveTo(-7, 16, -13, 12, -13, 4);
+  ctx.bezierCurveTo(-13, -2, -9, -16, 0, -16);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#6f8f4e";
+  for (const [a, b, r] of [
+    [-5, -4, 2.2],
+    [4, -8, 1.6],
+    [6, 3, 2.4],
+    [-3, 8, 1.8],
+    [-8, 4, 1.3],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(a, b, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 function paintGuardianMove(offset, rowShift, marks) {
   const total = marks.badges.length + marks.spouts.length + marks.zones.length + marks.walls.length;
   if (canvas.dataset.guardianMarkers !== String(total))
@@ -3857,6 +3893,10 @@ function paintGuardianMove(offset, rowShift, marks) {
       ctx.stroke();
     }
   for (const b of marks.badges) {
+    if (b.kind === "egg") {
+      egg(at(b));
+      continue;
+    }
     const q = at(b),
       [fill, line, ink] = b.open
         ? ["#ffe07a", "#4a3208", "#2c1d03"]
