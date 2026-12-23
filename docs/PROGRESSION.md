@@ -71,33 +71,35 @@ Measured December 22, 2026 on the rules Camp starts. Each account stopped after 
 
 ## Difficulty by skill and account age
 
-Run `node scripts/difficulty-curve.mjs 12 30`. Each simulated account plays the Grove opening and 30 Adventures, buys the cheapest upgrade it can afford, then replays all five worlds at five Ascension ranks. Measured December 22, 2026 with 12 accounts per player:
+Run `node scripts/difficulty-curve.mjs 12 30`. Each simulated account plays the Grove opening and 30 Adventures, buys the cheapest upgrade it can afford, then replays all five worlds at five Ascension ranks. Measured December 23, 2026 on the new Guardian fights, with 8 accounts per player:
 
 Runs won:
 
 | Player | Aim error | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Expert, plans drops | None | 59/60 | 60/60 | 120/120 | 120/120 |
-| Careful, takes the largest match | Up to 4° | 54/60 | 58/60 | 116/120 | 120/120 |
-| Casual, takes the largest match | Up to 10° | 39/60 | 46/60 | 94/120 | 113/120 |
-| Careless, 30% random shots | Up to 4° | 38/60 | 49/60 | 107/120 | 115/120 |
+| Expert, plans drops | None | 40/40 | 40/40 | 80/80 | 80/80 |
+| Careful, takes the largest match | Up to 4° | 39/40 | 40/40 | 80/80 | 80/80 |
+| Casual, takes the largest match | Up to 10° | 29/40 | 32/40 | 65/80 | 74/80 |
+| Careless, 30% random shots | Up to 4° | 23/40 | 27/40 | 57/80 | 72/80 |
 
 Runs that reached the Guardian:
 
 | Player | Runs 1–5 | Runs 6–10 | Runs 11–20 | Runs 21–30 |
 | --- | ---: | ---: | ---: | ---: |
-| Expert | 60/60 | 60/60 | 120/120 | 120/120 |
-| Careful | 60/60 | 60/60 | 120/120 | 120/120 |
-| Casual | 57/60 | 60/60 | 118/120 | 120/120 |
-| Careless | 55/60 | 58/60 | 119/120 | 120/120 |
+| Expert | 40/40 | 40/40 | 80/80 | 80/80 |
+| Careful | 40/40 | 40/40 | 80/80 | 80/80 |
+| Casual | 38/40 | 38/40 | 79/80 | 80/80 |
+| Careless | 38/40 | 40/40 | 80/80 | 80/80 |
 
 Runs won after 30 Adventures, by Ascension rank:
 
 | Player | Standard | Ascension 3 | Ascension 6 | Ascension 9 | Ascension 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Expert | 60/60 | 59/60 | 59/60 | 48/60 | 37/60 |
-| Careful | 60/60 | 58/60 | 58/60 | 41/60 | 18/60 |
-| Casual | 55/60 | 46/60 | 44/60 | 16/60 | 4/60 |
-| Careless | 58/60 | 54/60 | 56/60 | 27/60 | 15/60 |
+| Expert | 40/40 | 39/40 | 36/40 | 18/40 | 15/40 |
+| Careful | 40/40 | 38/40 | 35/40 | 12/40 | 5/40 |
+| Casual | 37/40 | 37/40 | 20/40 | 2/40 | 0/40 |
+| Careless | 35/40 | 28/40 | 16/40 | 1/40 | 0/40 |
 
-All four players won all 12 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.
+In a Guardian fight, each player goes for the Guardian's move on some of the shots that can do it: expert always, careful 90%, casual 65% and careless 50%.
+
+All four players won all 8 Grove openings. These players are simulated. Their aim errors are assumptions, not measurements of people.

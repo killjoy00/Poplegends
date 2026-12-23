@@ -74,13 +74,13 @@ Players taking these risks still reached the Guardian in at least 57 of 60 runs.
 
 `ASCENT` in `public/engine.mjs` sets how hard Guardians press at each rank. Each rank should be about as hard as the last or harder, with no cliff. Players reach rank 10 only by clearing the ranks below it, so judge the top ranks on accounts that have played a lot.
 
-Wins in 60 runs after 30 Adventures:
+Wins in 40 runs after 30 Adventures:
 
 | Rank | 0 | 3 | 6 | 9 | 10 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Expert | 60 | 59 | 59 | 48 | 37 |
-| Good | 60 | 58 | 58 | 41 | 18 |
-| Casual, aim off by up to 10° | 55 | 46 | 44 | 16 | 4 |
+| Expert | 40 | 39 | 36 | 18 | 15 |
+| Good | 40 | 38 | 35 | 12 | 5 |
+| Casual, aim off by up to 10° | 37 | 37 | 20 | 2 | 0 |
 
 Percent of runs won on an account with about 60% of its Forge upgrades:
 
