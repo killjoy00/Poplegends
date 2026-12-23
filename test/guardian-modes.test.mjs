@@ -7,6 +7,7 @@ import { guardianMoves, moveView } from "../public/guardian-moves.mjs";
 import { advance, chooseShot } from "../scripts/balance-expedition.mjs";
 
 const profile = P.normalize({ introDone: true, unlockedWorld: 4 });
+const colors = ["rose", "gold", "mint", "sky", "violet"];
 const reload = (s) => E.migrate(JSON.parse(JSON.stringify(s)));
 const random = (seed) => () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 const story = (hero, seed = 5) => {
@@ -64,7 +65,9 @@ for (const [name, start] of Object.entries(starts))
     const rules = guardianMoves[s.boss.id];
     assert.equal(moveView(s).detail, rules.phases[0]);
     assert.equal(s.goal.kind, "guard");
-    assert.equal(s.boss.stages, ["popocalypse", "intro"].includes(s.mode) ? 1 : 3);
+    // The first Daily Guardian is a warm-up.
+    const short = ["popocalypse", "intro", "daily", "daily-modifier"].includes(s.mode);
+    assert.equal(s.boss.stages, short ? 1 : 3);
     assert.deepEqual(reload(s).boss, s.boss);
     const wins = s.bossWins,
       rnd = random(3);
@@ -82,6 +85,66 @@ test("the same Daily gives every player the same Guardian fight", () => {
     const a = toGuardian(E.daily(day)),
       b = toGuardian(E.daily(day));
     assert.deepEqual(a, b);
+  }
+});
+
+test("a Daily warms up with one part, then ends on a full fight", () => {
+  for (const day of ["2026-01-01", "2026-01-02"]) {
+    const s = toGuardian(E.daily(day)),
+      rnd = random(4);
+    assert.deepEqual([s.wave, s.boss.stages], [3, 1]);
+    for (let i = 0; i < 200 && !(s.boss && s.wave === 5 && s.phase === "play"); i++) {
+      assert.notEqual(s.phase, "lost");
+      step(s, rnd);
+    }
+    assert.deepEqual([s.wave, s.boss.stages], [5, 3]);
+  }
+});
+
+test("a Popocalypse run always ends, but not before the early Guardians", () => {
+  for (const seed of [11, 12, 13]) {
+    const s = E.start(
+        seed,
+        "popocalypse",
+        "ember",
+        0,
+        0,
+        P.adventureOptions(profile, { hero: "ember", world: 0 })
+      ),
+      rnd = random(seed);
+    let shots = 0;
+    for (let i = 0; i < 3000 && s.phase !== "lost" && shots < 600; i++) {
+      shots += Number(s.phase === "play");
+      step(s, rnd);
+    }
+    assert.equal(s.phase, "lost", "seed " + seed + " was still going at wave " + s.wave);
+    assert.ok(s.wave > 5, "seed " + seed + " ended at wave " + s.wave);
+  }
+});
+
+test("Popocalypse powers leave bubbles to aim at", () => {
+  // Fire at a full board with explosive powers far past anything a normal run reaches.
+  for (const [boss, ready, most] of [
+    [false, false, 16],
+    [false, true, 40],
+    [true, false, 12],
+    [true, true, 36],
+  ]) {
+    const s = boss ? toGuardian(starts.Popocalypse()) : starts.Popocalypse();
+    s.build = { fire: 9, chain: 9, voltage: 9 };
+    s.cataclysm.energy = 0;
+    s.cataclysm.eruptionReady = ready;
+    s.board = {};
+    // Color pairs: only the bubble added to one of them makes a match, and nothing is left hanging.
+    for (let r = 0; r < 7; r++)
+      for (let c = 0; c < 9 - (r % 2); c++)
+        s.board[r + ":" + c] = { r, c, color: colors[(r + (c >> 1)) % 5], type: "normal" };
+    const before = Object.keys(s.board).length,
+      match = chooseShot(E, s, "greedy", random(2), 0),
+      last = (match.swap && E.swap(s), E.shoot(s, match.x, match.y));
+    assert.ok(last.matched >= 3);
+    assert.ok(last.extra <= most, last.extra + " of " + before);
+    if (ready) assert.ok(last.extra >= 24, "a cataclysm should still feel huge");
   }
 });
 

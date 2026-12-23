@@ -70,8 +70,8 @@ This is the only fight where a bubble that matches nothing is the right shot. A 
 
 - **Learn:** match beside the bomb to blow it up.
 - **Twist:** blow up two bombs back to back for more damage.
-- **Finale:** wait for a red fuse, then blow it up.
-- **Attack:** any bomb left at zero goes off and pushes the board down.
+- **Finale:** wait for a red fuse, then blow it up. A bomb hit too early stays put.
+- **Attack:** any bomb left at zero goes off and pushes the board down. A bomb that falls hands its fuse to the next one.
 
 ### Clockwork Golem: Follow the order
 
@@ -147,9 +147,9 @@ Adventures have the full fights. Other modes shorten them to suit the run:
 | Adventures | 3 | Full | Full | |
 | First Adventure | 3 | 70% | 70% | Always the Thorn Warden |
 | Hero stories | 3 | 80% | 70% | |
-| Daily | 3 | 60% | 70% | Same fight for everyone that day. The Rush modifier brings attacks one shot sooner. |
+| Daily | 1, then 3 | 60% | 70% | Board 3 is a one-part warm-up. Board 5 is the full fight. Same fight for everyone that day. The Rush modifier brings attacks one shot sooner. |
 | Tutorial | 1 | 140% | 70% | The first bubble can always cut the vine |
-| Popocalypse | 1 | 70% | Full | Learn, then twist, then finale: one step harder each time all five worlds go by |
+| Popocalypse | 1 | 70% | Full, then 25% more each wave from wave 9 | Learn, then twist, then finale: one step harder each time all five worlds go by |
 
 Ranks 9 and 10 of Ascension also use 60% health, because the board leaves less room there.
 
@@ -159,12 +159,11 @@ Simulated wins, 48 runs each:
 | --- | ---: | ---: |
 | First Adventure | 48 of 48 | 47 of 48 |
 | Hero stories | 48 of 48 | 45 of 48 |
-| Daily | 48 of 48 | 45 of 48 |
+| Daily, 200 runs | 200 of 200 | 186 of 200 |
 
 - The tutorial's fight takes about 6 to 11 shots when following its guide. The old one took 6 or 7.
-- A Daily takes about 58 shots for a good player and 72 for a casual one, up from about 35 to 42.
-- Popocalypse Guardians took 2 to 14 shots.
-- **Popocalypse runs don't end.** None of 40 test runs lost in 1,200 shots. Good players passed wave 308 and casual ones wave 268. Boards stop growing at about 80 bubbles, while powers and the number of misses keep growing.
+- A Daily takes about 37 shots for a good player and 52 for a casual one. Before the warm-up fight it took about 53 and 68 in the same simulation.
+- Popocalypse has no final wave. Its Guardians keep getting harder until one ends the run. See the [balance guide](BALANCE.md).
 
 ## Slime King
 
@@ -172,7 +171,7 @@ The Tide Kraken replaced the Slime King in World 1. Containing slime came down t
 
 ## Targets and results
 
-These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun. Each number comes from 40 fights on a new account, so differences of 10 points or so are noise.
+These are simulated players, not people. Simulations can show that Guardians play differently. They can't show that they are fun. Each number comes from 60 fights on a new account, so differences of 10 points or so are noise.
 
 - **Good:** goes for the move whenever it can and aims up to 4° off.
 - **Ignores it:** aims as well, but always takes the biggest match.
@@ -180,30 +179,29 @@ These are simulated players, not people. Simulations can show that Guardians pla
 
 | Guardian | Good wins | Ignoring it wins | Casual wins | Move available each turn | Move by accident |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Thorn Warden | 100% | 98% | 93% | 65% | 42% |
-| Tide Kraken | 100% | 88% | 100% | 96% | 5% |
-| Snow Sentinel | 100% | 78% | 90% | 93% | 10% |
-| Frost Dragon | 100% | 75% | 85% | 79% | 25% |
-| Forge Keeper | 95% | 85% | 88% | 45% | 27% |
-| Clockwork Golem | 100% | 55% | 88% | 76% | 26% |
-| Gale Manta | 100% | 0% | 80% | 92% | 6% |
-| Thunder Roc | 100% | 33% | 90% | 95% | 6% |
-| Mirror Beast | 100% | 18% | 90% | 77% | 21% |
-| Void Sorcerer | 98% | 53% | 68% | 68% | 39% |
+| Thorn Warden | 100% | 98% | 97% | 62% | 44% |
+| Tide Kraken | 100% | 88% | 100% | 95% | 5% |
+| Snow Sentinel | 97% | 52% | 77% | 93% | 10% |
+| Frost Dragon | 100% | 47% | 88% | 79% | 25% |
+| Forge Keeper | 97% | 72% | 78% | 58% | 28% |
+| Clockwork Golem | 100% | 45% | 83% | 76% | 24% |
+| Gale Manta | 100% | 0% | 97% | 92% | 5% |
+| Thunder Roc | 100% | 22% | 75% | 95% | 7% |
+| Mirror Beast | 100% | 10% | 77% | 77% | 23% |
+| Void Sorcerer | 100% | 73% | 73% | 70% | 39% |
 
 | Target | Result |
 | --- | --- |
 | A good player wins at least 90% of fights | All ten |
-| From World 2, ignoring the Guardian wins no more than 50% | Manta, Roc and Mirror Beast. Golem and Sorcerer are close. Forge Keeper, Snow Sentinel and Dragon miss it. |
-| The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Manta, Roc and Mirror Beast. Dragon, Forge Keeper and Golem are close. Thorn Warden and Sorcerer miss it. |
+| From World 2, ignoring the Guardian wins no more than 50% | Dragon, Golem, Manta, Roc and Mirror Beast. Snow Sentinel is within noise of it. Forge Keeper and Sorcerer miss it. |
+| The biggest match does the move by accident less than 25% of the time | Kraken, Snow Sentinel, Golem, Manta, Roc and Mirror Beast. Dragon and Forge Keeper are close. Thorn Warden and Sorcerer miss it. |
 
-Before this change, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
+Before these ten designs, fights took about 10 shots. Ignoring the Guardian won 90% of them and playing to its mechanic won 93%.
 
-`node scripts/guardian-study.mjs 40` repeats these fights. `scripts/guardian-fight-ui.mjs` plays each one, and one fight in every other mode, with real touches on two phone sizes.
+`node scripts/guardian-study.mjs 60` repeats these fights. `scripts/guardian-fight-ui.mjs` plays each one, and one fight in every other mode, with real touches on two phone sizes.
 
 ## Known gaps
 
-- **Forge Keeper, Snow Sentinel and Frost Dragon can still be beaten without trying to.** The first two reward matching nearby, which players do anyway.
-- **Casual players find the Void Sorcerer the hardest**, winning 68% of fights.
+- **The Forge Keeper and Void Sorcerer can still be beaten without trying to**, about 7 times in 10. The biggest match often does their move anyway, so making them tougher hurts casual players just as much. They are the first to replace if a backup design tests better.
 - **The Frost Dragon is the least certain idea.** It could still feel like "shoot the marked spot".
 - **Casual fights are long.** Thunder Roc and Mirror Beast take a casual player close to 50 shots.
