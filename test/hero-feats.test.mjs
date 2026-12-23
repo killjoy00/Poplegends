@@ -8,7 +8,7 @@ import {articulatedPose,guardianChoreography,guardianAtlas,atlasTransforms} from
 
 function forgeFixture(){
  const s=E.start(71,"expedition","ember",0,2,{duelRules:4,guardianPlanRules:1});
- s.plannedGuardian="forge";s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));
+ s.plannedGuardian="toad";s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));
  s.build={};s.mechanisms=[];s.offset=0;s.shots=0;s.streak=0;
  s.board={"0:3":{r:0,c:3,color:"rose",type:"normal"},"0:4":{r:0,c:4,color:"rose",type:"normal"},"0:8":{r:0,c:8,color:"gold",type:"normal"}};
  s.goal={kind:"guard",target:40,done:0};s.current=s.next="rose";return s;
@@ -35,7 +35,7 @@ test("all characters have explicit action profiles; counter poses are separate a
  const poses=new Set();for(const h of E.heroes){const p=heroPose(h.id,{name:"shoot",progress:.4},900);poses.add(JSON.stringify(p));assert.ok(Object.values(p).filter(v=>typeof v==="number").every(Number.isFinite));assert.deepEqual(heroPose(h.id,{name:"cast",progress:.5},900,true),heroPose(h.id,null,0,true));}
  assert.equal(poses.size,8);
  for(const [id,rig] of Object.entries(guardianAtlas)){const q=articulatedPose(id,{name:"guardianCounter",progress:.5},600),attack=articulatedPose(id,{name:"guardianAttack",progress:.5},600);assert.notDeepEqual(q,attack);assert.ok(atlasTransforms(rig,q).every(j=>[j.angle,j.x,j.y].every(Number.isFinite)));assert.deepEqual(articulatedPose(id,{name:"guardianCounter",progress:.5},600,{reduced:true}),articulatedPose(id,null,0,{reduced:true}));}
- const d=createDirector();d.result(100,{matched:3,counter:{id:"forge"},heroFeat:"ember"},{hero:"ember",bossId:"forge"});assert.equal(d.frame(200).guardian.name,"guardianCounter");assert.equal(d.frame(200).hero.feat,"ember");assert.equal(d.frame(200,{reduced:true}).guardian,null);
+ const d=createDirector();d.result(100,{matched:3,counter:{id:"toad"},heroFeat:"ember"},{hero:"ember",bossId:"toad"});assert.equal(d.frame(200).guardian.name,"guardianCounter");assert.equal(d.frame(200).hero.feat,"ember");assert.equal(d.frame(200,{reduced:true}).guardian,null);
 });
 
 test("three forge additions have real effects, never change standard modes or previously saved runs",()=>{const p=P.normalize({coins:500});for(const id of ["fieldkit","spark","countercraft"])assert.ok(P.buyPerk(p,id));const s=E.start(71,"expedition","ember",0,0,{perks:p.upgrades,signatureUnlocked:true,duelRules:2});assert.equal(s.ammo.bomb,1);assert.equal(s.energy,1);assert.equal(s.perks.countercraft,1);assert.equal(s.duelRules,2);assert.deepEqual(E.migrate(JSON.parse(JSON.stringify(s))),s);for(const mode of ["daily","intro","daily-modifier"]){const a=E.start(71,mode,"ember",0,0,{perks:p.upgrades,signatureUnlocked:true,duelRules:2});assert.deepEqual(a,E.start(71,mode,"ember",0,0,{}));}});

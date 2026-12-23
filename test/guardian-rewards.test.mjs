@@ -28,7 +28,7 @@ test("defeating each guardian discovers its recipe once, crafting is permanent, 
  assert.deepEqual(P.normalize(JSON.parse(JSON.stringify(p))).craftedGuardianRelics,p.craftedGuardianRelics);assert.equal(p.craftedGuardianRelics.length,10);
  for(const mode of ["daily","daily-modifier","intro","popocalypse"]){assert.deepEqual(E.start(71,mode,"ember",0,0,{blueprintRelics:p.craftedGuardianRelics}),E.start(71,mode));}
  assert.deepEqual(E.start(71,"expedition","ember",0,0,{campaign:true,blueprintRelics:p.craftedGuardianRelics}),E.start(71,"expedition","ember",0,0,{campaign:true}));
- const lost=bossRun("forge");lost.phase="lost";const empty=P.normalize();P.settle(empty,lost);assert.equal(empty.discoveredGuardianBlueprints.length,0);
+ const lost=bossRun("toad");lost.phase="lost";const empty=P.normalize();P.settle(empty,lost);assert.equal(empty.discoveredGuardianBlueprints.length,0);
 });
 
 test("crafted guardian relics are snapshotted at launch and persist as a single alternative checkpoint choice",()=>{
@@ -69,6 +69,7 @@ test("the planned guardian is world-correct, deterministic, and survives save an
 test("a save from the removed Guardian fights is turned away instead of crashing",()=>{
  const s=bossRun("thorn");assert.ok(E.migrate(JSON.parse(JSON.stringify(s))));
  delete s.boss.move;assert.equal(E.migrate(JSON.parse(JSON.stringify(s))),null);
+ const keeper=bossRun("toad");keeper.boss.id="forge";assert.equal(E.migrate(JSON.parse(JSON.stringify(keeper))),null);
  const early=E.start(71,"expedition","ember",0,0,options);early.plannedGuardian="slime";
  assert.equal(E.migrate(JSON.parse(JSON.stringify(early))).plannedGuardian,undefined);
 });

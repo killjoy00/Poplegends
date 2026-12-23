@@ -819,7 +819,7 @@ const E = (function engine() {
       },
       {
         id: "guardian_coolingcore",
-        guardian: "forge",
+        guardian: "toad",
         name: "Cooling Core",
         desc: "Counters lift the board by up to another 23% of a row.",
         recipeCost: 45,
@@ -995,10 +995,10 @@ const E = (function engine() {
       ],
       [
         {
-          id: "forge",
-          name: "Forge Keeper",
+          id: "toad",
+          name: "Hoard Toad",
           kind: "forge",
-          attack: "Armors a bubble and advances the board",
+          attack: "Eats 2 bubbles from its hoard",
         },
         {
           id: "golem",
@@ -1436,7 +1436,7 @@ const E = (function engine() {
         {
           name: "The color furnace",
           goal: "clear",
-          desc: "Restore the furnace's colors through the Forge Keeper's defenses.",
+          desc: "The Hoard Toad took the furnace's colors. Win them back.",
         },
       ],
     },
@@ -1461,7 +1461,7 @@ const E = (function engine() {
         {
           name: "The clockmaker's trial",
           goal: "clear",
-          desc: "Restart the forge by defeating the Forge Keeper.",
+          desc: "Defeat the Hoard Toad to restart the forge.",
         },
       ],
     },
@@ -3943,7 +3943,6 @@ const E = (function engine() {
         Number(!!s.fate?.bossEnraged) -
         Number(s.modifier === "rush")
     );
-    s.boss.move.head = s.boss.countdown;
   }
   // A fresh board for the next phase. The old one falls away.
   function nextMovePhase(s) {
@@ -3952,7 +3951,7 @@ const E = (function engine() {
     s.boss.stage++;
     s.dryShots = 0;
     beginMove(s);
-    s.boss.move.head = ++s.boss.countdown;
+    s.boss.countdown++;
     const surface = shotSurface(s);
     s.current = drawSurfaceColor(s, surface, null, true);
     s.next = drawSurfaceColor(s, surface, s.current, true);
@@ -5162,7 +5161,7 @@ const E = (function engine() {
       return null;
     if (!s || ![1, 2, 3].includes(s.version) || !s.board || !s.build) return null;
     // The fights before the ten current ones are gone.
-    if (s.boss && !s.boss.move) return null;
+    if (s.boss && (!s.boss.move || !guardianById(s.boss.id))) return null;
     if (!guardianById(s.plannedGuardian)) delete s.plannedGuardian;
     if (s.version === 1) {
       s.world = 0;
@@ -7244,6 +7243,8 @@ const E = (function engine() {
       if (s.signatureUnlocked) s.energy = Math.min(signatureCost(s), s.energy + 1);
       cxt.streak = s.streak;
       s.bestCombo = Math.max(s.bestCombo, s.streak);
+      if (s.boss)
+        Moves.braceMove(s, own?.size ? own.cluster : new Set(sources.keys()), moveTools(s));
       let spread = !cat ? Infinity : s.boss ? SPREAD.guardian : SPREAD.board;
       function strike(j) {
         const b = s.board[j];

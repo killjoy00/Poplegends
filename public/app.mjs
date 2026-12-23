@@ -3858,25 +3858,17 @@ function paintGuardianMove(offset, rowShift, marks) {
     }
   for (const b of marks.badges) {
     const q = at(b),
-      // The Forge Keeper's instructions say "red fuse".
-      [fill, line, ink] = !b.open
-        ? ["#192133", "#c7d3ea", "#f1f5ff"]
-        : b.kind === "bomb"
-          ? ["#c4203a", "#ffd5d5", "#ffffff"]
-          : ["#ffe07a", "#4a3208", "#2c1d03"];
-    ctx.strokeStyle = b.open
-      ? b.kind === "bomb"
-        ? "#ff5a6b"
-        : fill
-      : b.kind === "wire"
-        ? "#ffb08a"
-        : "#c7d3ea";
+      [fill, line, ink] = b.open
+        ? ["#ffe07a", "#4a3208", "#2c1d03"]
+        : ["#192133", "#c7d3ea", "#f1f5ff"];
+    ctx.strokeStyle = b.open ? fill : b.kind === "wire" ? "#ffb08a" : "#c7d3ea";
     ctx.lineWidth = b.open ? 3 : 1.6;
     ctx.setLineDash(b.open ? [] : [3, 4]);
     ctx.beginPath();
     ctx.arc(q.x, q.y, E.R - 0.5, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+    if (!b.glyph) continue;
     ctx.fillStyle = fill;
     ctx.strokeStyle = line;
     ctx.lineWidth = 1.4;

@@ -52,7 +52,7 @@ test("route and rank choices survive checkpoints while old runs retain automatic
  const old=fresh(null);checkpoint(old);E.choose(old,old.offers[0]);assert.equal(old.phase,"play");
 });
 test("crafting and preference reserve a relic, awakening carries into guardian prep",()=>{
- const id="guardian_coolingcore",s=fresh({preferred:id,attuned:["forge"]},{blueprintRelics:[id,"guardian_galefin"]});
+ const id="guardian_coolingcore",s=fresh({preferred:id,attuned:["toad"]},{blueprintRelics:[id,"guardian_galefin"]});
  checkpoint(s,2);assert.deepEqual(s.checkpointRelics,[id]);assert.ok(E.chooseCheckpointRelic(s,id));
  E.chooseRoute(s,"trail");checkpoint(s,4);E.choose(s,s.offers[0]);assert.equal(s.phase,"prepare");
  assert.ok(s.ammo.pierce>=1);const saved=reload(s),n=saved.boss.countdown;assert.ok(E.prepareFight(saved,"ward"));

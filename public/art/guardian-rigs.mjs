@@ -35,13 +35,13 @@ const profiles = {
     eye: "#e0ff96",
     motion: 1.0,
   },
-  forge: {
-    kind: "smith",
-    dark: "#542c35",
-    mid: "#b96742",
-    light: "#ffd699",
-    eye: "#fff5ad",
-    motion: 0.9,
+  toad: {
+    kind: "toad",
+    dark: "#063a3c",
+    mid: "#3fae80",
+    light: "#f3dc8c",
+    eye: "#ffb52e",
+    motion: 1.1,
   },
   golem: {
     kind: "golem",
@@ -508,6 +508,30 @@ export function paintGuardianRig(
     eyes(c, p, 0, -8, 20);
     ellipse(c, 0, 18, 18, 7, p.dark);
     crown(c, p, -70);
+  } else if (p.kind === "toad") {
+    for (const k of [-1, 1]) {
+      ellipse(c, k * 56, 46, 24, 32, p.mid, p.dark, 2);
+      joint(c, k * 38, 18, k * q.arm * 0.4, () => ellipse(c, 0, 30, 15, 36, p.mid, p.dark, 2));
+    }
+    ellipse(c, 0, 36, 50, 42, shade(c, p, -10, 90), p.dark, 2);
+    ellipse(c, 0, 46, 32, 28, p.light);
+    joint(c, 0, 8, q.head * 0.5, () => {
+      for (const k of [-1, 1]) ellipse(c, k * 36, -48, 20, 20, p.mid, p.dark, 2);
+      ellipse(c, 0, -20, 62, 36, p.mid, p.dark, 2);
+      eyes(c, p, 0, -48, 36);
+      curve(
+        c,
+        [
+          [-44, -14],
+          [-20, 4],
+          [20, 4],
+          [44, -14],
+        ],
+        p.dark,
+        4
+      );
+      crown(c, p, -56);
+    });
   } else if (p.kind === "dragon" || p.kind === "bird" || p.kind === "manta") {
     for (const k of [-1, 1]) wing(c, p, k, q.wing + (p.kind === "dragon" ? -0.1 : 0), p.kind);
     if (p.kind === "dragon") {
@@ -746,20 +770,6 @@ export function paintGuardianRig(
           armor(c, p, k * 10, 2, 20, 26);
           joint(c, k * 18, 27, k * q.arm * 0.55, () => {
             armor(c, p, 0, 9, 17, 20);
-            if (p.kind === "smith" && k === 1) {
-              curve(
-                c,
-                [
-                  [4, 15],
-                  [8, -10],
-                  [10, -35],
-                  [14, -53],
-                ],
-                p.dark,
-                9
-              );
-              armor(c, p, 14, -53, 27, 14);
-            }
           });
         }
       });

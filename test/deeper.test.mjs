@@ -51,9 +51,9 @@ test("individual techniques affect the volley or the settlement of the shot",()=
    assert.doesNotMatch(T.describe(rule),/undefined/);
    x.momentum=7;x.gold=65;x.shots=3;x.streak=g==="fourth"?4:3;x.offset=40;x.progression.alchemy=2;
    x.board={k:{type:"normal"}};x.feedRemaining=2;x.flowDelay=0;
-   const owner={root:"thorn",vent:"forge",gear:"golem",pylon:"roc",image:"mirror"}[g];if(owner)x.boss={id:owner,countdown:3};
+   const owner={root:"thorn",hoard:"toad",gear:"golem",pylon:"roc",image:"mirror"}[g];if(owner)x.boss={id:owner,countdown:3};
    const r={banks:2,matched:g==="miss"?0:g==="exact"?3:7,special:["homing","split","pierce","rainbow"].includes(g)?g:"bomb",
-    reactions:[{kind:"bomb"},{kind:"bomb"},{kind:"charge"}],removed:[1,2,3].map(color=>({color})),move:{hit:["root","vent","gear","pylon","image"].includes(g)},
+    reactions:[{kind:"bomb"},{kind:"bomb"},{kind:"charge"}],removed:[1,2,3].map(color=>({color})),move:{hit:["root","hoard","gear","pylon","image"].includes(g)},
     counter:g==="counter",wardDamage:1,finish:{gold:9},cracked:2,dropped:g==="smallDrop"?2:9,momentum:{before:10}};
    const pools=Object.fromEntries("near ring same low chain echo shell thaw void sides".split(" ").map(op=>[op,["k"]]));
    const before=()=>JSON.stringify([x.gold,x.shots,x.momentum,x.offset,x.feedAt,x.board,x.progression.discount,x.boss?.countdown]);
@@ -114,7 +114,7 @@ test("each guardian sells a unique tactic, respects its crest and requires its o
 
 test("a guardian tactic waits for that guardian's own move",()=>{
  const s=start();cross(s,4);
- s.boss.id="forge";s.progression.prep="tactic";
+ s.boss.id="toad";s.progression.prep="tactic";
  const n=s.boss.countdown;
  for(const hit of [false,true]){
   T.reward(s,{matched:3,removed:[],move:{hit},momentum:{before:0}},()=>{});

@@ -6,7 +6,7 @@ Six alpha WebP sprites are derived from the approved expressive character sheet.
 - Shoot: fast recoil followed by settle; existing physics and projectile animation are unchanged.
 - Match/miss: positive hop or restrained slump, followed by idle.
 - Signature: distinct flame, snow, lightning, arrows, leaf or vortex effect along the lower action stage.
-- Guardian: ten attack visual families (vine, tide, snow, breath, hammer, gears, gust, lightning, prism, vortex). Portrait stage shows entrance, impact, attack, and defeat motion.
+- Guardian: ten attack visual families (vine, tide, snow, breath, coins, gears, gust, lightning, prism, vortex). Portrait stage shows entrance, impact, attack, and defeat motion.
 - Cascades/overdrive: bounded sparks and rings, delayed by actual cell positions, and a short visual hold before the existing reward dialog. No artificial scores or rewards.
 - Environments: restrained leaf, snow, ember, cloud and star motion. The existing illustrations and bubble sprites are unchanged.
 

@@ -33,7 +33,7 @@ export const guardianMotion = Object.freeze(
       ["kraken", "tide", "#bdf6ff", "#8c66e8", 1.3],
       ["snow", "snow", "#e6faff", "#8dd5ee", 1.4],
       ["dragon", "breath", "#d4f4ff", "#71b8ec", 1],
-      ["forge", "hammer", "#ffd18a", "#f17a45", 1.4],
+      ["toad", "coins", "#ffe58a", "#f0a62f", 1.5],
       ["golem", "gears", "#ffe0a5", "#c28b4c", 1.6],
       ["manta", "gust", "#d3f1ff", "#8daee8", 0.7],
       ["roc", "lightning", "#fff0ac", "#bd99ff", 0.8],
@@ -954,11 +954,14 @@ export function paintGuardianEffect(c, state, boss, now, reduced) {
         if (spec.kind === "breath") line(c, x, y, x + 13, y + 20, spec.accent, 1.7);
       }
       break;
-    case "hammer":
-      for (let i = 0; i < 4; i++)
-        ring(c, 180, 170, 20 + ease(p) * (28 + i * 37), i % 2 ? spec.accent : spec.color, 3);
-      for (let i = 0; i < 9; i++)
-        star(c, 30 + ((i * 37) % 300), 190 + Math.sin(i * 3) * 65, 3 + 4 * a, spec.color);
+    case "coins":
+      for (let i = 0; i < 16; i++) {
+        const t = clamp(p * 1.4 - i * 0.024),
+          x = lerp(ox, 24 + ((i * 67) % 312), t),
+          y = lerp(oy, 90 + ((i * 43) % 210), t) - Math.sin(Math.PI * t) * 90,
+          turn = Math.abs(Math.cos(t * 9 + i));
+        ellipse(c, x, y, 2 + 6 * turn, 8, i % 3 ? spec.color : spec.accent);
+      }
       break;
     case "gears":
       for (let i = 0; i < 6; i++)

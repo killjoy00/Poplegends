@@ -42,8 +42,8 @@ Percent of runs won on newer accounts, 200 runs per world. Good players always r
 
 | World | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Good | 100 | 99 | 97 | 97 | 98 |
-| Casual, aim off by up to 7° | 99 | 85 | 85 | 73 | 71 |
+| Good | 100 | 99 | 100 | 97 | 98 |
+| Casual, aim off by up to 7° | 99 | 85 | 90 | 73 | 71 |
 
 These can be about 5 points off either way.
 
@@ -60,10 +60,10 @@ Popocalypse has no final wave. It keeps getting harder until the player loses.
 
 | Player | Middle run reaches | Shots | 1 run in 10 ends by | 1 run in 10 passes |
 | --- | ---: | ---: | ---: | ---: |
-| Good | Wave 40 | 154 | Wave 33 | Wave 58 |
-| Casual | Wave 33 | 131 | Wave 15 | Wave 40 |
+| Good | Wave 40 | 137 | Wave 33 | Wave 58 |
+| Casual | Wave 33 | 132 | Wave 23 | Wave 40 |
 
-That is about 18 and 15 minutes if a shot takes 5 seconds and a power choice 8. Those times are guesses.
+That is about 17 and 15 minutes if a shot takes 5 seconds and a power choice 8. Those times are guesses.
 
 ## Optional risks
 
@@ -109,7 +109,7 @@ Percent of runs won on an account with about 60% of its Forge upgrades:
 
 ## Known gaps
 
-- **Worlds 2 and 3 are about equal for casual players, and so are Worlds 4 and 5.** The step is between them.
+- **Worlds 2 and 3 are about equal for casual players, and so are Worlds 4 and 5.** The step is between them. World 3 may even be a little easier. A tougher Hoard Toad barely changed that, and beginners won 75% of their World 3 runs against it instead of 81%.
 - **Optional modifiers cost good players little on their own.** Most still win 36 to 39 of 40 runs with one.
 - **Taking every risk leaves a casual player almost no chance.**
 - **Extra Color costs less than its reward suggests.**

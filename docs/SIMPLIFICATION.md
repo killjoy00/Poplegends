@@ -232,7 +232,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Bloomwood · Tide Kraken | Counter an attack ×4 in this duel, then win the expedition | Diving bell · Counter an attack → gain 1 pierce | Each counter earns 2 gold. |
 | Frostpeak · Snow Sentinel | Every third straight match ×2 in this duel, then win the expedition | Quick thaw · Match 5+ → strike ice ×4 | Consecutive triples thaw up to four icy targets. |
 | Frostpeak · Frost Dragon | Match 5+ ×3 in this duel, then win the expedition | Warm currents · Bank a match → delay feed or attack ×1 | Double banks sweep up to four frozen or armored targets. |
-| Cinderforge · Forge Keeper | Interrupt an attack ×1 in this duel, then win the expedition | Vent shield · Open a vent → clear furnace heat and delay the attack by two shots | Interrupting a guardian charges a second-ring blast on the next match. |
+| Cinderforge · Hoard Toad | Interrupt an attack ×1 in this duel, then win the expedition | Hoard hook · Pop a full hoard → clear furnace heat and delay the attack by two shots | Interrupting a guardian charges a second-ring blast on the next match. |
 | Cinderforge · Clockwork Golem | Break a ward ×3 in this duel, then win the expedition | Gear breaker · Break a gear → gain 1 pierce | Every third consecutive match targets the exposed gear group or two armored targets. |
 | Storm Isles · Gale Manta | Bank a match ×4 in this duel, then win the expedition | Tailwind · Bank a match → strike wall bubbles ×3 | Double banks strike the opposite wall from the top down. |
 | Storm Isles · Thunder Roc | Special match ×3 in this duel, then win the expedition | Ground wire · Cut a pylon → lift ceiling 12 units and reset guardian pressure | Special matches hit up to three charged bubbles or pylons. |
@@ -476,7 +476,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 | Tide Pearl | Tide Kraken | In a Guardian fight, matches also hit the lowest bubble. |
 | Thawstone | Snow Sentinel | Every third consecutive match strikes up to two extra ice bubbles. |
 | Frostwing | Frost Dragon | Matches of five or more delay a guardian attack by one shot. |
-| Cooling Core | Forge Keeper | Interrupt a guardian to lift the ceiling eight extra units. |
+| Cooling Core | Hoard Toad | Interrupt a guardian to lift the ceiling eight extra units. |
 | Gear Relay | Clockwork Golem | Every third consecutive match charges available powers twice. |
 | Gale Fin | Gale Manta | Banked matches grant one splitting shot. |
 | Storm Pylon | Thunder Roc | Trigger a charged bubble to gain one piercing shot per volley. |
