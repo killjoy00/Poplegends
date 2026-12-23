@@ -57,6 +57,7 @@ export const tracks = {
 export const guards = {
   thorn: ["drop", 2, "drop seedReward", "Root cutter", "root bomb", "bomb"],
   slime: ["crack", 4, "crack gold 2", "Shell drill", "crack pierce", "pierce"],
+  kraken: ["counter", 4, "counter gold 2", "Diving bell", "counter pierce", "pierce"],
   snow: ["third", 2, "third thaw 3", "Quick thaw", "large thaw 4", "rainbow"],
   dragon: ["large", 3, "bank thaw 2", "Warm currents", "bank delay", "split"],
   forge: ["counter", 1, "counter cool", "Vent shield", "vent quench", "homing"],
@@ -68,11 +69,11 @@ export const guards = {
 };
 export const tacticCost = (s) => (s.progression.crests.includes(s.boss.id) ? 8 : 16);
 const roles = {
-  root: "Cut a root",
-  vent: "Open a vent",
+  root: "Cut a vine",
+  vent: "Blow up a Guardian bomb",
   gear: "Break a gear",
-  pylon: "Break a pylon",
-  image: "Break a mirror image",
+  pylon: "Call down lightning",
+  image: "Crack the mirror",
 };
 const goals = {
   ...roles,
@@ -105,7 +106,7 @@ const goals = {
   colors: "Clear at least 3 colors in one shot",
   miss: "Miss a shot",
   rich: "Match with at least 60 gold",
-  ward: "Damage a shield",
+  ward: "Do a Guardian’s move",
   counter: "Counter a Guardian attack",
 };
 const ammoLabels = {
@@ -137,7 +138,7 @@ function describeEffect(op, n) {
     case "echo":
       return "hit " + n + " across the board";
     case "shell":
-      return "hit " + n + " " + plural(n, "shell or shield", "shells or shields");
+      return "hit " + n + " " + plural(n, "armored bubble");
     case "thaw":
       return "hit " + n + " icy " + plural(n, "bubble");
     case "void":
@@ -173,7 +174,7 @@ function describeEffect(op, n) {
     case "quench":
       return "clear heat and delay the Guardian by 2 shots";
     case "cool":
-      return "lift the board and reset the Guardian’s surge";
+      return "lift the board";
     case "seedReward":
       return "get a rainbow shot and clear a miss";
     default:
@@ -219,6 +220,10 @@ function events(s, r) {
   const bombs = r.reactions?.filter((v) => v.kind === "bomb").length || 0;
   const broken = {};
   for (const b of r.removed || []) if (roles[b.guardRole]) broken[b.guardRole] = true;
+  const role = { thorn: "root", forge: "vent", golem: "gear", roc: "pylon", mirror: "image" }[
+    s.boss?.id
+  ];
+  if (r.move?.hit && role) broken[role] = true;
   return {
     ...broken,
     large: m >= 5,

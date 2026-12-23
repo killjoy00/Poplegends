@@ -1,4 +1,5 @@
 // Snapshot combat and route rules per expedition so older saves keep their effects.
+import { moveLocked } from "./guardian-moves.mjs";
 import { affinity, familyDepth, familyOf, pathFor } from "./progression.mjs";
 
 export const fresh = () => ({
@@ -118,7 +119,7 @@ export const pairings = {
   ],
   lumi: [
     ["glacier", "snow", "rainbow"],
-    ["wintercrown", "slime", "pierce"],
+    ["wintercrown", "kraken", "pierce"],
     ["moonprism", "mirror", "rainbow"],
   ],
   volt: [
@@ -148,14 +149,14 @@ export const pairings = {
   ],
   rook: [
     ["pinballnova", "golem", "homing"],
-    ["glacier", "slime", "pierce"],
+    ["glacier", "kraken", "pierce"],
     ["inferno", "forge", "bomb"],
   ],
 };
 export const pairing = (s) => pairings[s.hero]?.[s.progression?.path];
 export const capstones = {
   pyro: "Bomb shots hit up to 3 bombs on the board. End a match at full momentum to protect your next miss.",
-  volt: "Bank matches hit up to 3 shells, or 3 seals in a Guardian fight.",
+  volt: "Bank matches hit up to 3 shells, or 3 low bubbles in a Guardian fight.",
   ricochet:
     "Double-bank matches hit the opposite column. Exact triples hit a high bubble in the same column.",
   gravity:
@@ -174,13 +175,13 @@ export const legendary = {
 };
 export const awakenings = {
   thorn: "Drop 4 or more to cut a high anchor on your next match.",
-  slime: "Crack a shell to hit 3 more shells on your next match.",
+  kraken: "Land a bubble without matching to hit 3 low bubbles on your next match.",
   snow: "Match exactly 3 twice in a row to hit up to 4 icy bubbles.",
   dragon: "Double-bank matches hit up to 4 shells.",
   forge: "Guardian counters charge your next match with an outer blast.",
   golem: "Every third match in a streak hits up to 2 exposed gears or shells.",
   manta: "Double-bank matches hit up to 4 bubbles on the opposite wall.",
-  roc: "Match with special ammo to hit up to 3 charged bubbles or pylons.",
+  roc: "Match with special ammo to hit up to 3 charged bubbles, or 3 low bubbles in a Guardian fight.",
   mirror: "Match exactly 3 to hit up to 4 bubbles in the opposite column on your next match.",
   sorcerer:
     "Clear at least 3 colors in one shot to turn up to 3 neighbors into prisms on your next match.",
@@ -448,6 +449,10 @@ export function strike(s, r, pools, target, used, col) {
     hit("Root Heart", high, 1);
     m.anchor = false;
   }
+  if (m.tide) {
+    hit("Tide Pearl", low, 3);
+    m.tide = false;
+  }
   if (m.shell) {
     hit("Royal Shell", shell, 3);
     m.shell = false;
@@ -500,7 +505,7 @@ export function strike(s, r, pools, target, used, col) {
       3
     );
   if (active(s, "volt") && banked)
-    hit("Volt", s.boss ? low.filter((k) => b(k).goal === "seals") : shell, 3);
+    hit("Volt", s.boss?.move ? low : s.boss ? low.filter((k) => b(k).goal === "seals") : shell, 3);
   if (holds(s, "cometstone") && banked)
     hit(
       "Comet Stone",
@@ -517,7 +522,9 @@ export function strike(s, r, pools, target, used, col) {
   if (awake(s, "dragon") && double) hit("Frost Wing", shell, 4);
   if (awake(s, "golem") && third) {
     const gears = low.filter(
-      (k) => b(k).guardRole === "gear" && b(k).guardBand === s.boss?.objective?.active
+      (k) =>
+        (b(k).guardRole === "gear" && b(k).guardBand === s.boss?.objective?.active) ||
+        (b(k).move === "gear" && !moveLocked(s, b(k)))
     );
     hit("Gear Relay", gears.length ? gears : shell, 2);
   }
@@ -530,7 +537,7 @@ export function strike(s, r, pools, target, used, col) {
   if (awake(s, "roc") && r.special)
     hit(
       "Storm Pylon",
-      low.filter((k) => b(k).type === "charge" || b(k).guardRole === "pylon"),
+      low.filter((k) => b(k).type === "charge" || b(k).guardRole === "pylon" || s.boss?.move),
       3
     );
 }
@@ -571,6 +578,7 @@ export function resolve(s, r, ammo) {
   }
   if (drop(r) && awake(s, "thorn")) m.anchor = true;
   if (r.cracked && awake(s, "slime")) m.shell = true;
+  if (!r.matched && !r.special && awake(s, "kraken")) m.tide = true;
   const match = r.matchSize != null ? { ...r, matched: r.matchSize } : r;
   if (triple(match) && awake(s, "mirror")) m.mirror = true;
   if (awake(s, "sorcerer") && new Set(r.removed.map((b) => b.color)).size >= 3) m.prism = true;

@@ -1,11 +1,12 @@
+import { oldGuardians } from "./old-roster.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
 import * as G from "../public/guardian-objectives.mjs";
 import * as P from "../public/profile.mjs";
-const ids=E.guardians.flat().map(g=>g.id),fixtureSeeds=new Map();
+const ids=oldGuardians.flat().map(g=>g.id),fixtureSeeds=new Map();
 function bossRun(id,rules=4){
- const world=E.guardians.findIndex(a=>a.some(g=>g.id===id));
+ const world=oldGuardians.findIndex(a=>a.some(g=>g.id===id));
  const create=(seed,version)=>{const s=E.start(seed,"expedition","ember",0,world,{flowRules:1,formationRules:2,duelRules:version});s.wave=4;s.phase="draft";s.offers=["focus"];assert.ok(E.choose(s,"focus"));return s;};
  if(!fixtureSeeds.has(id)){for(let i=1;i<=128;i++){const seed=(Math.imul(i,0x9e3779b1)+world*7919)>>>0;if(create(seed,3).boss.id===id){fixtureSeeds.set(id,seed);break;}}}
  assert.ok(fixtureSeeds.has(id),"seed missing "+id);const s=create(fixtureSeeds.get(id),rules);assert.equal(s.boss.id,id);return s;
@@ -103,7 +104,7 @@ test("generated shield and core positions expose an executable interruption usin
 
 test("defeating each guardian discovers its recipe once, crafting is permanent, and old or standardized runs do not discover recipes",()=>{
  const p=P.normalize({coins:1000});const recipes=E.relics.filter(a=>a.guardian);assert.equal(recipes.length,10);assert.equal(new Set(recipes.map(a=>a.guardian)).size,10);
- for(const a of recipes){assert.equal(P.craftGuardianRelic(p,a.id),false);let s=bossRun(a.guardian);finishingBoard(s);E.shoot(s,180,90);P.recordDiscoveries(p,s);assert.ok(!p.discoveredGuardianBlueprints.includes(a.guardian));finishingBoard(s);E.shoot(s,180,90);assert.ok(P.settle(p,s));assert.equal(s.blueprintDiscovered,a.guardian);assert.equal(P.settle(p,s),null);assert.equal(p.discoveredGuardianBlueprints.filter(id=>id===a.guardian).length,1);const coins=p.coins;assert.ok(P.craftGuardianRelic(p,a.id));assert.equal(p.coins,coins-a.recipeCost);assert.equal(P.craftGuardianRelic(p,a.id),false);assert.equal(p.coins,coins-a.recipeCost);}
+ for(const a of recipes){assert.equal(P.craftGuardianRelic(p,a.id),false);let s=bossRun(a.guardian==="kraken"?"slime":a.guardian);finishingBoard(s);E.shoot(s,180,90);P.recordDiscoveries(p,s);assert.ok(!p.discoveredGuardianBlueprints.includes(a.guardian));finishingBoard(s);E.shoot(s,180,90);assert.ok(P.settle(p,s));assert.equal(s.blueprintDiscovered,a.guardian);assert.equal(P.settle(p,s),null);assert.equal(p.discoveredGuardianBlueprints.filter(id=>id===a.guardian).length,1);const coins=p.coins;assert.ok(P.craftGuardianRelic(p,a.id));assert.equal(p.coins,coins-a.recipeCost);assert.equal(P.craftGuardianRelic(p,a.id),false);assert.equal(p.coins,coins-a.recipeCost);}
  assert.deepEqual(P.normalize(JSON.parse(JSON.stringify(p))).craftedGuardianRelics,p.craftedGuardianRelics);assert.equal(p.craftedGuardianRelics.length,10);
  for(const mode of ["daily","daily-modifier","intro","popocalypse"]){assert.deepEqual(E.start(71,mode,"ember",0,0,{blueprintRelics:p.craftedGuardianRelics}),E.start(71,mode));}
  assert.deepEqual(E.start(71,"expedition","ember",0,0,{campaign:true,blueprintRelics:p.craftedGuardianRelics}),E.start(71,"expedition","ember",0,0,{campaign:true}));

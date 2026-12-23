@@ -4,6 +4,8 @@ Owner-approved priorities 2, 4 and 5. The five-stage bubble-shooter loop, the ex
 
 ## Guardian counterplay
 
+Every mode now uses the fights in the [Guardian guide](GUARDIANS.md). These counters only remain for runs saved before them.
+
 Every attack now announces an intent and a distinct skill-based way to stop it on the attack shot. Highlighted targets are selected deterministically from live, unprotected ordinary bubbles. An interrupted attack does not apply the attack's effects or advance its attack count, and resets the existing phase-specific period. Other shot pressure still applies. Ward/core structure is unchanged. The original guardian effects and pressure push remain on attacks that resolve.
 
 | Guardian | Shield counter | Exposed core counter |

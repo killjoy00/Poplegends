@@ -5,6 +5,7 @@ import * as E from "../public/engine.mjs";
 import * as P from "../public/profile.mjs";
 import * as G from "../public/progression.mjs";
 import {chooseShot} from "./balance-expedition.mjs";
+import {olderGuardians} from "./guardian-strategy.mjs";
 
 function encounter(world,id,hero,seed,path){
  const progression=G.options(P.normalize(),hero,world);
@@ -72,7 +73,7 @@ function play(s,allowAmmo=true){
 }
 
 const openings=[],fights=[],ordinaryShots=[];
-for(const [world,guardians] of E.guardians.entries())for(const {id} of guardians)for(const {id:hero} of E.heroes){
+for(const [world,guardians] of olderGuardians.entries())for(const {id} of guardians)for(const {id:hero} of E.heroes){
  const seeds=[];
  for(let i=1;seeds.length<4&&i<=100;i++){
   const seed=Math.imul(i,0x9e3779b1)>>>0;

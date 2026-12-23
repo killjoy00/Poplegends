@@ -110,6 +110,7 @@ export function objectiveActive(s) {
     s.mode === "expedition" &&
     !s.campaign &&
     s.boss?.chunked &&
+    !s.boss.move &&
     !!guardianObjectives[s.boss.id]
   );
 }

@@ -109,6 +109,7 @@ export function guardianIntent(s) {
     s.mode !== "expedition" ||
     s.campaign ||
     !b?.chunked ||
+    b.move ||
     !d
   )
     return null;

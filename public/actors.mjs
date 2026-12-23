@@ -31,6 +31,7 @@ export const guardianMotion = Object.freeze(
     [
       ["thorn", "vine", "#bde994", "#5b9d6f", 1.1],
       ["slime", "slime", "#e6c8ff", "#9a65c7", 1.5],
+      ["kraken", "tide", "#bdf6ff", "#8c66e8", 1.3],
       ["snow", "snow", "#e6faff", "#8dd5ee", 1.4],
       ["dragon", "breath", "#d4f4ff", "#71b8ec", 1],
       ["forge", "hammer", "#ffd18a", "#f17a45", 1.4],
@@ -943,6 +944,17 @@ export function paintGuardianEffect(c, state, boss, now, reduced) {
           5 + (i % 3),
           i % 2 ? spec.accent : spec.color
         );
+      }
+      break;
+    case "tide":
+      for (let i = 0; i < 4; i++) {
+        const y = 500 - ease(clamp(p * 1.3 - i * 0.08)) * (250 - i * 34);
+        c.beginPath();
+        for (let x = 0; x <= 360; x += 20)
+          c[x ? "lineTo" : "moveTo"](x, y + Math.sin(x / 38 + p * 9 + i) * 9);
+        c.strokeStyle = i % 2 ? spec.accent : spec.color;
+        c.lineWidth = 5 - i;
+        c.stroke();
       }
       break;
     case "snow":

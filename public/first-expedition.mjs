@@ -21,6 +21,7 @@ export function firstOptions(opening) {
     heroDraftRules: 1,
     guardianFormationRules: 1,
     guardianPlanRules: 1,
+    moveRules: 1,
     progression: { masteryRules: 1, deep: true, rank: 0, tier: 0 },
   };
 }

@@ -1,3 +1,4 @@
+import { oldGuardians } from './old-roster.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as E from '../public/engine.mjs';
@@ -12,7 +13,7 @@ function start(hero='ember',path=0,extra={}){
 }
 test('twenty distinct anchored layouts support every occupied cell and both stages have targets',()=>{
  const shapes=new Set();
- for(const [world,list] of E.guardians.entries())for(const {id} of list)for(const stage of [1,2]){
+ for(const [world,list] of oldGuardians.entries())for(const {id} of list)for(const stage of [1,2]){
   const s={boss:{id,stage},world,formationSeed:7};
   layArena(s,E.COLORS.slice(0,E.worlds[world].colors));
   const cells=Object.values(s.board),q=cells.filter(b=>!b.r),seen=new Set(q);
@@ -176,7 +177,7 @@ test('Bloomwood hands off to Slime and a short first supply, then a cache choice
  assert.ok(start().flowReserve.length>first.flowReserve.length);
 });
 test('single-board arenas keep all goals connected and persist through saves',()=>{
- for(const [world,list] of E.guardians.entries())for(const {id} of list){
+ for(const [world,list] of oldGuardians.entries())for(const {id} of list){
   const s=start();s.world=world;s.plannedGuardian=id;s.wave=4;s.phase='draft';s.offers=['fire'];
   assert.ok(E.choose(s,'fire')&&E.prepareFight(s,'reserve'));
   assert.equal(s.boss.id,id);

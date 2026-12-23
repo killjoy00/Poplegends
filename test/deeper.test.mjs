@@ -105,7 +105,7 @@ test("each guardian sells a unique tactic, respects its crest and requires its o
   const p=P.normalize();s.build={bank:3};s.progression.triggers=1;Object.assign(s.progression.mastery,{hits:3,stages:[1,2]});
   s.progression.progress=guard[1];s.boss.stage=2;clear(s,5);
   assert.equal(s.phase,"won");G.awardProgress(p,s);
-  assert.ok(p.progress.marks[id].counter);assert.ok(P.normalize(p).progress.badges["pip-0"]);
+  assert.ok(p.progress.marks[id==="slime"?"kraken":id].counter);assert.ok(P.normalize(p).progress.badges["pip-0"]);
  }
 });
 

@@ -42,6 +42,7 @@ jobs:
           fi
       - run: npm run test:ui
       - run: node scripts/expedition-ui.mjs
+      - run: node scripts/guardian-fight-ui.mjs
       - run: node scripts/flow-ui.mjs
       - run: node scripts/camp-ui.mjs
       - run: node scripts/audio-preview.mjs

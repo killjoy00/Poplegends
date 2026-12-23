@@ -10,7 +10,7 @@ import { advance, chooseShot, misaim } from "./balance-expedition.mjs";
 
 const players = {
   expert: { policy: "tactical", error: 0 },
-  careful: { policy: "greedy", error: 4 },
+  careful: { policy: "greedy", error: 4, follow: 0.9 },
   casual: { policy: "greedy", error: 10 },
   careless: { policy: "novice", error: 4 }, // Also picks about 30% of shots at random.
 };
@@ -37,14 +37,14 @@ function spend(p) {
     assert.ok(pick[1]());
   }
 }
-function play(s, { policy, error }, random) {
+function play(s, { policy, error, follow }, random) {
   for (let turn = 0; turn < 700 && !["won", "lost"].includes(s.phase); turn++) {
     if (s.phase !== "play") {
       advance(E, s, policy, random);
       continue;
     }
     if (s.signatureUnlocked && !s.armed && s.energy >= E.signatureCost(s)) E.activate(s);
-    const shot = chooseShot(E, s, policy, random) || { x: E.OX, y: 100 };
+    const shot = chooseShot(E, s, policy, random, follow) || { x: E.OX, y: 100 };
     if (shot.swap) E.swap(s);
     if (!shot.match && s.ammo.bomb && !s.armed) E.arm(s, "bomb");
     const aim = misaim(E, shot, error, random);

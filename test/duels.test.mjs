@@ -1,3 +1,4 @@
+import { oldGuardians } from "./old-roster.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
@@ -10,9 +11,9 @@ const sample={
  drop:n=>({dropped:n}),crack:n=>({cracked:n}),special:()=>({special:"bomb",matched:1}),match:n=>({matched:n}),direct:n=>({matched:n,banks:0}),ward:n=>({wardDamage:n}),bank:n=>({matched:3,banks:n}),streak:()=>({matched:3}),exact:n=>({matched:n}),colors:n=>({removed:E.COLORS.slice(0,n).map(color=>({color}))})
 };
 test("all ten guardian intents cover both phases, choose only live normal targets and do not mutate state",()=>{
- assert.deepEqual(Object.keys(duelDefinitions).sort(),E.guardians.flat().map(g=>g.id).sort());
+ assert.deepEqual(Object.keys(duelDefinitions).sort(),oldGuardians.flat().map(g=>g.id).sort());
  const rules=new Set(),names=new Set();
- for(const [world,guards] of E.guardians.entries())for(const g of guards){
+ for(const [world,guards] of oldGuardians.entries())for(const g of guards){
   const seed=Array.from({length:128},(_,i)=>i+1).find(n=>bossRun(world,n).boss.id===g.id);
   assert.ok(seed,g.id+" seed");const s=bossRun(world,seed);
   for(const stage of [1,2]){s.boss.stage=stage;s.boss.countdown=1;const before=structuredClone(s),intent=guardianIntent(s);assert.equal(intent.id,g.id);assert.equal(intent.stage,stage);assert.equal(intent.due,true);assert.deepEqual(E.guardianTargets(s),intent.targets);assert.deepEqual(s,before);
@@ -55,7 +56,7 @@ test("mastery feats settle once, retain old profile data and unlock distinct cla
  assert.equal(P.heroTitle(p,"lumi"),"");assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).heroStats.ember.feats,50);
 });
 test("all characters have explicit action profiles; counter poses are separate and reduced motion stays static",()=>{
- assert.equal(Object.keys(heroMotion).length,8);assert.equal(Object.keys(heroChoreography).length,8);assert.equal(Object.keys(guardianChoreography).length,10);
+ assert.equal(Object.keys(heroMotion).length,8);assert.equal(Object.keys(heroChoreography).length,8);assert.equal(Object.keys(guardianChoreography).length,11);
  const poses=new Set();for(const h of E.heroes){const p=heroPose(h.id,{name:"shoot",progress:.4},900);poses.add(JSON.stringify(p));assert.ok(Object.values(p).filter(v=>typeof v==="number").every(Number.isFinite));assert.deepEqual(heroPose(h.id,{name:"cast",progress:.5},900,true),heroPose(h.id,null,0,true));}
  assert.equal(poses.size,8);
  for(const [id,rig] of Object.entries(guardianAtlas)){const q=articulatedPose(id,{name:"guardianCounter",progress:.5},600),attack=articulatedPose(id,{name:"guardianAttack",progress:.5},600);assert.notDeepEqual(q,attack);assert.ok(atlasTransforms(rig,q).every(j=>[j.angle,j.x,j.y].every(Number.isFinite)));assert.deepEqual(articulatedPose(id,{name:"guardianCounter",progress:.5},600,{reduced:true}),articulatedPose(id,null,0,{reduced:true}));}
