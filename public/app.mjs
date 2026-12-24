@@ -4017,6 +4017,7 @@ function paintBossAttack(now) {
   }
 }
 function render(now = performance.now()) {
+  let aimLabel = "";
   if (!s || !playing) return;
   particles = particles.filter((p) => now - p.t < p.duration);
   const w = E.worldOf(s),
@@ -4430,17 +4431,7 @@ function render(now = performance.now()) {
                     : read.kind === "blocked"
                       ? "No space"
                       : "";
-      if (desc) {
-        ctx.save();
-        ctx.textAlign = "center";
-        ctx.font = "600 12px system-ui";
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#172033";
-        ctx.strokeText(desc, E.OX, E.DANGER + 20);
-        ctx.fillStyle = "#fff5de";
-        ctx.fillText(desc, E.OX, E.DANGER + 20);
-        ctx.restore();
-      }
+      if (desc) aimLabel = desc;
     }
   }
   if (!motionOff && !aim && !flight) {
@@ -4546,6 +4537,19 @@ function render(now = performance.now()) {
     }
   }
   paintNextAmmo(ctx, E.OX + 67, E.OY, s.next, profile.colorSymbols);
+  if (aimLabel) {
+    // Drawn over the launcher and lined up with the right edge, so it stays readable at any angle.
+    ctx.save();
+    ctx.textAlign = "right";
+    ctx.font = "600 13px system-ui";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#172033";
+    ctx.strokeText(aimLabel, E.W - 12, E.DANGER + 20, E.W - 24);
+    ctx.fillStyle = "#fff5de";
+    ctx.fillText(aimLabel, E.W - 12, E.DANGER + 20, E.W - 24);
+    ctx.restore();
+  }
   if (!motionOff) {
     gateFX = gateFX.filter((h) => now - h.at < 720 * motionScale);
     for (const h of gateFX) {

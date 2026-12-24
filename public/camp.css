@@ -3237,6 +3237,11 @@ button {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr));
   gap: 8px;
 }
+@media (min-width: 700px) {
+  #campPanel .guardian-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
 #campPanel .guardian-grid .guardian {
   display: grid;
   grid-template-columns: 52px minmax(0, 1fr);
