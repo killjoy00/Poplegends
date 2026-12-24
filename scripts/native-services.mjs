@@ -7,7 +7,7 @@ const id = "com.rsm.poplegends.fullgame";
 // The last iPhone build given away as the whole game. Apple reports the first one downloaded.
 const lastFreeBuild = 100093;
 
-export const cloud = native && {
+export const cloud = !native ? null : {
   name: platform === "ios" ? "iCloud" : "Google Play Games",
   account: () => Native.account(),
   signIn: async () => (await Native.signIn()).ready,
@@ -15,7 +15,7 @@ export const cloud = native && {
   save: (text) => Native.save({ text }),
   onChange: (run) => Native.addListener("cloudChanged", run),
 };
-export const store = native && {
+export const store = !native ? null : {
   name: platform === "ios" ? "the App Store" : "Google Play",
   price: async () => (await Native.product({ id })).price,
   async owned() {
