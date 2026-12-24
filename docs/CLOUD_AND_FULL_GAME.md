@@ -43,7 +43,7 @@ The store decides who owns the purchase. The game keeps the last answer so it wo
 
 1. Apple Developer: turn on iCloud with key-value storage for `com.rsm.poplegends`.
 2. App Store Connect: create the non-consumable `com.rsm.poplegends.fullgame`, then submit it with the build.
-3. Play Console: create a Play Games Services project, link the app's signing key, turn on Saved Games and publish it. Put the project ID in `native/android/src/main/res/values/services.xml`. Cloud saves stay off while it is empty.
+3. Play Console: create a Play Games Services project, link the app's signing key, turn on Saved Games and publish it. The project ID, 241806753806, is in `native/android/src/main/res/values/services.xml`.
 4. Play Console: create and activate the one-time product `com.rsm.poplegends.fullgame`.
 5. Update the store descriptions, review notes, privacy answers and Data safety form to match the build.
 

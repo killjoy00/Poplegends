@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The Play Games Services project ID from Play Console. Cloud saves stay off while it is empty. -->
-    <string name="pop_play_games_id" translatable="false"></string>
+    <!-- The Play Games Services project ID from Play Console. Cloud saves stay off if it is empty. -->
+    <string name="pop_play_games_id" translatable="false">241806753806</string>
 </resources>
