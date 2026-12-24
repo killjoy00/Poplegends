@@ -208,20 +208,9 @@ No engine, framework, backend, store identifiers, or deployment technology is ma
 
 ## 10. Business model
 
-Proposed mobile free-to-play, with a player-friendly economy and optional ads. Proposed Steam premium edition if there is sufficient interest. Pricing is exploratory and must be tested.
+Free to start, with one purchase of about $4.99 for the full game and no ads. Bloomwood, Frostpeak and the Daily Challenge are free. Cinderforge, Storm Isles, Void Citadel and Popocalypse need the full game. Anyone who played before it was sold keeps everything. Moonstones are never sold.
 
-| Product | Initial hypothesis |
-| --- | --- |
-| Rewarded ads | Optional, transparent bonus rewards; never required to progress |
-| Ad removal | $4.99 if forced ads are introduced; prefer no intrusive ads |
-| Starter pack | $2.99 |
-| Additional hero | $2.99–$4.99, with earnable alternatives |
-| Cosmetics | $1.99–$4.99 |
-| Expansion worlds | $4.99, only if justified by substantial content |
-| Season pass | Later, $4.99 hypothesis |
-| Steam premium edition | $7.99–$12.99 hypothesis |
-
-Never interrupt aiming or boss resolution with ads. Avoid pay-to-win ranked modes, monetized difficulty manipulation, mandatory energy timers and punitive progression. Keep essential mechanics available without purchase. Defer monetization implementation until the prototype establishes a compelling loop.
+Never interrupt aiming or boss resolution with ads. Avoid pay-to-win ranked modes, monetized difficulty manipulation, mandatory energy timers and punitive progression. Keep essential mechanics available without purchase.
 
 ## 11. Content targets and development phases
 

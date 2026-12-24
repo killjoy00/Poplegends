@@ -14,7 +14,7 @@ An original portrait-first bubble-shooter roguelite for iOS and Android. See [th
 - Twenty-five original painted WebP illustrations bundled offline, including six heroes, ten guardians, five worlds, key art and mode/equipment artwork. Restyled camp, illustrated world selector, guardian compendium, glass bubble sprites and gold-trimmed rotating launchers, plus cascade effects, aiming preview, music, sound, haptics and reduced-motion settings.
 - Version 0.5 presentation: cached high-density arena rendering, animated biome motes and pressure cues, distinct launcher silhouettes and recoil, glass highlights, shot trails, pop rings and falling sparks, animated guardian attack cues, hero medallions, clear/cascade callouts, shaded power and relic icons, illustrated progression controls and motion-aware styling.
 - Version 0.6 character refresh: six revised expressive hero portraits and an updated party illustration, shared across the existing hero selection, camp and active-run portrait surfaces. Hero mechanics and saved progression are unchanged.
-- Offline play, versioned local save/resume, and idempotent rewards. No server, purchases, tracking or accounts required.
+- Offline play, versioned local save/resume, and idempotent rewards. No server, tracking or account of ours. Mobile builds add cloud saves and a one-time full game purchase; see [cloud saves and the full game](docs/CLOUD_AND_FULL_GAME.md).
 
 ## Development
 
@@ -37,7 +37,7 @@ This is a substantial playable prototype, not a fully device-validated or balanc
 
 ### 0.7 expansion
 
-Heroes gain signatures, talents and quest rewards through play. Earn Verdant through a hero story and Festival through ten mastery feats. One UTC Daily Challenge alternates standard and modified rules. See the [balance guide](docs/BALANCE.md), [Guardian guide](docs/GUARDIANS.md), [progression guide](docs/PROGRESSION.md) and [menu and reward audit](docs/SIMPLIFICATION.md). Native builds can optionally configure Royal purchases and restoration. Cloud save and backup export are removed for now; saves stay on the device. See docs/NEXT_BUILD.md for implementation boundaries.
+Heroes gain signatures, talents and quest rewards through play. Earn Verdant through a hero story and Festival through ten mastery feats. One UTC Daily Challenge alternates standard and modified rules. See the [balance guide](docs/BALANCE.md), [Guardian guide](docs/GUARDIANS.md), [progression guide](docs/PROGRESSION.md) and [menu and reward audit](docs/SIMPLIFICATION.md).
 
 ### 0.8 animation pass
 

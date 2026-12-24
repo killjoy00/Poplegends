@@ -41,19 +41,10 @@ console.log(
     : "First Expedition · Grove"
 );
 
-await build({
-  entryPoints: ["scripts/native-haptics.mjs"],
-  outfile: "dist/native-haptics.mjs",
-  bundle: true,
-  format: "esm",
-  platform: "browser",
-  target: "es2022",
-});
-
-if (process.env.POP_NATIVE_COMMERCE === "1") {
+for (const name of ["native-haptics", "native-services"]) {
   await build({
-    entryPoints: ["scripts/native-commerce.mjs"],
-    outfile: "dist/commerce.mjs",
+    entryPoints: ["scripts/" + name + ".mjs"],
+    outfile: "dist/" + name.replace("native-services", "services") + ".mjs",
     bundle: true,
     format: "esm",
     platform: "browser",
@@ -98,7 +89,8 @@ const requiredCore = [
   "art/painted-rigs.mjs",
   "art/guardian-atlas-manifest.mjs",
   "art/app-icon.svg",
-  "commerce.mjs",
+  "cloud-save.mjs",
+  "services.mjs",
   "native-haptics.mjs",
 ];
 

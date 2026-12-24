@@ -1594,6 +1594,9 @@ body:has(#home:not([hidden])) {
   font-size: 18px;
   color: #d8c29a;
 }
+.camp-settings .modal .toggle.settings-link #cloudState {
+  font-size: 13px;
+}
 .pause-status-pills {
   display: flex;
   flex-wrap: wrap;

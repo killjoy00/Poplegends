@@ -17,7 +17,7 @@ Use the generated listing JSON, 512x512 icon and 1024x500 feature graphic as can
 ## Data Safety review (not a submitted declaration)
 
 - The ordinary offline game stores progress, preferences, achievements, history and scores locally. No account or enabled ad, analytics, tracking, billing or developer cloud endpoint in the pinned candidate.
-- Cloud save and backup export are removed. Confirm the exact build has neither before completing the form.
+- Builds with cloud saves and the full game purchase need new answers. Follow [cloud saves and the full game](../CLOUD_AND_FULL_GAME.md) and check the exact build before completing the form.
 - The compiled release check rejects unexpected permissions or native libraries. Independently verify any SDK or dependency changes before declaring Data Safety.
 - Review the public [privacy policy](../../PRIVACY.md), including retention, deletion and support contact, before submitting.
 - Complete the Console's app access, ads, target audience, content rating, Data Safety, and any applicable declarations. Confirm existing developer-account verification and production testing eligibility.

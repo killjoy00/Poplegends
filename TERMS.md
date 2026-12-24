@@ -1,6 +1,6 @@
 # Pop Legends Terms of Service
 
-Effective December 22, 2026
+Effective December 24, 2026
 
 These terms cover your use of Pop Legends (the “game”). Your agreement is with **Gaming Forward LLC** (“we” or “us”). The store’s own terms also apply to your use of the store.
 
@@ -12,15 +12,19 @@ We give you a limited, nonexclusive license to install and play the game for per
 
 ## Costs and in-game rewards
 
-The current version is free to play, has no ads or in-app purchases, and requires no game account. You earn moonstones, costumes, equipment and other rewards through play. These items are for use in the game. You cannot sell them, transfer them to another player or redeem them for money.
+The game is free to start, has no ads and requires no game account. Some versions sell the full game as a one-time purchase. Worlds 1 and 2 and the Daily Challenge stay free. The store shows the price before you buy, and its refund rules apply. A purchase works on devices that use the same store account. It does not carry over between Apple and Google.
 
-If we introduce paid features, we will explain the price and applicable terms before you decide whether to buy. Accepting these terms does not authorize any charge.
+If you played before the full game was sold, you keep everything without paying.
+
+You earn moonstones, costumes, equipment and other rewards through play. These items are for use in the game. You cannot sell them, transfer them to another player or redeem them for money.
+
+If we introduce other paid features, we will explain the price and applicable terms before you decide whether to buy. Accepting these terms does not authorize any charge.
 
 ## Progress, backups and recovery
 
-Your progress is stored on your device. Uninstalling the game, clearing its data or losing your device can erase that progress. Local recovery copies can be lost along with the original save.
+Your progress is stored on your device. In versions with cloud saves, a copy is also kept in your iCloud or Google Play Games account while you are signed in. It does not move between Apple and Android devices.
 
-The game does not include a way to back up your save or move it to another device. We cannot reconstruct a save we do not hold. See our [Privacy Policy](https://github.com/killjoy00/Poplegends/blob/main/PRIVACY.md) for details about what the game stores.
+Without a cloud copy, uninstalling the game, clearing its data or losing your device can erase your progress. Local recovery copies can be lost along with the original save. We cannot reconstruct a save we do not hold. See our [Privacy Policy](https://github.com/killjoy00/Poplegends/blob/main/PRIVACY.md) for details about what the game stores.
 
 ## Game content and permitted use
 

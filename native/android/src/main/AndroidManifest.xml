@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/pop_play_games_id" />
+        <!-- Google's own start step fails without an ID, so ours checks for one first. -->
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider"
+            tools:node="remove" />
+        <provider
+            android:name=".PlayGamesStart"
+            android:authorities="${applicationId}.playgamesstart"
+            android:exported="false"
+            android:initOrder="99" />
+    </application>
+</manifest>
