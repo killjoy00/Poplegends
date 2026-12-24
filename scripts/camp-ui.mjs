@@ -54,6 +54,12 @@ try{
   await p.locator('.hero-showcase canvas[data-painted-pip="true"]').waitFor();
   await p.screenshot({path:"ui-preview/camp-pip-painted-"+viewport.width+".png"});
   await p.getByText("Back to hero").click();await p.locator("#pick-lumi").click();
+  // The roster stays in one place, fully above the menu, for every hero and tab.
+  const rosterSpots=new Set(),spot=async()=>rosterSpots.add(JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll(".portrait-pick")].map(el=>{const r=el.getBoundingClientRect();if(r.bottom>document.querySelector("#tabs").getBoundingClientRect().top)throw Error("Menu covers the roster");return [r.x,r.y,r.width,r.height].map(Math.round);}))));
+  for(const tile of await p.locator(".portrait-pick").all()){await tile.click();await spot();}
+  await p.locator("#pick-lumi").click();for(const button of await p.locator(".management-tabs button").all()){await button.click();await spot();}
+  assert.equal(rosterSpots.size,1,"the roster moved");assert.equal(JSON.parse([...rosterSpots][0]).length,8);
+  await p.locator("#pick-pip").click();assert.equal(await p.locator("#manage-overview").getAttribute("aria-selected"),"true");await p.locator("#pick-lumi").click();
   await p.getByRole("tab",{name:"Training",exact:true}).click();
   await p.getByRole("button",{name:/Train for 45/}).click();
   assert.equal((await saved(p)).profile.investments.lumi,1);
@@ -75,6 +81,8 @@ try{
   await tab(p,"Forge");const ids=new Set();
   for(const button of await p.locator(".management-tabs button").all()){
    await button.click();await fit(p);
+   const rows=await p.locator(".forge-row").evaluateAll(rows=>rows.filter(r=>r.checkVisibility()).map(r=>[r.querySelector(".camp-glyph"),r.querySelector("h3"),r.querySelector(".forge-detail")].map((el,i)=>{const b=el.getBoundingClientRect();return Math.round(b.x)+(i?"":"/"+Math.round(b.width));}).join()));
+   assert.equal(new Set(rows).size,1,"Forge items use different layouts: "+rows);
    for(const id of await p.locator(".forge-row").evaluateAll(rows=>rows.map(r=>r.dataset.upgrade)))ids.add(id);
   }
   assert.equal(ids.size,23);
@@ -94,7 +102,7 @@ try{
   await p.locator("#buy-secondwind").click();const unlocked=(await saved(p)).profile;assert.ok(unlocked.forgeUnlocks.includes("secondwind"));assert.equal(unlocked.coins,after.coins-90);assert.deepEqual((await saved(p)).run,baseline);
   const bought=p.locator("[data-upgrade=secondwind]");assert.ok(await bought.evaluate(el=>el.getAnimations().some(a=>a.effect.getKeyframes().some(k=>k.boxShadow))));await p.locator("[data-upgrade=secondwind].purchase-glow").waitFor({state:"detached"});await p.emulateMedia({reducedMotion:"reduce"});
   await p.getByRole("tab",{name:"Sanctum",exact:true}).click();
-  await p.getByRole("button",{name:/Blueprints/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Guardian Blueprints");assert.equal(await p.locator("#choices button").count(),10);await p.getByRole("button",{name:/Rootheart/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isDisabled());assert.deepEqual((await saved(p)).profile,unlocked);await p.getByRole("button",{name:"All blueprints"}).click();await p.getByRole("button",{name:/Cooling Core/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isEnabled());await p.screenshot({path:"ui-preview/camp-guardian-blueprint-"+viewport.width+".png"});await p.getByRole("button",{name:/Craft for/}).click();const crafted=(await saved(p)).profile;assert.ok(crafted.craftedGuardianRelics.includes("guardian_coolingcore"));assert.equal(crafted.coins,unlocked.coins-45);assert.equal(await p.getByRole("button",{name:/Craft for/}).count(),0);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Close",exact:true}).click();
+  await p.getByRole("button",{name:/Blueprints/}).click();assert.equal(await p.locator("#modalTitle").innerText(),"Guardian Blueprints");assert.equal(await p.locator("#choices button").count(),1,"Only found blueprints are listed");assert.match(await p.locator("#choices .note").innerText(),/find 9 more/);assert.deepEqual((await saved(p)).profile,unlocked);await p.getByRole("button",{name:/Cooling Core/}).click();assert.ok(await p.getByRole("button",{name:/Craft for/}).isEnabled());await p.screenshot({path:"ui-preview/camp-guardian-blueprint-"+viewport.width+".png"});await p.getByRole("button",{name:/Craft for/}).click();const crafted=(await saved(p)).profile;assert.ok(crafted.craftedGuardianRelics.includes("guardian_coolingcore"));assert.equal(crafted.coins,unlocked.coins-45);assert.equal(await p.getByRole("button",{name:/Craft for/}).count(),0);assert.deepEqual((await saved(p)).run,baseline);await p.getByRole("button",{name:"Back",exact:true}).click();await p.getByRole("button",{name:"Done",exact:true}).click();
 
   await tab(p,"Journal");assert.equal(await p.locator(".camp-journal-stats strong").count(),3);assert.equal(await p.locator(".run-history").count(),1);await fit(p);await shot(p,"journal-"+viewport.width);await p.locator(".run-history").click();assert.match(await p.locator("#modalTitle").innerText(),/Victory/);await p.getByRole("button",{name:"Close journal",exact:true}).click();await p.getByRole("tab",{name:"Bubbles",exact:true}).click();assert.equal(await p.locator(".bubble-sample").count(),13);assert.ok(await p.locator(".bubble-sample").first().isVisible());await p.getByRole("tab",{name:"History",exact:true}).click();
   await p.locator("#settings").click();assert.equal(await p.locator(".settings-heading").count(),4);assert.equal(await p.getByRole("button",{name:/Cloud save/}).count(),0);assert.ok(await p.getByLabel("Aim sensitivity").isVisible());const doneBox=await p.locator("#modalClose").boundingBox();assert.ok(doneBox&&doneBox.y<180,"Settings Done must be pinned near top");await shot(p,"settings-"+viewport.width);await p.getByRole("button",{name:"Done",exact:true}).click();
@@ -130,7 +138,6 @@ try{
    assert.ok(await page.locator(".merchant-picture").evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
    const card=page.locator("[data-purchase=stock-0]");
    assert.match(await card.innerText(),/4 gold/);
-   assert.ok(await page.locator("[data-purchase=stock-1]").isDisabled());
    await card.click();
    assert.ok(await card.evaluate(b=>b.disabled&&b.classList.contains("purchase-glow")));
    assert.match(await card.innerText(),/4 gold/);
@@ -138,14 +145,10 @@ try{
    const run=(await saved(page)).run;
    assert.equal(run.gold,22);assert.equal(run.build.precision,2);
   }else{
-   const relic=page.locator(".relic-choice");
+   const relic=page.locator(".relic-choice"),instead=page.getByRole("button",{name:"Take a relic instead",exact:true});
+   await page.locator("#modalTitle").waitFor();if(await instead.isVisible())await instead.click();
    await relic.waitFor();
-   assert.equal(await page.locator(".expedition-confirm").count(),Number(stage==="tools"));
    await relic.click();
-   if(stage==="tools"){
-    assert.equal((await saved(page)).run.phase,"draft");
-    await page.locator(".expedition-confirm").click();
-   }
    assert.ok((await saved(page)).run.relics.includes("suncoin"));
   }
   assert.deepEqual(errors,[]);
@@ -160,15 +163,29 @@ try{
   for(const b of await p.locator("#campBanner button").all()){await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();assert.ok(r&&r.x>=0&&r.y>=0&&r.x+r.width<=width&&r.y+r.height<=navTop+1,(await b.innerText())+" cut off at "+width+"x"+height);}
   await p.close();
  }
+ // Difficulty is one control. It never lists levels the player can't pick.
+ {
+  const p=await browser.newPage({viewport:{width:320,height:568},reducedMotion:"reduce"});await p.goto(url);
+  const data=await p.evaluate(async()=>{const P=await import("/profile.mjs"),profile=P.normalize({introDone:true,welcomeSeen:true,runs:6});profile.progress.best[0]=1;profile.records.worlds[0].wins=2;return JSON.stringify({profile});});
+  await p.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);await p.reload();
+  await p.locator("#tabs").getByRole("button",{name:"Worlds",exact:true}).click();await p.locator(".world-gallery .world").first().click();await p.getByRole("button",{name:/^Difficulty/}).click();
+  assert.equal(await p.locator("#modalTitle").innerText(),"Difficulty");assert.equal(await p.locator("#choices .choice, #choices .path-info").count(),0);
+  assert.ok((await p.locator("#overlay").innerText()).split(/\s+/).length<60);
+  const up=p.locator("#choices button").last();let steps=0;while(await up.isEnabled()&&steps<12){await up.click();steps++;}
+  assert.equal(await p.locator("#choices button").count(),2);assert.ok(steps>0&&steps<10,"stops at the highest level open: "+steps);
+  assert.ok(await p.evaluate(()=>{const c=document.querySelector("#choices");return c.scrollHeight<=c.clientHeight+1;}));await p.close();
+ }
  // Picking a Guardian boost is free until the fight starts.
  {
   const p=await browser.newPage({viewport:{width:390,height:844},reducedMotion:"reduce"});await p.goto(url);
   const data=await p.evaluate(async()=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),G=await import("/progression.mjs");const profile=P.normalize({introDone:true,welcomeSeen:true,runs:6}),run=E.start(31,"expedition","ember",0,0,{rulesVersion:2,progression:G.options(profile,"ember",0)});run.wave=4;run.phase="draft";run.offers=["focus"];E.choose(run,"focus");if(run.phase==="route")E.chooseRoute(run,"trail");run.gold=60;return JSON.stringify({profile,run});});
   await p.addInitScript(data=>localStorage.setItem("pop-save-v3",data),data);await p.reload();
   await p.getByRole("button",{name:"Continue",exact:true}).click();const start=p.getByRole("button",{name:/^Start fight/}),boosts=p.locator(".prep-boost");await start.waitFor();
-  assert.ok((await start.boundingBox()).y<(await boosts.first().boundingBox()).y,"Start fight must come before the boosts");
-  await boosts.first().click();assert.equal(await boosts.first().getAttribute("aria-pressed"),"true");assert.equal((await saved(p)).run.gold,60);await boosts.first().click();assert.equal(await boosts.first().getAttribute("aria-pressed"),"false");
-  await boosts.first().click();const cost=Number((await start.innerText()).match(/for (\d+) gold/)[1]);await start.click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.phase==="play");
+  assert.equal(await boosts.count(),0,"Boosts wait behind one button");
+  const open=p.locator(".prep-open"),pick=async()=>{await open.click();await boosts.first().click();await start.waitFor();};
+  assert.ok((await start.boundingBox()).y<(await open.boundingBox()).y,"Start fight must come first");
+  await pick();assert.equal(await open.innerText(),"Change boost");assert.equal((await saved(p)).run.gold,60);await pick();assert.equal(await open.innerText(),"Add a boost");
+  await pick();const cost=Number((await start.innerText()).match(/for (\d+) gold/)[1]);await start.click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem("pop-save-v3")).run.phase==="play");
   assert.equal((await saved(p)).run.gold,60-cost);await p.close();
  }
  await writeFile("ui-preview/camp-acceptance.json",JSON.stringify(results,null,2));console.log("CAMP_ACCEPTANCE "+JSON.stringify(results));

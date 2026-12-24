@@ -23,7 +23,7 @@ The eight established build archetypes each unlock a corresponding active spell.
 
 ## Adventures
 
-The five-encounter expedition now has a live route map, recorded choices, and an illustrated crossroads. The original three route choices remain; an enchanted detour is added as the fourth option at crossroads. Each of the five worlds has a named merchant/keeper, a world-specific scene, and a choice between themed ammunition and a relic. The route journal records the selected option. Merchants have newly drawn portraits.
+The five-encounter expedition now has a live route map in Powers and recorded choices. Each crossroads offers up to three routes. Each of the five worlds has a named merchant/keeper, a world-specific scene, and a choice between themed ammunition and a relic. The route journal records the selected option. Merchants have newly drawn portraits.
 
 ## Journal
 

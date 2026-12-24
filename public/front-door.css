@@ -1023,17 +1023,6 @@
   line-height: 1.5;
   margin: 0 0 14px;
 }
-.modal .phase-step {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #bdbed2;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  padding: 0;
-  margin: 0 0 8px;
-}
 .modal #choices {
   display: flex;
   flex-direction: column;
@@ -1406,64 +1395,6 @@
   line-height: 1.3;
   text-align: center;
 }
-.expedition-context {
-  display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: #202638;
-  border: 1px solid #ffffff1a;
-  margin: 6px 0 10px;
-  text-align: left;
-}
-.expedition-context strong {
-  color: #f5d78e;
-  font-size: 13px;
-}
-.expedition-context small {
-  color: #e3e8f0;
-  line-height: 1.4;
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.modal .expedition-upgrade {
-  position: relative;
-  min-height: 88px;
-  padding: 12px 10px 10px 54px;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-}
-.modal .expedition-upgrade .jewel-icon {
-  position: absolute;
-  left: 8px;
-  top: 14px;
-  width: 38px;
-  height: 38px;
-}
-.modal .expedition-upgrade strong {
-  font-size: 15px;
-  line-height: 1.25;
-}
-.modal .expedition-upgrade small {
-  font-size: 12px;
-  line-height: 1.35;
-  white-space: normal;
-}
-.modal .expedition-upgrade .upgrade-role {
-  order: -1;
-  color: #f2d28a;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  font-weight: 750;
-}
-.modal .expedition-upgrade .upgrade-context {
-  color: #b7c6d8;
-  font-size: 11px;
-}
 .expedition-recap {
   display: grid;
   gap: 5px;
@@ -1495,16 +1426,6 @@
   font-size: 11px;
   color: #becbdb;
 }
-@media (max-width: 380px) {
-  .modal .expedition-upgrade {
-    padding-left: 48px;
-    min-height: 82px;
-  }
-  .modal .expedition-upgrade .jewel-icon {
-    width: 32px;
-    height: 32px;
-  }
-}
 
 /* 0.18 pressure and guardian phase readability */
 #game .pressure #incomingRows[hidden] {
@@ -1526,31 +1447,8 @@
 .modal .expedition-metrics {
   grid-template-columns: repeat(auto-fit, minmax(82px, 1fr));
 }
-@media (max-height: 720px) and (max-width: 679px) {
-  .modal .expedition-upgrade {
-    min-height: 72px;
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .modal .expedition-context {
-    padding: 7px 9px;
-    margin: 4px 0 6px;
-  }
-}
 
 /* Explicit selection is separate from committing a run upgrade. */
-.modal .expedition-upgrade[aria-pressed="true"] {
-  border-color: #f5d78e;
-  box-shadow: inset 0 0 0 1px #f5d78e;
-  background: #363344;
-}
-.modal .expedition-confirm {
-  min-height: 42px;
-}
-.modal .expedition-confirm:disabled {
-  opacity: 0.56;
-  cursor: default;
-}
 
 /* Expedition dialogs keep decisions reachable at all viewport sizes. Only the detail pane scrolls. */
 .expedition-dialog .modal {
@@ -1572,10 +1470,6 @@
 }
 .expedition-dialog .modal .kicker {
   margin: 0 0 3px;
-}
-.expedition-dialog .modal .phase-step {
-  margin: 0 0 5px;
-  padding-bottom: 3px;
 }
 .expedition-dialog .modal h2 {
   margin: 0 0 5px;
@@ -1640,45 +1534,6 @@
 }
 .expedition-dialog .expedition-metrics strong {
   font-size: 16px;
-}
-.expedition-dialog .expedition-context {
-  margin: 2px 0 4px;
-  padding: 7px 9px;
-  gap: 3px;
-}
-.expedition-dialog .expedition-context small {
-  line-height: 1.32;
-}
-.expedition-dialog .modal .expedition-upgrade {
-  padding: 7px 8px 7px 46px;
-  min-height: 70px;
-  gap: 2px;
-  align-items: stretch;
-  text-align: left;
-  flex-shrink: 0;
-}
-.expedition-dialog .modal .expedition-upgrade strong {
-  width: 100%;
-  text-align: left;
-  font-size: 14px;
-  line-height: 1.25;
-  float: none;
-}
-.expedition-dialog .modal .expedition-upgrade small {
-  text-align: left;
-  margin: 0;
-  line-height: 1.28;
-  float: none;
-}
-.expedition-dialog .modal .expedition-upgrade .jewel-icon {
-  width: 31px;
-  height: 31px;
-  left: 8px;
-  top: 9px;
-}
-.expedition-dialog .modal .expedition-upgrade .upgrade-role {
-  font-size: 11px;
-  line-height: 1.12;
 }
 .expedition-dialog .expedition-recap {
   margin: 3px 0;

@@ -715,8 +715,7 @@
 .camp-settings .modal .toggle[aria-pressed="true"] span {
   color: #afe3c2;
 }
-.expedition-result .modal .expedition-recap-row,
-.expedition-result .modal .expedition-context {
+.expedition-result .modal .expedition-recap-row {
   border-color: #a9b8ca35;
   box-shadow: none;
   background: #273548;
@@ -1300,25 +1299,14 @@ body:has(#home:not([hidden])) {
 #game .game-header #gold {
   display: inline-block;
 }
-#choices .finish-award {
-  color: #ffdb88;
-  font-weight: 750;
-  text-align: center;
-  margin: 4px auto;
-  font-size: 13px;
-}
 
 /* Run decisions share a compact layout with the camp reference panels. */
 #choices .path-info {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   flex: none;
   text-align: left;
-  padding: 10px 12px;
-  background: linear-gradient(115deg, #353354, #202a41);
-  border: 1px solid #a9b5e445;
-  border-left: 3px solid #e7b86b;
-  border-radius: 9px;
+  padding: 4px 0;
   overflow-wrap: anywhere;
 }
 #choices .path-info strong,
@@ -1327,21 +1315,8 @@ body:has(#home:not([hidden])) {
   font-size: 14px;
 }
 #choices .path-info small {
-  color: #e2e9fc;
-  font: 500 12px/1.4 system-ui;
-}
-#choices .path-guide {
-  padding: 6px 10px;
-  min-height: 44px;
-  flex: none;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-}
-#choices .path-guide small {
-  white-space: normal;
-  text-align: right;
+  color: #d3def0;
+  font: 500 13px/1.45 var(--sans);
 }
 #choices .camp-group-body button.choice {
   width: 100%;
@@ -1638,8 +1613,7 @@ body:has(#home:not([hidden])) {
 }
 
 /* Polished Choice Cards across Upgrades, Modifiers, Relics, Shop, Routes, Boss Prep */
-.modal .choice,
-.modal .expedition-upgrade {
+.modal .choice {
   background: linear-gradient(180deg, #2e3b54 0%, #232e44 100%);
   border: 1px solid #b9cce230;
   border-left: 4px solid #8ea5c4;
@@ -1652,12 +1626,10 @@ body:has(#home:not([hidden])) {
     background 0.14s ease,
     transform 0.1s ease;
 }
-.modal .choice:active:not(:disabled),
-.modal .expedition-upgrade:active:not(:disabled) {
+.modal .choice:active:not(:disabled) {
   transform: scale(0.99);
 }
-.modal .choice.selected,
-.modal .expedition-upgrade[aria-pressed="true"] {
+.modal .choice.selected {
   border-color: #f4cf7a;
   border-left-color: #f7d683;
   background: linear-gradient(180deg, #3c3a50 0%, #2d2c42 100%);
@@ -1665,65 +1637,28 @@ body:has(#home:not([hidden])) {
     inset 0 0 0 1px #f4cf7a70,
     0 4px 14px #090e1c55;
 }
-.modal .choice[data-family="pyro"],
-.modal .expedition-upgrade[data-family="pyro"] {
+.modal .choice[data-family="pyro"] {
   border-left-color: #ef8656;
 }
-.modal .choice[data-family="volt"],
-.modal .expedition-upgrade[data-family="volt"] {
+.modal .choice[data-family="volt"] {
   border-left-color: #5dc4f8;
 }
-.modal .choice[data-family="ricochet"],
-.modal .expedition-upgrade[data-family="ricochet"] {
+.modal .choice[data-family="ricochet"] {
   border-left-color: #5edbb3;
 }
-.modal .choice[data-family="gravity"],
-.modal .expedition-upgrade[data-family="gravity"] {
+.modal .choice[data-family="gravity"] {
   border-left-color: #a88ef5;
 }
-.modal .choice[data-family="prism"],
-.modal .expedition-upgrade[data-family="prism"] {
+.modal .choice[data-family="prism"] {
   border-left-color: #f0c46c;
 }
-.modal .choice[data-family="fortune"],
-.modal .expedition-upgrade[data-family="fortune"] {
+.modal .choice[data-family="fortune"] {
   border-left-color: #f6c959;
 }
-.modal .choice.legendary,
-.modal .expedition-upgrade.legendary,
-.modal .expedition-upgrade[data-kind="relic"] {
+.modal .choice.legendary {
   border-left-color: #f5cb6e;
   border-color: #f0c77466;
   background: linear-gradient(180deg, #433a4f 0%, #2d283d 100%);
-}
-.modal .expedition-upgrade[data-kind="risk"] {
-  border-left-color: #eb6c74;
-  border-color: #eb6c7455;
-  background: linear-gradient(180deg, #472f41 0%, #302234 100%);
-}
-.modal .expedition-upgrade .jewel-icon {
-  padding: 4px;
-  border-radius: 10px;
-  background: #172032cc;
-  border: 1px solid #ffffff1a;
-  box-sizing: border-box;
-}
-.modal .expedition-upgrade .upgrade-role {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: #172133d9;
-  border: 1px solid #f2d28a38;
-  color: #f5d892;
-  font:
-    750 11px/1.15 system-ui,
-    -apple-system,
-    sans-serif;
-  letter-spacing: 0.07em;
-}
-.modal .expedition-upgrade[data-kind="risk"] .upgrade-role {
-  color: #ffadaf;
-  border-color: #eb6c7455;
 }
 .modal .choice-rich {
   display: flex;
@@ -1916,31 +1851,6 @@ body:has(#home:not([hidden])) {
 }
 
 /* 10. Clean Build Guide & Compact Next-Stage Banner */
-.expedition-draft .expedition-context {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: 11px;
-  background: #141d2da6;
-  border: 1px solid #b5c8e024;
-}
-.expedition-draft .expedition-context strong {
-  font:
-    750 12.5px/1.2 system-ui,
-    -apple-system,
-    sans-serif;
-  color: #f3f7fc;
-}
-.expedition-draft .expedition-context small {
-  margin: 0;
-  font:
-    650 11.5px/1.2 system-ui,
-    -apple-system,
-    sans-serif;
-  color: #f4d68c;
-}
 #choices .guide-tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2382,6 +2292,10 @@ body:has(#home:not([hidden])) {
   color: #fff1d8;
 }
 #campPanel .hero-feature-info > strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
   color: #94ffc1;
   font-size: 16px;
 }
@@ -2579,11 +2493,6 @@ body:has(#home:not([hidden])) {
   margin: 10px 0;
   font-size: 16px !important;
 }
-#campPanel .ledger[data-task="overview"] h2 {
-  border-top: var(--rule);
-  padding: 8px 0 5px;
-  font-size: 23px;
-}
 #campPanel .ledger .forge-row:first-child {
   border: 0;
 }
@@ -2690,9 +2599,6 @@ body:has(#home:not([hidden])) {
   box-shadow: inset 0 0 0 2px #f8cd80;
 }
 @media (max-width: 370px) {
-  #campPanel .ledger .forge-row {
-    --size: 48px;
-  }
   #home.managing #currencyBtn {
     padding: 4px 7px;
   }
@@ -2781,37 +2687,34 @@ body:has(#home:not([hidden])) {
 #home.managing button {
   font-family: -apple-system, BlinkMacSystemFont, "Open Sans", system-ui, sans-serif;
 }
-#campPanel .ledger .forge-row.wide {
+#campPanel .ledger .forge-row {
   flex-wrap: wrap;
   --size: 56px;
   row-gap: 3px;
 }
-#campPanel .wide .forge-detail {
+#campPanel .forge-detail {
   flex-basis: 100%;
 }
 #campPanel .forge-row .forge-copy {
   line-height: 1.2;
 }
 #campPanel .ledger .ability-row {
+  --size: 56px;
   padding: 7px 0;
 }
 #campPanel .ledger .ability-row small {
   display: block;
   line-height: 1.25 !important;
 }
-#campPanel .ledger[data-task="overview"] h2 {
-  font-family: Georgia, "DejaVu Serif", serif;
-}
 #home.managing .currency .gem {
   background-color: #10172b;
   background-blend-mode: screen;
 }
 @media (max-height: 700px) {
-  #campPanel .hero-portrait:not(.compact) {
-    height: 175px;
-  }
-  #campPanel .ledger .ability-row {
-    --size: 54px;
+  #campPanel .hero-portrait,
+  #campPanel .hero-portrait.compact {
+    height: 164px;
+    padding-bottom: 2px;
   }
 }
 #campPanel .ledger[data-task="overview"] {
@@ -2823,11 +2726,12 @@ body:has(#home:not([hidden])) {
 #campPanel .ledger .ability-row p {
   margin-bottom: 0;
 }
-#campPanel .ledger .portrait-pick strong {
+#campPanel .portrait-pick strong {
+  line-height: 1.2;
   font-size: 14px;
   font-weight: 700;
 }
-#campPanel .ledger .portrait-pick.locked:after {
+#campPanel .portrait-pick.locked:after {
   content: "";
   position: absolute;
   inset: 4px 4px auto auto;
@@ -2867,6 +2771,7 @@ body:has(#home:not([hidden])) {
   }
   #campPanel .hero-feature-info > :last-child {
     grid-area: 1 / 2 / 3;
+    min-height: 0;
   }
   #campPanel .management-tabs .camp-glyph {
     display: none;
@@ -2876,10 +2781,32 @@ body:has(#home:not([hidden])) {
   }
 }
 
-#campPanel .portrait-grid:first-child {
-  margin-top: 8px;
+/* The roster never moves. The text above it scrolls and fades out at the edge. */
+#campPanel .portrait-grid {
+  position: relative;
+  flex: none;
+  padding: 6px 4px 2px;
 }
-#campPanel .ledger .portrait-pick:focus-visible,
+#campPanel .portrait-grid:before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 20px;
+  background: linear-gradient(transparent, #11192e);
+  pointer-events: none;
+}
+@media (max-height: 740px) {
+  #campPanel .portrait-grid {
+    padding: 4px 4px 0;
+  }
+  #campPanel .portrait-pick img {
+    height: 48px;
+  }
+}
+#home[data-tab="heroes"] #campPanel .ledger {
+  padding-bottom: 20px;
+}
+#campPanel .portrait-pick:focus-visible,
 #campPanel .ledger .forge-link:focus-visible {
   outline-offset: -3px;
 }
@@ -3619,29 +3546,6 @@ button {
 .modal .prep-start small {
   font-size: 13px;
 }
-.prep-boosts {
-  display: grid;
-  gap: 8px;
-  flex: none;
-}
-.prep-boosts h3 {
-  margin: 4px 0 0;
-  text-align: left;
-  font: 700 16px/1.25 var(--sans);
-  color: #fff1d8;
-}
-.modal .prep-boost {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 3px 10px;
-  align-items: center;
-  min-height: 60px;
-}
-.modal .prep-boost small {
-  grid-column: 1 / 3;
-  margin: 0;
-  font-size: 13px;
-}
 .modal .prep-boost[aria-pressed="true"] {
   border-color: #f4cf7a;
   background: linear-gradient(#433f4e, #2f2c40);
@@ -3844,4 +3748,319 @@ canvas#canvas {
   #game #boss[role="button"][role="button"] :is(#bossName, #bossAttack, #bossObjective) {
     line-height: 13px;
   }
+}
+
+/* Choice screens: one question and a few cards. Everything that isn't an answer stays plain. */
+.choice-screen .modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(
+    100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
+  );
+  overflow: hidden;
+}
+.choice-screen .modal:before,
+.choice-screen .modal > .modal-art {
+  display: none;
+}
+.choice-screen .modal > * {
+  flex: none;
+}
+.choice-screen #modalHead {
+  align-items: center;
+  margin-bottom: 0;
+}
+.choice-screen .modal h2 {
+  font-size: 23px;
+}
+.choice-screen #modalDesc {
+  margin: 6px 0 0;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #d5deec;
+}
+.choice-screen #modalDesc:empty {
+  display: none;
+}
+.modal .modal-close.quiet {
+  flex: 0 0 44px;
+  width: 44px;
+  min-width: 44px;
+  margin-right: -10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #b9c8dc;
+  font-size: 22px;
+}
+.modal .modal-close.back {
+  background: #33415d;
+  border: 1px solid #b9cce255;
+  box-shadow: none;
+  color: #fff1d8;
+}
+.choice-screen #choices {
+  flex: 0 1 auto;
+  min-height: 0;
+  margin: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+.choice-screen #choices > * {
+  flex: none;
+  margin: 0;
+}
+.choice-screen #choices .note {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #b9c8dc;
+}
+.choice-screen #choices .note:empty {
+  display: none;
+}
+#choices .option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 12px;
+  align-content: center;
+  align-items: start;
+  min-height: 68px;
+  padding: 12px 14px;
+  text-align: left;
+}
+#choices .option.with-icon {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+#choices .option .jewel-icon {
+  position: static;
+  grid-row: 1 / span 4;
+  align-self: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#choices .option > :not(.jewel-icon) {
+  grid-column: -2;
+}
+.option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#choices .option strong {
+  margin: 0;
+  float: none;
+  font: 750 16px/1.25 var(--sans);
+  color: #fff1d8;
+}
+#choices .option .choice-pill {
+  font-size: 12px;
+}
+#choices .option small {
+  margin: 3px 0 0;
+  float: none;
+  font: 500 14px/1.38 var(--sans);
+  color: #dfe7f3;
+  white-space: pre-line;
+}
+#choices .option .option-note {
+  font-size: 13px;
+  color: #f5d892;
+}
+.option-full,
+.more-info .option-short {
+  display: none;
+}
+.more-info .option-full {
+  display: block;
+}
+#choices .option.route-elite .choice-pill,
+#choices .option[data-kind="risk"] .choice-pill {
+  color: #ffadaf;
+  border-color: #eb6c7455;
+}
+#choices .toggle-option {
+  min-height: 60px;
+}
+#choices .toggle-option strong:before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 10px;
+  vertical-align: -3px;
+  box-sizing: border-box;
+  border: 2px solid #9fb3cd;
+  border-radius: 5px;
+}
+#choices .toggle-option.selected strong:before {
+  content: "✓";
+  border-color: #f4cf7a;
+  background: #f4cf7a;
+  color: #241b35;
+  font: 900 13px/15px var(--sans);
+  text-align: center;
+}
+.choice-screen #modalActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+.choice-screen #modalActions:empty {
+  display: none;
+}
+.choice-screen #modalActions button {
+  flex: 1 1 100%;
+  min-height: 48px;
+  margin: 4px 0 0;
+}
+.choice-screen #modalActions .quiet {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.choice-screen #modalActions .quiet strong {
+  font: 650 14px/1.2 var(--sans);
+  color: #b9d3f5;
+}
+.choice-screen #modalActions .primary {
+  order: 1;
+}
+
+/* Difficulty */
+.stepper {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  text-align: center;
+}
+.stepper strong {
+  font: 800 21px/1.2 var(--sans);
+  color: #ffe0a0;
+}
+.stepper .step {
+  height: 56px;
+  border: 1px solid #b9cce255;
+  border-radius: 14px;
+  background: #33415d;
+  color: #fff3dd;
+  font: 700 28px/1 var(--sans);
+}
+.stepper .step:disabled {
+  opacity: 0.3;
+}
+.choice-screen .segmented-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  gap: 6px;
+}
+.choice-screen .merchant-picture {
+  width: 100%;
+  max-width: none;
+  height: 96px;
+  object-fit: cover;
+}
+.choice-screen .level-rules {
+  padding-left: 20px;
+  text-align: left;
+  font: 500 14px/1.5 var(--sans);
+  color: #dfe7f3;
+}
+
+/* Guardian preparation */
+.guardian-prep .modal > .modal-art:not([hidden]) {
+  display: block;
+  margin: 10px 0 0;
+}
+#choices .guardian-tip small {
+  display: block;
+  font: 600 13px/1.4 var(--sans);
+  color: #b9c8dc;
+}
+#choices .guardian-tip {
+  text-align: center;
+  font: 600 16px/1.4 var(--sans);
+  color: #fff1d8;
+}
+.choice-screen #choices .prep-open {
+  min-height: 48px;
+}
+
+@media (max-width: 359px), (max-height: 700px) {
+  .choice-screen .modal {
+    padding: 14px;
+  }
+  .choice-screen .modal h2 {
+    font-size: 20px;
+  }
+  .choice-screen .merchant-picture {
+    display: none;
+  }
+  .choice-screen #choices {
+    margin-top: 10px;
+    gap: 8px;
+  }
+  #choices .option {
+    min-height: 60px;
+    padding: 8px 10px;
+  }
+  .choice-screen #modalActions {
+    gap: 0;
+    margin-top: 2px;
+  }
+  .choice-screen #modalActions .quiet {
+    padding: 0 9px;
+  }
+}
+/* Landscape phones: answers sit side by side. */
+@media (max-height: 490px) and (min-width: 600px) {
+  .choice-screen .modal {
+    width: min(760px, 100%);
+    max-width: none;
+  }
+  .choice-screen #choices:has(.option) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+  }
+  .choice-screen #choices > :not(.option) {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Facts sit on the page. Only things to tap get a box. */
+.modal .entry:not(.intro-invitation) {
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #ffffff1c;
+  border-radius: 0;
+  box-shadow: none;
+}
+.choice-screen .segmented-tabs:has(> :nth-child(5)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }

@@ -113,7 +113,7 @@ try {
     for (const t of ["training", "story", "loadout"]) {
       await click("#manage-" + t);
       await check(t);
-      assert.equal(await p.locator(".portrait-pick").count(), 0);
+      assert.equal(await p.locator(".portrait-pick").count(), 8);
       if (t === "story" && ["max", "established"].includes(mode))
         assert.match(await p.locator(".ledger").innerText(), /Replay.*Lantern/);
       if (t === "training" && mode === "established") {
@@ -169,9 +169,9 @@ try {
       }
       if (mode === "max" && station === "astrolabe") {
         await p.getByText("Manage Draft Seals").click();
-        await p.locator("#choices button:enabled").first().click();
+        await p.locator("#choices .option:enabled").first().click();
         assert.equal((await saved()).sealedPowers.length, 1);
-        await p.locator("#modalActions button").click();
+        await p.locator("#modalClose").click();
       }
       if (mode === "max" && station === "treasury") {
         await p.getByText("Choose contract").click();

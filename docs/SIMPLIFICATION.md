@@ -45,13 +45,13 @@ Review of the standard mobile journey, side modes and optional services. A perma
 | Ammo, arm and Alchemist’s Bench | Spending a bubble now can cost a later counter. Exchange two surplus shots for one useful type. Cancel before arming protects inventory. |
 | Signature and active spell buttons, Spellbook | A signature rewards hero mastery. Family spells reward the current draft. Reserve charge for a guardian or use it to save a board. Replace a slot only when necessary. |
 | Powers & relics, Build guide, recipes, disciplines and active bonuses | Inspect what is active, track one missing recipe, see the next threshold and check consumed team rewards. Keep long lists collapsed. |
-| Map, route fork and mystery choices | The map explains visited routes. Forks change next-board risk, merchant access and preparation. Mystery choices exchange a known benefit for a different one. |
-| Stage recap, draft, selection and confirmation | A wrong permanent-for-this-run pick is costly on touchscreens. Confirmation lets players inspect first. No confirmation after an ordinary shot. |
+| Map, route fork and mystery choices | The map stays in Powers. A fork shows up to three routes. Forks change next-board risk, merchant access and preparation. Mystery choices exchange a known benefit for a different one. |
+| Upgrade draft | Three cards, each a name and one line. More info shows the full rules. One tap picks. A press that began before the cards appeared does nothing. Risks and tools sit under Extras. |
 | Reroll, Banishment and Keeper | Replace the set, exclude one unwanted power, or defer one desirable power. A ban can break a tracked recipe. |
 | Altar, blueprint offer, relic choice and reforge | Sacrifice an upgrade for a passive, plan a guardian interaction, or trade a weak ordinary relic. Show the replacement before commitment. |
-| Merchant, stock, sell, lesson and services | Ammo fixes the next shot. A rank or relic can change several boards. Selling frees cash at a loss. Duplication concentrates ranks. Trading removes a bad fit. Previewing a replacement costs nothing. |
+| Merchant, stock, sell, lesson and services | Each tab holds up to four things. Ammo fixes the next shot. A rank or relic can change several boards. Selling frees cash at a loss. Duplication concentrates ranks. Trading removes a bad fit. Previewing a replacement costs nothing. |
 | Workshop and sanctuary | A targeted lesson or miss protection trades against another route and an earlier feed. |
-| Guardian preparation and phase warning | Spend remaining gold on the known fight or pursue score unaided. During the fight choose between countering, damaging the objective and relieving pressure. |
+| Guardian preparation and phase warning | Start fight comes first. Boosts sit behind one button. Spend remaining gold on the known fight or pursue score unaided. During the fight choose between countering, damaging the objective and relieving pressure. |
 | Victory, defeat, upgrade recap and next goal | Explain what happened, pay once, allow immediate recruitment equip, retry, advance or return to camp. No post-run shop queue. |
 | Daily challenge and result | Compare skill under identical conditions. No persistent build advantage or farming. |
 | Popocalypse, mutation draft, calamities and results | Endurance, changing shot patterns and survival records give a different objective from four stages and a guardian. |
@@ -200,7 +200,7 @@ The following tables inventory individual rewards. Descriptions identify each ef
 
 | Route | Reason to visit | Carry forward |
 | --- | --- | --- |
-| Golden Vault | Double the finishing gold on this board. The first feed arrives one shot sooner. | Carry half your base finish gold, rounded down, as a guardian preparation discount. |
+| Gold Rush | Double the finishing gold on this board. The first feed arrives one shot sooner. | Carry half your base finish gold, rounded down, as a guardian preparation discount. |
 | Workshop | Train a missing recipe rank for free instead of buying supplies. | Keep a free lesson for the next shop. |
 | Sanctuary | Restore momentum to full and gain a rainbow bubble. | Start each guardian with a protected miss. |
 | Lantern Trail | Standard board, gain 5 gold. | Carry a 3 gold stock discount into the next shop. |

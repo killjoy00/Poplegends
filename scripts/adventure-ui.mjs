@@ -123,13 +123,16 @@ try {
     await page.reload();
     await resume();
     await page.locator(".route-shop").tap();
-    await page.locator("summary").filter({ hasText: "Trades" }).tap();
+    const deals = async () => {
+      await page.locator(".seg-tab").filter({ hasText: "More" }).tap();
+      await page.getByRole("button", { name: "Risky deals", exact: true }).tap();
+    };
+    await deals();
     const pair = page.getByLabel("Powers to give up");
     const offer = E.shopTrades(await state()).find((t) => t.pair);
     const selected = offer.pairs.at(-1);
     await page.getByRole("button", { name: /Trade for Firewheel/ }).tap();
     await pair.selectOption({ index: offer.pairs.length - 1 });
-    await page.getByRole("button", { name: /Trade for Firewheel/ }).tap();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.screenshot({ path: "ui-preview/trade-" + width + ".png" });
     assert.ok(!(await state()).ascended);
@@ -140,8 +143,10 @@ try {
     for (const id of offer.pair.filter((id) => !selected.ids.includes(id)))
       assert.ok(after.build[id]);
     const claw = page.getByRole("button", { name: /Obsidian claw/ });
+    await deals();
     await claw.tap();
-    await claw.tap();
+    assert.ok(!(await state()).curse);
+    await page.getByRole("button", { name: "Take Obsidian claw", exact: true }).tap();
     assert.equal((await state()).curse, "claw");
     await page.reload();
     await resume();

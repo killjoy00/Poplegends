@@ -69,6 +69,8 @@ try {
       if (await detail.isVisible()) await detail.tap();
     };
     await resume();
+    const extras = () => page.getByRole("button", { name: "Extras", exact: true }).tap();
+    await extras();
     const check = page.getByRole("checkbox", {
       name: "Gold ring · 5 gold Match the gold ring in 5 shots to earn 15 gold.",
       exact: true,
@@ -82,12 +84,12 @@ try {
     await check.check();
     await page.reload();
     await resume();
+    await extras();
     await check.waitFor();
     assert.ok(await check.isChecked());
     await page.screenshot({ path: "ui-preview/stake-" + width + ".png" });
+    await page.getByRole("button", { name: "Back", exact: true }).tap();
     await page.locator("#choices [data-upgrade]").first().tap();
-    const confirm = page.getByRole("button", { name: /^Confirm / });
-    if (await confirm.isVisible()) await confirm.tap();
     await page.waitForFunction(
       () => JSON.parse(localStorage.getItem("pop-save-v3")).run.wave === 2
     );

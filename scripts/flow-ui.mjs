@@ -40,35 +40,31 @@ try{
    if(next.phase==='play'&&!next.feedRemaining)assert.match(await page.locator('#pressureText').textContent(),/No more rows/);
    series.push({shot:shots,live:Object.keys(next.board).length,rowsLeft:next.feedRemaining*2,reason:next.last.rowArrival?.reason,matched:next.last.matched,dropped:next.last.dropped});
   }
-  const end=await saved(page);assert.equal(end.phase,'draft');assert.ok(end.last.finish.left<=12);assert.equal(end.last.finish.gold,end.stageResults.at(-1).finishGold);assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('.expedition-upgrade').first().waitFor({state:'visible'});assert.equal(end.styleRules,1);assert.equal(await page.locator('.expedition-confirm').count(),0);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
+  const end=await saved(page);assert.equal(end.phase,'draft');assert.ok(end.last.finish.left<=12);assert.equal(end.last.finish.gold,end.stageResults.at(-1).finishGold);assert.equal(end.feedRemaining,0);assert.equal(rows,8);assert.equal(Object.keys(end.board).length,0);await page.locator('#choices [data-upgrade]').first().waitFor({state:'visible'});assert.equal(end.styleRules,1);assert.equal(await page.locator('.expedition-confirm').count(),0);await page.screenshot({path:'ui-preview/flow-draft-'+viewport.width+'.png'});
   assert.equal(end.openingRules,1);
-  assert.ok(await page.locator('#choices > :first-child').evaluate(e=>e.classList.contains('expedition-upgrade')));
-  await page.locator('.path-guide').tap();
-  assert.equal(await page.locator('.recipe:visible').count(),6);
-  await page.getByRole('button',{name:/Show all \d+ combos/}).tap();
-  await page.locator('.recipe.apex').first().waitFor();
-  assert.equal(await page.locator('.recipe').count(),21);
-  await page.locator('.recipe:not(:disabled)').first().tap();
-  assert.ok((await saved(page)).progression.target);
-  await page.getByRole('button',{name:'Back',exact:true}).tap();
-  const nextContext=await page.locator('.expedition-context').first().textContent();assert.match(nextContext,/Stage 2\/5/);assert.match(nextContext,/Guardian:/);const choice=page.locator('.expedition-upgrade').first();const selected=await choice.getAttribute('data-upgrade');await choice.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.upgradeHistory.at(-1).id,selected);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.feedAt,9+(next.build.lullaby||0),"World 1 stage two has 6 shots plus 3 for its calm pace, plus any newly chosen Lullaby ranks");assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
+  // Three answers, each a name and a short line. Nothing else on the page looks like one.
+  assert.equal(await page.locator('#choices > *').count(),3);assert.equal(await page.locator('#choices > [data-upgrade]').count(),3);
+  assert.ok((await page.locator('#overlay').innerText()).split(/\s+/).length<90,'A draft must stay short');
+  assert.equal(await page.locator('.option-full:visible').count(),0);
+  if(await page.locator('.info-toggle').count()){await page.locator('.info-toggle').tap();assert.ok(await page.locator('.option-full:visible').count());await page.locator('.info-toggle').tap();}
+  assert.equal(await page.getByRole('button',{name:'Build guide',exact:true}).count(),0);
+  const choice=page.locator('#choices [data-upgrade]').first();const selected=await choice.getAttribute('data-upgrade');await choice.tap();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('pop-save-v3')).run.wave===2);const next=await saved(page);assert.equal(next.upgradeHistory.at(-1).id,selected);assert.equal(next.flowRules,1);assert.equal(next.formationRules,2);assert.equal(next.duelRules,4);assert.equal(next.feedRemaining,5);assert.equal(next.feedAt,9+(next.build.lullaby||0),"World 1 stage two has 6 shots plus 3 for its calm pace, plus any newly chosen Lullaby ranks");assert.equal(next.flowCursor,0);assert.ok(Object.keys(next.board).length>=45);assert.equal(next.phase,'route');
   await page.locator('.route-shop').waitFor();
-  assert.match(await page.locator('.route-shop').textContent(),/Spend gold on powers, relics, ammo/);
-  if(await page.locator('.route-trail').count()){const trailText=await page.locator('.route-trail').textContent();assert.equal(trailText.split('Standard board').length-1,1,'Lantern Trail must not repeat Standard board');}
+  assert.match(await page.locator('.route-shop').textContent(),/Spend your \d+ gold|You have no gold/);
+  assert.ok(await page.locator('#choices > *').count()<=3);assert.equal(await page.locator('#choices > *').count(),await page.locator('#choices > button').count(),'Only routes appear on the route screen');
   await page.locator('.route-shop').scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({path:'ui-preview/routes-'+viewport.width+'.png'});
   await page.locator('.route-shop').tap();
   assert.equal((await saved(page)).phase,'shop');
   await page.getByRole('button',{name:'Continue adventure',exact:true}).waitFor();
-  assert.equal(await page.getByRole('button',{name:/Double /}).count(),0);
-  await page.locator('summary').filter({hasText:'Power upgrades'}).tap();
-  assert.ok(await page.getByRole('button',{name:/Double /}).count());
-  const legendary=(await saved(page)).shop.find(item=>item.tier==="Legendary");
-  const effect=await page.evaluate(async id=>(await import("/mastery.mjs")).legendary[id],legendary.id);
-  assert.ok(effect&&(await page.locator('#choices').textContent()).includes(effect));
-  const card=page.locator('#choices button').filter({hasText:effect});
-  assert.equal((await card.textContent()).split('Legendary · ').length,2);
+  // One short tab at a time, with the rest a tap away.
+  const tabs=await page.locator('.seg-tab').allTextContents();assert.ok(tabs.length>=3);
+  for(const tab of tabs){await page.locator('.seg-tab').filter({hasText:tab}).tap();const n=await page.locator('#choices .option').count();assert.ok(n>0&&n<=4,tab+' shows '+n);}
+  const shop=await saved(page),legendary=shop.shop.find(item=>item.tier==='Legendary');
+  assert.ok(legendary);await page.locator('.seg-tab').filter({hasText:legendary.kind==='relic'?'Relics':'Powers'}).tap();
+  const card=page.locator('[data-purchase=stock-'+shop.shop.indexOf(legendary)+']');
+  assert.equal((await card.innerText()).split('Legendary').length,2);
   await card.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   await page.screenshot({path:'ui-preview/merchant-'+viewport.width+'.png'});

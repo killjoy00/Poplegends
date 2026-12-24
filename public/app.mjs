@@ -1,7 +1,7 @@
 import * as World from "./adventure.mjs";
 import * as Arena from "./adventure-art.mjs";
 import * as Shots from "./expedition-shots.mjs";
-import { adventure, effectText } from "./effect-copy.mjs";
+import { adventure, effectText, shortText } from "./effect-copy.mjs";
 import { training, gifts, gifts2, gifts3, prices } from "./investments.mjs";
 import {
   firstOptions,
@@ -942,46 +942,34 @@ function guardianPreview(i) {
   action("Close", close, "primary");
 }
 function modifiersModal() {
-  const activeMods = profile.progress.modifiers || [];
-  const modMult = Math.round(G.modifierMultiplier(activeMods) * 100);
-  modal(
-    "CHALLENGE",
-    "Modifiers",
-    activeMods.length
-      ? "Earn " + modMult + "% more Moonstones on victory."
-      : "Make Adventures harder and earn more Moonstones on victory. Each one also makes Guardian boards drop faster."
+  const active = profile.progress.modifiers || [],
+    bonus = Math.round(G.modifierMultiplier(active) * 100);
+  askChoice(
+    "",
+    "Challenge Modifiers",
+    active.length
+      ? "Win to earn " + bonus + "% more Moonstones."
+      : "Make Adventures harder to earn more Moonstones."
   );
   setTopClose("Done", close);
   for (const m of G.modifiers) {
-    const on = activeMods.includes(m.id);
-    const b = element(
-      "button",
-      undefined,
-      "choice choice-rich modifier-card" + (on ? " selected" : "")
-    );
-    b.type = "button";
-    b.setAttribute("aria-pressed", String(on));
-    const headRow = element("div", undefined, "choice-head");
-    headRow.append(
-      element("strong", m.name),
-      element(
-        "span",
-        (on ? "ON · " : "") + "+" + Math.round(m.mult * 100) + "% ◈",
-        "choice-pill" + (on ? " active" : "")
-      )
-    );
-    b.append(headRow, element("small", m.desc));
-    b.onclick = () => {
-      A.unlock();
-      if (P.toggleModifier(profile, m.id)) {
-        save();
-        home();
-        modifiersModal();
-      }
-    };
-    $("choices").append(b);
+    const on = active.includes(m.id);
+    const card = optionCard({
+      name: m.name,
+      tag: "+" + Math.round(m.mult * 100) + "%",
+      text: m.desc,
+      cls: "toggle-option" + (on ? " selected" : ""),
+      pick: () => {
+        if (P.toggleModifier(profile, m.id)) {
+          save();
+          home();
+          modifiersModal();
+        }
+      },
+    });
+    card.setAttribute("aria-pressed", String(on));
   }
-  action("Done", close, "primary");
+  $("choices").append(element("p", "Each one also makes Guardian boards drop faster.", "note"));
 }
 function guardianHelp() {
   const v = moveView(s);
@@ -1146,6 +1134,7 @@ function heroPanel() {
   }
   header.append(portrait, info);
   panel.prepend(header);
+  heroRoster(id);
   if (!overview) {
     if (heroSubTab === "training") heroTraining(body, h, level);
     if (heroSubTab === "loadout") heroLoadout(body, h);
@@ -1164,38 +1153,6 @@ function heroPanel() {
           : "Win an Adventure in a new world to meet your next recruit."
       )
     );
-  }
-  const grid = element("div", undefined, "portrait-grid");
-  grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "Hero roster");
-  for (const hero of E.heroes) {
-    const unlocked = profile.unlockedHeroes.includes(hero.id);
-    const b = button(
-      hero.name,
-      null,
-      () => {
-        previewHero = hero.id;
-        home();
-        $("pick-" + hero.id).focus({ preventScroll: true });
-      },
-      "portrait-pick" + (unlocked ? "" : " locked")
-    );
-    b.id = "pick-" + hero.id;
-    b.setAttribute("aria-pressed", String(hero.id === id));
-    b.setAttribute(
-      "aria-label",
-      hero.name +
-        ", " +
-        (unlocked
-          ? "Level " +
-            P.heroLevel(profile, hero.id) +
-            (hero.id === profile.hero ? ", equipped" : "")
-          : P.nextRecruit(profile)?.id === hero.id
-            ? "next recruit"
-            : "locked")
-    );
-    b.prepend(img(hero.id));
-    grid.append(b);
   }
   const power = E.abilities.find((a) => a.id === h.ability),
     sig = E.signatures.find((v) => v.id === id);
@@ -1230,13 +1187,48 @@ function heroPanel() {
           : "Reach Level 2 or win an Adventure with " + h.name + "."
       )
     );
-  // On short screens the powers would push the entire roster below the fold.
-  if (matchMedia("(max-height: 740px)").matches) body.querySelector(".play-style").before(grid);
-  else body.append(element("h2", "Roster"), grid);
   if (!owned) {
     line(body, heroFeats[id].name, heroFeats[id].desc);
     body.append(button("Preview costumes", null, () => costumeGallery(id)));
   }
+}
+// Stays put above the menu while the hero text above it scrolls.
+function heroRoster(id) {
+  const grid = element("div", undefined, "portrait-grid");
+  grid.setAttribute("role", "group");
+  grid.setAttribute("aria-label", "Hero roster");
+  for (const hero of E.heroes) {
+    const unlocked = profile.unlockedHeroes.includes(hero.id);
+    const b = button(
+      hero.name,
+      null,
+      () => {
+        previewHero = hero.id;
+        // Only Overview is open for a hero you haven't recruited.
+        if (!unlocked) heroSubTab = "overview";
+        home();
+        $("pick-" + hero.id).focus({ preventScroll: true });
+      },
+      "portrait-pick" + (unlocked ? "" : " locked")
+    );
+    b.id = "pick-" + hero.id;
+    b.setAttribute("aria-pressed", String(hero.id === id));
+    b.setAttribute(
+      "aria-label",
+      hero.name +
+        ", " +
+        (unlocked
+          ? "Level " +
+            P.heroLevel(profile, hero.id) +
+            (hero.id === profile.hero ? ", equipped" : "")
+          : P.nextRecruit(profile)?.id === hero.id
+            ? "next recruit"
+            : "locked")
+    );
+    b.prepend(img(hero.id));
+    grid.append(b);
+  }
+  panel.append(grid);
 }
 function heroTraining(body, h, level) {
   const id = h.id,
@@ -1689,6 +1681,36 @@ function routeText(r) {
   }
   return text;
 }
+const routeShort = {
+  trail: () => "A normal stage. Earn 8 gold.",
+  shop: () =>
+    (s.wave === lastBoard(s) ? "Last shop before the Guardian. " : "") +
+    (s.gold ? "Spend your " + s.gold + " gold" : "You have no gold") +
+    (s.progression.discount ? ", and items cost " + s.progression.discount + " less" : "") +
+    ".",
+  treasury: () => "Double the gold from leftover bubbles.",
+  workshop: () => "Upgrade a combo power for free.",
+  sanctuary: () => "Get a rainbow shot. Your first Guardian miss won’t count.",
+  cache: () => "Pick a relic.",
+  mystery: () => "A surprise choice and a free reroll.",
+  elite: () =>
+    "Win a relic" + (s.rulesVersion >= 2 && s.fate ? " and 15% more Moonstones" : "") + ".",
+  vault: () => "A 5-shot bonus round for gold.",
+};
+const routeIcons = {
+  vault: "catalog:vault",
+  elite: "shield",
+  cache: "relic",
+  mystery: "prism",
+  treasury: "gold",
+};
+const routeCost = {
+  elite: "Harder",
+  treasury: "Faster rows",
+  workshop: "Faster rows",
+  sanctuary: "Faster rows",
+  cache: "Faster rows",
+};
 function highlights(m, parent) {
   const items = Object.entries(m.counts)
     .sort((a, b) => b[1] - a[1])
@@ -1750,37 +1772,50 @@ function heroPaths(parent, h) {
   parent.append(section);
 }
 function ascensionPanel(world) {
-  const w = E.worlds[world],
-    q = profile.progress,
-    { best, max } = G.rankOptions(profile, world);
-  modal(
-    "ASCENSION",
-    w.name,
-    "Best clear: " + best + "/10 · Higher levels stack all earlier rules.",
-    "world-" + w.id
-  );
+  const q = profile.progress,
+    { max } = G.rankOptions(profile, world),
+    label = (n) => (n ? "Ascension " + n : "Standard");
+  askChoice(E.worlds[world].name, "Difficulty");
   setTopClose("Done", close);
-  strategyCard(
-    "Guardian crests",
-    "Win at Ascension 1 or higher to halve the cost of this Guardian’s tactic."
+  const row = element("div", undefined, "stepper"),
+    current = element("strong"),
+    rules = element("ul", undefined, "level-rules"),
+    reward = element("p", undefined, "note"),
+    next = element("p", undefined, "note");
+  current.setAttribute("aria-live", "polite");
+  const step = (symbol, name, by) => {
+    const b = element("button", symbol, "step");
+    b.type = "button";
+    b.setAttribute("aria-label", name);
+    b.onclick = () => {
+      A.unlock();
+      q.selected[world] += by;
+      save();
+      home();
+      ascensionPanel(world);
+      $("choices")
+        .querySelector('[aria-label="' + name + '"]:enabled')
+        ?.focus();
+    };
+    return b;
+  };
+  const easier = step("−", "Easier", -1),
+    harder = step("+", "Harder", 1);
+  const n = q.selected[world];
+  current.textContent = label(n);
+  easier.disabled = n <= 0;
+  harder.disabled = n >= max;
+  rules.replaceChildren(
+    ...G.trials
+      .slice(1, n + 1)
+      .reverse()
+      .map((text) => element("li", text))
   );
-  G.trials.forEach((text, n) => {
-    const b = button(
-      (n ? "Level " + n : "Standard") +
-        (n === q.selected[world] ? " · Selected" : n > max ? " · Locked" : ""),
-      text,
-      () => {
-        q.selected[world] = n;
-        save();
-        close();
-        home();
-      },
-      "choice",
-      n > max || n === q.selected[world]
-    );
-    $("choices").append(b);
-  });
-  action("Back to worlds", close);
+  reward.textContent = n ? "Win to earn " + n * 8 + " more Moonstones." : "The normal rules.";
+  next.textContent =
+    n === max && max < 10 ? "Win at " + label(n) + " to unlock " + label(n + 1) + "." : "";
+  row.append(easier, current, harder);
+  $("choices").append(row, rules, reward, next);
 }
 let guideTab = "combos";
 let guideShowAll = false;
@@ -2008,57 +2043,12 @@ function buildGuide(back, reset = true) {
   }
 }
 const sentence = (text) => (/[.!?]$/.test(text) ? text : text + ".");
-function battlePrep() {
+let prepBoost = { wave: 0, id: null };
+function guardianBoosts() {
   const p = s.progression,
-    b = s.boss;
-  modal("GUARDIAN", b.name, plural(s.gold, "gold", "gold"), "boss-" + b.id);
-  $("overlay").classList.add("guardian-prep");
-  // One boost at most. Nothing is spent until the fight starts.
-  let picked = null;
-  const boosts = [];
-  const start = button(
-    "Start fight",
-    " ",
-    () => {
-      if (E.prepareFight(s, picked?.id || "reserve")) {
-        lastEncounter = "";
-        selectAction();
-      }
-    },
-    "primary prep-start"
-  );
-  const update = () => {
-    for (const v of boosts) v.card.setAttribute("aria-pressed", String(v === picked));
-    start.querySelector("small").textContent = picked
-      ? picked.cost
-        ? "Buy " + picked.name + " for " + picked.cost + " gold"
-        : "Face the stronger Guardian"
-      : "Win without a boost for 250 extra points";
-  };
-  $("choices").append(start);
-  if (!s.firstPower)
-    strategyCard(
-      p.defeats.length ? "Second Guardian" : "How to beat " + b.name,
-      sentence(moveView(s).detail)
-    );
-  const boost = (id, name, text, blocked = false) => {
-    const cost = M.price(s, id),
-      card = element("button", undefined, "choice prep-boost"),
-      v = { id, name, cost, card };
-    card.type = "button";
-    card.append(
-      element("strong", name),
-      element("span", cost ? cost + " gold" : "Challenge", "choice-pill"),
-      element("small", text)
-    );
-    card.disabled = blocked || cost > s.gold;
-    card.onclick = () => {
-      A.unlock();
-      picked = picked === v ? null : v;
-      update();
-    };
-    boosts.push(v);
-  };
+    b = s.boss,
+    boosts = [];
+  const boost = (id, name, text) => boosts.push({ id, name, text, cost: M.price(s, id) });
   if (p.deep) {
     const [, , , title, rule, ammo] = Techniques.guards[b.id];
     boost(
@@ -2069,20 +2059,15 @@ function battlePrep() {
     );
   }
   if (!s.firstPower && !s.secondTrip) {
-    boost(
-      "pierce",
-      "Piercing ammo",
-      s.ammo.pierce === 8 ? "Get 1 piercing shot. You can carry 9." : "Get 2 piercing shots.",
-      (s.ammo.pierce || 0) >= 9
-    );
-    boost("ward", "Delay attack", "The Guardian’s first attack comes 2 shots later.");
-    if (s.signatureUnlocked)
+    if ((s.ammo.pierce || 0) < 9)
       boost(
-        "charge",
-        "Full Special meter",
-        "Start the fight with your Special ready.",
-        s.energy >= E.signatureCost(s)
+        "pierce",
+        "Piercing shots",
+        s.ammo.pierce === 8 ? "Get 1. You can carry 9." : "Get 2 piercing shots."
       );
+    boost("ward", "Delay attack", "The Guardian’s first attack comes 2 shots later.");
+    if (s.signatureUnlocked && s.energy < E.signatureCost(s))
+      boost("charge", "Full Special meter", "Start the fight with your Special ready.");
     if (s.fate && !s.fate.bossOvercharged)
       boost(
         "overcharge",
@@ -2090,307 +2075,132 @@ function battlePrep() {
         "Fight a stronger Guardian. Win to awaken its relic and earn 40% more Moonstones."
       );
   }
-  if (boosts.length) {
-    const group = element("div", undefined, "prep-boosts");
-    group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "Boosts");
-    group.append(element("h3", "Choose up to one boost"), ...boosts.map((v) => v.card));
-    $("choices").append(group);
+  return boosts;
+}
+function showBoosts() {
+  askChoice(s.gold + " gold", "Choose a boost", "", battlePrep);
+  for (const v of guardianBoosts()) {
+    const card = optionCard({
+      name: v.name,
+      tag: v.cost ? v.cost + " gold" : "Harder",
+      text: v.text,
+      cls: "prep-boost",
+      disabled: v.cost > s.gold,
+      pick: () => {
+        prepBoost = { wave: s.wave, id: prepBoost.id === v.id ? null : v.id };
+        battlePrep();
+      },
+    });
+    card.setAttribute("aria-pressed", String(prepBoost.wave === s.wave && prepBoost.id === v.id));
   }
-  update();
-  if (p.deep && !profile.progress.marks[b.id].counter)
-    strategyCard(
-      "Awakening challenge",
-      sentence(Techniques.challenge(b.id)) +
-        " Reward: " +
-        sentence(Techniques.describe(Techniques.guards[b.id][2]))
-    );
-  if (p.mastery) {
-    const m = p.mastery;
-    const list = [
-      m.guard && "First miss blocked",
-      m.routes.includes("elite") && "Guardian attack delayed",
-    ].filter(Boolean);
-    if (list.length) strategyCard("Active bonuses", list.join(" · "));
+  $("choices").append(element("p", "Win without one for 250 extra points.", "note"));
+}
+function battlePrep() {
+  const p = s.progression,
+    b = s.boss,
+    boosts = guardianBoosts(),
+    // One boost at most. Nothing is spent until the fight starts.
+    picked =
+      prepBoost.wave === s.wave && boosts.find((v) => v.id === prepBoost.id && v.cost <= s.gold);
+  askChoice(p.defeats.length ? "Second Guardian" : "Guardian", b.name);
+  $("modalArt").src = artPath("boss-" + b.id);
+  $("modalArt").hidden = false;
+  $("overlay").classList.add("guardian-prep");
+  if (!s.firstPower) {
+    const tip = element("p", undefined, "guardian-tip");
+    tip.append(element("small", "How to beat it"), sentence(moveView(s).detail));
+    $("choices").append(tip);
   }
   if (p.rank >= 9 && !p.defeats.length && !s.firstPower && !s.secondTrip)
-    strategyCard("Twin Guardians", "Fight both Guardians back-to-back. Unspent gold carries over.");
-  pauseAction();
-}
-function stockButton(i, ...args) {
-  const b = button(...args);
-  b.dataset.purchase = "stock-" + i;
-  return b;
-}
-function merchantStock() {
-  const stock = $("choices"),
-    p = s.progression,
-    free = s.route === "workshop";
-  const trades = E.shopTrades(s);
-  if (trades.length) {
-    const offers = campGroup(
-      "Trades",
-      trades.some((o) => o.pair) ? "Trade 2 powers" : "Choose 1 cursed relic",
-      stock
+    $("choices").append(
+      element("p", "A second Guardian follows. Unspent gold carries over.", "note")
     );
-    for (const offer of trades) {
-      const b = decorated(
-        button(
-          offer.name,
-          offer.detail,
-          () => {
-            if (b.dataset.confirm !== "yes") {
-              b.dataset.confirm = "yes";
-              b.querySelector("strong").textContent = offer.pair
-                ? "Confirm trade"
-                : "Take " + offer.name;
-              return;
-            }
-            if (E.trade(s, offer.id, offer.pair)) {
-              A.cue(offer.pair ? "evolve" : "draft");
-              selectAction();
-              if (offer.pair)
-                showRibbon("Evolution", World.evolutions[s.hero][0], icon("catalog:evolve"));
-            }
-          },
-          "choice"
-        ),
-        "catalog:" + offer.id
-      );
-      if (offer.pairs?.length > 1) {
-        const pick = element("select", undefined, "trade-pair");
-        pick.setAttribute("aria-label", "Powers to give up");
-        for (const pair of offer.pairs) pick.append(element("option", pair.label));
-        pick.onchange = () => {
-          const selected = offer.pairs[pick.selectedIndex];
-          offer.pair = selected.ids;
-          delete b.dataset.confirm;
-          b.querySelector("strong").textContent = offer.name;
-          b.querySelector("small").textContent = "Give up " + selected.label + ". " + offer.effect;
-        };
-        offers.append(pick);
-      }
-      offers.append(b);
-    }
-  }
-  // A paid lesson duplicates stock until that cheaper rank is purchased.
-  const recipes = E.studyOptions(s).filter(
-    (id) =>
-      free || !s.shop.some((v) => v.kind === "ability" && !v.sold && v.id === id && v.cost <= 20)
-  );
-  if (s.progression.earned.length)
-    strategyCard(
-      "Combo unlocked",
-      s.progression.earned.map((id) => E.abilities.find((a) => a.id === id)?.name).join(" + ")
-    );
-  const buy = (i) => {
-    if (E.buy(s, i)) {
-      save();
-      sync();
-      A.cue("click");
-      showPhase();
-    }
-  };
-  for (const [i, item] of s.shop.entries()) {
-    const v = (
-      item.kind === "ability" ? E.abilities : item.kind === "ammo" ? E.ammoTypes : E.relics
-    ).find((a) => a.id === item.id);
-    if (!v) continue;
-    const title =
-      (item.kind === "sell"
-        ? "Sell "
-        : v.legendary
-          ? "Legendary · "
-          : item.tier === "Rare" || item.tier === "Legendary"
-            ? item.tier + " · "
-            : "") + v.name;
-    const price = item.sold ? "Sold" : Math.abs(item.cost) + " gold";
-    const detail =
-      item.kind === "ability"
-        ? item.sold
-          ? s.build[v.id]
-            ? effectText(v, s, s.build[v.id])
-            : ""
-          : [upgradeText(v), E.buildHint(s, v.id)].filter(Boolean).join(" · ")
-        : item.kind === "sell"
-          ? "Receive " + -item.cost + " gold."
-          : item.kind === "relic"
-            ? relicText(v)
-            : v.desc;
-    stock.append(
-      stockButton(
-        i,
-        title + " · " + price,
-        detail,
-        () => buy(i),
-        "choice",
-        item.sold || item.cost > s.gold || (item.kind === "ammo" && s.ammo[item.id] >= 9)
-      )
-    );
-  }
-  if (s.route !== "workshop" && p.deep && !s.firstPower && !s.secondTrip && s.gold >= 15) {
-    if (p.serviced !== s.wave) {
-      const section = campGroup("Power upgrades", "Upgrade or swap a Power", stock);
-      const apply = (id, kind, choice) => {
-        if (E.service(s, id, kind, choice)) {
-          save();
-          sync();
-          showPhase();
+  $("choices").append(
+    button(
+      "Start fight",
+      picked && (picked.cost ? picked.name + " for " + picked.cost + " gold" : picked.name),
+      () => {
+        if (E.prepareFight(s, picked?.id || "reserve")) {
+          lastEncounter = "";
+          selectAction();
         }
-      };
-      for (const a of E.serviceOptions(s)) {
-        const n = s.build[a.id],
-          next = Math.min(n * 2, a.max || 5);
-        const cost = E.duplicatePrice(s, a.id);
-        if (next > n)
-          section.append(
-            button(
-              (next === 2 * n ? "Double " : "Upgrade ") + a.name + " for " + cost + " gold",
-              "Level " + next + ". " + effectText(a, s, next),
-              () => apply(a.id, "duplicate"),
-              "choice",
-              s.gold < cost
-            )
-          );
-        const offers = E.trades(s);
-        if (offers.length)
-          section.append(
-            button(
-              "Swap " + a.name + " for 15 gold",
-              "Trade " +
-                (n === 1 ? "this Power" : "all " + n + " levels") +
-                " for a new level 1 Power.",
-              () => {
-                const build = { ...s.build };
-                delete build[a.id];
-                const preview = { ...s, build };
-                const broken = p.target && E.recipeNeeds(preview, p.target).includes(a.id);
-                modal(
-                  "MERCHANT",
-                  "Swap " + a.name,
-                  "Choose a level 1 Power." + (broken ? " You’ll stop tracking this combo." : "")
-                );
-                for (const id of offers) {
-                  const power = E.abilities.find((v) => v.id === id);
-                  $("choices").append(
-                    button(
-                      power.name + " for 15 gold",
-                      [effectText(power, preview), E.buildHint(preview, id)]
-                        .filter(Boolean)
-                        .join(" · "),
-                      () => apply(a.id, "remove", id),
-                      "choice"
-                    )
-                  );
-                }
-                action("Cancel", showPhase);
-              },
-              "choice",
-              s.gold < 15
-            )
-          );
+      },
+      "primary prep-start"
+    )
+  );
+  if (boosts.length)
+    $("choices").append(
+      button(picked ? "Change boost" : "Add a boost", null, showBoosts, "secondary prep-open")
+    );
+}
+let shopVisit = { wave: 0, tab: "ability" };
+function useShop(ok) {
+  if (!ok) return;
+  save();
+  sync();
+  A.cue("click");
+  showPhase();
+}
+function showWorkshop() {
+  askChoice("Workshop", "Choose a free upgrade");
+  const options = E.studyOptions(s),
+    all = options.length <= 4 || shopVisit.all === s.wave;
+  for (const id of all ? options : options.slice(0, 3))
+    upgradeCard(id, () => {
+      if (E.study(s, id)) {
+        A.cue("draft");
+        E.leaveShop(s);
+        selectAction();
+        revealUpgrade(id);
       }
-    }
+    });
+  if (!all)
+    quietAction("Show " + (options.length - 3) + " more", () => {
+      shopVisit.all = s.wave;
+      showPhase();
+    });
+  infoToggle();
+  const leave = () => {
+    if (E.leaveShop(s)) selectAction();
+  };
+  if (options.length) quietAction("Skip", leave);
+  else action("Continue adventure", leave, "primary");
+}
+function showMerchant() {
+  askChoice(s.gold + " gold", Adventure.merchantNames[s.world] + "’s shop");
+  $("choices").append(merchantPicture(s.world));
+  if (shopVisit.wave !== s.wave) shopVisit = { wave: s.wave, tab: "ability" };
+  const services = shopServices(),
+    stock = s.shop.filter((v) => v.kind !== "sell"),
+    // Four things or fewer fit in one list.
+    tabs =
+      stock.length + services.length > 4
+        ? [
+            ["ability", "Powers"],
+            ["relic", "Relics"],
+            ["ammo", "Shots"],
+          ].filter(([kind]) => stock.some((v) => v.kind === kind))
+        : [];
+  if (tabs.length && (services.length || canDeal())) tabs.push(["more", "More"]);
+  if (tabs.length) {
+    if (!tabs.some(([id]) => id === shopVisit.tab)) shopVisit.tab = tabs[0][0];
+    choiceTabs(tabs, shopVisit.tab, (id) => {
+      shopVisit.tab = id;
+      showMerchant();
+    });
   }
-  if (recipes.length && (free || (!s.firstPower && !s.secondTrip && s.gold >= 20))) {
-    const list = campGroup(
-      "Upgrade a combo ingredient",
-      free ? "Pick 1 free level" : "20 gold",
-      stock,
-      free
-    );
-    for (const id of recipes) {
-      const a = E.abilities.find((a) => a.id === id);
-      list.append(
-        button(
-          a.name + (free ? " · Free" : " · 20 gold"),
-          upgradeText(a),
-          () => {
-            if (E.study(s, id)) {
-              A.cue("draft");
-              if (s.route === "workshop") {
-                E.leaveShop(s);
-                selectAction();
-                revealUpgrade(id);
-              } else {
-                save();
-                sync();
-                showPhase();
-              }
-            }
-          },
-          "choice",
-          !free && s.gold < 20
-        )
-      );
-    }
+  for (const [i, item] of s.shop.entries())
+    if (item.kind !== "sell" && (!tabs.length || item.kind === shopVisit.tab)) stockCard(item, i);
+  if (!tabs.length || shopVisit.tab === "more") {
+    services.forEach(optionCard);
+    if (canDeal()) quietAction("Risky deals", showDeals);
   }
-  if (E.canThinColor(s) && s.route === "shop") {
-    const cost = E.thinPrice(s);
-    const thinGroup = campGroup("Remove a color", cost + " gold", stock, false);
-    for (const color of E.activePalette(s)) {
-      thinGroup.append(
-        button(
-          "Remove " + ammoColorName(color) + " · " + cost + " gold",
-          "No more " + ammoColorName(color) + " bubbles this run.",
-          () => {
-            if (E.thinColor(s, color)) {
-              A.cue("evolve");
-              save();
-              sync();
-              showPhase();
-            }
-          },
-          "choice",
-          s.gold < cost
-        )
-      );
-    }
-  }
-  if (E.canMerchantDare(s) && s.route === "shop") {
-    const dare = campGroup(
-      "Risky Deal",
-      s.paceRules
-        ? "Earn 15% more Moonstones on victory. The Guardian attacks sooner and its board drops faster."
-        : "Earn 15% more Moonstones on victory. The Guardian’s first attack can come one shot sooner.",
-      stock,
-      false
-    );
-    if (E.rewardPool(s, "shop").length)
-      dare.append(
-        button(
-          "Take a free random relic",
-          null,
-          () => {
-            if (E.merchantDare(s, "relic")) {
-              A.cue("evolve");
-              save();
-              sync();
-              showPhase();
-            }
-          },
-          "choice"
-        )
-      );
-    if (E.canThinColor(s)) {
-      const col = E.activePalette(s).at(-1);
-      dare.append(
-        button(
-          "Remove " + ammoColorName(col) + " for free",
-          null,
-          () => {
-            if (E.merchantDare(s, "thin", col)) {
-              A.cue("evolve");
-              save();
-              sync();
-              showPhase();
-            }
-          },
-          "choice"
-        )
-      );
-    }
-  }
+  if (
+    (!tabs.length || shopVisit.tab === "relic") &&
+    s.shop.some((v) => v.kind === "sell" && !v.sold)
+  )
+    quietAction("Sell a relic", showSales);
+  infoToggle();
   action(
     "Continue adventure",
     () => {
@@ -2398,27 +2208,220 @@ function merchantStock() {
     },
     "primary"
   );
-  pauseAction();
 }
-function pathSummary(x) {
-  if (x.progression?.target) {
-    const t = E.abilities.find((a) => a.id === x.progression.target)?.name;
-    if (t) return "Tracking " + t;
-  }
-  const active = G.families
-    .filter((f) => G.familyDepth(x.build, f) >= (x.progression.deep ? 2 : 3))
-    .map((f) => f.name + " " + G.familyDepth(x.build, f));
-  return active.length ? active.join(" · ") : "Combos & family bonuses";
-}
-function routeSummary() {
-  const x = s.progression;
-  if (x.earned.length)
-    strategyCard(
-      "Combo unlocked",
-      x.earned.map((id) => E.abilities.find((a) => a.id === id)?.name).join(" + ")
+function stockCard(item, i) {
+  const power = item.kind === "ability",
+    v = (power ? E.abilities : item.kind === "ammo" ? E.ammoTypes : E.relics).find(
+      (a) => a.id === item.id
     );
-  if (x.discount)
-    strategyCard("Shop discount", "Items cost " + x.discount + " gold less at the next shop.");
+  if (!v) return;
+  const rank = s.build[v.id] || 0,
+    hint = power && !item.sold ? pickNote(v.id) : { hint: "", note: "" },
+    level = item.sold ? Math.max(1, rank) : rank + 1,
+    tier = v.legendary ? "Legendary" : item.tier && item.tier !== "Common" ? item.tier : "";
+  const card = optionCard({
+    name: v.name,
+    tag: item.sold ? "Sold" : item.cost + " gold",
+    text: item.kind === "ammo" ? v.desc : shortText(v, s, power ? level : 1),
+    full:
+      item.kind === "ammo"
+        ? ""
+        : power
+          ? effectText(v, s, level) + (hint.hint && hint.hint !== hint.note ? "\n" + hint.hint : "")
+          : relicText(v),
+    note: [power && !v.legendary && level > 1 && "Level " + level, tier, hint.note]
+      .filter(Boolean)
+      .join(" · "),
+    art: V.iconFor(v),
+    cls: tier === "Legendary" ? "legendary" : "",
+    disabled: item.sold || item.cost > s.gold || (item.kind === "ammo" && s.ammo[item.id] >= 9),
+    pick: () => useShop(E.buy(s, i)),
+  });
+  card.dataset.purchase = "stock-" + i;
+}
+// Each service opens its own short list. Hide the ones this run can't use.
+function shopServices() {
+  const p = s.progression,
+    list = [],
+    add = (name, text, tag, pick) => list.push({ name, text, tag, pick });
+  if (!p) return list;
+  const open = (title, fill) => () => {
+    askChoice(s.gold + " gold", title, "", showMerchant);
+    fill();
+    infoToggle();
+  };
+  const settled = p.deep && !s.firstPower && !s.secondTrip;
+  if (settled && p.serviced !== s.wave && s.gold >= 15) {
+    const owned = E.serviceOptions(s),
+      grow = owned.filter((a) => s.build[a.id] < (a.max || 5));
+    if (grow.length)
+      add(
+        "Upgrade a power",
+        "Add levels to one you have.",
+        "",
+        open("Upgrade a power", () => {
+          for (const a of grow) {
+            const cost = E.duplicatePrice(s, a.id),
+              level = Math.min(s.build[a.id] * 2, a.max || 5);
+            optionCard({
+              name: a.name,
+              note: "Level " + level,
+              tag: cost + " gold",
+              text: shortText(a, s, level),
+              full: effectText(a, s, level),
+              art: V.iconFor(a),
+              disabled: s.gold < cost,
+              pick: () => useShop(E.service(s, a.id, "duplicate")),
+            });
+          }
+        })
+      );
+    const offers = E.trades(s);
+    if (owned.length && offers.length)
+      add("Swap a power", "Trade one for something new.", "15 gold", () =>
+        swapPower(owned, offers)
+      );
+  }
+  // A paid lesson duplicates stock until that cheaper rank is purchased.
+  const lessons = E.studyOptions(s).filter(
+    (id) => !s.shop.some((v) => v.kind === "ability" && !v.sold && v.id === id && v.cost <= 20)
+  );
+  if (!s.firstPower && !s.secondTrip && s.gold >= 20 && lessons.length)
+    add(
+      "Work toward a combo",
+      "Buy a level of a power that a combo needs.",
+      "20 gold",
+      open("Choose a power", () => {
+        for (const id of lessons) upgradeCard(id, () => useShop(E.study(s, id)));
+      })
+    );
+  if (E.canThinColor(s)) {
+    const cost = E.thinPrice(s);
+    add(
+      "Remove a color",
+      "No more of that color this Adventure.",
+      cost + " gold",
+      open("Remove a color", () => {
+        for (const color of E.activePalette(s))
+          optionCard({
+            name: "Remove " + ammoColorName(color),
+            tag: cost + " gold",
+            disabled: s.gold < cost,
+            pick: () => {
+              if (E.thinColor(s, color)) {
+                A.cue("evolve");
+                useShop(true);
+              }
+            },
+          });
+      })
+    );
+  }
+  return list;
+}
+function canDeal() {
+  return !s.firstPower && !s.secondTrip && !!(E.shopTrades(s).length || E.canMerchantDare(s));
+}
+function showSales() {
+  askChoice(s.gold + " gold", "Sell a relic", "", showMerchant);
+  for (const [i, item] of s.shop.entries()) {
+    const r = item.kind === "sell" && !item.sold && E.relics.find((v) => v.id === item.id);
+    if (r)
+      optionCard({
+        name: r.name,
+        tag: "+" + -item.cost + " gold",
+        text: shortText(r, s),
+        full: relicText(r),
+        art: V.iconFor(r),
+        pick: () => useShop(E.buy(s, i)),
+      }).dataset.purchase = "stock-" + i;
+  }
+  infoToggle();
+}
+function swapPower(owned, offers) {
+  askChoice("", "Give up a power", "", showMerchant);
+  for (const a of owned) {
+    const build = { ...s.build };
+    delete build[a.id];
+    const target = s.progression.target,
+      broken = target && E.recipeNeeds({ ...s, build }, target).includes(a.id);
+    optionCard({
+      name: a.name,
+      text: shortText(a, s, s.build[a.id]),
+      full: effectText(a, s, s.build[a.id]),
+      note: "Level " + s.build[a.id] + (broken ? " · Stops tracking " + powerName(target) : ""),
+      art: V.iconFor(a),
+      pick: () => {
+        askChoice("Replace " + a.name, "Choose a new power", "", () => swapPower(owned, offers));
+        for (const id of offers) {
+          const power = E.abilities.find((v) => v.id === id);
+          optionCard({
+            name: power.name,
+            tag: "15 gold",
+            text: shortText(power, { ...s, build }),
+            full: effectText(power, { ...s, build }),
+            art: V.iconFor(power),
+            pick: () => useShop(E.service(s, a.id, "remove", id)),
+          });
+        }
+        infoToggle();
+      },
+    });
+  }
+  infoToggle();
+}
+function showDeals() {
+  askChoice("", "Risky deals", "Each one is free but has a catch.", showMerchant);
+  for (const offer of E.shopTrades(s)) {
+    const card = optionCard({
+      name: offer.name,
+      text: offer.pair ? "Give up 2 powers. " + offer.effect : offer.detail,
+      art: "catalog:" + offer.id,
+      pick: () => (offer.pair ? showEvolution(offer) : confirmDeal(offer)),
+    });
+    card.dataset.deal = offer.id;
+  }
+  if (E.canMerchantDare(s)) {
+    const cost =
+      "The Guardian attacks sooner" +
+      (s.paceRules ? " and its board drops faster" : "") +
+      ". Win to earn 15% more Moonstones.";
+    const take = (kind, color) => {
+      if (E.merchantDare(s, kind, color)) {
+        A.cue("evolve");
+        useShop(true);
+      }
+    };
+    if (E.rewardPool(s, "shop").length)
+      optionCard({ name: "Free random relic", text: cost, pick: () => take("relic") });
+    else {
+      const color = E.activePalette(s).at(-1);
+      optionCard({
+        name: "Remove " + ammoColorName(color) + " for free",
+        text: cost,
+        pick: () => take("thin", color),
+      });
+    }
+  }
+}
+function confirmDeal(offer) {
+  askChoice("Risky deal", offer.name, offer.detail, showDeals);
+  action("Take " + offer.name, () => takeDeal(offer), "primary");
+}
+function takeDeal(offer) {
+  if (!E.trade(s, offer.id, offer.pair)) return;
+  A.cue(offer.pair ? "evolve" : "draft");
+  selectAction();
+  if (offer.pair) showRibbon("Evolution", World.evolutions[s.hero][0], icon("catalog:evolve"));
+}
+function showEvolution(offer) {
+  askChoice("Risky deal", offer.name, offer.effect, showDeals);
+  const pick = element("select", undefined, "trade-pair");
+  pick.setAttribute("aria-label", "Powers to give up");
+  for (const pair of offer.pairs) pick.append(element("option", pair.label));
+  pick.onchange = () => (offer.pair = offer.pairs[pick.selectedIndex].ids);
+  $("choices").append(element("p", "Powers to give up", "note"), pick);
+  action("Confirm trade", () => takeDeal(offer), "primary");
 }
 function companionPanel(parent = panel, refresh = home, hero = null) {
   const shelter = element("section", undefined, "section-card companion-shelter");
@@ -2466,37 +2469,45 @@ function companionPanel(parent = panel, refresh = home, hero = null) {
     )
   );
 }
+let sealTab = G.families[0].id;
 function draftSealsModal() {
   const sealed = profile.sealedPowers || [];
-  modal(
-    "ASTROLABE",
-    "Draft Seals · " + sealed.length + " of " + P.MAX_SEALS,
-    "Sealed Powers won’t appear in regular upgrade choices on new Adventures."
+  askChoice(
+    sealed.length + " of " + P.MAX_SEALS + " sealed",
+    "Draft Seals",
+    "New Adventures won’t offer the powers you seal."
   );
-  for (const f of G.families) {
-    const group = campGroup(f.name, f.desc, $("choices"), true);
+  setTopClose("Done", close);
+  choiceTabs(
+    G.families.map((f) => [f.id, f.name]),
+    sealTab,
+    (id) => {
+      sealTab = id;
+      draftSealsModal();
+    }
+  );
+  for (const f of G.families.filter((f) => f.id === sealTab)) {
     for (const id of f.ids) {
       const a = E.abilities.find((v) => v.id === id);
       if (!a || a.requires || a.legendary) continue;
       const on = sealed.includes(id);
-      group.append(
-        button(
-          a.name + (on ? " · Sealed" : ""),
-          effectText(a),
-          () => {
-            if (P.toggleSeal(profile, id)) {
-              save();
-              refreshManagement();
-              draftSealsModal();
-            }
-          },
-          "choice" + (on ? " selected" : ""),
-          !on && sealed.length >= P.MAX_SEALS
-        )
-      );
+      optionCard({
+        name: a.name,
+        text: shortText(a),
+        full: effectText(a),
+        cls: "toggle-option" + (on ? " selected" : ""),
+        disabled: !on && sealed.length >= P.MAX_SEALS,
+        pick: () => {
+          if (P.toggleSeal(profile, id)) {
+            save();
+            refreshManagement();
+            draftSealsModal();
+          }
+        },
+      }).setAttribute("aria-pressed", String(on));
     }
   }
-  action("Done", close, "primary");
+  infoToggle();
 }
 const stationLooks = {
   arsenal: ["Arsenal", 0, "#ffcf61"],
@@ -2661,13 +2672,6 @@ function forgePanel() {
     copy.append(element("h3", item.name));
     const detail = element("div", undefined, "forge-detail");
     row.append(glyph(forgeArt[id]), copy);
-    const compact =
-      perk &&
-      ((["arsenal", "fieldkit", "spark"].includes(id) && rank < 2) ||
-        id === "fortune" ||
-        id === "reroll" ||
-        id === "ward");
-    if (!compact) row.classList.add("wide");
     if (perk) {
       copy.append(element("span", complete ? "Max level" : "Level " + rank));
       forgeComparison(detail, id, rank, complete);
@@ -2719,7 +2723,7 @@ function forgePanel() {
           "forge-link"
         )
       );
-    (compact ? copy : row).append(detail);
+    row.append(detail);
     (complete && !boughtHere.has(id) ? owned : body).append(row);
   }
   if (owned.childElementCount) {
@@ -2737,81 +2741,77 @@ function forgePanel() {
   body.append(...tools, blueprints);
 }
 function guardianBlueprintLibrary() {
-  modal("FORGE", "Guardian Blueprints", "");
+  const all = E.relics.filter((v) => v.guardian),
+    found = all.filter(
+      (r) =>
+        profile.craftedGuardianRelics.includes(r.id) ||
+        profile.discoveredGuardianBlueprints.includes(r.guardian)
+    ),
+    left = all.length - found.length;
+  askChoice("Forge", "Guardian Blueprints");
   setTopClose("Done", close);
-  for (const r of E.relics.filter((v) => v.guardian)) {
-    const g = E.guardians.flat().find((v) => v.id === r.guardian),
-      crafted = profile.craftedGuardianRelics.includes(r.id),
-      found = profile.discoveredGuardianBlueprints.includes(r.guardian);
-    const b = decorated(
-      button(
-        r.name,
-        crafted
-          ? "Crafted · " + g.name
-          : found
-            ? g.name + " · " + r.recipeCost + " Moonstones"
-            : "Defeat " + g.name + " to unlock",
-        () => guardianBlueprintDetail(r.id),
-        "choice choice-rich" + (crafted ? " selected" : "")
-      ),
-      V.iconFor(r)
-    );
-    $("choices").append(b);
+  for (const r of found) {
+    const crafted = profile.craftedGuardianRelics.includes(r.id);
+    optionCard({
+      name: r.name,
+      tag: crafted ? "Crafted" : r.recipeCost + " Moonstones",
+      text: shortText(r),
+      full: effectText(r),
+      art: V.iconFor(r),
+      cls: crafted ? "selected" : "",
+      pick: () => guardianBlueprintDetail(r.id),
+    });
   }
-  action("Back to Forge", close, "primary");
+  if (left)
+    $("choices").append(
+      element(
+        "p",
+        found.length
+          ? "Defeat other Guardians to find " + left + " more."
+          : "Defeat a Guardian to find its blueprint.",
+        "note"
+      )
+    );
+  infoToggle();
 }
 function guardianBlueprintDetail(id) {
   const r = E.relics.find((v) => v.id === id && v.guardian);
   if (!r) return;
   const g = E.guardians.flat().find((v) => v.id === r.guardian),
     crafted = profile.craftedGuardianRelics.includes(id),
-    found = profile.discoveredGuardianBlueprints.includes(r.guardian);
-  modal("BLUEPRINT", r.name, effectText(r), "boss-" + r.guardian);
-  $("choices").append(
-    element(
-      "p",
-      crafted
-        ? "Crafted permanently."
-        : found
-          ? "Blueprint discovered."
-          : "Defeat " + g.name + " to discover this blueprint.",
-      "note"
-    ),
-    element("p", "Can appear as a relic choice after Stage 2.", "note")
-  );
-
-  $("choices").firstElementChild.dataset.receipt = "";
-  const q = profile.progress,
+    found = profile.discoveredGuardianBlueprints.includes(r.guardian),
+    q = profile.progress,
     m = q.marks[g.id];
-  strategyCard(
-    m.crest ? "Ascendant crest" : "Guardian crest",
-    m.crest ? "Earned on an Ascension victory." : "Beat this Guardian on Ascension 1 or higher."
+  askChoice(g.name, r.name, effectText(r), guardianBlueprintLibrary);
+  const status = element(
+    "p",
+    crafted
+      ? "Crafted. It can appear as a relic choice after Stage 2."
+      : "Once crafted, it can appear as a relic choice after Stage 2.",
+    "note"
   );
+  status.dataset.receipt = "";
+  $("choices").append(status);
   strategyCard(
-    "Awakened effect",
+    m.counter ? "Awakened" : "Awakened effect",
     techniqueText(Techniques.guards[g.id][2]) +
       ". " +
       M.awakenings[g.id] +
-      " " +
-      (m.counter ? "" : Techniques.challenge(g.id))
+      (m.counter ? "" : " " + Techniques.challenge(g.id))
   );
   if (crafted) {
     const selected = q.preferred === id;
-    $("choices").append(
-      button(
-        selected ? "Remove preference" : "Prefer at Stage 2",
-        selected ? "Preferred relic." : "Guarantee this relic offer unless already owned.",
-        () => {
-          q.preferred = selected ? null : id;
-          save();
-          guardianBlueprintDetail(id);
-        },
-        "choice" + (selected ? " selected" : "")
-      )
-    );
-    if (m.counter) strategyCard("Awakened", G.awakeningText(g.id));
-  }
-  if (!crafted)
+    optionCard({
+      name: "Always offer this relic",
+      text: "You’ll see it after Stage 2 unless you already have it.",
+      cls: "toggle-option" + (selected ? " selected" : ""),
+      pick: () => {
+        q.preferred = selected ? null : id;
+        save();
+        guardianBlueprintDetail(id);
+      },
+    }).setAttribute("aria-pressed", String(selected));
+  } else
     action(
       "Craft for " + r.recipeCost + " Moonstones",
       () => {
@@ -2825,8 +2825,6 @@ function guardianBlueprintDetail(id) {
       "primary",
       !found || profile.coins < r.recipeCost
     );
-  action("All blueprints", guardianBlueprintLibrary, crafted ? "primary" : "secondary");
-  action("Close", close);
 }
 function reliefText(amount) {
   const delay = amount / 8;
@@ -4610,9 +4608,10 @@ $("overlay").addEventListener(
   },
   true
 );
-function setTopClose(label, fn, ariaLabel) {
+function setTopClose(label, fn, ariaLabel, look = "") {
   const btn = $("modalClose");
   if (!btn) return;
+  btn.className = "modal-close " + look;
   btn.textContent = label;
   if (ariaLabel) btn.setAttribute("aria-label", ariaLabel);
   else btn.removeAttribute("aria-label");
@@ -4634,12 +4633,13 @@ function modal(tag, title, desc, art) {
     "motion-result",
     "story-scene",
     "expedition-dialog",
-    "expedition-draft",
     "expedition-result",
     "expedition-victory",
     "camp-settings",
     "guardian-help",
     "guardian-prep",
+    "choice-screen",
+    "more-info",
     "intro-draft",
     "intro-victory",
     "intro-loss"
@@ -4650,25 +4650,6 @@ function modal(tag, title, desc, art) {
   $("overlay").hidden = false;
   if (!playing) $("home").inert = true;
   $("modalTag").textContent = tag === title.toUpperCase() ? "" : tag;
-  const step = $("phaseStep");
-  const showStep =
-    playing &&
-    s &&
-    ["draft", "relic", "route", "shop", "mystery", "mutation", "won", "lost"].includes(s.phase) &&
-    [
-      "GUARDIAN DEFEATED",
-      "BOARD CLEARED",
-      "STAGE CLEARED",
-      "OBJECTIVE COMPLETE",
-      "CROSSROADS",
-      "RELIC DISCOVERED",
-      "WANDERING MERCHANT",
-      "ENCHANTED DETOUR",
-      "VICTORY",
-      "RUN ENDED",
-    ].includes(tag);
-  step.hidden = !showStep;
-  step.textContent = showStep ? T.phaseLabel(s) : "";
   $("modalTitle").textContent = title;
   $("modalDesc").textContent = desc;
   $("choices").replaceChildren();
@@ -4685,12 +4666,13 @@ function close() {
     "motion-result",
     "opening-story",
     "expedition-dialog",
-    "expedition-draft",
     "expedition-result",
     "expedition-victory",
     "camp-settings",
     "guardian-help",
     "guardian-prep",
+    "choice-screen",
+    "more-info",
     "intro-draft",
     "intro-victory",
     "intro-loss"
@@ -4698,11 +4680,62 @@ function close() {
   $("storyCast").hidden = true;
   $("storyCast").replaceChildren();
 }
+// Choice screens ask one question with a few short answers. Only answers look like cards.
+// Full rules sit behind More info, and everything else sits behind one quiet button.
+let moreInfo = false;
+function askChoice(tag, title, desc = "", back = null) {
+  modal(tag, title, desc);
+  $("overlay").classList.add("choice-screen");
+  $("overlay").classList.toggle("more-info", moreInfo);
+  if (back) setTopClose("Back", back, null, "back");
+  else pauseAction();
+}
+function optionCard({ name, tag, text, full = "", note, art, pick, cls = "", disabled = false }) {
+  const b = button(name, null, pick, "choice option " + cls, disabled),
+    head = element("span", undefined, "option-head");
+  head.append(b.querySelector("strong"));
+  if (tag) head.append(element("span", tag, "choice-pill"));
+  b.append(head);
+  if (text) b.append(element("small", text, full && full !== text ? "option-short" : ""));
+  if (full && full !== text) b.append(element("small", full, "option-full"));
+  if (note) b.append(element("small", note, "option-note"));
+  if (art) decorated(b, art);
+  $("choices").append(b);
+  return b;
+}
+function choiceTabs(tabs, active, pick) {
+  const row = element("div", undefined, "segmented-tabs guide-tabs");
+  for (const [id, label] of tabs) {
+    const b = element("button", label, "seg-tab" + (active === id ? " active" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(active === id));
+    b.onclick = () => pick(id);
+    row.append(b);
+  }
+  $("choices").append(row);
+}
+function quietAction(label, fn) {
+  action(label, fn, "quiet");
+}
+function infoToggle() {
+  if (!$("choices").querySelector(".option-full")) return;
+  const b = button(
+    moreInfo ? "Less info" : "More info",
+    null,
+    () => {
+      moreInfo = !moreInfo;
+      $("overlay").classList.toggle("more-info", moreInfo);
+      b.querySelector("strong").textContent = moreInfo ? "Less info" : "More info";
+    },
+    "quiet info-toggle"
+  );
+  $("modalActions").append(b);
+}
 function action(label, fn, cls = "secondary", disabled = false) {
   $("modalActions").append(button(label, null, fn, cls, disabled));
 }
 function pauseAction() {
-  action("Save and return to camp", home);
+  setTopClose("⚙", showSettings, "Pause", "quiet");
 }
 function revealUpgrade(id) {
   const power = E.abilities.find((a) => a.id === id);
@@ -4802,377 +4835,220 @@ function stageRecap(summary) {
   return box;
 }
 function showRelicReforge() {
-  const r = s.relicReforging,
-    next = E.relics.find((a) => a.id === r?.offer);
+  const next = E.relics.find((a) => a.id === s.relicReforging?.offer);
   if (!next || !s.relics.some((id) => E.canReforgeRelic(s, id))) return;
-  modal("FORGE", "Relic Reforging", "Swap a non-Guardian relic for a new one.");
-  $("choices").append(
-    element("h3", "Receive: " + next.name),
-    element("p", relicText(next), "note")
+  askChoice(
+    "Swap a relic",
+    "Give one up for " + next.name,
+    next.name + ": " + relicText(next),
+    showExtras
   );
-  for (const id of s.relics.filter((id) => E.canReforgeRelic(s, id))) {
-    const old = E.relics.find((a) => a.id === id);
-    $("choices").append(
-      decorated(
-        button(
-          "Replace " + old.name,
-          relicText(old),
-          () => {
-            if (E.reforgeRelic(s, id)) {
-              save();
-              showPhase();
-            }
-          },
-          "choice"
-        ),
-        V.iconFor(old)
-      )
-    );
-  }
-  action("Back to upgrades", showPhase, "primary");
+  relicCards(
+    s.relics.filter((id) => E.canReforgeRelic(s, id)),
+    (id) => {
+      if (E.reforgeRelic(s, id)) {
+        save();
+        showPhase();
+      }
+    },
+    "Replace "
+  );
+  infoToggle();
 }
-function showCoreDraft() {
-  if (s.opening) {
-    const hero = E.heroes.find((h) => h.id === s.hero);
-    const next =
-      s.wave === lastBoard(s)
-        ? "The Thorn Warden awaits."
-        : s.wave === 1
-          ? "Next up, new rows enter from above."
-          : "Keep matching to build Frenzy.";
-    modal(
-      hero.name.toUpperCase() + " · STAGE " + s.wave + " CLEARED",
-      s.wave === 1 ? "Choose a power" : "Upgrade your build",
-      next
-    );
-    $("overlay").classList.add("expedition-dialog", "expedition-draft");
-    for (const id of s.offers) {
-      const a = E.abilities.find((v) => v.id === id),
-        rank = s.build[id] || 0;
-      const detail = upgradeText(a, { ...s, firstPower: s.firstPower || id });
-      const card = decorated(
-        button(
-          a.name + (rank ? " · Level " + (rank + 1) : ""),
-          detail,
-          () => {
-            if (E.choose(s, id)) {
-              A.cue("draft");
-              selectAction();
-              revealUpgrade(id);
-            }
-          },
-          "choice expedition-upgrade"
-        ),
-        V.iconFor(a)
-      );
-      card.dataset.upgrade = id;
-      $("choices").append(card);
-    }
-    pauseAction();
-    return;
-  }
-  const summary = E.expeditionSummary(s),
-    last = summary.completed.at(-1),
-    next = s.wave + 1;
-  modal(
-    "STAGE " + s.wave + " CLEARED",
-    next === summary.stages ? "Final upgrade" : "Choose an upgrade",
-    next === summary.stages
-      ? "Pick a Power before the Guardian fight."
-      : s.checkpointRelics?.length
-        ? "Pick one upgrade or relic."
-        : ""
-  );
-  $("overlay").classList.add("expedition-dialog", "expedition-draft");
-  if (last?.finishGold !== undefined)
-    $("choices").append(
-      element(
-        "p",
-        (last.finishGold === TARGET ? "Perfect clear · " : "") +
-          "+" +
-          (last.finishGold + (last.extraGold || 0)) +
-          " gold · " +
-          s.gold +
-          " gold total",
-        "finish-award"
-      )
-    );
-  if (last)
-    $("choices").append(
-      summaryMetrics([
-        ["Points", "+" + last.score.toLocaleString()],
-        ["Shots", last.shots],
-        ["Cleared", last.bubbles],
-      ])
-    );
-  if (s.last?.prize)
-    strategyCard("Elite reward", E.abilities.find((a) => a.id === s.last.prize).name + " +1");
-  if (s.last?.eliteRelic)
-    $("choices").append(
-      element("p", "Elite relic: " + E.relics.find((r) => r.id === s.last.eliteRelic)?.name, "note")
-    );
-  const context = element("div", undefined, "expedition-context"),
-    planned = E.guardianById(s.plannedGuardian);
-  context.append(
-    element(
-      "strong",
-      next === summary.stages
-        ? "Next: " + (planned?.name || "Guardian fight")
-        : "Next: Stage " + next + "/" + summary.stages
-    )
-  );
-  if (next < summary.stages && planned)
-    context.append(element("small", "Guardian: " + planned.name));
-  let ring = null;
-  if (Shots.canStake(s)) {
-    ring = element("label", undefined, "choice ring-challenge");
-    const toggle = element("input"),
-      copy = element("span", undefined, "ring-copy"),
-      mark = element("span", undefined, "ring-mark");
-    mark.setAttribute("aria-hidden", "true");
-    toggle.type = "checkbox";
-    toggle.checked = !!s.stakeNext;
-    toggle.onchange = () => {
-      if (Shots.setStake(s, toggle.checked)) save();
-      toggle.checked = !!s.stakeNext;
-    };
-    copy.append(
-      element("strong", "Gold ring · " + Shots.price + " gold"),
-      element(
-        "small",
-        "Match the gold ring in " +
-          Shots.deadline +
-          " shots to " +
-          (s.wave === 3
-            ? "delay the Guardian’s first attack by 2 shots."
-            : "earn " + Shots.payout + " gold.")
-      )
-    );
-    ring.append(mark, copy, toggle);
-  }
-  $("choices").append(context);
-  // Keep preview/confirm for inventory tools that act on the selected card.
-  const direct =
-    s.styleRules === 1 &&
-    !s.offers.some((id) => E.canBanishUpgrade(s, id) || E.canKeepUpgrade(s, id));
-  let selected = null;
-  const cards = [];
-  let banishButton = null,
-    keepButton = null;
-  const updateTools = () => {
-    if (banishButton) banishButton.disabled = !selected || !E.canBanishUpgrade(s, selected);
-    if (keepButton) keepButton.disabled = !selected || !E.canKeepUpgrade(s, selected);
-  };
-  const commit = () => {
-    if (
-      selected &&
-      s.phase === "draft" &&
-      (s.offers.includes(selected) ? E.choose(s, selected) : E.chooseCheckpointRelic(s, selected))
-    ) {
-      A.cue("draft");
-      selectAction();
-      revealUpgrade(selected);
-    }
-  };
-  const confirm = button("Choose an upgrade", null, commit, "primary expedition-confirm", true);
-  for (const [i, id] of s.offers.entries()) {
-    const a = E.abilities.find((x) => x.id === id),
-      old = s.build[id] || 0,
-      detail = upgradeText(a),
-      fam = G.familyOf(id);
-    const b = decorated(
-      button(
-        a.name + (old ? " · Level " + (old + 1) : " · New"),
-        detail,
-        () => {
-          selected = id;
-          if (direct) {
-            commit();
-            return;
-          }
-          for (const card of cards)
-            card.setAttribute("aria-pressed", String(card.dataset.upgrade === id));
-          confirm.disabled = false;
-          confirm.querySelector("strong").textContent = "Confirm " + a.name;
-          updateTools();
-        },
-        "choice expedition-upgrade" + (a.legendary ? " legendary" : a.requires ? " evolved" : "")
-      ),
-      V.iconFor(a)
-    );
-    b.dataset.upgrade = id;
-    if (fam) b.dataset.family = fam.id;
-    b.setAttribute("aria-pressed", "false");
-    const roleLabel = a.legendary
-      ? "LEGENDARY"
-      : a.requires
-        ? "COMBO"
-        : fam
-          ? fam.name.toUpperCase()
-          : s.progression?.deep
-            ? Techniques.rarity(a).toUpperCase()
-            : ["OFFENSE", "CONTROL", "TACTICS"][i] || "UPGRADE";
-    b.append(element("small", roleLabel, "upgrade-role"));
-    const sparks = E.synergyPreview(s, id);
-    const link = sparks.length
-      ? "✦ Unlocks " + sparks.join(" + ")
-      : !s.firstPower &&
-        s.progression &&
-        ((s.progression.mastery && rankTip(id)) || E.buildHint(s, id));
-    if (link) b.append(element("small", link, "upgrade-context"));
-    if (s.forgeDraft?.reserved?.from === s.wave && s.forgeDraft.reserved.id === id) {
-      b.disabled = true;
-      b.append(element("small", "Pinned for next stage", "upgrade-context"));
-    }
-    cards.push(b);
-    $("choices").append(b);
-  }
-  if (s.fate && !s.firstPower && !s.opening && s.offers.length) {
-    const spicyId = E.overchargeOffer(s);
-    const spicyPower = spicyId && E.abilities.find((x) => x.id === spicyId);
-    if (spicyPower) {
-      const spicySparks = E.synergyPreview(s, spicyId);
-      const bonus = E.overchargeAmmo(spicyId);
-      const spicy = decorated(
-        button(
-          "Overcharge " + spicyPower.name,
-          (spicySparks.length ? "✦ Unlocks " + spicySparks.join(" + ") + " · " : "") +
-            upgradeText(spicyPower) +
-            " " +
-            ((s.ammo[bonus] || 0) < 9
-              ? "Get 1 " + ammoNamesShort[bonus].toLowerCase() + " shot. "
-              : "") +
-            (next === summary.stages ? "" : "The next stage adds armor and faster rows. ") +
-            (s.paceRules ? "The Guardian’s board drops faster." : ""),
-          () => {
-            if (E.chooseOvercharged(s, spicyId)) {
-              A.cue("evolve");
-              selectAction();
-              revealUpgrade(spicyId);
-            }
-          },
-          "choice expedition-upgrade risk-choice"
-        ),
-        V.iconFor(spicyPower)
-      );
-      spicy.dataset.kind = "risk";
-      spicy.append(element("small", "10% more Moonstones on victory", "upgrade-role"));
-      $("choices").append(spicy);
-    }
-  }
-  for (const id of s.checkpointRelics || []) {
+function relicCards(ids, pick, prefix = "") {
+  for (const id of ids) {
     const r = E.relics.find((x) => x.id === id);
     if (!r) continue;
-    const b = decorated(
-      button(
-        r.name + " · Relic",
-        relicText(r),
-        () => {
-          selected = id;
-          if (direct) return commit();
-          for (const card of cards)
-            card.setAttribute("aria-pressed", String(card.dataset.upgrade === id));
-          confirm.disabled = false;
-          confirm.querySelector("strong").textContent = "Confirm " + r.name;
-          updateTools();
-        },
-        "choice expedition-upgrade relic-choice"
-      ),
-      V.iconFor(r)
-    );
-    b.dataset.upgrade = id;
-    b.dataset.kind = "relic";
-    b.setAttribute("aria-pressed", "false");
-    b.append(element("small", r.guardian ? "GUARDIAN RELIC" : "RELIC ALTAR", "upgrade-role"));
-    cards.push(b);
-    $("choices").append(b);
+    const card = optionCard({
+      name: prefix + r.name,
+      text: shortText(r, s),
+      full: relicText(r),
+      art: V.iconFor(r),
+      cls: "relic-choice",
+      pick: () => pick(id),
+    });
+    card.dataset.upgrade = id;
   }
-  if (s.progression && !s.firstPower) {
-    const guide = button(
-      "Build guide",
-      pathSummary(s),
-      () => buildGuide(showCoreDraft),
-      "secondary path-guide"
+}
+// Name what the pick finishes. Progress toward a bonus stays in More info.
+function pickNote(id) {
+  const hint = (s.progression?.mastery && rankTip(id)) || E.buildHint(s, id),
+    bonus = hint.match(/^✦ (\w+)(?: family)? bonus: /);
+  return { hint, note: bonus ? "✦ Adds a " + bonus[1] + " bonus" : /^[✦★]/.test(hint) ? hint : "" };
+}
+function upgradeCard(id, pick, extra = {}) {
+  const a = E.abilities.find((v) => v.id === id),
+    rank = s.build[id] || 0,
+    run = s.opening ? { ...s, firstPower: s.firstPower || id } : s,
+    { hint, note } = s.opening ? { hint: "", note: "" } : pickNote(id),
+    detail = upgradeText(a, run);
+  const card = optionCard({
+    name: a.name,
+    tag: a.legendary ? "Legendary" : a.requires ? "Combo" : rank ? "Level " + (rank + 1) : "",
+    text: shortText(a, run, rank + 1),
+    full: detail + (hint && hint !== note ? "\n" + hint : ""),
+    note,
+    art: V.iconFor(a),
+    cls: a.legendary ? "legendary" : a.requires ? "evolved" : "",
+    pick: () => pick(id),
+    ...extra,
+  });
+  card.dataset.upgrade = id;
+  const fam = G.familyOf(id);
+  if (fam) card.dataset.family = fam.id;
+  return card;
+}
+function pickUpgrade(id) {
+  if (s.phase !== "draft" || !E.choose(s, id)) return;
+  A.cue(E.abilities.find((a) => a.id === id)?.legendary ? "legend" : "draft");
+  selectAction();
+  revealUpgrade(id);
+}
+function draftNews() {
+  const prize = E.abilities.find((a) => a.id === s.last?.prize)?.name,
+    relic = E.relics.find((r) => r.id === s.last?.eliteRelic)?.name,
+    won = [relic, prize && "a level of " + prize].filter(Boolean);
+  if (won.length) return "You won " + won.join(" and ") + ".";
+  return s.forgeDraft?.notice?.wave === s.wave ? s.forgeDraft.notice.text : "";
+}
+function draftExtras() {
+  if (s.firstPower || s.secondTrip || s.opening) return [];
+  const extras = [],
+    add = (name, text, tag, open) => extras.push({ name, text, tag, pick: open });
+  const risk = s.fate && E.overchargeOffer(s);
+  if (risk) {
+    const power = E.abilities.find((a) => a.id === risk),
+      ammo = E.overchargeAmmo(risk);
+    add(
+      "Overcharge " + power.name,
+      "Get " +
+        power.name +
+        ((s.ammo[ammo] || 0) < 9 ? " and 1 " + ammoNamesShort[ammo].toLowerCase() + " shot" : "") +
+        ". " +
+        [
+          s.wave + 1 < E.expeditionSummary(s).stages &&
+            "The next stage adds armor and faster rows.",
+          s.paceRules && "The Guardian’s board drops faster.",
+          "Win to earn 10% more Moonstones.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      "Harder",
+      () => {
+        if (E.chooseOvercharged(s, risk)) {
+          A.cue("evolve");
+          selectAction();
+          revealUpgrade(risk);
+        }
+      }
     );
-    $("choices").append(guide);
   }
-  // Keep the upgrade choices together.
-  if (s.openingRules === 1) $("choices").prepend(...cards);
-  if (direct) {
-    for (const card of cards) card.removeAttribute("aria-pressed");
-    if ((s.firstPower || s.secondTrip) && !Shots.canStake(s)) context.remove();
-    $("choices").querySelector(".finish-award")?.remove();
-    $("choices").querySelector(".expedition-metrics")?.remove();
-  } else $("modalActions").append(confirm);
-  if (ring) $("modalDesc").append(ring);
-  const tool = s.forgeDraft;
-  if (tool) {
-    const kept = tool.reserved;
-    if (kept && [kept.from, kept.until].includes(s.wave))
-      $("choices").append(
-        element(
-          "p",
-          (kept.from === s.wave ? "Pinned for next stage: " : "Pinned power ready: ") +
-            (E.abilities.find((a) => a.id === kept.id)?.name || kept.id),
-          "note"
-        )
-      );
-    if (tool.notice?.wave === s.wave) $("choices").append(element("p", tool.notice.text, "note"));
-    if (!direct && tool.banishLeft) {
-      banishButton = button(
-        "Banish selected (1 left)",
-        null,
-        () => {
-          if (selected && E.banishUpgrade(s, selected)) {
-            save();
-            showPhase();
-          }
-        },
-        "secondary",
-        true
-      );
-      $("modalActions").append(banishButton);
+  if (s.offers.some((id) => E.canBanishUpgrade(s, id)))
+    add("Banish an upgrade", "Replace one card. It won’t come back this Adventure.", "", () =>
+      pickOffer("Banish an upgrade", (id) => E.canBanishUpgrade(s, id), E.banishUpgrade)
+    );
+  if (s.wave < 4 && s.offers.some((id) => E.canKeepUpgrade(s, id)))
+    add("Keep one for later", "See it again after the next stage.", "", () =>
+      pickOffer("Keep one for later", (id) => E.canKeepUpgrade(s, id), E.keepUpgrade)
+    );
+  if (s.relics.some((id) => E.canReforgeRelic(s, id)))
+    add("Swap a relic", "Trade an ordinary relic for a new one.", "", showRelicReforge);
+  return extras;
+}
+function pickOffer(title, allowed, use) {
+  askChoice("", title, "", showExtras);
+  for (const id of s.offers.filter(allowed))
+    upgradeCard(id, () => {
+      if (use(s, id)) {
+        save();
+        showPhase();
+      }
+    });
+  infoToggle();
+}
+function goldRingCard() {
+  const ring = element("label", undefined, "choice ring-challenge"),
+    toggle = element("input"),
+    copy = element("span", undefined, "ring-copy"),
+    mark = element("span", undefined, "ring-mark");
+  mark.setAttribute("aria-hidden", "true");
+  toggle.type = "checkbox";
+  toggle.checked = !!s.stakeNext;
+  toggle.onchange = () => {
+    if (Shots.setStake(s, toggle.checked)) save();
+    toggle.checked = !!s.stakeNext;
+  };
+  copy.append(
+    element("strong", "Gold ring · " + Shots.price + " gold"),
+    element(
+      "small",
+      "Match the gold ring in " +
+        Shots.deadline +
+        " shots to " +
+        (s.wave === 3
+          ? "delay the Guardian’s first attack by 2 shots."
+          : "earn " + Shots.payout + " gold.")
+    )
+  );
+  ring.append(mark, copy, toggle);
+  $("choices").append(ring);
+}
+function showExtras() {
+  askChoice("Optional", "Extras", "", showPhase);
+  if (Shots.canStake(s)) goldRingCard();
+  for (const extra of draftExtras()) optionCard(extra);
+}
+function showDraftRelics() {
+  askChoice("Instead of an upgrade", "Choose a relic", "", showPhase);
+  relicCards(s.checkpointRelics, (id) => {
+    if (E.chooseCheckpointRelic(s, id)) {
+      A.cue("draft");
+      selectAction();
     }
-    if (!direct && tool.keepLeft && s.wave < 4) {
-      keepButton = button(
-        "Pin for next stage",
-        null,
-        () => {
-          if (selected && E.keepUpgrade(s, selected)) {
-            save();
-            showPhase();
-          }
-        },
-        "secondary",
-        true
-      );
-      $("modalActions").append(keepButton);
-    }
-  }
-  if (s.relics.some((id) => E.canReforgeRelic(s, id))) action("Reforge a relic", showRelicReforge);
-  if (next === summary.stages && s.reserveChamber === "ready")
-    $("choices").append(
-      element("p", "Start the Guardian fight with a piercing shot and a rainbow shot.", "note")
+  });
+  infoToggle();
+}
+function showDraft() {
+  const expedition = E.coreExpedition(s),
+    stages = expedition && !s.opening ? E.expeditionSummary(s).stages : 0;
+  askChoice(
+    (s.last?.bossDefeated ? "Guardian defeated" : "Stage " + s.wave + " cleared") +
+      (s.draftRemaining > 1 ? " · " + s.draftRemaining + " picks left" : ""),
+    s.opening && s.wave === 1
+      ? "Choose a power"
+      : s.wave + 1 === stages
+        ? "Final upgrade"
+        : "Choose an upgrade",
+    draftNews()
+  );
+  for (const id of s.offers) {
+    const kept = s.forgeDraft?.reserved;
+    upgradeCard(
+      id,
+      pickUpgrade,
+      kept?.from === s.wave && kept.id === id
+        ? { disabled: true, note: "Kept for the next stage" }
+        : {}
     );
-  if (s.firstPower) {
-    pauseAction();
-    return;
   }
+  if (s.checkpointRelics?.length) quietAction("Take a relic instead", showDraftRelics);
   if (s.rerolls)
-    action("Reroll (" + s.rerolls + " left)", () => {
+    quietAction("Reroll · " + s.rerolls + " left", () => {
       if (E.reroll(s)) {
         save();
         showPhase();
       }
     });
-  else if (E.canSpendGold(s))
-    action("Reroll upgrades · " + E.rerollPrice(s) + " gold", () => {
+  else if (!s.firstPower && E.canSpendGold(s))
+    quietAction("Reroll · " + E.rerollPrice(s) + " gold", () => {
       if (E.spendGold(s)) {
         save();
         showPhase();
       }
     });
-  pauseAction();
+  if (draftExtras().length || (Shots.canStake(s) && !s.firstPower && !s.secondTrip && !s.opening))
+    quietAction("Extras", showExtras);
+  infoToggle();
 }
 function earnings() {
   const n = s.paid || 0;
@@ -5185,7 +5061,6 @@ function showCoreResult() {
     summary = E.expeditionSummary(s),
     world = s.world;
   modal(E.worldOf(s).name, won ? "Victory" : "Defeat", earnings());
-  $("phaseStep").hidden = true;
   $("overlay").classList.add("motion-result", "expedition-dialog", "expedition-result");
   $("overlay").classList.toggle("expedition-victory", won && E.arcadeExpedition(s));
   if (won && E.legendExpedition(s)) {
@@ -5428,7 +5303,6 @@ function showIntroVictory() {
     nextInfo = E.expeditionProgress(next);
   modal("VICTORY", "Bloomwood restored", earnings(), "world-bloomwood");
   $("overlay").classList.add("motion-result", "expedition-dialog", "intro-victory");
-  $("phaseStep").hidden = true;
   const actor = element("img", undefined, "result-actor winner");
   setHeroScene(actor, s.hero);
   actor.alt = "";
@@ -5464,7 +5338,6 @@ function showIntroLoss() {
   save();
   modal("Bloomwood", "Defeat", earnings(), "world-bloomwood");
   $("overlay").classList.add("motion-result", "expedition-dialog", "intro-loss");
-  $("phaseStep").hidden = true;
   const actor = element("img", undefined, "result-actor loser");
   setHeroScene(actor, s.hero);
   actor.alt = "";
@@ -5531,230 +5404,79 @@ function showPhase() {
     if (s.campaign) showChapter();
     return;
   }
-  if (s.phase === "draft" && E.coreExpedition(s)) {
-    showCoreDraft();
-    return;
-  }
   if (s.phase === "draft") {
-    modal(
-      s.last?.bossDefeated
-        ? "GUARDIAN DEFEATED"
-        : s.goal?.kind !== "clear"
-          ? "OBJECTIVE COMPLETE"
-          : "STAGE CLEARED",
-      s.checkpointRelics?.length ? "Choose one reward" : "Choose an upgrade",
-      s.mode === "intro"
-        ? "Pick an upgrade for the next two boards."
-        : s.draftRemaining > 1
-          ? s.draftRemaining + " power picks remaining · Choose an upgrade."
-          : "Pick one upgrade."
-    );
-    for (const id of s.offers) {
-      const a = E.abilities.find((x) => x.id === id);
-      $("choices").append(
-        decorated(
-          button(
-            a.name +
-              (a.legendary
-                ? " · LEGENDARY"
-                : a.requires
-                  ? a.apex
-                    ? " · APEX"
-                    : " · EVOLUTION"
-                  : " · Level " + ((s.build[id] || 0) + 1)),
-            upgradeText(a),
-            () => {
-              if (E.choose(s, id)) {
-                A.cue(a.legendary ? "legend" : "draft");
-                selectAction();
-                revealUpgrade(id);
-              }
-            },
-            "choice" + (a.legendary ? " legendary" : a.requires ? " evolved" : "")
-          ),
-          V.iconFor(a)
-        )
-      );
-    }
-    for (const id of s.checkpointRelics || []) {
-      const r = E.relics.find((a) => a.id === id);
-      if (r)
-        $("choices").append(
-          decorated(
-            button(
-              r.name + " · RELIC",
-              relicText(r),
-              () => {
-                if (E.chooseCheckpointRelic(s, id)) {
-                  A.cue("draft");
-                  selectAction();
-                }
-              },
-              "choice legendary"
-            ),
-            V.iconFor(r)
-          )
-        );
-    }
-    if (s.rerolls)
-      action("Reroll (" + s.rerolls + " left)", () => {
-        if (E.reroll(s)) {
-          save();
-          showPhase();
-        }
-      });
-    pauseAction();
+    showDraft();
     return;
   }
   if (s.phase === "mutation") {
-    modal("REALITY FRACTURE", "Choose a mutation", "Keep this mutation for the rest of the run.");
+    askChoice("Lasts all run", "Choose a mutation");
     for (const id of s.cataclysm.offers) {
       const m = E.mutations.find((x) => x.id === id);
-      $("choices").append(
-        decorated(
-          button(
-            m.name,
-            m.desc,
-            () => {
-              if (E.chooseMutation(s, id)) {
-                A.cue("legend");
-                selectAction();
-              }
-            },
-            "choice legendary"
-          ),
-          "prism"
-        )
-      );
+      optionCard({
+        name: m.name,
+        text: m.desc,
+        art: "prism",
+        pick: () => {
+          if (E.chooseMutation(s, id)) {
+            A.cue("legend");
+            selectAction();
+          }
+        },
+      });
     }
-    pauseAction();
     return;
   }
   if (s.phase === "route") {
-    modal(
-      "STAGE " + s.wave,
-      s.progression ? "Choose your route" : "Choose a detour",
-      s.gold + " gold",
-      "world-" + E.worldOf(s).id
-    );
-    $("choices").append(makeJourneyMap(s.routeHistory, s.wave, lastBoard(s) + 1));
-    if (s.progression) routeSummary();
-    const fork = element("div", undefined, "route-fork");
-    $("choices").append(fork);
+    askChoice("Stage " + s.wave + " of " + (lastBoard(s) + 1), "Choose your route");
     for (const id of s.routeOffers) {
-      const r = E.routes.find((x) => x.id === id);
-      fork.append(
-        decorated(
-          button(
-            r.name,
-            s.progression ? routeText(r) : r.desc,
-            () => {
-              if (E.chooseRoute(s, id)) selectAction();
-            },
-            "choice route-" + id
-          ),
-          id === "vault" ? "catalog:vault" : id === "mystery" ? "star" : V.iconFor(r)
-        )
-      );
+      const r = E.routes.find((x) => x.id === id),
+        full = s.progression ? routeText(r) : r.desc;
+      optionCard({
+        name: r.name,
+        tag: routeCost[id],
+        text: s.progression?.mastery ? routeShort[id]() : full,
+        full,
+        art: routeIcons[id] || V.iconFor(r),
+        cls: "route-" + id,
+        pick: () => {
+          if (E.chooseRoute(s, id)) selectAction();
+        },
+      });
     }
-    if (s.openingRules === 1) $("choices").prepend(fork);
-    pauseAction();
+    infoToggle();
     return;
   }
   if (s.phase === "mystery") {
     const m = E.currentMystery(s);
-    modal("ENCHANTED DETOUR", m.name, m.desc, "world-" + E.worldOf(s).id);
+    askChoice("Mystery", m.name, m.desc);
     for (const a of m.options)
-      $("choices").append(
-        decorated(
-          button(
-            a.name,
-            a.desc,
-            () => {
-              if (E.chooseMystery(s, a.id)) {
-                A.cue("draft");
-                selectAction();
-              }
-            },
-            "choice"
-          ),
-          a.relic ? "relic" : "prism"
-        )
-      );
-    pauseAction();
+      optionCard({
+        name: a.name,
+        text: a.desc,
+        art: a.relic ? "relic" : null,
+        pick: () => {
+          if (E.chooseMystery(s, a.id)) {
+            A.cue("draft");
+            selectAction();
+          }
+        },
+      });
     return;
   }
   if (s.phase === "relic") {
-    modal("RELIC DISCOVERED", "Choose a relic", "Relics last for the rest of this run.");
-    for (const id of s.relicOffers) {
-      const r = E.relics.find((x) => x.id === id);
-      $("choices").append(
-        decorated(
-          button(
-            r.name,
-            relicText(r),
-            () => {
-              if (E.chooseRelic(s, id)) {
-                A.cue("draft");
-                selectAction();
-              }
-            },
-            "choice"
-          ),
-          V.iconFor(r)
-        )
-      );
-    }
-    pauseAction();
-    return;
-  }
-  if (s.phase === "shop" && s.route === "workshop") {
-    modal("WORKSHOP", "Upgrade a combo power", "Pick one free level.");
-    merchantStock();
+    askChoice("Relics last all Adventure", "Choose a relic");
+    relicCards(s.relicOffers, (id) => {
+      if (E.chooseRelic(s, id)) {
+        A.cue("draft");
+        selectAction();
+      }
+    });
+    infoToggle();
     return;
   }
   if (s.phase === "shop") {
-    modal("MERCHANT", Adventure.merchantNames[s.world] + "\u0027s shop", s.gold + " gold");
-    $("choices").append(merchantPicture(s.world));
-    if (s.progression) {
-      merchantStock();
-      return;
-    }
-    s.shop.forEach((item, i) => {
-      const v = (item.kind === "relic" ? E.relics : E.abilities).find((x) => x.id === item.id);
-      $("choices").append(
-        decorated(
-          stockButton(
-            i,
-            v.name + " · " + (item.sold ? "Sold" : item.cost + " gold"),
-            item.kind === "relic"
-              ? relicText(v)
-              : item.sold
-                ? effectText(v, s, s.build[v.id])
-                : upgradeText(v),
-            () => {
-              if (E.buy(s, i)) {
-                save();
-                sync();
-                A.cue("click");
-                showPhase();
-              }
-            },
-            "choice",
-            item.sold || s.gold < item.cost
-          ),
-          V.iconFor(v)
-        )
-      );
-    });
-    action(
-      "Continue adventure",
-      () => {
-        if (E.leaveShop(s)) selectAction();
-      },
-      "primary"
-    );
-    pauseAction();
+    if (s.route === "workshop") showWorkshop();
+    else showMerchant();
     return;
   }
   if ((s.phase === "won" || s.phase === "lost") && E.coreExpedition(s)) {
@@ -5837,88 +5559,68 @@ function showPhase() {
     A.cue(won ? "win" : "loss", 1, { guardian: s.boss?.id, stage: s.boss?.stage });
   }
 }
+const ammoIcons = {
+  rainbow: "prism",
+  pierce: "storm",
+  bomb: "fire",
+  split: "bank",
+  homing: "route",
+};
 function showAlchemistBench(from = null) {
   if (busy || s.phase !== "play" || s.armed || s.alchemistBench !== "ready") return;
-  modal(
-    "FORGE",
-    "Alchemist’s Bench",
-    from
-      ? "Choose one special bubble to receive. This will consume two " +
-          E.ammoTypes.find((a) => a.id === from).name +
-          " bubbles."
-      : "Trade two identical special bubbles for one of another type. Once per Adventure."
+  const name = (id) => E.ammoTypes.find((a) => a.id === id).name;
+  askChoice(
+    "Alchemist’s Bench · 1 use",
+    from ? "Choose what you get" : "Trade 2 shots for another",
+    from ? "Costs 2 " + name(from) + " shots." : "",
+    from ? () => showAlchemistBench() : showAmmo
   );
-  for (const a of E.ammoTypes) {
-    if (from) {
-      if (E.canTransmuteAmmo(s, from, a.id))
-        $("choices").append(
-          button(
-            "Exchange for " + a.name,
-            a.desc,
-            () => {
-              if (E.transmuteAmmo(s, from, a.id)) {
-                save();
-                sync();
-                showAmmo();
-              }
-            },
-            "choice"
-          )
-        );
-    } else if (E.ammoTypes.some((b) => E.canTransmuteAmmo(s, a.id, b.id)))
-      $("choices").append(
-        button(
-          "Use 2 " + a.name,
-          "You have " + s.ammo[a.id],
-          () => showAlchemistBench(a.id),
-          "choice"
-        )
-      );
-  }
-  action(
-    from ? "Back to exchange" : "Back to ammo",
-    from ? () => showAlchemistBench() : showAmmo,
-    "primary"
-  );
+  for (const a of E.ammoTypes)
+    if (from && E.canTransmuteAmmo(s, from, a.id))
+      optionCard({
+        name: a.name,
+        text: a.desc,
+        art: ammoIcons[a.id],
+        pick: () => {
+          if (E.transmuteAmmo(s, from, a.id)) {
+            save();
+            sync();
+            showAmmo();
+          }
+        },
+      });
+    else if (!from && E.ammoTypes.some((b) => E.canTransmuteAmmo(s, a.id, b.id)))
+      optionCard({
+        name: "Use 2 " + a.name,
+        tag: "You have " + s.ammo[a.id],
+        art: ammoIcons[a.id],
+        pick: () => showAlchemistBench(a.id),
+      });
 }
 function showAmmo() {
   if (busy || s.phase !== "play" || s.armed) return;
-  modal(
-    "SPECIAL AMMO",
-    "Choose your next shot",
-    s.boss
-      ? "Save specials for key shots. Large regular clears can earn more ammo."
-      : "Special shots are consumed when armed."
-  );
-  for (const am of E.ammoTypes) {
-    $("choices").append(
-      decorated(
-        button(
-          am.name + " · " + (s.ammo[am.id] || 0),
-          am.desc,
-          () => {
-            if (E.arm(s, am.id)) {
-              save();
-              close();
-              sync();
-              render();
-            }
-          },
-          "choice",
-          !s.ammo[am.id]
-        ),
-        { rainbow: "prism", pierce: "storm", bomb: "fire", split: "bank", homing: "route" }[am.id]
-      )
-    );
-  }
-  if (s.alchemistBench === "ready")
-    action(
-      "Alchemist’s Bench",
-      () => showAlchemistBench(),
-      "secondary",
-      !E.ammoTypes.some((a) => E.ammoTypes.some((b) => E.canTransmuteAmmo(s, a.id, b.id)))
-    );
-  action("Cancel", close);
+  const held = E.ammoTypes.filter((a) => s.ammo[a.id]);
+  askChoice("", "Special shots", held.length ? "" : "You don’t have any yet.", close);
+  for (const a of held)
+    optionCard({
+      name: a.name,
+      tag: "×" + s.ammo[a.id],
+      text: a.desc,
+      art: ammoIcons[a.id],
+      pick: () => {
+        if (E.arm(s, a.id)) {
+          save();
+          close();
+          sync();
+          render();
+        }
+      },
+    });
+  if (
+    s.alchemistBench === "ready" &&
+    E.ammoTypes.some((a) => E.ammoTypes.some((b) => E.canTransmuteAmmo(s, a.id, b.id)))
+  )
+    quietAction("Alchemist’s Bench", () => showAlchemistBench());
 }
 function showChapter() {
   const key = s.campaign + ":" + s.wave;

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as E from "../public/engine.mjs";
 import * as I from "../public/investments.mjs";
 import * as T from "../public/techniques.mjs";
-import { adventure, effectText } from "../public/effect-copy.mjs";
+import { adventure, effectText, shortText } from "../public/effect-copy.mjs";
 
 const item = (id) => [...E.abilities, ...E.relics].find((a) => a.id === id);
 test("every level has readable copy across standard, Guardian, Grove and older rules", () => {
@@ -115,4 +115,24 @@ test("checking a merchant deal does not roll a reward, and a depleted pool can't
   assert.equal(E.canMerchantDare(s), false);
   assert.equal(E.merchantDare(s, "relic"), false);
   assert.equal(s.fate.bossEnraged, false);
+});
+
+test("choice cards get one short line whose numbers come from the full rule", () => {
+  for (const a of [...E.abilities, ...E.relics]) {
+    const top = a.requires || a.legendary || E.relics.includes(a) ? 1 : Math.min(a.max || 5, 5);
+    for (let level = 1; level <= top; level++) {
+      const short = shortText(a, adventure, level),
+        full = effectText(a, adventure, level).replace(/triples?/g, "3"),
+        label = a.id + " level " + level + ": " + short;
+      assert.ok(short && short.split(" ").length <= 26, label);
+      assert.match(short, /^[A-Z].*\.$/, label);
+      assert.doesNotMatch(short, /undefined|NaN|\. [A-Z]/, label);
+      for (const n of short.match(/\d+/g) || [])
+        assert.ok(new RegExp("\\b" + n + "\\b").test(full), label + " is not in " + full);
+    }
+  }
+  const text = (id, level) => shortText(item(id), adventure, level);
+  assert.equal(text("anchor", 1), "Drop 4 or more to slow the rows.");
+  assert.equal(text("anchor", 2), "Drop 4 or more to slow the rows more.");
+  assert.notEqual(text("deepfreeze", 1), text("deepfreeze", 2));
 });

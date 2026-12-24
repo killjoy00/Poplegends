@@ -470,3 +470,45 @@ export function effectText(item, s = adventure, level = 1) {
   }
   return [base || item.desc, s.progression?.mastery && legendary[id]].filter(Boolean).join(" ");
 }
+
+const plain = (text) =>
+  text
+    .replace(/slow incoming rows or clear misses after the last pair/g, "slow the rows")
+    .replace(/between row pairs/g, "before new rows")
+    .replace(/ and earn \d+ extra points/g, "")
+    .replace(/(bubbles?) (low|high) on the board/g, "$2 $1")
+    .replace(/^Exact triples (?!and\b)(?:can )?/, "Match exactly 3 to ");
+const sentences = (text) => text.match(/[^.!?]+[.!?]+/g)?.map((v) => v.trim()) || [text];
+const lastNumber = (text) => text.match(/(\d+)(?!.*\d)/)?.[1];
+// These open with a clause the player already has, so the new part needs its own words.
+const upgraded = {
+  fire: (n) => "Big matches and streaks hit up to " + n + " neighbors.",
+  storm: (n) => "Bank shots and big matches hit up to " + n + " more of that color.",
+  deepfreeze: () => "The Guardian pushes the board down less.",
+};
+
+// One line for a choice card. Keep the first effect, or the part a new level changes.
+// The full rule always comes from effectText, so the numbers match.
+export function shortText(item, s = adventure, level = 1) {
+  const text = shortLine(item, s, level);
+  // The same line at the level below would hide what this level adds.
+  return level > 1 && !item.legendary && !item.requires && text === shortLine(item, s, level - 1)
+    ? text.replace(/slow the rows/, "slow the rows more").replace(/down less/, "down even less")
+    : text;
+}
+function shortLine(item, s, level) {
+  const full = effectText(item, s, level),
+    all = sentences(full);
+  const special = upgraded[item.id];
+  if (special && (/ instead\.$/.test(full) || item.id === "deepfreeze"))
+    return special(lastNumber(full));
+  if (all.length === 1) return plain(full);
+  const before = level > 1 ? sentences(effectText(item, s, level - 1)) : [];
+  // Points never change what a shot does. A line that leans on another can't stand alone.
+  const useful = all.filter(
+    (v, i) => !i || !/^(That|They|It|So|These|Also|If|With|Slowdown|Cracks)\b/.test(v)
+  );
+  const picks = useful.filter((v) => !/extra points|score \d+/.test(v));
+  const from = picks.length ? picks : useful;
+  return plain(from.find((v) => level > 1 && !before.includes(v)) || from[0]);
+}

@@ -186,13 +186,6 @@
   min-height: 34px;
   font-size: 12px;
 }
-.route-fork {
-  padding-top: 8px;
-  border-top: 1px dashed #cbb28b80;
-}
-.route-fork .choice {
-  border-left-width: 4px;
-}
 .route-mystery {
   border-left-color: #d3b1e3 !important;
 }
