@@ -60,7 +60,7 @@ export function bargains(s, abilities, hero) {
     });
   }
   if (!s.curse)
-    for (const id of ["claw", "bell", variation(s) % 2 ? "emberglass" : "crownthorn"]) {
+    for (const id of ["claw", ["bell", "emberglass", "crownthorn"][variation(s) % 3]]) {
       const [name, detail] = curses[id];
       offers.push({ id, name, detail });
     }

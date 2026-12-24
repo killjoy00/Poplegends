@@ -924,21 +924,6 @@ button:disabled {
 }
 
 /* 0.9: compact, stable choice flow and responsive action state. */
-.phase-step {
-  font-size: 11px !important;
-  line-height: 1.2;
-  color: #f9d99e !important;
-  font-weight: 700;
-  margin: 5px 0 4px;
-  letter-spacing: 0.2px;
-}
-.phase-step[hidden] {
-  display: none;
-}
-.phase-step:not([hidden]) {
-  border-bottom: 1px solid #d3a66966;
-  padding-bottom: 6px;
-}
 .modal .choice {
   transition:
     background 0.1s ease,

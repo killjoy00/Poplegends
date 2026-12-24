@@ -278,7 +278,7 @@ export const routeSymbols = {
 export const routeLabels = {
   trail: "Trail",
   vault: "Chests",
-  treasury: "Vault",
+  treasury: "Gold",
   workshop: "Workshop",
   sanctuary: "Rest",
   elite: "Elite",

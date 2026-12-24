@@ -45,6 +45,20 @@ Use the name on the relevant screen. The main run is an Adventure in player-faci
 
 Put the immediate action on the board. Put longer rules in the existing help or Powers screen. Avoid extra dialogs, badges and headings. Use the shortest wording that preserves the player’s choice.
 
+## Choice screens
+
+A new player should know what to do within a few seconds. This covers every upgrade, route, relic, shop, boost and difficulty screen.
+
+1. **Ask one question.** The title is the question. Show three answers, or four at most. Split longer lists into tabs or a second screen. Only a list of what the player already has, such as their powers or colors, and a set of on/off switches can run longer.
+2. **Only answers look like cards.** If it can’t be tapped, it is plain text with no box.
+3. **Give each answer a name and one short line.** Use a tag for a price, a level or a catch, such as “15 gold” or “Harder”. `shortText` writes the line from the real rule. The full rule sits behind “More info”.
+4. **Show what differs.** If every answer shares a detail, say it once or leave it out.
+5. **Hide what can’t be picked.** Name the next unlock in one line instead of listing locked levels. A shop can show an item the player can’t afford yet.
+6. **Keep side systems one tap away.** Risks and tools go under “Extras”. The build guide, map and stats belong in Powers. Never put them between the answers.
+7. **Use gold for one main button.** Pause, Back, Reroll and More info stay quiet.
+
+Build these screens with `askChoice` and `optionCard` in `public/app.mjs`. The rules draw on Nielsen Norman Group’s advice to [show a few important options first](https://www.nngroup.com/articles/progressive-disclosure/) and [state the difference between options](https://www.nngroup.com/articles/explicit-differences/).
+
 ## Accuracy and recovery
 
 - Check costs, limits, targets and timing against the game rules. Use the actual number and unit, with singular and plural forms. Show grouped scores, readable dates and a time zone when a reset depends on it. Missing data is different from zero.

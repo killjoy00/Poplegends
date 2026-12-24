@@ -169,9 +169,9 @@ try {
       }
       if (mode === "max" && station === "astrolabe") {
         await p.getByText("Manage Draft Seals").click();
-        await p.locator("#choices button:enabled").first().click();
+        await p.locator("#choices .option:enabled").first().click();
         assert.equal((await saved()).sealedPowers.length, 1);
-        await p.locator("#modalActions button").click();
+        await p.locator("#modalClose").click();
       }
       if (mode === "max" && station === "treasury") {
         await p.getByText("Choose contract").click();

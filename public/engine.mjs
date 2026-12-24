@@ -1044,7 +1044,7 @@ const E = (function engine() {
       },
       {
         id: "treasury",
-        name: "Golden Vault",
+        name: "Gold Rush",
         desc: "Double clear gold · Rows arrive sooner.",
       },
       {
@@ -6190,15 +6190,13 @@ const E = (function engine() {
         coreDraftEligible(s, a.id) &&
         s.forgeDraft?.reserved?.id !== a.id
     );
-    for (const a of pool.filter((a) => rank(s, a.id)))
+    // A short stock. Upgrade a power covers every other one the player owns.
+    const owned = pool.filter((a) => rank(s, a.id));
+    for (let i = 0; i < 2 && owned.length; i++) {
+      const [a] = owned.splice(Math.floor(rand(s) * owned.length), 1);
       goods.push({ kind: "ability", id: a.id, cost: 18 - shift });
-    const newIds = pool.filter((a) => !rank(s, a.id)).map((a) => a.id);
-    const powerSlots = s.shopExpansion ? 4 : 3;
-    for (let i = 0; i < powerSlots && newIds.length; i++) {
-      const id = linkedOffer(s, newIds);
-      newIds.splice(newIds.indexOf(id), 1);
-      goods.push({ kind: "ability", id, cost: 16 - shift });
     }
+    const newIds = pool.filter((a) => !rank(s, a.id)).map((a) => a.id);
     const legend = abilities.filter(
       (a) =>
         a.legendary &&
@@ -6207,6 +6205,13 @@ const E = (function engine() {
         !s.forgeDraft?.banished.includes(a.id) &&
         s.forgeDraft?.reserved?.id !== a.id
     );
+    // Four powers at most, so a legendary one takes the expansion's extra place.
+    const powerSlots = s.shopExpansion && !(legend.length && s.wave >= 3) ? 2 : 1;
+    for (let i = 0; i < powerSlots && newIds.length; i++) {
+      const id = linkedOffer(s, newIds);
+      newIds.splice(newIds.indexOf(id), 1);
+      goods.push({ kind: "ability", id, cost: 16 - shift });
+    }
     if (legend.length && s.wave >= 3)
       goods.push({
         kind: "ability",
@@ -6402,6 +6407,15 @@ const E = (function engine() {
         if (s.wave === 4) s.routeOffers.push("sanctuary");
         if (s.progression.deep) {
           s.routeOffers = crossroads(s);
+          // Three routes at most. The vault takes the place of the special one.
+          if (s.adventureRules && [3, 5].includes(s.wave)) {
+            const base = s.routeOffers.filter((id) =>
+              [s.progression.rank >= 5 ? "elite" : "trail", "shop"].includes(id)
+            );
+            if (s.wave === 3 && !base.includes("shop")) base.push("shop");
+            const other = s.routeOffers.find((id) => !base.includes(id));
+            s.routeOffers = [...base, ...(base.length < 2 && other ? [other] : []), "vault"];
+          }
           const d = affinity(s.hero, s.progression.path);
           const pool = d?.ids.filter(
             (id) => coreDraftEligible(s, id) && s.forgeDraft?.reserved?.id !== id
@@ -6411,9 +6425,6 @@ const E = (function engine() {
               ? pool[Math.floor(rand(s) * pool.length)]
               : null;
         }
-        if (s.adventureRules && [3, 5].includes(s.wave)) s.routeOffers.push("vault");
-        if (s.adventureRules && s.wave === 3 && !s.routeOffers.includes("shop"))
-          s.routeOffers.push("shop");
         s.phase = "route";
         if (s.opening) {
           s.routeOffers = ["trail", "shop"];
@@ -6946,7 +6957,14 @@ const E = (function engine() {
       s.offers.push(k);
       pool.splice(pool.indexOf(k), 1);
     }
-    while (pool.length && s.offers.length < (s.mode === "popocalypse" && s.wave >= 2 ? 5 : 3))
+    // Popocalypse keeps one level-up in the three, so a long run can still build on its best powers.
+    const owned = s.mode === "popocalypse" ? pool.filter((k) => rank(s, k)) : [];
+    if (owned.length && s.offers.length < 3) {
+      const k = owned[Math.floor(rand(s) * owned.length)];
+      s.offers.push(k);
+      pool.splice(pool.indexOf(k), 1);
+    }
+    while (pool.length && s.offers.length < 3)
       s.offers.push(pool.splice(Math.floor(rand(s) * pool.length), 1)[0]);
     if (s.offers.length || s.checkpointRelics?.length) s.phase = "draft";
     else {
