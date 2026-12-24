@@ -9,9 +9,7 @@
 - In-game actors use lightweight articulated limbs and the approved portrait artwork. Guardian art pulses and is visible in the arena; this is not fully articulated boss animation. The first guided run now opens with a skippable three-scene illustrated story, followed by the original guided play. Full animated cinematics are future work. World ambience and music have new procedural layers, not recorded orchestral tracks.
 
 ## Cloud and monetization
-Cloud save, encrypted export and import, and the Node sync service are removed for now. Progress stays on the device, with two local recovery copies the game restores from automatically.
-
-Cosmetics use moonstones, story completion and feats. Configured native builds can also offer Royal Cloaks via RevenueCat. Install the optional SDK with `npm install --no-save --package-lock=false @revenuecat/purchases-capacitor@15.1.0`, configure public keys and product IDs in `scripts/commerce-config.mjs` and use `POP_NATIVE_COMMERCE=1` when bundling. Verify entitlements, store disclosures, purchases and restoration on physical devices before release. The default build has no storefront or rewarded advertising.
+Cloud saves use iCloud on Apple devices and Google Play Games on Android. The full game is a one-time purchase. See [cloud saves and the full game](CLOUD_AND_FULL_GAME.md).
 
 ## Follow-up 0.8
 

@@ -61,6 +61,9 @@ export const blank = () => ({
   costumes: {},
   equippedCostumes: {},
   royalCloaks: false,
+  // Played before the full game was sold, so everything stays unlocked.
+  earlyPlayer: false,
+  fullGame: false,
   campaigns: {},
   aimOffset: true,
   tapAim: false,
@@ -75,6 +78,9 @@ export const blank = () => ({
 const finite = (x, d = 0) => (Number.isFinite(x) ? Math.max(0, Math.floor(x)) : d);
 export function normalize(old = {}) {
   const p = { ...blank(), ...old };
+  p.earlyPlayer =
+    old && "earlyPlayer" in old ? old.earlyPlayer === true : !!Object.keys(old || {}).length;
+  p.fullGame = p.fullGame === true;
   p.records = readRecords(p);
   for (const k of [
     "coins",

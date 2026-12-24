@@ -1,0 +1,10 @@
+{
+  "name": "pop-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "iCloud, Google Play Games saves and the full game purchase for Pop Legends.",
+  "main": "index.js",
+  "files": ["android/src/main/", "android/build.gradle", "ios/Sources", "Package.swift", "index.js"],
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" },
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}

@@ -42,7 +42,8 @@ import * as P from "./profile.mjs";
 import { heroFeats } from "./duels.mjs";
 import { guardianMoves, moveView, moveMarks } from "./guardian-moves.mjs";
 import * as A from "./audio.mjs";
-import * as Shop from "./commerce.mjs";
+import { cloud, store as shop } from "./services.mjs";
+import { cloudSync } from "./cloud-save.mjs";
 import { paintArrival, paintGuardianReveal, paintVictorySeal } from "./art/cinematics.mjs";
 import {
   createDirector,
@@ -122,6 +123,11 @@ function storageNotice(message) {
 }
 let profile = saved?.profile || P.normalize(store.get("pop-profile-v1", {})),
   s = saved ? saved.run : E.migrate(store.get("pop-run-v1", null));
+const newRunId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) =>
+    n.toString(36).padStart(2, "0")
+  ).join("");
+if (s && !s.runId) s.runId = newRunId();
 const campOpenGroups = new Map();
 let guardianIndex = 0,
   tab = "play",
@@ -278,6 +284,79 @@ function image(path) {
 function save() {
   if (s) P.recordDiscoveries(profile, s);
   storageNotice(saves.write({ profile, run: s }));
+  requestSync();
+}
+// Cloud saves run in the background. Play never waits for them.
+let cloudStatus = { state: "syncing" },
+  syncTimer = 0,
+  syncedAt = 0,
+  syncAgain = false,
+  booted = false,
+  offeredSave = false;
+const syncer =
+  cloud &&
+  cloudSync({
+    platform: cloud,
+    storage: localStorage,
+    read: () => ({ profile, run: s }),
+    canAdopt() {
+      const ready = !playing && !$("home").hidden && $("overlay").hidden;
+      syncAgain ||= !ready;
+      return ready;
+    },
+    adopt(value, changed) {
+      const next = P.normalize(value.profile),
+        // Nothing on this device could be read, so the cloud copy may replace it.
+        message = saves.write({ profile: next, run: value.run }, damage && !saved);
+      storageNotice(message);
+      if (message && !message.startsWith("Saved.")) return false;
+      profile = next;
+      s = value.run;
+      if (changed) {
+        A.configure(profile);
+        refreshMotion();
+        if (booted) refreshManagement();
+      }
+      return true;
+    },
+    waiting: offerSavedGame,
+    status(value) {
+      cloudStatus = value;
+      if ($("cloudState")) $("cloudState").textContent = cloudLabel();
+    },
+    now: Date.now,
+    id: newRunId,
+  });
+function requestSync(soon = false) {
+  if (!syncer || (syncTimer && !soon)) return;
+  clearTimeout(syncTimer);
+  // Apple and Google both limit how often a game can save.
+  const gap = soon ? 0 : Math.max(4000, syncedAt + (playing ? 60000 : 8000) - Date.now());
+  syncTimer = setTimeout(() => {
+    syncTimer = 0;
+    syncedAt = Date.now();
+    syncAgain = false;
+    syncer.sync();
+  }, gap);
+}
+function offerSavedGame() {
+  if (offeredSave || busy || !$("overlay").hidden) return;
+  offeredSave = true;
+  modal("CLOUD SAVE", "Load your saved game?", "This replaces the run you just started.");
+  action(
+    "Load saved game",
+    () => {
+      s = null;
+      close();
+      home();
+      requestSync(true);
+    },
+    "primary"
+  );
+  action("Finish this run first", () => {
+    close();
+    if (playing) showPhase();
+  });
 }
 function status() {
   return s && !["won", "lost"].includes(s.phase);
@@ -555,6 +634,7 @@ function settle() {
   const priorWorld = profile.unlockedWorld,
     priorAscension = G.rankOptions(profile, s.world).max;
   const receipt = P.settle(profile, s);
+  if (receipt) Object.assign(profile.history[0], { id: s.runId, at: Date.now() });
   if (receipt && s.phase === "won" && E.coreExpedition(s)) {
     if (profile.unlockedWorld > priorWorld)
       s.awards.push(E.worlds[profile.unlockedWorld].name + " unlocked");
@@ -588,6 +668,7 @@ function purchaseGlow(target) {
   glows.set(target, { animation, timer });
 }
 function home() {
+  if (playing) requestSync(true);
   $("powerRibbon")?.remove();
   resetEffects();
   if (playing) tab = "play";
@@ -741,12 +822,15 @@ function playPanel() {
   const row = element("div", undefined, "camp-other-modes-row");
   const popBtn = button(
     "Popocalypse",
-    "Endless waves",
+    needsFullGame("popocalypse") ? "Full game" : "Endless waves",
     () => begin("popocalypse"),
     "camp-mode-link"
   );
   popBtn.prepend(glyph(30));
-  popBtn.setAttribute("aria-label", "Popocalypse");
+  popBtn.setAttribute(
+    "aria-label",
+    needsFullGame("popocalypse") ? "Popocalypse, full game" : "Popocalypse"
+  );
   const dailyBtn = button(
     "Daily Challenge",
     "Today’s board",
@@ -833,9 +917,14 @@ function worldPanel() {
     b.setAttribute("aria-pressed", String(i === profile.world));
     b.append(img("world-" + v.id));
     const label = element("span", v.name);
-    if (b.disabled) label.append(element("small", "Locked"));
+    const paid = !b.disabled && needsFullGame("expedition", i);
+    if (b.disabled || paid) label.append(element("small", paid ? "Full game" : "Locked"));
     b.append(label);
     b.onclick = () => {
+      if (paid) {
+        showFullGame(refreshManagement);
+        return;
+      }
       profile.world = i;
       refreshManagement();
     };
@@ -1288,7 +1377,7 @@ function heroStory(body, h) {
     ),
     button(
       (record?.completed ? "Replay " : "Start ") + story.title,
-      null,
+      needsFullGame("expedition", story.world) ? "Full game" : null,
       () =>
         begin("expedition", true, {
           hero: id,
@@ -3095,6 +3184,7 @@ function journalPanel() {
 // Fresh-profile comparison. Never infer a saved run's rules from a URL.
 function firstExpedition(opening) {
   s = E.start(Date.now() >>> 0, "expedition", "ember", 0, 0, firstOptions(opening));
+  s.runId = newRunId();
   s.startingSetup = equipment(s);
   profile.welcomeSeen = true;
   profile.introDone = true;
@@ -3131,6 +3221,7 @@ function createAdventure(
             introRules: introRulesOverride ?? (introPreview ? 3 : 2),
           })
         );
+  run.runId = newRunId();
   if (mode === "expedition" && !campaign) run.startingSetup = equipment(run);
   return run;
 }
@@ -3141,6 +3232,13 @@ function begin(
   seedOverride = null,
   introRulesOverride = null
 ) {
+  const place = campaign
+    ? E.heroCampaigns.find((v) => v.id === (setup?.hero || profile.hero)).world
+    : (setup?.world ?? profile.world);
+  if (needsFullGame(mode, place)) {
+    showFullGame(() => begin(mode, campaign, setup, seedOverride, introRulesOverride));
+    return;
+  }
   if (status() && !confirm("Replace your saved run?")) return;
   settle();
   A.unlock();
@@ -4683,6 +4781,7 @@ function close() {
   );
   $("storyCast").hidden = true;
   $("storyCast").replaceChildren();
+  if (syncAgain && !playing) requestSync(true);
 }
 // Choice screens ask one question with a few short answers. Only answers look like cards.
 // Full rules sit behind More info, and everything else sits behind one quiet button.
@@ -5216,6 +5315,10 @@ function showCoreResult() {
     action(
       "Next world · " + E.worlds[next].name,
       () => {
+        if (needsFullGame("expedition", next)) {
+          showFullGame(showCoreResult, showCoreResult);
+          return;
+        }
         profile.world = next;
         s = null;
         begin("expedition");
@@ -5822,67 +5925,162 @@ function showSettings() {
       showPrivacy();
     };
     $("choices").append(helpBtn, privBtn);
-    if (Shop.configured) {
-      const shopBtn = element("button", undefined, "toggle settings-link");
-      shopBtn.type = "button";
-      shopBtn.append(element("strong", "Royal cloaks"), element("span", "›"));
-      shopBtn.onclick = () => {
+    const link = (name, value, open, id) => {
+      const b = element("button", undefined, "toggle settings-link");
+      b.type = "button";
+      const state = element("span", value);
+      if (id) state.id = id;
+      b.append(element("strong", name), state);
+      b.onclick = () => {
         A.unlock();
-        showCosmeticShop();
+        open();
       };
-      $("choices").append(shopBtn);
-    }
+      $("choices").append(b);
+    };
+    if (cloud) link("Cloud save", cloudLabel(), showCloud, "cloudState");
+    if (shop && ownsFullGame()) {
+      const row = element("div", undefined, "toggle settings-owned");
+      row.append(element("strong", "Full game"), element("span", "Unlocked"));
+      $("choices").append(row);
+    } else if (shop) link("Full game", "›", () => showFullGame(showSettings, showSettings));
   }
 }
-function showCosmeticShop() {
-  modal("COSTUMES", "Royal cloaks", "Cosmetic only. Equip in Heroes.");
-  const msg = element("p", "", "note");
-  $("choices").append(msg);
-  let inFlight = false;
-  const run = (fn) => async () => {
-    if (inFlight) return;
-    inFlight = true;
+const cloudLabel = () =>
+  ({
+    "sign-in": "Sign in",
+    "other-account": "Paused",
+    newer: "Update needed",
+    error: "Not saved",
+    off: "Off",
+  })[cloudStatus.state] || "On";
+function showCloud() {
+  const device = cloud.name === "iCloud" ? "iPhone and iPad" : "Android devices",
+    text = {
+      "sign-in": "Sign in to Google Play Games to save your progress and play on another device.",
+      "other-account":
+        "This progress belongs to a different Google Play Games account. Switch to load yours. This progress stays on this device for the other account.",
+      newer: "Your cloud save is from a newer version. Update Pop Legends to use it.",
+      error: "Couldn’t save to " + cloud.name + ". Your progress is still on this device.",
+      off: cloud.name + " isn’t available. Your progress is still on this device.",
+    }[cloudStatus.state];
+  modal(
+    "SETTINGS",
+    "Cloud save",
+    text ||
+      (cloud.name === "iCloud"
+        ? "Sign in to iCloud on each " +
+          device.replace(" and ", " or ") +
+          " to play with the same progress."
+        : "Your progress is shared between your " + device + ".")
+  );
+  const run = (work) => async () => {
+    for (const b of $("modalActions").querySelectorAll("button")) b.disabled = true;
     try {
-      await fn();
-      save();
-    } catch (e) {
-      msg.textContent = "Purchase unavailable or canceled.";
-    } finally {
-      inFlight = false;
+      await work();
+    } catch {
+      cloudStatus = { state: "error" };
     }
+    if ($("modalTitle").textContent === "Cloud save" && !$("overlay").hidden) showCloud();
   };
-  if (Shop.configured) {
+  if (cloudStatus.state === "sign-in")
     action(
-      "Browse store offers",
+      "Sign in",
       run(async () => {
-        const offers = await Shop.offerings();
-        if (!offers.length) msg.textContent = "No offers available.";
-        for (const offer of offers)
-          $("choices").append(
-            button(
-              offer.title + " · " + offer.price,
-              "Royal cloaks",
-              run(async () => {
-                if (await Shop.purchase(offer.id)) {
-                  profile.royalCloaks = true;
-                  msg.textContent = "";
-                  purchaseGlow($("modalArt").hidden ? $("modalTitle") : $("modalArt"));
-                } else msg.textContent = "Purchase not verified.";
-              }),
-              "choice"
-            )
-          );
-      })
+        if (await cloud.signIn()) await syncer.sync();
+      }),
+      "primary"
     );
+  else if (cloudStatus.state === "other-account")
     action(
-      "Restore purchases",
+      "Switch account",
       run(async () => {
-        profile.royalCloaks = await Shop.restore();
-        msg.textContent = profile.royalCloaks ? "" : "No purchases to restore.";
-      })
+        if (await syncer.switchAccount()) await refreshOwnership();
+        requestSync(true);
+      }),
+      "primary"
     );
-  } else msg.textContent = "The store is unavailable.";
+  else if (["error", "off"].includes(cloudStatus.state))
+    action("Try again", run(syncer.sync), "primary");
   action("Back", showSettings);
+}
+const ownsFullGame = () => profile.fullGame || profile.earlyPlayer;
+// Worlds 1 and 2 and the Daily Challenge are free. Builds without a store lock nothing.
+function needsFullGame(mode, world = 0) {
+  return (
+    !!shop && !ownsFullGame() && (mode === "popocalypse" || (mode === "expedition" && world > 1))
+  );
+}
+async function refreshOwnership() {
+  if (!shop) return;
+  try {
+    const { owned, early } = await shop.owned(),
+      had = ownsFullGame();
+    if (profile.fullGame === owned && (!early || profile.earlyPlayer)) return;
+    profile.fullGame = owned;
+    profile.earlyPlayer ||= early;
+    save();
+    if (had !== ownsFullGame() && !playing && !$("home").hidden && $("overlay").hidden) home();
+  } catch {
+    // Offline. Keep the last answer from the store.
+  }
+}
+async function showFullGame(done, back = null) {
+  const leave = back || (() => (playing ? home() : close()));
+  if (ownsFullGame()) {
+    if (!back) close();
+    done();
+    return;
+  }
+  modal(
+    "FULL GAME",
+    "Unlock the full game?",
+    "Play Cinderforge, Storm Isles, Void Citadel and Popocalypse. One purchase, no ads.",
+    "world-cinderforge"
+  );
+  const msg = element("p", "", "note");
+  msg.setAttribute("role", "status");
+  $("choices").append(msg);
+  const here = () => msg.isConnected && !$("overlay").hidden,
+    finish = () => {
+      profile.fullGame = true;
+      save();
+      if (!here()) return;
+      A.cue("purse");
+      if (!back) close();
+      done();
+    };
+  const run = (work) => async () => {
+    for (const b of $("modalActions").querySelectorAll("button")) b.disabled = true;
+    msg.textContent = "";
+    try {
+      await work();
+    } catch (e) {
+      if (e?.code === "unavailable")
+        msg.textContent = "Couldn’t reach " + shop.name + ". Try again.";
+      else if (e?.code !== "canceled") msg.textContent = "That didn’t go through. Try again.";
+    }
+    if (here()) for (const b of $("modalActions").querySelectorAll("button")) b.disabled = false;
+  };
+  const buy = async () => {
+      const state = await shop.purchase();
+      if (state === "owned") finish();
+      else if (state === "pending")
+        msg.textContent = "Waiting for approval. The full game unlocks when it goes through.";
+    },
+    restore = async () => {
+      if (await shop.restore()) finish();
+      else msg.textContent = "No purchase found for this account.";
+    };
+  action("Unlock", run(buy), "primary");
+  action("Restore purchase", run(restore), "quiet");
+  action("Not now", leave, "quiet");
+  try {
+    const price = await shop.price();
+    if (here()) $("modalActions").querySelector("strong").textContent = "Unlock for " + price;
+  } catch {
+    if (here() && !msg.textContent)
+      msg.textContent = "Couldn’t reach " + shop.name + ". Try again.";
+  }
 }
 function showPrivacy() {
   const [title, date, ...sections] = policy.split("\n\n");
@@ -7202,7 +7400,9 @@ $("signature").onclick = () => {
 };
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) save();
-  else if (!playing && lastDay !== day()) {
+  else refreshOwnership();
+  requestSync(true);
+  if (!document.hidden && !playing && lastDay !== day()) {
     lastDay = day();
     home();
   }
@@ -7238,6 +7438,8 @@ window.addEventListener("resize", () => {
     render();
   }
 });
+syncer?.repair();
+booted = true;
 home();
 if (!profile.welcomeSeen && !profile.introDone && !status()) {
   if (introPreview && !s && !profile.runs) {
@@ -7251,4 +7453,8 @@ if (!profile.welcomeSeen && !profile.introDone && !status()) {
   } else showOpening();
 }
 
+cloud?.onChange(() => requestSync(true));
+shop?.onChange(refreshOwnership);
+refreshOwnership();
+requestSync(true);
 if (damage && saved) storageNotice(saveNotice || "Recovered an earlier save.");
