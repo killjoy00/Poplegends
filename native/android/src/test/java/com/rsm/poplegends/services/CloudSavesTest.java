@@ -89,7 +89,7 @@ public class CloudSavesTest {
     }
 
     @Test
-    public void accountHandlesUnconfiguredUnauthenticatedAndSignedIn() {
+    public void accountHandlesUnconfiguredUnauthenticatedAndSignedIn() throws Exception {
         CloudSaves off = new CloudSaves(false, () -> signInClient, () -> playersClient, () -> snapshotsClient, Runnable::run);
         PluginCall offCall = mock(PluginCall.class);
         off.account(offCall);

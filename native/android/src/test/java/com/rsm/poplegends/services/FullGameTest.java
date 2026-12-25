@@ -74,7 +74,7 @@ public class FullGameTest {
     }
 
     @Test
-    public void overlappingCallsShareSingleStartConnection() {
+    public void overlappingCallsShareSingleStartConnection() throws Exception {
         when(billing.isReady()).thenReturn(false);
         PluginCall ownedCall = callWithId(SKU);
         PluginCall productCall = callWithId(SKU);
@@ -108,7 +108,7 @@ public class FullGameTest {
     }
 
     @Test
-    public void doubleTapPurchaseRejectsSecondAndFailureClearsLock() {
+    public void doubleTapPurchaseRejectsSecondAndFailureClearsLock() throws Exception {
         when(billing.isReady()).thenReturn(true);
         PluginCall first = callWithId(SKU);
         PluginCall second = callWithId(SKU);
@@ -133,7 +133,7 @@ public class FullGameTest {
     }
 
     @Test
-    public void purchaseAcknowledgesWithRetryBeforeResolvingOwned() {
+    public void purchaseAcknowledgesWithRetryBeforeResolvingOwned() throws Exception {
         when(billing.isReady()).thenReturn(true);
         doAnswer((inv) -> {
             ProductDetailsResponseListener cb = inv.getArgument(1);
@@ -163,7 +163,7 @@ public class FullGameTest {
     }
 
     @Test
-    public void handlesPendingAlreadyOwnedCanceledAndBackgroundUpdate() {
+    public void handlesPendingAlreadyOwnedCanceledAndBackgroundUpdate() throws Exception {
         when(billing.isReady()).thenReturn(true);
         doAnswer((inv) -> {
             ProductDetailsResponseListener cb = inv.getArgument(1);
