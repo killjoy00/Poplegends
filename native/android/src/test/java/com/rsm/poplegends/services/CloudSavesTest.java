@@ -100,7 +100,8 @@ public class CloudSavesTest {
 
         AuthenticationResult noAuth = mock(AuthenticationResult.class);
         when(noAuth.isAuthenticated()).thenReturn(false);
-        when(signInClient.isAuthenticated()).thenReturn(okTask(noAuth));
+        Task<AuthenticationResult> noAuthTask = okTask(noAuth);
+        when(signInClient.isAuthenticated()).thenReturn(noAuthTask);
         PluginCall needSignIn = mock(PluginCall.class);
         cloud.account(needSignIn);
         ArgumentCaptor<JSObject> needRes = ArgumentCaptor.forClass(JSObject.class);
@@ -110,8 +111,10 @@ public class CloudSavesTest {
 
         AuthenticationResult authed = mock(AuthenticationResult.class);
         when(authed.isAuthenticated()).thenReturn(true);
-        when(signInClient.isAuthenticated()).thenReturn(okTask(authed));
-        when(playersClient.getCurrentPlayerId()).thenReturn(okTask("player-42"));
+        Task<AuthenticationResult> authedTask = okTask(authed);
+        Task<String> idTask = okTask("player-42");
+        when(signInClient.isAuthenticated()).thenReturn(authedTask);
+        when(playersClient.getCurrentPlayerId()).thenReturn(idTask);
         PluginCall readyCall = mock(PluginCall.class);
         cloud.account(readyCall);
         ArgumentCaptor<JSObject> readyRes = ArgumentCaptor.forClass(JSObject.class);
@@ -123,8 +126,9 @@ public class CloudSavesTest {
     @Test
     public void loadReadsSnapshotAndClosesEvenOnError() throws Exception {
         Snapshot snap = snapshot("{\"v\":1}", true);
+        Task<DataOrConflict<Snapshot>> openTask = okTask(clean(snap));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(snap)));
+            .thenReturn(openTask);
         PluginCall loadCall = mock(PluginCall.class);
 
         cloud.load(loadCall);
@@ -141,8 +145,9 @@ public class CloudSavesTest {
         SnapshotContents brokenContents = mock(SnapshotContents.class);
         when(broken.getSnapshotContents()).thenReturn(brokenContents);
         when(brokenContents.readFully()).thenThrow(new IOException("corrupt"));
+        Task<DataOrConflict<Snapshot>> brokenTask = okTask(clean(broken));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(broken)));
+            .thenReturn(brokenTask);
         PluginCall badLoad = mock(PluginCall.class);
 
         cloud.load(badLoad);
@@ -154,14 +159,16 @@ public class CloudSavesTest {
     @Test
     public void saveCommitsMatchingStateAndRejectsChangedOrWriteFailureWithClose() throws Exception {
         Snapshot initial = snapshot("{\"v\":1}", true);
+        Task<DataOrConflict<Snapshot>> initialTask = okTask(clean(initial));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(initial)));
+            .thenReturn(initialTask);
         cloud.load(mock(PluginCall.class));
 
         // Another device saved in between -> reject "changed" and discard snapshot.
         Snapshot newer = snapshot("{\"v\":1,\"other\":true}", true);
+        Task<DataOrConflict<Snapshot>> newerTask = okTask(clean(newer));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(newer)));
+            .thenReturn(newerTask);
         PluginCall staleSave = mock(PluginCall.class);
         when(staleSave.getString("text")).thenReturn("{\"v\":1,\"mine\":true}");
         cloud.save(staleSave);
@@ -170,8 +177,9 @@ public class CloudSavesTest {
 
         // writeBytes returns false -> reject "failed" and discard snapshot (no leak).
         Snapshot cantWrite = snapshot("{\"v\":1}", false);
+        Task<DataOrConflict<Snapshot>> cantWriteTask = okTask(clean(cantWrite));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(cantWrite)));
+            .thenReturn(cantWriteTask);
         PluginCall failWrite = mock(PluginCall.class);
         when(failWrite.getString("text")).thenReturn("{\"v\":1,\"mine\":true}");
         cloud.save(failWrite);
@@ -180,10 +188,12 @@ public class CloudSavesTest {
 
         // Happy path -> commitAndClose and resolve.
         Snapshot writable = snapshot("{\"v\":1}", true);
+        Task<DataOrConflict<Snapshot>> writableTask = okTask(clean(writable));
+        Task<SnapshotMetadata> commitTask = okTask(mock(SnapshotMetadata.class));
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(clean(writable)));
+            .thenReturn(writableTask);
         when(snapshotsClient.commitAndClose(eq(writable), any(SnapshotMetadataChange.class)))
-            .thenReturn(okTask(mock(SnapshotMetadata.class)));
+            .thenReturn(commitTask);
         PluginCall okSave = mock(PluginCall.class);
         when(okSave.getString("text")).thenReturn("{\"v\":1,\"mine\":true}");
         cloud.save(okSave);
@@ -207,11 +217,13 @@ public class CloudSavesTest {
         when(conflicted.isConflict()).thenReturn(true);
         when(conflicted.getConflict()).thenReturn(conflict);
 
+        Task<DataOrConflict<Snapshot>> conflictTask = okTask(conflicted);
         when(snapshotsClient.open(anyString(), eq(true), eq(SnapshotsClient.RESOLUTION_POLICY_MANUAL)))
-            .thenReturn(okTask(conflicted));
+            .thenReturn(conflictTask);
         cloud.load(mock(PluginCall.class));
 
         Snapshot resolvedSnap = snapshot("{\"a\":1,\"b\":2}", true);
+        Task<DataOrConflict<Snapshot>> resolvedTask = okTask(clean(resolvedSnap));
         when(
             snapshotsClient.resolveConflict(
                 eq("cid-1"),
@@ -219,7 +231,7 @@ public class CloudSavesTest {
                 any(SnapshotMetadataChange.class),
                 eq(resolution)
             )
-        ).thenReturn(okTask(clean(resolvedSnap)));
+        ).thenReturn(resolvedTask);
 
         PluginCall saveCall = mock(PluginCall.class);
         when(saveCall.getString("text")).thenReturn("{\"a\":1,\"b\":2}");
