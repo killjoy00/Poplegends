@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "public/**"
+      - "native/**"
       - "test/**"
       - "scripts/**"
       - "capacitor.config.json"
@@ -143,6 +144,7 @@ jobs:
           cache-dependency-path: |
             package.json
             capacitor.config.json
+            native/android/build.gradle
       - run: npm install --no-audit --no-fund
       - name: Isolate v3 QA app identity
         if: matrix.variant == 'qa'
@@ -151,14 +153,14 @@ jobs:
       - run: |
           test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
-      - name: Assemble Android debug (retry transient Maven throttling)
+      - name: Run Android native plugin unit tests and assemble debug (retry transient Maven throttling)
         shell: bash
         run: |
           set -o pipefail
           cd android
           for attempt in 1 2 3; do
             log="$RUNNER_TEMP/gradle-assemble-$attempt.log"
-            if ./gradlew assembleDebug 2>&1 | tee "$log"; then exit 0; fi
+            if ./gradlew :pop-native:testDebugUnitTest assembleDebug 2>&1 | tee "$log"; then exit 0; fi
             if ! grep -Eq "Received status code 429|HTTP (status )?429|Too Many Requests" "$log" || [ "$attempt" -eq 3 ]; then exit 1; fi
             delay=$((30 * attempt * attempt))
             echo "Maven dependency request throttled; retrying after ${delay}s."
@@ -215,6 +217,14 @@ jobs:
             echo "Swift package resolution failed; retrying once with a new isolated package directory."
           done
           exit 1
+      - name: Run iOS StoreKit 2 and iCloud native unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sim_id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("node:fs").readFileSync(0,"utf8")).devices; for (const [rt,list] of Object.entries(d)) { if (!rt.includes("iOS")) continue; const phone=list.find(x=>x.isAvailable&&x.name.includes("iPhone")); if (phone) { console.log(phone.udid); process.exit(0); } } process.exit(1);')
+          echo "Testing PopNative on simulator $sim_id"
+          cd native
+          xcodebuild test -scheme PopNative -destination "id=$sim_id" -derivedDataPath "$RUNNER_TEMP/pop-native-tests" -disablePackageRepositoryCache -clonedSourcePackagesDirPath "$RUNNER_TEMP/pop-native-spm" CODE_SIGNING_ALLOWED=NO
       - name: Verify packaged app identity and intro marker
         env:
           BUILD_VARIANT: ${{ matrix.variant }}

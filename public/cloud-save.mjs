@@ -329,7 +329,6 @@ export function restore(state, { profile, run }, token) {
       if (Array.isArray(o[k]) && !o[k].includes(v)) o[k].push(v);
     };
     if (kind === "costume") add(p.costumes, id, extra);
-    else if (kind === "quest") add(p, lists.quest, id + ":" + extra);
     else if (Object.hasOwn(lists, kind)) add(p, lists[kind], item.slice(kind.length + 1));
     else if (kind === "story")
       p.campaigns[id] = {
@@ -425,7 +424,7 @@ export function cloudSync({ platform, storage, read, adopt, canAdopt, waiting, s
       keep();
     }
     const text = JSON.stringify(state.doc);
-    if (text.length > LIMIT) throw Error("Cloud save is too large");
+    if (new TextEncoder().encode(text).length > LIMIT) throw Error("Cloud save is too large");
     if (texts.length !== 1 || texts[0] !== text) {
       try {
         await platform.save(text);
@@ -475,13 +474,15 @@ export function cloudSync({ platform, storage, read, adopt, canAdopt, waiting, s
     if (!account.ready || !account.id || account.id === state.account) return false;
     const box = "pop-account-" + state.account,
       other = "pop-account-" + account.id,
-      stored = JSON.parse(storage.getItem(other) || "null");
-    storage.setItem(box, JSON.stringify({ state, save: read() }));
-    state = stored?.state || { ...blankState(id()), account: account.id };
-    const { earlyPlayer, fullGame } = read().profile;
+      stored = JSON.parse(storage.getItem(other) || "null"),
+      nextState = stored?.state || { ...blankState(id()), account: account.id };
+    const current = read(),
+      { earlyPlayer, fullGame } = current.profile;
     const save = stored?.save || { profile: normalize({ earlyPlayer }), run: null };
     save.profile.fullGame = fullGame;
     if (adopt(save, true) === false) return false;
+    storage.setItem(box, JSON.stringify({ state, save: current }));
+    state = nextState;
     keep();
     return true;
   }

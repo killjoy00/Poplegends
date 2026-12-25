@@ -42,7 +42,7 @@ try{
  const seeded=await (async()=>{const p=await browser.newPage();await p.goto(url);const v=await p.evaluate(async base=>{const E=await import("/engine.mjs"),P=await import("/profile.mjs"),s=E.start(31,"expedition","lumi",0,1);s.runId="saved";return {profile:P.normalize(base),run:s};},base);await p.close();return v;})();
 
  // A new player: two worlds and the Daily Challenge are free.
- for(const viewport of [{width:320,height:568},{width:390,height:844}]){
+ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024}]){
   icloud.docs=[];const a=await device({profile:seeded.profile,run:null},{viewport}),p=a.p;
   await p.locator("#home").waitFor();
   assert.match(await p.locator(".camp-other-modes").innerText(),/Full game/);
@@ -57,6 +57,10 @@ try{
   a.buy="pending";await a.press("Unlock for $4.99");await p.getByText("Waiting for approval. The full game unlocks when it goes through.").waitFor();
   await a.press("Restore purchase");await p.getByText("No purchase found for this account.").waitFor();
   await a.press("Not now");assert.equal((await a.saved()).run,null);
+  // Starter hero Volt's story is in Storm Isles (World 4) and requires the full game.
+  await a.tab("Heroes");await p.locator("#pick-volt").click();await p.getByRole("tab",{name:"Story",exact:true}).click();
+  await p.getByRole("button",{name:/Start The Missing Thunder/}).click();
+  assert.equal(await a.title(),"Unlock the full game?");await a.press("Not now");
   await a.tab("Worlds");await p.screenshot({path:"ui-preview/full-game-worlds-"+viewport.width+".png"});
   const worlds=p.locator(".world-gallery .world");
   assert.doesNotMatch(await worlds.nth(1).innerText(),/Full game|Locked/);assert.match(await worlds.nth(2).innerText(),/Full game/);assert.match(await worlds.nth(3).innerText(),/Locked/);
@@ -64,8 +68,10 @@ try{
   await a.until(()=>!document.querySelector(".world-gallery").innerText.includes("Full game"));
   assert.equal((await a.saved()).profile.fullGame,true);
   await worlds.nth(2).click();await a.tab("Camp");await p.getByRole("button",{name:"Popocalypse",exact:true}).click();await p.locator("#canvas").waitFor({state:"visible"});
-  // A refund locks it again the next time the store answers.
+  // A refund locks it again the next time the store answers, even with Cinderforge still selected.
   a.owned=false;await p.reload();await a.until(()=>JSON.parse(localStorage.getItem("pop-save-v3")).profile.fullGame===false);
+  await a.press("New adventure");await a.press("Play Adventure");
+  assert.equal(await a.title(),"Unlock the full game?");await a.press("Not now");
   await p.context().close();
  }
  // The Daily Challenge needs no purchase, and the store being away blocks nothing free.
@@ -98,7 +104,25 @@ try{
  await one.press(/^Cloud save/);assert.match(await one.p.locator("#modalDesc").innerText(),/still on this device/);await one.p.screenshot({path:"ui-preview/cloud-error.png"});
  one.broken=false;await one.press("Try again");await one.p.getByRole("button",{name:"Try again"}).waitFor({state:"detached"});await one.p.screenshot({path:"ui-preview/cloud-on.png"});
  await one.press("Back");await one.p.screenshot({path:"ui-preview/settings-services.png",fullPage:true});
+ // iCloud quota notification surfaces an error without looping.
+ await one.p.evaluate(()=>window.cloudChanged({reason:"quota"}));assert.equal(await one.p.locator("#cloudState").innerText(),"Not saved");
  one.cloud={ready:false,signIn:true};await one.press("Done");await one.p.evaluate(()=>window.cloudChanged());await one.p.waitForTimeout(300);
  await one.p.locator("#settings").click();assert.equal(await one.p.locator("#cloudState").innerText(),"Sign in");await one.press(/^Cloud save/);await one.press("Sign in");await one.p.getByRole("button",{name:"Sign in"}).waitFor({state:"detached"});
+ await one.p.context().close();await two.p.context().close();
+
+ // Account switching (Google Play Games): modal refreshes out of other-account immediately.
+ icloud.docs=[];
+ const acct=await device({profile:seeded.profile,run:null});
+ acct.cloud={ready:true,id:"acct-one"};await acct.p.locator("#home").waitFor();
+ await acct.p.evaluate(()=>window.cloudChanged());
+ await acct.until(()=>JSON.parse(localStorage.getItem("pop-cloud-v1")||"{}").account==="acct-one");
+ icloud.docs=[];acct.cloud={ready:true,id:"acct-two"};
+ await acct.p.evaluate(()=>window.cloudChanged());await acct.p.waitForTimeout(300);
+ await acct.p.locator("#settings").click();assert.equal(await acct.p.locator("#cloudState").innerText(),"Paused");
+ await acct.press(/^Cloud save/);await acct.press("Switch account");
+ await acct.p.getByRole("button",{name:"Switch account"}).waitFor({state:"detached"});
+ assert.equal((await acct.saved()).profile.runs,0);
+ await acct.p.context().close();
+
  assert.deepEqual(errors,[]);console.log("Cloud saves and full game verified");
 }finally{await browser?.close();server.kill();}

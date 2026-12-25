@@ -1,16 +1,14 @@
-# 0.7 combat and progression release
+# Release status and current build notes
 
-## Design decisions
-- Signature powers are locked per hero until a claimed mastery-level-2 quest. The three skill tracks are gated by mastery and cost moonstones. Character quests and cosmetics preserve hero identifiers and local saves.
-- Five special ammo types have distinct trace or board effects. Three-part apex evolutions require prerequisites. Existing base abilities remain; expanded differentiation is concentrated in these new mechanics, not a complete rebalance of every legacy ability.
-- Popocalypse has six rotating events, generous special ammunition, bounded overdrive, multipliers and multiple picks. Difficulty remains uncalibrated.
-- Daily Event is separate from Daily Challenge, with deterministic date-based starting modifiers and distinct personal records.
-- Board layouts add shaped lower rows, armor formations, portal teleportation and periodic color rotation. Guardians use three pressure phases, with extra attack effects in phase three.
-- In-game actors use lightweight articulated limbs and the approved portrait artwork. Guardian art pulses and is visible in the arena; this is not fully articulated boss animation. The first guided run now opens with a skippable three-scene illustrated story, followed by the original guided play. Full animated cinematics are future work. World ambience and music have new procedural layers, not recorded orchestral tracks.
+Pop Legends has moved past the 0.7/0.8 prototype notes that used to live here. Current technical guides:
 
-## Cloud and monetization
-Cloud saves use iCloud on Apple devices and Google Play Games on Android. The full game is a one-time purchase. See [cloud saves and the full game](CLOUD_AND_FULL_GAME.md).
+- **Gameplay, Guardians and balance:** [GAME_DESIGN.md](GAME_DESIGN.md), [GUARDIANS.md](GUARDIANS.md), [BALANCE.md](BALANCE.md) and [PROGRESSION.md](PROGRESSION.md).
+- **UI copy and choice screens:** [POP-LEGENDS-WRITING-GUIDELINES.md](POP-LEGENDS-WRITING-GUIDELINES.md) and [SIMPLIFICATION.md](SIMPLIFICATION.md).
+- **Cloud saves and full game purchase:** [CLOUD_AND_FULL_GAME.md](CLOUD_AND_FULL_GAME.md).
 
-## Follow-up 0.8
+## Current store line (1.1 iOS / 1.0 Android)
 
-Animation-only scope: no changes to simulation, hero unlocks, difficulty, rewards or balance. Replaced the generic puppet with six painted sprites and added event-driven hero and guardian motion, cinematic introduction staging, and actual cascade/overdrive effects. Cloud and commerce status unchanged.
+- **Five worlds, ten distinct Guardians, eight heroes, Daily Challenge and endless Popocalypse.**
+- **Free to start, no ads:** Bloomwood, Frostpeak and the Daily Challenge stay free; Cinderforge, Storm Isles, Void Citadel, Popocalypse and hero stories in Worlds 3–5 unlock with a one-time purchase (`com.rsm.poplegends.fullgame`). Early players keep everything.
+- **Serverless cloud saves:** iCloud key-value storage on iPhone/iPad and Google Play Games Saved Games on Android, merged client-side by `public/cloud-save.mjs`.
+- **Automated native verification:** CI runs simulation and Playwright/WebKit checks, Android JVM unit tests (`FullGameTest`, `CloudSavesTest`), and iOS Simulator StoreKit 2 / KVS tests (`PopNativePluginTests`).
