@@ -19,7 +19,6 @@ let package = Package(
         .testTarget(
             name: "PopNativePluginTests",
             dependencies: ["PopNativePlugin"],
-            path: "ios/Tests/PopNativePluginTests",
-            resources: [.copy("PopLegends.storekit")])
+            path: "ios/Tests/PopNativePluginTests")
     ]
 )

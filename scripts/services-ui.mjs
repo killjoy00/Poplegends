@@ -70,7 +70,7 @@ try{
   await worlds.nth(2).click();await a.tab("Camp");await p.getByRole("button",{name:"Popocalypse",exact:true}).click();await p.locator("#canvas").waitFor({state:"visible"});
   // A refund locks it again the next time the store answers, even with Cinderforge still selected.
   a.owned=false;await p.reload();await a.until(()=>JSON.parse(localStorage.getItem("pop-save-v3")).profile.fullGame===false);
-  await p.getByRole("button",{name:"Launch adventure",exact:true}).click();await a.press("Play Adventure");
+  await a.press("New adventure");await a.press("Play Adventure");
   assert.equal(await a.title(),"Unlock the full game?");await a.press("Not now");
   await p.context().close();
  }

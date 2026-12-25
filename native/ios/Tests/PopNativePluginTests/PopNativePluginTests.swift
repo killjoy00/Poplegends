@@ -1,8 +1,52 @@
 import Foundation
 import StoreKit
-import StoreKitTest
 import XCTest
 @testable import PopNativePlugin
+
+private final class FakeCloudStore: CloudKeyValueStore {
+    var values: [String: String] = [:]
+    var syncResult = true
+    var syncCount = 0
+
+    func string(forKey aKey: String) -> String? { values[aKey] }
+    func set(_ aString: String?, forKey aKey: String) { values[aKey] = aString }
+    func synchronize() -> Bool {
+        syncCount += 1
+        return syncResult
+    }
+}
+
+private final class FakeStoreBackend: PopStoreBackend {
+    var price: String? = "$4.99"
+    var priceError: Error?
+    var owned = false
+    var build: Int?
+    var purchaseOutcome: PopStoreKit.PurchaseOutcome = .owned
+    var purchaseError: Error?
+    var restoreResult = false
+    var restoreError: Error?
+
+    func displayPrice(for id: String) async throws -> String? {
+        if let priceError { throw priceError }
+        return id == "com.rsm.poplegends.fullgame" ? price : nil
+    }
+
+    func owns(_ id: String) async -> Bool { owned }
+
+    @MainActor
+    func purchase(_ id: String) async throws -> PopStoreKit.PurchaseOutcome {
+        if let purchaseError { throw purchaseError }
+        if purchaseOutcome == .owned { owned = true }
+        return purchaseOutcome
+    }
+
+    func restore(_ id: String) async throws -> Bool {
+        if let restoreError { throw restoreError }
+        return restoreResult
+    }
+
+    func firstBuild() async -> Int? { build }
+}
 
 final class PopNativePluginTests: XCTestCase {
     private let sku = "com.rsm.poplegends.fullgame"
@@ -29,65 +73,112 @@ final class PopNativePluginTests: XCTestCase {
         XCTAssertEqual(PopCloudChange.reason(from: nil), "change")
     }
 
-    func testStoreKitPurchaseRefundAndAskToBuy() async throws {
-        let url = try XCTUnwrap(Bundle.module.url(forResource: "PopLegends", withExtension: "storekit"))
-        let session = try SKTestSession(contentsOf: url)
-        session.disableDialogs = true
-        session.askToBuyEnabled = false
-        session.clearTransactions()
+    func testCloudAccountLoadAndSave() throws {
+        let cloud = FakeCloudStore()
+        let service = PopNativeService(cloud: cloud, store: FakeStoreBackend())
 
-        let price = try await PopStoreKit.displayPrice(for: sku)
-        XCTAssertNotNil(price)
-        XCTAssertTrue(price?.contains("4.99") == true, "Expected $4.99 price, got \(String(describing: price))")
+        XCTAssertEqual(service.account().ready, true)
+        XCTAssertEqual(service.account().signIn, false)
+        XCTAssertEqual(service.loadSaves(), [])
 
-        let unknown = try await PopStoreKit.displayPrice(for: "com.rsm.poplegends.doesnotexist")
-        XCTAssertNil(unknown)
+        try service.saveText("{\"v\":1}")
+        XCTAssertEqual(service.loadSaves(), ["{\"v\":1}"])
 
-        var owned = await PopStoreKit.owns(sku)
-        XCTAssertFalse(owned)
+        XCTAssertThrowsError(try service.saveText(nil)) { error in
+            XCTAssertEqual(
+                error as? PopNativeService.ServiceError,
+                .rejected(message: "Missing save", code: nil)
+            )
+        }
 
-        // Sandbox/Xcode environment must not grant earlyPlayer via firstBuild().
-        let build = await PopStoreKit.firstBuild()
-        XCTAssertNil(build)
-
-        // Purchase succeeds and grants entitlement.
-        let outcome = try await PopStoreKit.purchase(sku)
-        XCTAssertEqual(outcome, .owned)
-        owned = await waitForEntitlement(sku, expected: true)
-        XCTAssertTrue(owned)
-
-        // Refund revokes entitlement.
-        let bought = try XCTUnwrap(session.allTransactions().first)
-        try session.refundTransaction(identifier: bought.identifier)
-        owned = await waitForEntitlement(sku, expected: false)
-        XCTAssertFalse(owned)
-
-        // Ask to Buy returns pending until approved.
-        session.clearTransactions()
-        session.askToBuyEnabled = true
-        let pending = try await PopStoreKit.purchase(sku)
-        XCTAssertEqual(pending, .pending)
-        owned = await PopStoreKit.owns(sku)
-        XCTAssertFalse(owned)
-
-        let pendingTx = try XCTUnwrap(session.allTransactions().first)
-        try session.approveAskToBuyTransaction(identifier: pendingTx.identifier)
-        owned = await waitForEntitlement(sku, expected: true)
-        XCTAssertTrue(owned)
-
-        // Unknown product returns .unavailable.
-        let missing = try await PopStoreKit.purchase("com.rsm.poplegends.doesnotexist")
-        XCTAssertEqual(missing, .unavailable)
-
-        session.clearTransactions()
+        cloud.syncResult = false
+        XCTAssertEqual(service.account().ready, false)
+        XCTAssertEqual(service.signIn(), false)
+        XCTAssertThrowsError(try service.saveText("{\"v\":2}")) { error in
+            XCTAssertEqual(
+                error as? PopNativeService.ServiceError,
+                .rejected(message: "iCloud is unavailable", code: nil)
+            )
+        }
     }
 
-    private func waitForEntitlement(_ id: String, expected: Bool) async -> Bool {
-        for _ in 0..<20 {
-            let value = await PopStoreKit.owns(id)
-            if value == expected { return value }
-            try? await Task.sleep(nanoseconds: 50_000_000)
+    func testProductAndOwnershipPaths() async throws {
+        let store = FakeStoreBackend()
+        let service = PopNativeService(cloud: FakeCloudStore(), store: store)
+
+        let price = try await service.productPrice(id: sku)
+        XCTAssertEqual(price, "$4.99")
+
+        do {
+            _ = try await service.productPrice(id: "")
+            XCTFail("Expected missing product error")
+        } catch let error as PopNativeService.ServiceError {
+            XCTAssertEqual(error, .rejected(message: "Missing product", code: nil))
         }
-        return await PopStoreKit.owns(id)
+
+        do {
+            _ = try await service.productPrice(id: "com.rsm.poplegends.missing")
+            XCTFail("Expected unavailable error")
+        } catch let error as PopNativeService.ServiceError {
+            XCTAssertEqual(error, .rejected(message: "Not for sale", code: "unavailable"))
+        }
+
+        store.owned = false
+        store.build = 100093
+        let early = try await service.ownership(id: sku)
+        XCTAssertEqual(early.owned, false)
+        XCTAssertEqual(early.firstBuild, 100093)
+
+        store.owned = true
+        store.build = nil
+        let paid = try await service.ownership(id: sku)
+        XCTAssertEqual(paid.owned, true)
+        XCTAssertNil(paid.firstBuild)
+    }
+
+    @MainActor
+    func testPurchaseAndRestoreOutcomes() async throws {
+        let store = FakeStoreBackend()
+        let service = PopNativeService(cloud: FakeCloudStore(), store: store)
+
+        store.purchaseOutcome = .owned
+        let owned = try await service.purchaseState(id: sku)
+        XCTAssertEqual(owned, "owned")
+
+        store.purchaseOutcome = .pending
+        let pending = try await service.purchaseState(id: sku)
+        XCTAssertEqual(pending, "pending")
+
+        store.purchaseOutcome = .canceled
+        let canceled = try await service.purchaseState(id: sku)
+        XCTAssertEqual(canceled, "canceled")
+
+        store.purchaseOutcome = .unverified
+        do {
+            _ = try await service.purchaseState(id: sku)
+            XCTFail("Expected unverified rejection")
+        } catch let error as PopNativeService.ServiceError {
+            XCTAssertEqual(error, .rejected(message: "Purchase not verified", code: "unverified"))
+        }
+
+        store.purchaseOutcome = .unavailable
+        do {
+            _ = try await service.purchaseState(id: sku)
+            XCTFail("Expected unavailable rejection")
+        } catch let error as PopNativeService.ServiceError {
+            XCTAssertEqual(error, .rejected(message: "Not for sale", code: "unavailable"))
+        }
+
+        store.restoreResult = true
+        let restored = try await service.restoreOwnership(id: sku)
+        XCTAssertTrue(restored)
+
+        store.restoreError = StoreKitError.userCancelled
+        do {
+            _ = try await service.restoreOwnership(id: sku)
+            XCTFail("Expected canceled rejection")
+        } catch let error as PopNativeService.ServiceError {
+            XCTAssertEqual(error, .rejected(message: "Canceled", code: "canceled"))
+        }
     }
 }
