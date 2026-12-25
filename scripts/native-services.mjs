@@ -13,7 +13,7 @@ export const cloud = !native ? null : {
   signIn: async () => (await Native.signIn()).ready,
   load: async () => (await Native.load()).saves,
   save: (text) => Native.save({ text }),
-  onChange: (run) => Native.addListener("cloudChanged", run),
+  onChange: (run) => Native.addListener("cloudChanged", (info) => run(info)),
 };
 export const store = !native ? null : {
   name: platform === "ios" ? "the App Store" : "Google Play",

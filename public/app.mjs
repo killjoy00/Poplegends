@@ -5994,8 +5994,10 @@ function showCloud() {
     action(
       "Switch account",
       run(async () => {
-        if (await syncer.switchAccount()) await refreshOwnership();
-        requestSync(true);
+        if (await syncer.switchAccount()) {
+          await refreshOwnership();
+          await syncer.sync();
+        }
       }),
       "primary"
     );
@@ -7453,7 +7455,14 @@ if (!profile.welcomeSeen && !profile.introDone && !status()) {
   } else showOpening();
 }
 
-cloud?.onChange(() => requestSync(true));
+cloud?.onChange((info) => {
+  if (info?.reason === "quota") {
+    cloudStatus = { state: "error" };
+    if ($("cloudState")) $("cloudState").textContent = cloudLabel();
+    return;
+  }
+  requestSync(true);
+});
 shop?.onChange(refreshOwnership);
 refreshOwnership();
 requestSync(true);

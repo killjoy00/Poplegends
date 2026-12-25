@@ -2,6 +2,84 @@ import Capacitor
 import Foundation
 import StoreKit
 
+/// Minimal key-value surface backed by NSUbiquitousKeyValueStore in production and fakes in tests.
+public protocol CloudKeyValueStore: AnyObject {
+    func string(forKey aKey: String) -> String?
+    func set(_ aString: String?, forKey aKey: String)
+    @discardableResult func synchronize() -> Bool
+}
+
+extension NSUbiquitousKeyValueStore: CloudKeyValueStore {}
+
+/// Maps NSUbiquitousKeyValueStoreChangeReasonKey values to JS event reasons.
+public enum PopCloudChange {
+    public static func reason(from userInfo: [AnyHashable: Any]?) -> String {
+        switch userInfo?[NSUbiquitousKeyValueStoreChangeReasonKey] as? Int {
+        case NSUbiquitousKeyValueStoreAccountChange:
+            return "account"
+        case NSUbiquitousKeyValueStoreQuotaViolationChange:
+            return "quota"
+        default:
+            return "change"
+        }
+    }
+}
+
+/// StoreKit 2 queries isolated from Capacitor so XCTest / SKTestSession can exercise them directly.
+public enum PopStoreKit {
+    public enum PurchaseOutcome: Equatable {
+        case owned
+        case pending
+        case canceled
+        case unverified
+        case unavailable
+    }
+
+    public static func displayPrice(for id: String) async throws -> String? {
+        try await Product.products(for: [id]).first?.displayPrice
+    }
+
+    public static func owns(_ id: String) async -> Bool {
+        for await result in Transaction.currentEntitlements {
+            if case let .verified(transaction) = result, transaction.productID == id,
+               transaction.revocationDate == nil { return true }
+        }
+        return false
+    }
+
+    @MainActor
+    public static func purchase(_ id: String) async throws -> PurchaseOutcome {
+        guard let product = try await Product.products(for: [id]).first else {
+            return .unavailable
+        }
+        switch try await product.purchase() {
+        case let .success(.verified(transaction)):
+            await transaction.finish()
+            return .owned
+        case .success(.unverified):
+            return .unverified
+        case .pending:
+            return .pending
+        case .userCancelled:
+            return .canceled
+        @unknown default:
+            return .canceled
+        }
+    }
+
+    public static func restore(_ id: String) async throws -> Bool {
+        try await AppStore.sync()
+        return await owns(id)
+    }
+
+    /// The build this Apple Account first downloaded, so early players keep everything.
+    public static func firstBuild() async -> Int? {
+        guard #available(iOS 16.0, *), case let .verified(app)? = try? await AppTransaction.shared,
+              app.environment == .production else { return nil }
+        return Int(app.originalAppVersion)
+    }
+}
+
 /// Saves progress in the player's own iCloud and sells the full game.
 @objc(PopNativePlugin)
 public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -18,13 +96,13 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
     ]
 
-    private let cloud = NSUbiquitousKeyValueStore.default
+    public var cloud: CloudKeyValueStore = NSUbiquitousKeyValueStore.default
     private let saveKey = "pop-save-v1"
     private var updates: Task<Void, Never>?
 
     override public func load() {
         NotificationCenter.default.addObserver(
-            self, selector: #selector(cloudChanged),
+            self, selector: #selector(cloudChanged(_:)),
             name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: cloud)
         cloud.synchronize()
         // Ask to Buy approvals, refunds and purchases on another device arrive here.
@@ -42,8 +120,9 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc private func cloudChanged() {
-        notifyListeners("cloudChanged", data: [:], retainUntilConsumed: true)
+    @objc private func cloudChanged(_ notification: Notification) {
+        let reason = PopCloudChange.reason(from: notification.userInfo)
+        notifyListeners("cloudChanged", data: ["reason": reason], retainUntilConsumed: true)
     }
 
     // MARK: iCloud
@@ -79,29 +158,14 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
         return id
     }
 
-    private func owns(_ id: String) async -> Bool {
-        for await result in Transaction.currentEntitlements {
-            if case let .verified(transaction) = result, transaction.productID == id,
-               transaction.revocationDate == nil { return true }
-        }
-        return false
-    }
-
-    /// The build this Apple Account first downloaded, so early players keep everything.
-    private func firstBuild() async -> Int? {
-        guard #available(iOS 16.0, *), case let .verified(app)? = try? await AppTransaction.shared,
-              app.environment == .production else { return nil }
-        return Int(app.originalAppVersion)
-    }
-
     @objc func product(_ call: CAPPluginCall) {
         guard let id = id(call) else { return }
         Task {
             do {
-                guard let product = try await Product.products(for: [id]).first else {
+                guard let price = try await PopStoreKit.displayPrice(for: id) else {
                     return call.reject("Not for sale", "unavailable")
                 }
-                call.resolve(["price": product.displayPrice])
+                call.resolve(["price": price])
             } catch { call.reject(error.localizedDescription, "unavailable") }
         }
     }
@@ -109,8 +173,8 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func owned(_ call: CAPPluginCall) {
         guard let id = id(call) else { return }
         Task {
-            var out: JSObject = ["owned": await owns(id)]
-            if let build = await firstBuild() { out["firstBuild"] = build }
+            var out: JSObject = ["owned": await PopStoreKit.owns(id)]
+            if let build = await PopStoreKit.firstBuild() { out["firstBuild"] = build }
             call.resolve(out)
         }
     }
@@ -119,17 +183,12 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let id = id(call) else { return }
         Task { @MainActor in
             do {
-                guard let product = try await Product.products(for: [id]).first else {
-                    return call.reject("Not for sale", "unavailable")
-                }
-                switch try await product.purchase() {
-                case let .success(.verified(transaction)):
-                    await transaction.finish()
-                    call.resolve(["state": "owned"])
-                case .success(.unverified): call.reject("Purchase not verified", "unverified")
+                switch try await PopStoreKit.purchase(id) {
+                case .owned: call.resolve(["state": "owned"])
                 case .pending: call.resolve(["state": "pending"])
-                case .userCancelled: call.resolve(["state": "canceled"])
-                @unknown default: call.resolve(["state": "canceled"])
+                case .canceled: call.resolve(["state": "canceled"])
+                case .unverified: call.reject("Purchase not verified", "unverified")
+                case .unavailable: call.reject("Not for sale", "unavailable")
                 }
             } catch { call.reject(error.localizedDescription, "failed") }
         }
@@ -139,8 +198,7 @@ public class PopNativePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let id = id(call) else { return }
         Task {
             do {
-                try await AppStore.sync()
-                call.resolve(["owned": await owns(id)])
+                call.resolve(["owned": try await PopStoreKit.restore(id)])
             } catch StoreKitError.userCancelled {
                 call.reject("Canceled", "canceled")
             } catch { call.reject(error.localizedDescription, "failed") }

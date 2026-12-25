@@ -416,3 +416,66 @@ test("random play, lost uploads and restarts always add up", async () => {
     for (const d of ds) assert.deepEqual([d.profile.runs, d.profile.coins], [runs, coins], "seed " + seed);
   }
 });
+
+test("switchAccount leaves state and storage intact if adopt fails", async () => {
+  const w = world(),
+    a = w.device({ runs: 4, coins: 60 });
+  a.account = "one";
+  await a.sync();
+  const beforeStore = new Map(a.store);
+  let failAdopt = true;
+  const engine = C.cloudSync({
+    platform: {
+      account: async () => ({ ready: true, id: a.account }),
+      load: async () => [...w.cloud.docs],
+      save: async (text) => {
+        w.cloud.docs = [text];
+      },
+    },
+    storage: { getItem: (k) => a.store.get(k) ?? null, setItem: (k, v) => a.store.set(k, v) },
+    read: () => ({ profile: a.profile, run: a.run }),
+    adopt: (v) => {
+      if (failAdopt) return false;
+      a.profile = P.normalize(JSON.parse(JSON.stringify(v.profile)));
+      a.run = v.run && JSON.parse(JSON.stringify(v.run));
+      return true;
+    },
+    canAdopt: () => true,
+    status: (s) => (a.status = s),
+    now: () => 5000,
+    id: () => "rollback-id",
+  });
+  a.account = "two";
+  assert.equal(await engine.switchAccount(), false);
+  assert.equal(a.store.get("pop-account-one"), undefined, "previous account not shelved on failure");
+  assert.equal(a.store.get("pop-cloud-v1"), beforeStore.get("pop-cloud-v1"));
+  // Returning to account one still syncs normally because in-memory state was not mutated.
+  a.account = "one";
+  failAdopt = false;
+  await engine.sync();
+  assert.equal(a.status.state, "saved");
+  assert.equal(a.profile.coins, 60);
+});
+
+test("quest claims with colons round-trip cleanly through cloud sync", async () => {
+  const w = world(),
+    a = w.device({ runs: 2, coins: 10 }),
+    b = w.device();
+  a.profile.heroQuestClaims = ["ember:match:1", "lumi:drop:2:extra", "solo"];
+  await settle(a, b);
+  assert.deepEqual(
+    [...b.profile.heroQuestClaims].sort(),
+    ["ember:match:1", "lumi:drop:2:extra", "solo"].sort()
+  );
+});
+
+test("UTF-8 byte length enforces the cloud size limit", async () => {
+  const w = world(),
+    a = w.device({ runs: 1, coins: 10 });
+  // 350,000 3-byte UTF-8 characters: length < 900,000 UTF-16 code units, but > 1,050,000 UTF-8 bytes.
+  a.profile.history = [{ mode: "expedition", hero: "ember", score: 1, id: "big", at: 1, note: "★".repeat(350_000) }];
+  await a.sync();
+  assert.equal(a.status.state, "error");
+  assert.equal(w.cloud.docs.length, 0);
+});
+

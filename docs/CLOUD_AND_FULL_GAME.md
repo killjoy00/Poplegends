@@ -25,7 +25,7 @@ Progress doesn't move between Apple and Android.
 
 Raise `RUN_FORMAT` when the previous release can't play a run saved by the new one.
 
-One limit: Apple doesn't tell the game when a device changes Apple Accounts, so progress on that device joins the new account's save.
+One limit: Apple's key-value store does not expose an account ID, so if a device changes Apple Accounts, progress on that device joins the new account's save rather than being separated per account like Google Play Games. External quota-violation notifications are surfaced as a save error.
 
 ## The full game
 
