@@ -1,8 +1,8 @@
 # Pop Legends support
 
-Pop Legends is published by **Gaming Forward LLC**. For private support, use the developer email on the game’s store listing.
+Pop Legends is published by **Gaming Forward LLC**. For support, email [gamingforwardllc@gmail.com](mailto:gamingforwardllc@gmail.com).
 
-[Report a problem or request help](https://github.com/killjoy00/Poplegends/issues/new). Include the game version, your device model and a description of the problem. Do not include passwords or personal information.
+To report a problem, include the game version, your device model and a description of the problem. Do not include passwords or personal information.
 
 ## Playing
 Aim and release to match three bubbles. Bank shots off walls, swap ammunition and drop connected clusters. Choose upgrades between encounters. Play Adventures, hero stories, Popocalypse and the Daily Challenge from Camp.
