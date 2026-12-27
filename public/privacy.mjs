@@ -1,7 +1,7 @@
 // Keep the offline copy identical to PRIVACY.md.
 export const policy = `# Pop Legends privacy policy
 
-Effective December 24, 2026.
+Effective December 26, 2026.
 
 Pop Legends has no ads, analytics or tracking. It doesn't need a game account. Your progress, scores, settings and run history are stored on your device, and we don't receive them.
 
@@ -19,6 +19,6 @@ If your version sells the full game, Apple or Google handles the payment. The ga
 
 To remove the copy on your device, clear the game's data or delete the app. A cloud copy stays in your account after that. On Android, open the Google Play Games app settings, choose to delete Play Games data, then pick Pop Legends. On iPhone or iPad, Apple manages the copy. If Pop Legends is listed in your iCloud storage settings, you can delete its data there.
 
-If you contact support, we use the information you provide to respond. Do not post personal information or private save data in public issue reports.
+If you contact support, we use the information you provide to respond.
 
-Support and privacy requests: [Pop Legends support](https://github.com/killjoy00/Poplegends/issues).`;
+Support and privacy requests: gamingforwardllc@gmail.com.`;

@@ -1,6 +1,6 @@
 # Pop Legends Terms of Service
 
-Effective December 24, 2026
+Effective December 26, 2026
 
 These terms cover your use of Pop Legends (the “game”). Your agreement is with **Gaming Forward LLC** (“we” or “us”). The store’s own terms also apply to your use of the store.
 
@@ -42,4 +42,4 @@ We cannot guarantee that every device will run the game without interruption or 
 
 ## Contact
 
-For help with the game, see [Pop Legends Support](https://github.com/killjoy00/Poplegends/blob/main/SUPPORT.md). For questions about these terms or a private concern, use the developer contact listed on the store page where you obtained the game. Please keep personal information, recovery codes and save files out of public issue reports.
+For help with the game, see [Pop Legends support](https://poplegends.gamingforward.planitnow.us/support/). For questions about these terms or a private concern, email gamingforwardllc@gmail.com.
